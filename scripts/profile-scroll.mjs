@@ -1,12 +1,13 @@
 // Long tasks during a steady scroll through the whole page, cold (empty cache) then warm (reload, same context).
 // Headed Chrome on the real GPU; needs the production server on :3100.
-// usage: DISPLAY=:1 node scripts/profile-scroll.mjs [tier=auto]   -> review/phase2/profile.json
-import { chromium, devices } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
+// usage: [CHROME_PATH=…] [DISPLAY=…] node scripts/profile-scroll.mjs [tier=auto]   -> review/phase2/profile.json
+import { devices } from '@playwright/test';
+import { launch } from './browser.mjs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 
 const [tier = 'auto'] = process.argv.slice(2), base = 'http://localhost:3100/' + (tier === 'auto' ? '' : `?tier=${tier}`);
 const VIEWPORTS = { 1440: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 390: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2.625 } };
-const browser = await chromium.launch({ headless: false, executablePath: '/usr/bin/google-chrome', args: ['--ignore-gpu-blocklist'] });
+const browser = await launch(['--ignore-gpu-blocklist']);
 const out = {};
 for (const [w, vp] of Object.entries(VIEWPORTS)) {
   const ctx = await browser.newContext(vp), page = await ctx.newPage();
@@ -22,5 +23,6 @@ for (const [w, vp] of Object.entries(VIEWPORTS)) {
   }
   await ctx.close();
 }
+mkdirSync(new URL('../review/phase2/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../review/phase2/profile.json', import.meta.url), JSON.stringify(out, null, 1));
 await browser.close();

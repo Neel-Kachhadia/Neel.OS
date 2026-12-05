@@ -2,9 +2,10 @@
 // white + alpha in a 16-level palette PNG (~2 KB instead of ~30 KB). The lamp's hit test thresholds alpha at 50%, so 16 levels lose nothing it uses.
 // usage: node scripts/optimize-scenes.mjs [scene...]   (export-placeholders runs it; run it on commissioned art too)
 import sharp from 'sharp';
+import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const root = new URL('../public/scenes/', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../public/scenes/', import.meta.url));
 const scenes = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync(root);
 let before = 0, after = 0;
 for (const s of scenes) for (const v of ['desktop', 'phone']) {

@@ -1,17 +1,16 @@
 // Exports the code-drawn mockup scenes as placeholder paintings in the same layout commissioned art will use:
 // public/scenes/<scene>/manifest.json + <variant>/{layer}@{1,2}x.webp + mask-<object>.png.
-// usage: DISPLAY=:1 node scripts/export-placeholders.mjs [scene...]
-import { chromium } from '@playwright/test';
+// usage: [CHROME_PATH=…] [DISPLAY=…] node scripts/export-placeholders.mjs [scene...]
+import { root, fileUrl, launch } from './browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-const root = new URL('../', import.meta.url).pathname;
 const scenes = process.argv.slice(2).length ? process.argv.slice(2) : ['intro', 'artc', 'inferscale'];
 const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 // phone crops: keep the case's key object in the band above the copy (A2 for ARTC; its pile is the star)
 // (ARTC's phone camera now frames A2 and A3 itself; no crop)
 const CROP = {};
-const browser = await chromium.launch({ headless: false, executablePath: '/usr/bin/google-chrome', args: ['--allow-file-access-from-files'] });
+const browser = await launch(['--allow-file-access-from-files']);
 
 for (const scene of scenes) {
   const manifest = { scene, placeholder: true, variants: {} };
@@ -19,7 +18,7 @@ for (const scene of scenes) {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => { throw e; });
-    await page.goto(`file://${root}mockups/dalal.html?scene=${scene}&still=1&export=1`);
+    await page.goto(`${fileUrl('mockups/dalal.html')}?scene=${scene}&still=1&export=1`);
     await page.waitForFunction(() => window.EXPORT_DATA, null, { timeout: 120000 });
     // encode in the page: 2x straight from the canvas, 1x downscaled; masks as 1x PNG
     const out = await page.evaluate(() => {

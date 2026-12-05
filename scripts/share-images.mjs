@@ -1,10 +1,10 @@
 // Share images (1200×630) for every section URL, shot from the real page on the Still tier: public/share/<section>.png.
-// Needs the production server on :3100. usage: DISPLAY=:1 node scripts/share-images.mjs
-import { chromium } from '@playwright/test';
+// Needs the production server on :3100. usage: [CHROME_PATH=…] [DISPLAY=…] node scripts/share-images.mjs
+import { root, launch } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 
-const root = new URL('../', import.meta.url).pathname, out = `${root}public/share`; mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ headless: false, executablePath: '/usr/bin/google-chrome' });
+const out = `${root}public/share`; mkdirSync(out, { recursive: true });
+const browser = await launch();
 const page = await (await browser.newContext({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' })).newPage();
 const HIDE = '.topnav, .skip, .draft, .scene-room > .panel { display: none !important; } html { scrollbar-width: none; }';
 // the panel is hidden, so the room is one screen tall: its top, with the iris forced open

@@ -1,14 +1,15 @@
 // Scripted visit in headed Chrome on the real GPU: video, fps per phase, JS (gzip) and image bytes.
 // Needs the production server: `npm run build && npx next start -p 3100`.
-// usage: DISPLAY=:1 node scripts/record.mjs <label> [tier=auto|high|mid|lite] [rm]   -> review/phase2/<label>/<width>/{*.webm, report.json}
-import { chromium, devices } from '@playwright/test';
+// usage: [CHROME_PATH=…] [DISPLAY=…] node scripts/record.mjs <label> [tier=auto|high|mid|lite] [rm]   -> review/phase2/<label>/<width>/{*.webm, report.json}
+import { devices } from '@playwright/test';
+import { root, launch } from './browser.mjs';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const [label = 'run', tier = 'auto', rm] = process.argv.slice(2);
-const root = new URL('../', import.meta.url).pathname, base = 'http://localhost:3100/';
+const base = 'http://localhost:3100/';
 const VIEWPORTS = { 1440: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 390: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2.625 } };
-const browser = await chromium.launch({ headless: false, executablePath: '/usr/bin/google-chrome', args: ['--ignore-gpu-blocklist'] });
+const browser = await launch(['--ignore-gpu-blocklist']);
 const summary = {};
 
 for (const [w, vp] of Object.entries(VIEWPORTS)) {
