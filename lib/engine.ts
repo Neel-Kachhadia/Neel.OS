@@ -8,9 +8,11 @@ import { spring, step, type Spring } from './spring';
 import { type Tier, override, hints, fromHints, down, governor } from './tier';
 
 type Src = Record<string, string>;
+/** The forensic technique an object's reveal uses; the lamp modes (a later phase) key off it. */
+export type Lamp = 'xray' | 'uv' | 'infrared' | 'mechanism' | 'spotlight' | 'warm';
 type Layer = { id: string; depth: number; src: Src; still?: boolean }; // still: only for the still views (the cast WebGL animates itself)
 // figures: painted cut-outs by role (FIGURE_BRIEF.md), paths relative to the scene folder; painters get them as anchors.figures
-export type Variant = { size: [number, number]; crop: [number, number, number, number]; surface: Layer[]; reveal: Layer[]; objects: { id: string; mask: string; box: number[] }[]; anchors: Record<string, unknown>; figures?: Record<string, { src: string; frames?: number; foot?: [number, number]; face?: number }> };
+export type Variant = { size: [number, number]; crop: [number, number, number, number]; surface: Layer[]; reveal: Layer[]; objects: { id: string; mask: string; box: number[]; lamp?: Lamp }[]; anchors: Record<string, unknown>; figures?: Record<string, { src: string; frames?: number; foot?: [number, number]; face?: number }> };
 export type Manifest = { scene: string; variants: { desktop: Variant; phone: Variant } };
 export type Mapper = { p: (pt: number[]) => [number, number]; k: number; w: number; h: number };
 export type Painter = (surface: CanvasRenderingContext2D, reveal: CanvasRenderingContext2D, m: Mapper, dt: number, anchors: Record<string, unknown>) => void;

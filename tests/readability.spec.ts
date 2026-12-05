@@ -14,6 +14,8 @@ const VIEWS: [string, (p: Page) => Promise<void>][] = [
   ['fleetright cards', async (p) => { await p.locator('#fleetright .results').scrollIntoViewIfNeeded(); }],
   ['kavachpay room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('kavachpay')!.offsetTop + innerHeight * 1.4)); await p.locator('#kavachpay').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
   ['kavachpay credits', async (p) => { await p.locator('#kavachpay .credits').scrollIntoViewIfNeeded(); }],
+  ['bharatterminal room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('bharatterminal')!.offsetTop + innerHeight * 1.4)); await p.locator('#bharatterminal').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['bharatterminal cards', async (p) => { await p.locator('#bharatterminal .card').first().scrollIntoViewIfNeeded(); }],
   ['artc cards', async (p) => { await p.locator('#artc .results').scrollIntoViewIfNeeded(); }],
   ['artc verdict', async (p) => { await p.locator('#artc .verdict').scrollIntoViewIfNeeded(); }],
   ['case file', async (p) => { await p.locator('#neurofin .case-body').scrollIntoViewIfNeeded(); }],

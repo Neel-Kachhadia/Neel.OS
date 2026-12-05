@@ -1,5 +1,5 @@
 // Share images (1200×630) for every section URL, shot from the real page on the Still tier: public/share/<section>.png.
-// Needs the production server on :3100. usage: [CHROME_PATH=…] [DISPLAY=…] node scripts/share-images.mjs
+// Needs the production server on :3100. usage: [CHROME_PATH=…] [DISPLAY=…] node scripts/share-images.mjs [section …]
 import { root, launch } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 
@@ -16,8 +16,11 @@ const shots = {
   inferscale: async () => room('inferscale'),
   fleetright: async () => room('fleetright'),
   kavachpay: async () => room('kavachpay'),
+  bharatterminal: async () => room('bharatterminal'),
 };
-const sections = ['intro', 'artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin', 'contact'];
+const all = ['intro', 'artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin', 'contact'];
+// optional: only the sections named on the command line
+const sections = process.argv.length > 2 ? all.filter((s) => process.argv.slice(2).includes(s)) : all;
 for (const s of sections) {
   await page.goto('http://localhost:3100/?tier=lite', { waitUntil: 'load' }); await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: HIDE });

@@ -125,3 +125,33 @@ test('KavachPay room: a burst against the wall, the same burst checked-then-paid
   await expect(room.locator('.card .cls', { hasText: /measured/i })).toHaveCount(0);
   await expect(room.locator('.sim')).not.toContainText('Real results');
 });
+
+test('BharatTerminal room: a cut feed leaves the board blank, a guess is always stamped, a refused fetch blanks the option rows; no measured card', async ({ page }) => {
+  await page.goto('/#bharatterminal');
+  const room = page.locator('#bharatterminal'), live = room.locator('[role=status]');
+  await expect(room.locator('.caseno')).toHaveText('Case No. 5');
+  await expect(live).toContainText('The feed is live');
+  await expect(room.locator('.sim')).toContainText('Every price is invented');
+  await room.getByRole('button', { name: 'Cut the feed' }).click();
+  await expect(room.locator('.states')).toContainText('Feed: cut');
+  // the last tick runs out (its time on screen, sped up), then the row is left blank
+  await expect(live).toContainText('the NIFTY row is blank', { timeout: 12000 });
+  await expect(live).toContainText('Nothing is guessed');
+  await room.getByRole('button', { name: 'Guess a price' }).click();
+  await expect(live).toContainText('stamped GUESSED');
+  await room.getByRole('button', { name: /Leave it blank/ }).click();
+  await room.getByRole('button', { name: 'Restore the feed' }).click();
+  await expect(live).toContainText('The feed is back');
+  const limit = room.getByRole('button', { name: 'Exchange rate-limits' });
+  await limit.click();
+  await expect(limit).toHaveAttribute('aria-disabled', 'true');
+  await expect(live).toContainText('refusing option-chain requests');
+  await expect(room.locator('.states')).toContainText('Option chain: refused');
+  await expect(limit).toHaveAttribute('aria-disabled', 'false', { timeout: 12000 });
+  await room.getByRole('button', { name: 'Reveal all' }).click();
+  for (const id of ['quotes', 'ticker', 'wallclock', 'almirah']) await expect(page.locator(`[data-object=${id}]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(room).toContainText('Solo project');
+  // design statements only: no card is classed as a measurement
+  await expect(room.locator('.card .cls', { hasText: /^\s*measured/i })).toHaveCount(0);
+  await expect(room.locator('.sim')).not.toContainText('Real results');
+});
