@@ -15,6 +15,8 @@ const frames = {
   'fleetright-reveal': { 1440: 'scene=fleetright&export=1&reveal=all', 390: 'scene=fleetright&export=1&reveal=all' },
   'kavachpay-surface': { 1440: 'scene=kavachpay&export=1', 390: 'scene=kavachpay&export=1' },
   'kavachpay-reveal': { 1440: 'scene=kavachpay&export=1&reveal=all', 390: 'scene=kavachpay&export=1&reveal=all' },
+  'bharatterminal-surface': { 1440: 'scene=bharatterminal&export=1', 390: 'scene=bharatterminal&export=1' },
+  'bharatterminal-reveal': { 1440: 'scene=bharatterminal&export=1&reveal=all', 390: 'scene=bharatterminal&export=1&reveal=all' },
 };
 const browser = await launch(['--allow-file-access-from-files', '--ignore-gpu-blocklist']);
 let bad = 0;
