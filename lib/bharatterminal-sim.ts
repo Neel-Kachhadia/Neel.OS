@@ -26,7 +26,9 @@ export function seconds(cell: string): [number, number] {
   const a = +m[1], b = m[2] ? +m[2] : a; return [a, b];
 }
 
-export const fmt = (v: number, dp = 2) => v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+// one formatter per precision (toLocaleString with options builds a new one on every call: too slow for every frame)
+const NF = new Map<number, Intl.NumberFormat>();
+export const fmt = (v: number, dp = 2) => { let f = NF.get(dp); if (!f) NF.set(dp, (f = new Intl.NumberFormat('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }))); return f.format(v); };
 export const clock = (secs: number) => { const s = Math.floor(secs) % 86400; return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':'); };
 
 export function createSim(inp: SimInput) {

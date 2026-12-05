@@ -17,11 +17,15 @@ const path = (x: CanvasRenderingContext2D, q: Q) => { x.beginPath(); q.forEach((
 const bil = (q: Q, u: number, v: number): [number, number] => { const t = [q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u], b = [q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u]; return [t[0] + (b[0] - t[0]) * v, t[1] + (b[1] - t[1]) * v]; };
 let FONT = '';
 const font = () => FONT || (FONT = getComputedStyle(document.documentElement).getPropertyValue('--f-body').trim() || 'sans-serif');
+// text widths at 1 px, summed from per-character widths: prices change every tick, their characters don't (the board redraws every frame)
+const W1 = new Map<string, number>();
+const width = (x: CanvasRenderingContext2D | null, s: string, weight: number) => { let w = 0; for (const ch of s) { const key = weight + ch; let c = W1.get(key); if (c === undefined) { if (!x) { const cv = document.createElement('canvas').getContext('2d'); if (!cv) return 0; x = cv; } x.font = `${weight} 100px ${font()}`; c = x.measureText(ch).width / 100; W1.set(key, c); } w += c; } return w; };
+const CHARS = '0123456789.,:%+−· ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /** Text laid into a painted quad (affine fit), shrunk to fit its width; `reveal` 0..1 writes it on left to right, like chalk. */
 function text(x: CanvasRenderingContext2D, q: Q, s: string, col: string, k = 0.7, weight = 600, reveal = 1) {
   const [tl, tr, , bl] = q, bw = 100, bh = (100 * Math.hypot(bl[0] - tl[0], bl[1] - tl[1])) / Math.max(1, Math.hypot(tr[0] - tl[0], tr[1] - tl[1]));
   x.save(); x.transform((tr[0] - tl[0]) / bw, (tr[1] - tl[1]) / bw, (bl[0] - tl[0]) / bh, (bl[1] - tl[1]) / bh, tl[0], tl[1]);
-  let size = bh * k; x.font = `${weight} ${size}px ${font()}`; const m = x.measureText(s).width; if (m > bw * 0.9) { size *= (bw * 0.9) / m; x.font = `${weight} ${size}px ${font()}`; }
+  let size = bh * k; const m = width(x, s, weight) * size; if (m > bw * 0.9) size *= (bw * 0.9) / m; x.font = `${weight} ${size}px ${font()}`;
   if (reveal < 1) { x.beginPath(); x.rect(0, 0, bw * (0.05 + 0.9 * reveal), bh); x.clip(); }
   x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, bw / 2, bh / 2 + size * 0.06); x.restore();
 }
@@ -49,6 +53,8 @@ export function BharatTerminalRoom({ m }: { m: Manifest }) {
     }, 250);
     return () => clearInterval(id);
   }, []);
+  // measure the board's characters before the room is reached, once the page is idle (after the fonts load)
+  useEffect(() => { const go = () => document.fonts.ready.then(() => [600].forEach((w) => width(null, CHARS, w))); const id = 'requestIdleCallback' in window ? requestIdleCallback(go) : setTimeout(go, 500); return () => { if ('cancelIdleCallback' in window) cancelIdleCallback(id as number); else clearTimeout(id as unknown as number); }; }, []);
   useEffect(() => {
     // events as motion: the feed lever on a spring, the boy's ladder rolling to the wipe, a refused card swinging under the clock, chalk written on
     const lever = spring(1, 120, 0.45), lad = spring(0.55, 26, 0.9), ev = { wasCut: false, cutAt: -1e9, wasExpired: false, wasLimited: false, limitAt: -1e9, lastWipe: -1e9, wipeCol: 0, wheel: 0, tape: 0 };
@@ -109,18 +115,20 @@ export function BharatTerminalRoom({ m }: { m: Manifest }) {
         if (tk.left > 0) { sx.fillStyle = C.paper; sx.fillRect(X - 3 * k, Y - 1.5 * k, 6 * k, 3 * k); sx.fillStyle = C.ink; sx.fillRect(X - 2 * k, Y - 0.4 * k, 4 * k, 0.8 * k); }
         rx.globalAlpha = tk.left > 0 ? 1 : 0.25; rx.fillStyle = C.line; rx.fillRect(X - 4 * k, Y - 2 * k, 8 * k, 4 * k); if (tk.left > 0) { rx.fillStyle = C.uv; rx.fillRect(X - 4 * k, Y + 2.2 * k, 8 * k * tk.left, 1.6 * k); } rx.globalAlpha = 1; });
 
+      // reveals are drawn only while their object shows them (lamp, focus, tap or Reveal all): the board's back office is most of the frame's text
+      const shown = (id: string) => { const o = engine.obj(id); return !!o && (o.on || o.pinned || o.e.x > 0.003); };
       // reveal, the back office: one slot per price. A slip with how much time it has left; empty when it ran out; a guessed slip in UV, labelled
-      v.tiles.forEach((t, i) => { const win = quad(tiles[i], map), [x0, y0] = bil(win, 0.06, 0.15), [x1, y1] = bil(win, 0.94, 0.85);
+      if (shown('quotes')) v.tiles.forEach((t, i) => { const win = quad(tiles[i], map), [x0, y0] = bil(win, 0.06, 0.15), [x1, y1] = bil(win, 0.94, 0.85);
         if (t.text === null) { text(rx, win, 'NO DATA', C.uv, 0.5); return; }
         if (t.guessed) { rx.fillStyle = C.uv; rx.fillRect(x0, y0, x1 - x0, y1 - y0); text(rx, win, `GUESSED ${t.text}`, C.xray, 0.6); return; }
         rx.fillStyle = C.line; rx.fillRect(x0, y0, (x1 - x0) * 0.7, y1 - y0); text(rx, [[x0, y0], [x0 + (x1 - x0) * 0.7, y0], [x0 + (x1 - x0) * 0.7, y1], [x0, y1]], t.text, C.xray, 0.7);
         if (t.source !== 'label') { rx.fillStyle = C.uv; rx.fillRect(x0 + (x1 - x0) * 0.74, y1 - (y1 - y0) * t.left, (x1 - x0) * 0.2, (y1 - y0) * t.left); } });
       // reveal, the clock: the fetch wheel's time left, and a cross for each refused fetch
-      { const [cx, cy, cr] = A.clock as number[], [X, Y] = P([cx, cy]), R = cr * k * 0.85, left = Math.max(0, 1 - v.chainAge);
+      if (shown('wallclock')) { const [cx, cy, cr] = A.clock as number[], [X, Y] = P([cx, cy]), R = cr * k * 0.85, left = Math.max(0, 1 - v.chainAge);
         if (left > 0) { rx.fillStyle = C.uv; rx.beginPath(); rx.moveTo(X, Y); rx.arc(X, Y, R * 0.7, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); rx.closePath(); rx.fill(); }
         v.polls.forEach((p, i) => { if (p.ok) return; const a = -Math.PI / 2 + (i / 6) * Math.PI * 2, px = X + Math.cos(a) * R * 1.15, py = Y + Math.sin(a) * R * 1.15, d = R * 0.1; rx.strokeStyle = C.line; rx.lineWidth = 2 * k; rx.beginPath(); rx.moveTo(px - d, py - d); rx.lineTo(px + d, py + d); rx.moveTo(px + d, py - d); rx.lineTo(px - d, py + d); rx.stroke(); }); }
       // reveal, the cupboard: the live drawer holds the ticks still kept, the history drawer fills a line at a time
-      { const [live0, hist] = (A.drawers as number[][]).map((d) => quad(d, map));
+      if (shown('almirah')) { const [live0, hist] = (A.drawers as number[][]).map((d) => quad(d, map));
         for (let i = 0; i < Math.min(v.kept, 24); i++) { const [X, Y] = bil(live0, 0.1 + (i % 12) * 0.07, i < 12 ? 0.55 : 0.8); rx.fillStyle = C.line; rx.fillRect(X, Y - 2 * k, 4 * k, 3 * k); }
         const lines = Math.min(6, 1 + (v.history % 7)); for (let i = 0; i < lines; i++) { const [a, b] = bil(hist, 0.12, 0.45 + i * 0.08), [c2, d] = bil(hist, 0.6 + hash(i, 3) * 0.3, 0.45 + i * 0.08); rx.strokeStyle = C.mid; rx.lineWidth = 1.2 * k; rx.beginPath(); rx.moveTo(a, b); rx.lineTo(c2, d); rx.stroke(); } }
     });

@@ -160,20 +160,39 @@ class Engine {
     // masks: one channel per object, packed into one texture; the same pixels drive the lamp's hit test
     const pack = document.createElement('canvas'); pack.width = W; pack.height = H; const px = pack.getContext('2d', { willReadFrequently: true })!;
     const out = px.createImageData(W, H), masks = await masksP;
-    for (const [k, img] of masks.entries()) { await idle(); if (!live()) return; px.clearRect(0, 0, W, H); px.drawImage(img, 0, 0, W, H); const d = px.getImageData(0, 0, W, H).data; for (let i = 0; i < d.length; i += 4) out.data[i + k] = d[i + 3]; }
+    // read back in row strips, one per idle moment: a whole mask read and repacked at once is a long task
+    const SH = 240;
+    for (const [k, img] of masks.entries()) {
+      await idle(); if (!live()) return; px.clearRect(0, 0, W, H); px.drawImage(img, 0, 0, W, H);
+      for (let y = 0; y < H; y += SH) { await idle(); if (!live()) return; const d = px.getImageData(0, y, W, Math.min(SH, H - y)).data, o = out.data, off = y * W * 4; for (let i = 0; i < d.length; i += 4) o[off + i + k] = d[i + 3]; }
+    }
     s.hit = { data: out.data, w: W, h: H };
     s.objs = vr.objects.slice(0, 4).map((o, k) => { const ob = this.obj(o.id); return ob ? { ...ob, k } : { id: o.id, k, e: spring(0, 90, 1), o: [0.5, 0.5] as [number, number], pinned: this.revealAll.get(s.scene) ?? false, was: false, on: false }; }); this.sync(s);
     if (gpu) {
       // surface layers, binned by depth into far / mid / front / fore (each bin composited once); each texture is uploaded in its own idle moment
       const gl = this.gl as never, made: Texture[] = [], drop = () => made.forEach((t) => this.gl!.deleteTexture(t.texture as unknown as WebGLTexture));
       const tex = (image: ImageBitmap | HTMLImageElement | HTMLCanvasElement | ImageData) => { const t = new Texture(gl, { image: image as never, generateMipmaps: false, flipY: false }); t.update(); made.push(t); return t; };
+      // a large layer goes up in strips, one per idle moment: a whole 2x layer in one texImage2D blocks the main thread for ~100 ms
+      const strips = async (image: ImageBitmap | HTMLCanvasElement): Promise<Texture | null> => {
+        const w = image.width, h = image.height; if (typeof createImageBitmap !== 'function' || h <= 600) return tex(image);
+        const t = new Texture(gl, { width: w, height: h, generateMipmaps: false, flipY: false }); t.update(); made.push(t);
+        const g = this.gl!, r = (g as unknown as { renderer: { activeTexture(u: number): void; state: { flipY: boolean; premultiplyAlpha: boolean } } }).renderer, n = Math.ceil(h / 400);
+        for (let i = 0; i < n; i++) {
+          const y = Math.round((i * h) / n), part = await createImageBitmap(image, 0, y, w, Math.round(((i + 1) * h) / n) - y, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+          await idle(); if (!live()) { part.close(); return null; }
+          // bind through ogl so its cached texture-unit state stays true, then upload unflipped and unpremultiplied, as tex() does
+          r.activeTexture(0); t.bind(); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); r.state.flipY = false; r.state.premultiplyAlpha = false;
+          g.texSubImage2D(g.TEXTURE_2D, 0, 0, y, g.RGBA, g.UNSIGNED_BYTE, part); part.close();
+        }
+        return t;
+      };
       const imgs = await layersP, done: (Texture | undefined)[] = [];
       for (const ls of imgs) {
         await idle(); if (!live()) return drop();
         if (!ls.length) { done.push(undefined); continue; }
-        if (ls.length === 1) { done.push(tex(ls[0])); continue; }
+        if (ls.length === 1) { const t = ls[0] instanceof HTMLImageElement ? tex(ls[0]) : await strips(ls[0]); if (!t) return drop(); done.push(t); continue; }
         const c = document.createElement('canvas'); c.width = ls[0].width; c.height = ls[0].height; const x = c.getContext('2d')!; ls.forEach((i) => x.drawImage(i, 0, 0, c.width, c.height));
-        await idle(); if (!live()) return drop(); done.push(tex(c));
+        await idle(); if (!live()) return drop(); const t = await strips(c); if (!t) return drop(); done.push(t);
       }
       await idle(); if (!live()) return drop();
       // ImageData uploads unpremultiplied; a canvas would zero the colour channels wherever alpha (mask 4) is 0
