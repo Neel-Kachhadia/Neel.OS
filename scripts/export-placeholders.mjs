@@ -10,6 +10,8 @@ const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, h
 // phone crops: keep the case's key object in the band above the copy (A2 for ARTC; its pile is the star)
 // (ARTC's phone camera now frames A2 and A3 itself; no crop)
 const CROP = {};
+// encode quality per scene and layer (default .78 at 1x, .82 at 2x): BharatTerminal's cast carries the board's lettered prices, which compress poorly
+const QUALITY = { bharatterminal: { cast: [.6, .7], sky: [.6, .7] } };
 const browser = await launch(['--allow-file-access-from-files']);
 
 for (const scene of scenes) {
@@ -21,12 +23,12 @@ for (const scene of scenes) {
     await page.goto(`${fileUrl('mockups/dalal.html')}?scene=${scene}&still=1&export=1`);
     await page.waitForFunction(() => window.EXPORT_DATA, null, { timeout: 120000 });
     // encode in the page: 2x straight from the canvas, 1x downscaled; masks as 1x PNG
-    const out = await page.evaluate(() => {
+    const out = await page.evaluate((Q) => {
       const d = window.EXPORT_DATA;
       const enc = (c, scale, type, q) => { const t = document.createElement('canvas'); t.width = Math.round(d.W * scale); t.height = Math.round(d.H * scale); const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL(type, q).split(',')[1]; };
-      const both = (c) => ({ 1: enc(c, 1, 'image/webp', .78), 2: enc(c, 2, 'image/webp', .82) });
-      return { W: d.W, H: d.H, anchors: d.anchors, layers: d.layers.map(both), cast: both(d.cast), reveal: both(d.reveal), objects: d.objects.map((o) => ({ id: o.id, box: o.box, mask: enc(o.mask, 1, 'image/png') })) };
-    });
+      const both = (c, q = [.78, .82]) => ({ 1: enc(c, 1, 'image/webp', q[0]), 2: enc(c, 2, 'image/webp', q[1]) });
+      return { W: d.W, H: d.H, anchors: d.anchors, layers: d.layers.map((l, i) => both(l, i === 0 ? Q.sky : undefined)), cast: both(d.cast, Q.cast), reveal: both(d.reveal), objects: d.objects.map((o) => ({ id: o.id, box: o.box, lamp: o.lamp, mask: enc(o.mask, 1, 'image/png') })) };
+    }, QUALITY[scene] ?? {});
     const dir = `${root}public/scenes/${scene}/${variant}`; mkdirSync(dir, { recursive: true });
     const save = (name, b64) => { writeFileSync(`${dir}/${name}`, Buffer.from(b64, 'base64')); return `${variant}/${name}`; };
     // sky (far), scene (front) and, when a scene has one, the props nearest the camera (fore: their own parallax layer)
@@ -37,7 +39,8 @@ for (const scene of scenes) {
       // cast: the people (and the intro's tram) the site animates, baked on a transparent layer for the still views only; WebGL skips it
       surface: (() => { const ls = out.layers.map((l, i) => ({ id: names[i], depth: DEPTH[i], src: src(names[i], l) })); if (out.anchors.people || out.anchors.tram) ls.splice(2, 0, { id: 'cast', depth: 1, still: true, src: src('cast', out.cast) }); return ls; })(),
       reveal: [{ id: 'reveal', depth: 1, src: src('reveal', out.reveal) }],
-      objects: out.objects.map((o) => ({ id: o.id, mask: save(`mask-${o.id}.png`, o.mask), box: [o.box.x, o.box.y, o.box.w, o.box.h].map(Math.round) })),
+      // lamp: the forensic technique the object's reveal uses (xray, uv, infrared, mechanism, spotlight, warm), for the lamp modes
+      objects: out.objects.map((o) => ({ id: o.id, ...(o.lamp ? { lamp: o.lamp } : {}), mask: save(`mask-${o.id}.png`, o.mask), box: [o.box.x, o.box.y, o.box.w, o.box.h].map(Math.round) })),
       anchors: out.anchors,
     };
     await ctx.close();
