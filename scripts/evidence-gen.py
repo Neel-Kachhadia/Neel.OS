@@ -1,8 +1,8 @@
 # Source of content/evidence.json (run: python3 -I scripts/evidence-gen.py). Re-run after `npm run readmes -- --head`: finds each quote's line in the pinned README so evidence.json never has a hand-typed line number.
 import json, sys
 import pathlib; ROOT = str(pathlib.Path(__file__).resolve().parent.parent) + '/'
-ev = json.load(open(ROOT + 'content/evidence.json'))
-lines = {r: open(f'{ROOT}research/readmes/{r}.md').read().split('\n') for r in ev['repos']}
+ev = json.load(open(ROOT + 'content/evidence.json', encoding='utf-8'))
+lines = {r: open(f'{ROOT}research/readmes/{r}.md', encoding='utf-8').read().split('\n') for r in ev['repos']}
 
 def find(repo, q, near=None):
     hits = [i + 1 for i, l in enumerate(lines[repo]) if q in l]
@@ -46,6 +46,8 @@ B = {
  'bt.cache': ('BharatTerminal', 'Representative short-lived keys:'),
  'bt.rules': ('BharatTerminal', '**Fail closed on unavailable data.**'),
  'bt.hl': ('BharatTerminal', '## Highlights'),
+ 'bt.sec': ('BharatTerminal', 'BharatTerminal is designed around explicit local trust boundaries.'),
+ 'bt.store': ('BharatTerminal', '## Local Storage'),
  'nf.what': ('NeuroFin', 'NeuroFin is an AI-powered financial planning platform'),
  'nf.feat': ('NeuroFin', ' # Features'),
 }
@@ -199,6 +201,16 @@ f('bt.tick.ttl', T, '| `tick:NIFTY` | Latest NIFTY tick | 15–60 s |', 'design'
 f('bt.chain.ttl', T, '| `chain:NIFTY:{expiry}` | Cached option chain | 15 s |', 'design', 'bt.cache', 'option-chain cache TTL', 'typical TTL, design statement')
 f('bt.failclosed', T, 'Missing or unverified market/model data must not become plausible-looking values.', 'design', 'bt.rules', 'fail closed', 'engineering rule')
 f('bt.ratelimit', T, 'NSE endpoints may rate-limit or change behavior.', 'disclosure', 'bt.rules', 'upstream caveat', 'README limit')
+# local trust boundaries (Security Model, lines 142-166) and the local stores (Local Storage, lines 345-363)
+f('bt.creds', T, 'Broker and API credentials are provisioned through the operator CLI and stored using the platform credential backend.', 'design', 'bt.sec', 'credentials', 'design statement')
+f('bt.dpapi', T, 'On Windows this is backed by **Windows Credential Manager / DPAPI**.', 'design', 'bt.sec', 'credential store', 'design statement')
+f('bt.creds.not', T, 'Credentials are not intended to be:', 'design', 'bt.sec', 'credentials stay out of', 'design statement')
+f('bt.creds.frontend', T, 'passed through frontend state,', 'design', 'bt.sec', 'not in the interface', 'design statement (list item under line 148)')
+f('bt.creds.ipc', T, 'embedded in Tauri IPC messages,', 'design', 'bt.sec', 'not in messages', 'design statement (list item under line 148)')
+f('bt.loopback', T, 'loopback-only internal services,', 'design', 'bt.sec', 'loopback only', 'design statement (runtime protection)')
+f('bt.pcr.ttl', T, '| `pcr:NIFTY:{expiry}` | Put-call ratio | 15 s |', 'design', 'bt.cache', 'put-call ratio cache TTL', 'typical TTL, design statement')
+f('bt.duckdb', T, 'Used for historical market data and analytical state, including OHLCV, F&O EOD history, and IV-related history.', 'design', 'bt.store', 'DuckDB history', 'design statement')
+f('bt.sqlite', T, 'Used for lightweight local state such as alerts and supporting runtime coordination.', 'design', 'bt.store', 'SQLite local state', 'design statement')
 f('bt.delayed', T, 'Market data may be delayed, incomplete, unavailable, or affected by upstream providers.', 'disclosure', 'bt.scope', 'data caveat', 'README limit')
 
 N='NeuroFin'
@@ -210,7 +222,6 @@ f('nf.festive', N, 'Forecasting tools and festive financial planning', 'design',
 
 ids = [x['id'] for x in F]; assert len(ids) == len(set(ids))
 ev['figures'] = F
-json.dump(ev, open(ROOT + 'content/evidence.json', 'w'), indent=2, ensure_ascii=False)
-open(ROOT + 'content/evidence.json', 'a').write('\n')
+with open(ROOT + 'content/evidence.json', 'w', encoding='utf-8', newline='\n') as out: json.dump(ev, out, indent=2, ensure_ascii=False); out.write('\n')
 from collections import Counter
 print(len(F), Counter((x['repo'], x['class']) for x in F))
