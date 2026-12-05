@@ -72,7 +72,25 @@
   6. Reframed so the subject fills ~60-70% of the frame; fore layers of props (ARTC news stand, lamp post, bicycle; InferScale desk edge, typewriter, spike, hanging lamp; FleetRight handcart, lamp post; KavachPay writing desk with inkwell, passbook, slips, and a near lamp); neighbours repainted with cornices, shutters, balconies and signboards; ARTC facade windows no longer shear (hidden faces skipped); people are period figures at ~1.35x life, ~2x their old size
   7. Idle life, cheap enough for Reduced: breathing people, walkers, ceiling fans, dust in lamp light, paper fluttering, birds, the intro tram leaving and the next arriving (`tramAt`, tested)
   Still views: figures the site animates are baked on a small transparent "cast" layer (~9 KB per scene at 1x) shown by the Still tier, reduced motion and JS off; WebGL skips it
-- [ ] GATE: Neel reviews P0 + P1 (then P2: per-case transitions, poster title sequence, BharatTerminal, NeuroFin, credits ending)
+## Completion (branch per phase from main, preview on Vercel, never merged without Neel)
+Part 1, complete the portfolio:
+- [ ] C1. Audit of everything unfinished + BharatTerminal, Case No. 5 (branch `complete-1-bharatterminal`)
+  - [x] Audit (Step 0), Neel's answers 2026-12-05: board = NIFTY spot + option strikes, prices invented and labelled so; "Guess a price" as the contrast, stamped GUESSED every time it shows; evidence for README lines 146-152, 160, 355-363 (class design); drop "Drag through the day"
+  - [x] Scripts run on Windows: Chrome path and display from `CHROME_PATH` / `DISPLAY` (Linux defaults), scripts/browser.mjs
+  - [x] Evidence: 9 new `bt.*` entries merged by hand (scripts/evidence-gen.py is out of date: regenerating would drop `fr.planner.scale`, `fr.scenarios` and the ARTC column entries); 150 figures verified
+  - [x] Simulation (lib/bharatterminal-sim.ts, 12x time, tick kept for the README's longest 60 s, chain 15 s, refused fetches, blank vs guessed) + tests/bharatterminal-sim.spec.ts
+  - [x] Placeholder painting: quote hall with a 30-tile board (NIFTY row + 4 strikes), brass plate "PRICES INVENTED · NOT MARKET DATA", wall clock, steel cupboard, ticker on a pedestal, chalk boy on a rolling ladder, clerks' desk, fore desk; 4 objects with `lamp` (ticker mechanism, quotes xray, wallclock mechanism, almirah xray); Still 98 KB at 1440 / 34 KB at 390 (1x)
+  - [x] Room (components/BharatTerminalRoom.tsx): prices chalked on, wiped with a smear when they run out, guessed tiles in oxblood stamped GUESSED; the boy's ladder rolls to the wiped column; feed lever on a spring, ticker wheel and tape; a REFUSED card swings under the clock; camera pushes on cut, first blank, refusal and mode change. Reveal: slips with time left (UV bars), NO DATA slots, GUESSED slips, the fetch wheel running down with a cross per refused fetch, the cupboard's drawers filling
+  - [x] Tests: room test, mobile band, readability; all 89 pass (1 skip is the phone-only band test on desktop)
+  - [x] Engine: room load no longer a long task (textures uploaded and masks packed in strips across idle moments)
+  - [ ] GATE: Neel reviews C1 on the Vercel preview
+- [ ] C2. NeuroFin, Case No. 6
+- [ ] C3. Film language: per-case transitions, poster title sequence, credits ending, the visit poster
+- [ ] C4. Content pass: Neel replaces all [DRAFT] copy; résumé PDF without phone number
+
+Part 2, effects (later): lamp modes + movement, shared hover objects, per-case eggs, site-wide eggs, market-hours/night states.
+
+- [ ] GATE: Neel reviews P0 + P1 (then P2: per-case transitions, poster title sequence, BharatTerminal, NeuroFin, credits ending) (still open: not confirmed on his phone yet)
 - [ ] Not built yet: sound; tags in reduced motion (hidden; text covers them)
 
 ### Swappable paintings
@@ -112,9 +130,23 @@ Still budget (tests/budget.spec.ts): whole visit 1.34 MB at 1440, 1.27 MB at 390
 - Frames are stills (`still=1`). The lamp also works live: open mockups/dalal.html?scene=artc and move the cursor. fps and bundle size are not measured yet (Phase 2).
 - Not built yet: per-object WebGL masks, tiers, sound, title-card transitions, reduced-motion side-by-side, the other six scenes.
 
+### Windows recordings (C1, 2026-12-06; Windows 11, RTX 4060 Laptop GPU, headed Chrome, production build on :3100; not comparable with the Linux rows above)
+30 phases through five rooms, Auto tier, 0 errors in every run. 390 = Pixel 7 emulated on the desktop GPU.
+
+| run (Windows, RTX 4060 Laptop) | width | tier | min fps | median fps | frames > 20 ms | images KB | LCP ms | JS gzip KB |
+|---|---|---|---|---|---|---|---|---|
+| main before C1 | 1440 | high | 162 | 237.5 | 34/21334 | 686 | 356 | 189.4 |
+| main before C1 | 390 | mid | 150 | 239 | 15/20885 | 692 | 476 | 189.4 |
+| C1 | 1440 | high | 167 | 234.5 | 22/26982 | 824 | 380 | 197.7 |
+| C1 | 390 | mid | 155 | 235 | 14/26317 | 839 | 484 | 197.7 |
+
+Long tasks while scrolling (scripts/profile-scroll.mjs, cold / warm): main 1440 2 (116, 114 ms) / 1 (126 ms), 390 0 / 0; C1 1440 1 (59 ms, BharatTerminal's first painted frame: first upload of its painter canvas and first glyph rasterising) / 0, 390 0 / 0.
+Still budget (tests/budget.spec.ts): 1607 KB now, 1997 KB projected for eight scenes (limit 2048 KB). NeuroFin must stay at or under KavachPay's 127 KB, or the projection passes 2 MB.
+
 ## Open inputs needed from Neel
-- LinkedIn: review 3 said "LinkedIn is [CONFIRMED URL]" with the placeholder unfilled. The résumé PDF links /in/neel-kachhadia, the site /in/neelkachhadia; which one?
+- LinkedIn: review 3 said "LinkedIn is [CONFIRMED URL]" with the placeholder unfilled. The résumé PDF links /in/neel-kachhadia, the site /in/neelkachhadia; which one? (asked again in C1: the answer template came back unfilled, links unchanged)
 - Three résumé lines without a source stay marked CHECK until Neel fixes them in the résumé
+- BharatTerminal copy (all [DRAFT]): case question, headline, sentence, caption, verdict, nine live-region lines
 - Case questions, ARTC headline/sentence/caption and live-region lines in his words (all [DRAFT])
 - Try the ARTC room on his real phone (emulated fps only so far)
 - Illustrator: budget and whether to commission
