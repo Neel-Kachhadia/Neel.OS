@@ -1,0 +1,144 @@
+[
+  {
+    "slug": "renaissance",
+    "name": "The Renaissance Edition (Shopify)",
+    "url": "https://www.shopify.com/editions/winter2026",
+    "why": "benchmark, SOTM Feb 2026"
+  },
+  {
+    "slug": "lando",
+    "name": "Lando Norris (OFF+BRAND)",
+    "url": "https://landonorris.com/",
+    "why": "Site of the Year 2025"
+  },
+  {
+    "slug": "messenger",
+    "name": "Messenger (abeto)",
+    "url": "https://messenger.abeto.co/",
+    "why": "Site of the Year 2025",
+    "enter": "click"
+  },
+  {
+    "slug": "cartier-waw",
+    "name": "Cartier Watches & Wonders 2026 (Immersive Garden)",
+    "url": "https://www.cartier.com/en-fr/watchesandwonders",
+    "fallback": "https://cartier-waw-0225.dev.60fps.fr/",
+    "why": "SOTD May 2026; 2025 edition SOTM Aug 2025",
+    "enter": "click"
+  },
+  {
+    "slug": "matvoyce",
+    "name": "Mat Voyce",
+    "url": "https://matvoyce.tv/",
+    "why": "named"
+  },
+  {
+    "slug": "fluidglass",
+    "name": "Fluid Glass (Exo Ape)",
+    "url": "https://fluid.glass/",
+    "why": "SOTD Mar 2026"
+  },
+  {
+    "slug": "floema",
+    "name": "Floema (Bürocratik)",
+    "url": "https://floema.com/en",
+    "why": "SOTM May 2026"
+  },
+  {
+    "slug": "razorpay",
+    "name": "Razorpay Sprint 26",
+    "url": "https://razorpay.com/sprint/26",
+    "why": "SOTD May 2026, Indian fintech peer"
+  },
+  {
+    "slug": "astrodither",
+    "name": "ASTRODITHER (Robert Borghesi)",
+    "url": "https://astrodither.robertborghesi.is/",
+    "why": "SOTD May 2026",
+    "enter": "click"
+  },
+  {
+    "slug": "sleepwell",
+    "name": "Sleep Well Creatives (Victor Work)",
+    "url": "https://sleep-well-creatives.com/",
+    "why": "SOTD Jan 2026, 8.03",
+    "enter": "click"
+  },
+  {
+    "slug": "bruno",
+    "name": "Bruno Simon",
+    "url": "https://bruno-simon.com/",
+    "why": "SOTM Jan 2026",
+    "enter": "click"
+  },
+  {
+    "slug": "landberg",
+    "name": "Jesper Landberg",
+    "url": "https://jesperlandberg.com/",
+    "why": "SOTD Sep 2026"
+  },
+  {
+    "slug": "oryzo",
+    "name": "Oryzo AI (Lusion)",
+    "url": "https://oryzo.ai/",
+    "why": "SOTM Apr 2026"
+  },
+  {
+    "slug": "whyzero",
+    "name": "Why Zero (Sindhur Dutta)",
+    "url": "https://why.zero.university/",
+    "why": "SOTM Sep 2026",
+    "enter": "circle"
+  },
+  {
+    "slug": "lamalama",
+    "name": "Lama Lama",
+    "url": "https://lamalama.com/",
+    "why": "SOTM Jul 2026"
+  },
+  {
+    "slug": "ponpon",
+    "name": "Ponpon Mania (Patrick Heng)",
+    "url": "https://ponpon-mania.com/",
+    "why": "SOTM Oct 2025, drawn-in-code illustration"
+  },
+  {
+    "slug": "tracingart",
+    "name": "Tracing Art (Resn for Getty)",
+    "url": "https://www.getty.edu/tracingart/",
+    "why": "SOTM Jul 2025, line art and art-history content"
+  },
+  {
+    "slug": "igloo",
+    "name": "Igloo Inc (abeto)",
+    "url": "https://www.igloo.inc/",
+    "why": "Site of the Year 2024"
+  },
+  {
+    "slug": "pegassi",
+    "name": "Ascension, Pegassi (Jesper Landberg)",
+    "url": "https://ascension.pegassi.be/",
+    "why": "SOTD Oct 2026",
+    "enter": "click"
+  },
+  {
+    "slug": "cartier-choeur",
+    "name": "Cartier, Le Chœur des Pierres (makemepulse)",
+    "url": "https://www.cartier.com/en-fr/lechoeurdespierres",
+    "why": "SOTD Oct 2026",
+    "enter": "click"
+  },
+  {
+    "slug": "animejs",
+    "name": "Anime.js (Julian Garnier)",
+    "url": "https://animejs.com/",
+    "why": "SOTM May 2025, motion as content"
+  },
+  {
+    "slug": "gqap",
+    "name": "GQ & AP The Extraordinary Lab (Immersive Garden)",
+    "url": "https://www.gq.com/sponsored/story/the-extraordinary-lab",
+    "why": "SOTM Mar 2026",
+    "enter": "click"
+  }
+]

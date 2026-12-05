@@ -1,0 +1,27 @@
+{
+  "name": "dalal-street-files",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "prebuild": "node scripts/check-sources.mjs",
+    "build": "next build",
+    "start": "next start",
+    "sources": "node scripts/check-sources.mjs --write",
+    "readmes": "node scripts/fetch-readmes.mjs",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "ogl": "1.0.11",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.5",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "typescript": "5.9.3"
+  }
+}

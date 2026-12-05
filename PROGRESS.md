@@ -1,0 +1,126 @@
+# PROGRESS
+
+## Done before this direction (kept)
+- Next 16.4.2 + TypeScript + Playwright scaffold; content system (evidence.json, 139 figures, prebuild quote check, CONTENT_SOURCES.md, credits verified); RESEARCH.md (22 sites); COPY.md layer-1 drafts (copy rules still apply; paint wording to be recast as cases).
+- Paint direction (superseded 2026-11-04): tag `archive/paint` in the private Neel.OS-archive repo.
+
+## Step 1 — Dalal Street Files: look and feel (no production build)
+- [x] 1. CLAUDE.md and PROGRESS.md updated; branch `dalal`
+- [x] 2. MOODBOARD.md (refs in research/moodboard/, images gitignored)
+- [x] 3. PALETTE.md
+- [x] 4. TYPE.md (three display + body pairings)
+- [x] 5. Style frames at 1440 and 390: intro poster; ARTC with lamp reveal (mockups/dalal.html → mockups/shots/)
+- [x] 6. ILLUSTRATOR_BRIEF.md
+- [x] GATE: feel APPROVED 2026-11-04, type pairing A
+
+## Step 1b — fixes from Neel's review
+- [x] ARTC reveal as a painted X-ray cutaway (clerks, tubes, buried A2 clerk, copy slip to A3, figures as tags/stamps; shape-following wipe)
+- [x] Evidence cards: one figure, label, class, Source ↗
+- [x] People: fewer, varied posture/clothing/grouping
+- [x] Painting: perspective, depth layers, low key light with rim, asymmetry, form-following strokes
+- [x] Intro: billing block, ticker fits
+- [x] Copy: "Who held up request #4,812?" [DRAFT]; UV is a forensic device
+- [x] Illustrator brief: one-painting-per-scene option
+- [x] Re-render intro + ARTC (surface + reveal) at 1440 and 390 → reviewed 2026-11-04: look LOCKED; the code painting is now placeholder/fallback only
+- [x] Quick fixes: camera closer to the counters; street with neighbours, pavement and wires; X-ray keeps cornices/windows/sign, larger interior, smaller tags
+- [x] ILLUSTRATOR_BRIEF.md finalised for Option 1 (one painting per scene, desktop/phone crops; separate compositions for scene 1 and the scene-8 poster)
+
+## Phase 2 — production build (code placeholders until the paintings arrive)
+- [x] 1. Tiers (lib/tier.ts: hints → high/mid/lite, frame governor steps down, never below a visitor's manual choice; footer "Effects" control, `?tier=`) and springs (lib/spring.ts)
+- [x] 2. Per-object reveal masks + forensic lamp (lib/engine.ts: one WebGL canvas, the object's own silhouette grows from the lamp point; touch tap, focus/Enter, Reveal all; Lite = CSS mask reveal)
+- [x] 3. Title card + iris (CSS, scroll-linked, interruptible; JS off = plain sections)
+- [x] 4. ARTC interaction: A2 stalled/healthy, Backup copies on/off, Reveal all; lib/artc-sim.ts driven by evidence.json (soak p50/p95/p99, stall, 5 ms copy delay, attempt limits); live region; cards; "How it works"
+- [x] 5. Reduced motion: GL off, surface and reveal side by side, everything as text
+- [x] GATE: ARTC passed review 2026-11-04 (external score 7/10)
+- [x] Review fixes, ARTC: verdict beat [DRAFT]; Case No. 1; text >= 12 px, solid copy column, automated contrast check (tests/readability.spec.ts); phone bench sticky only after the heading, phone crop on A2; four objects (A1, A2, A3, routing desk) with Reveal all in sync; plain How it works; clock hint; shorter ink band before the title card
+- [x] Review fixes, site: nav (Cases, Résumé, Contact, Effects); hero summary [DRAFT] + links; Auto caps at Reduced under OS reduced motion; OG/Twitter tags, a URL and share image per section (/artc ... /contact; scripts/share-images.mjs); end card; case files for unbuilt cases (question, sentence, role, credits, source)
+- [x] 6a. InferScale, Case No. 2 (newsroom teleprinter room): objects press / rack / tray / board; FIFO vs SA-WDS toggle; lib/inferscale-sim.ts (queue order per policy, turned-away share from evidence; one print speed in both, the measured output drop shown as figures only); 4 cards, verdict, How it works; shared components/Room.tsx, lib/sprites.ts
+- [x] GATE: InferScale approved 2026-11-05 (review 2: 8.3/10; design 8.8, usability 7.6, creativity 9.0, content 7.0, animation 8.4)
+- [x] Review 2 fixes (2026-11-05):
+  1. hydration: `suppressHydrationWarning` on <html> only (the head script adds `js` before hydration)
+  2. metadataBase = NEXT_PUBLIC_SITE_URL, else https://neelkachhadia.vercel.app; no localhost in the built HTML
+  3. Next: 16.4.2 (2026-10-15) is already the newest stable release at least two weeks old (16.4.3 is 2026-10-23); no upgrade. Build re-measured (recordings below)
+  4. Still budget: masks stored as white + 16-level alpha (scripts/optimize-scenes.mjs, run by export-placeholders; 472 KB -> 32 KB); Still loads a reveal image only when its object is first revealed. tests/budget.spec.ts: whole visit and an eight-scene projection both < 2 MB (uncompressed bytes)
+  5. Effects switch: a load in flight for the old tier is dropped (it could hide the painting while WebGL was off: a blank scene); old textures freed. tests/tier-switch.spec.ts (Auto -> Full -> Still -> Full, slow and fast; headless and headed)
+  6. Easing: spring curves sampled from lib/spring.ts as CSS linear() (--ink-in critical, --stamp 8% overshoot); ticker steps and settles; no linear or bezier easing left
+  7. InferScale: In order -> Chat first pairs on every card; two-option segmented control; SA-WDS in plain words beside it
+  8. ARTC: trial figures carry the README's column heading (p50 / p95 / p99, line 115), shown in the source line and checked by the source check
+  9. Case files: no repeated lines (solo role and "what it is" quote dropped); one-line "Case closed" each: KavachPay, BharatTerminal, NeuroFin on a design statement labelled so
+  10. Nav: active case named beside "Cases" and marked in the list; Effects label shown on phones. End card: "Email Neel" primary; no empty screen below. KavachPay credits stack on phones
+  11. Web résumé option at /resume (not linked, noindex): the PDF's text without the phone number; lines with no README source flagged CHECK
+- [x] 6b. FleetRight, Case No. 3 (the Fleet Lodge: rooms = servers, floors = machines, wings = zones): objects lodge / reception / booth / tariff; lib/fleetright-sim.ts (planner, separately written inspector, spoiled plans, floor closing; tests/fleetright-sim.spec.ts); crowd slider, Close floor 3, Slip in a bad plan; one measured figure (planner 196.9 ms), three simulated cards; evidence fr.planner.scale and fr.scenarios added
+- [x] GATE: FleetRight approved 2026-11-05 (review 3: 8.7/10; design 9.0, usability 8.2, creativity 9.2, content 7.8)
+- [x] Review 3 fixes (2026-11-06):
+  1. Phone rooms: as the panel rises the scene keeps the top 40% (slid to keep its objects in view; engine `bandOf`), the panel is cut at the band's edge, and the controls sit right under it; nothing is pinned over the copy (tests/mobile-band.spec.ts)
+  2. Cold-scroll stalls: scenes load a screen early and prepare in idle time (mask packing, compositing and each texture upload in its own idle callback); images decode off the main thread (createImageBitmap); Still pre-decodes its painting. scripts/profile-scroll.mjs (long tasks over a steady scroll, cold then warm): before 3 × 104-131 ms on desktop High; after 0 on every tier and width, cold and warm
+  3. README markdown stripped wherever a line is quoted (`plain()` in content/index.ts; tests/plain.spec.ts, and a page test for `**`, backticks, link syntax)
+  4. FleetRight: the live line names the change made (crowd grew/thinned, floor closed/reopened, plan refused) until the lodge settles; "Slip in a bad plan" stamps once and stays pressed while the verdict shows; the 6/3/6 card is a tally across the full row
+  5. Case files: title cards measured at 50-60% of the screen (test); body widened to two columns; "Solo project" tag (GitHub contributors: only Neel, checked 2026-11-05); NeuroFin closes on expense classification (README line 9) plus one plain sentence [DRAFT]
+  6. Easing: the spring curve now sits inside every keyframe (ink, stamp, press, hint-in, ticker run) and the clock ticks with a spring each second (no steps()); checked in the built CSS
+  7. Nav keeps the last case reached lit between cases; canonical link on / and /resume; bundle: 182.2 KB JS gzip per visit (all chunks 215 KB), CSS 6.4 KB gzip; Effects switching re-tested headed
+  8. Re-recorded with no other browser busy (table below)
+  Résumé: nav, hero and end card link /resume (no phone number, indexed, "Download PDF" button, back link); the three unsourced lines stay marked CHECK
+- [x] 6c. KavachPay, Case No. 4 (the payments hall: teller's cage with the limit dial, strong room, receipt desk, mandate on an easel): objects cage / vault / seal / mandate; lib/kavachpay-sim.ts (reserve first vs check-then-pay, runners' limits inside the agent's, step-up over a cap, cascading revocation, a receipt per decision; tests/kavachpay-sim.spec.ts); controls: Limit check (Reserve first / Check, then pay), Send a burst (one-shot), Revoke the mandate; no measured figure anywhere: four design-statement cards labelled so; team credits in the room
+- [x] GATE: KavachPay approved 2026-11-06 (review 4: 6.84 as is, 7.27 with final copy, vs 7.92 for the Renaissance Edition), and its simulation line "What the README guarantees is below."
+- [x] Review 4, P0 (2026-11-06, commit 641c826):
+  1. Auto quality: the governor gets the raw frame gap (it was given the clamped 64 ms step) and ignores gaps over 200 ms and frames while the tab is hidden or unfocused; it never steps down for a lost focus; every step down is logged with its reason (`[effects] high -> mid: ...`, `engine.downgrades`); tests/spring.spec.ts
+  2. Touch targets >= 44 px on every link, button, summary, select and input (tests/targets.spec.ts); captions, source lines, tags and labels >= 15 px (readability test floor 15 px); case titles wrap; toggles name the action ("Stall A2" / "Recover A2", "Turn copies off", "Reopen floor 3", "Restore the mandate", "Cover all") with the state shown beside them
+  3. Type: Rozha One only on lettered titles; Mukta for decks, cards and body; letter-spaced caps only on case numbers and the ticker
+- [x] Review 4, P1 (2026-11-06), all four rooms:
+  4. Events as motion: a camera push (~15% for ~0.6 s on a spring, then a drift back) toward each change. ARTC: A2's lamp flickers out over 300 ms, the slip jams in its tube with squash and stretch, the copy springs to A3 (overshoot), A3 brightens as it lands, the queue at A2 grows. InferScale: rack slips on springs, the scale tips with overshoot. FleetRight: the door, floor 3, a refused plan slapped on the booth window (squash). KavachPay: needle on a loose spring, shutter slams down with a bounce, step-up bell swings, burst
+  5. Scroll camera in every scene (engine `camera`): ~4% dolly and ~2° orbit across the scroll on springs, per-depth parallax (sky, scene, fore props); DOM tags and buttons ride the same transform; off under reduced motion and on Still
+  6. Reframed so the subject fills ~60-70% of the frame; fore layers of props (ARTC news stand, lamp post, bicycle; InferScale desk edge, typewriter, spike, hanging lamp; FleetRight handcart, lamp post; KavachPay writing desk with inkwell, passbook, slips, and a near lamp); neighbours repainted with cornices, shutters, balconies and signboards; ARTC facade windows no longer shear (hidden faces skipped); people are period figures at ~1.35x life, ~2x their old size
+  7. Idle life, cheap enough for Reduced: breathing people, walkers, ceiling fans, dust in lamp light, paper fluttering, birds, the intro tram leaving and the next arriving (`tramAt`, tested)
+  Still views: figures the site animates are baked on a small transparent "cast" layer (~9 KB per scene at 1x) shown by the Still tier, reduced motion and JS off; WebGL skips it
+- [ ] GATE: Neel reviews P0 + P1 (then P2: per-case transitions, poster title sequence, BharatTerminal, NeuroFin, credits ending)
+- [ ] Not built yet: sound; tags in reduced motion (hidden; text covers them)
+
+### Swappable paintings
+Each scene loads `public/scenes/<scene>/manifest.json` (desktop/phone variants: crop, surface layers with depth, reveal layers, per-object masks, anchors for tags/ticker/slips). Replacing the files changes the painting; no code change. Placeholders come from `DISPLAY=:1 node scripts/export-placeholders.mjs` (renders mockups/dalal.html?export=1).
+
+### Recordings (`DISPLAY=:1 node scripts/record.mjs <label> [tier] [rm]` → review/phase2/, gitignored; video + report.json)
+Review 4 (2026-11-06), Auto, 25 phases, 0 errors:
+
+| run | width | tier | min fps | median fps | frames > 20 ms | images KB | LCP ms | JS gzip KB |
+|---|---|---|---|---|---|---|---|---|
+| p0 | 1440 | high | 223 | 238 | 3/22344 | 580 | 96 | 182.5 |
+| p0 | 390 | mid | 238 | 240 | 1/22508 | 553 | 88 | 182.5 |
+| p1 | 1440 | high | 212 | 230 | 5/21687 | 676 | 108 | 188.4 |
+| p1 | 390 | mid | 239 | 240 | 0/22507 | 685 | 108 | 188.4 |
+
+Still budget after P1: whole visit 1.44 MB at 1440 / 1.42 MB at 390; projected for eight scenes 1.94 MB / 1.91 MB (limit 2 MB). Tight for P2: the last two scenes must come in under ~100 KB each at 1440, or the placeholder paintings get lighter (KavachPay is 131 KB).
+
+Headed Chrome, RTX 4060, 240 Hz panel, production build on localhost. 390 = Pixel 7 emulated on the desktop GPU, so phone fps is NOT a real-phone figure. Earlier runs (2026-11-04/05) were capped near 100 fps by a busy Brave tab; superseded by these.
+
+Review 3 + KavachPay (2026-11-06; no other browser busy; a local Kubernetes and ClickHouse at ~15% CPU). 25 phases through four rooms. JS 182.2 KB gzip, fonts 128.3 KB, 0 errors in every run.
+
+| run | width | tier | min fps | median fps | frames > 20 ms | images KB | LCP ms |
+|---|---|---|---|---|---|---|---|
+| auto | 1440 | high | 226 | 238 | 4/22292 | 580 | 120 |
+| auto | 390 | mid | 236 | 240 | 1/22523 | 553 | 108 |
+| still | 1440 | lite | 235 | 240 | 1/22640 | 653 | 116 |
+| still | 390 | lite | 240 | 240 | 0/22517 | 579 | 184 |
+| reduced motion | 1440 | mid | 239 | 240 | 0/22657 | 580 | 120 |
+| reduced motion | 390 | mid | 237 | 240 | 1/22513 | 715 | 184 |
+
+Still budget (tests/budget.spec.ts): whole visit 1.34 MB at 1440, 1.27 MB at 390; projected for eight scenes 1.80 MB / 1.66 MB (limit 2 MB). KavachPay's placeholder is the heaviest scene (116 KB at 1440): the terrazzo floor.
+
+## Step 1 notes
+- Frames: `DISPLAY=:1 node mockups/shoot.mjs [frame...]` → mockups/shots/<frame>-<width>.jpg; frames are gitignored (regenerate them). Every shot checks shown figures against evidence.json; none mismatched.
+- The code fallback is a small 3D scene (camera, sun, fog) painted with form-following dabs; offscreen layers use CPU raster (`willReadFrequently`) because the GPU canvas stalled 30 s+ on this many dabs. ~1.6 s to paint a 1440 scene: the production build must cache or pre-render (Phase 2).
+- Page params: `lamp=<objectId>&lx=&ly=` (point inside the object box), `t=` (reveal progress, for wipe frames), `reveal=all`.
+- Frames are stills (`still=1`). The lamp also works live: open mockups/dalal.html?scene=artc and move the cursor. fps and bundle size are not measured yet (Phase 2).
+- Not built yet: per-object WebGL masks, tiers, sound, title-card transitions, reduced-motion side-by-side, the other six scenes.
+
+## Open inputs needed from Neel
+- LinkedIn: review 3 said "LinkedIn is [CONFIRMED URL]" with the placeholder unfilled. The résumé PDF links /in/neel-kachhadia, the site /in/neelkachhadia; which one?
+- Three résumé lines without a source stay marked CHECK until Neel fixes them in the résumé
+- Case questions, ARTC headline/sentence/caption and live-region lines in his words (all [DRAFT])
+- Try the ARTC room on his real phone (emulated fps only so far)
+- Illustrator: budget and whether to commission
+- Confirm contact links carried over from the earlier site (email, LinkedIn /in/neelkachhadia, résumé: the June 2026 PDF lists his phone number, so it is withheld and the Download PDF button hidden until he supplies one without it; set `links.resumePdf` in content/site.ts); [DOMAIN] → set NEXT_PUBLIC_SITE_URL
+- Hero summary, verdict and end note in his words (all [DRAFT])
+- Positioning, role and bio in his own words (drafts in COPY.md)
+
+## Notes
+- Next action is always the first unchecked item.

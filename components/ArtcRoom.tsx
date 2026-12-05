@@ -1,0 +1,86 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { engine, type Manifest, type Mapper } from '@/lib/engine';
+import { createSim } from '@/lib/artc-sim';
+import { artc, artcSimInput } from '@/content/artc';
+import { Room } from './Room';
+import { C, along, hash, slip, crowd, birds, squash, springEase, type Pt, type Anchor, type Figs } from '@/lib/sprites';
+import { spring, step } from '@/lib/spring';
+
+const ALT = 'Painted street scene: the Central Telegraph Exchange with three counters, A1, A2 and A3, under striped awnings. A queue waits at A2 and runs out across the pavement; a news stand, a lamp post and a bicycle stand in the foreground.';
+const WARM = '#CDAE62';
+
+/** A counter's window light: a pendant bulb and the warm glass around the clerk, at `level` (0 off .. 1 on). Flat inks. */
+function windowLight(x: CanvasRenderingContext2D, X: number, Y: number, w: number, level: number) {
+  if (level <= 0) return;
+  x.globalAlpha = 0.26 * level; x.fillStyle = WARM; x.fillRect(X - w * 0.46, Y - w * 0.37, w * 0.92, w * 0.37);
+  x.globalAlpha = level; x.strokeStyle = C.ink; x.lineWidth = Math.max(1, w * 0.008); x.beginPath(); x.moveTo(X, Y - w * 0.37); x.lineTo(X, Y - w * 0.3); x.stroke();
+  x.fillStyle = '#F0DC98'; x.beginPath(); x.arc(X, Y - w * 0.285, w * 0.022, 0, 7); x.fill(); x.globalAlpha = 1;
+}
+/** A light going out (on = false) or coming on, over 300 ms: it stutters, then holds. */
+const flicker = (now: number, t0: number, on: boolean) => { const a = (now - t0) / 0.3; if (a >= 1) return on ? 1 : 0; const lit = hash(Math.floor(a * 14), 7) > (on ? 1 - a : a); return lit ? 1 : 0.12; };
+
+export function ArtcRoom({ m }: { m: Manifest }) {
+  const [stalled, setStalled] = useState(true), [copies, setCopies] = useState(true);
+  const sim = useRef((() => { const x = createSim(artcSimInput); x.advance(12); return x; })()); // already busy when the iris opens
+  // what the painter needs to stage each change as an event: when it happened
+  const ev = useRef({ stalled: true, tStall: -10, copies: true, tCopies: -10 });
+  useEffect(() => {
+    sim.current.set({ stalled, hedging: copies }); const e = ev.current, now = performance.now() / 1000;
+    if (stalled !== e.stalled) { Object.assign(e, { stalled, tStall: now }); engine.push('artc', 'sill.A2'); }
+    if (copies !== e.copies) { Object.assign(e, { copies, tCopies: now }); engine.push('artc', copies ? 'sill.A3' : 'pile', 0.12); }
+  }, [stalled, copies]);
+  useEffect(() => {
+    const queue = Array.from({ length: 8 }, () => spring(1, 40, 0.8));
+    engine.setPainter('artc', (sx, rx, map: Mapper, dt, A) => {
+      const s = sim.current; s.advance(s.t + dt); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000, e = ev.current;
+      const at = (path: Pt[], p: number) => { const [x, y, a] = along(path, Math.min(1, p)); let [X, Y] = P([x, y]); if (p > 1) { const n = path.length, d = Math.hypot(path[n - 1][0] - path[n - 2][0], path[n - 1][1] - path[n - 2][1]); X += Math.cos(a) * (p - 1) * d * k; Y += Math.sin(a) * (p - 1) * d * k; } return [X, Y, a] as const; };
+      const sill = (c: number) => A[`sill.A${c + 1}`] as Pt;
+      // the window lights: A2's flickers out over 300 ms when it stalls, and back on when it recovers; A3 brightens as a copy lands
+      for (let c = 0; c < 3; c++) { const [x, y, w] = sill(c), [X, Y] = P([x, y]), landed = c === 2 && v.done.some((d) => d.copy && d.age < 0.4) ? 0.5 : 0;
+        windowLight(sx, X, Y - 4 * k, w * k, (c === 1 ? flicker(now, e.tStall, !e.stalled) : 1) + landed); }
+      // people: clerks breathing at their windows; the queue at A2 grows with its pile (people walk in, or drift away when it clears)
+      const want = !e.stalled ? 1 : Math.max(3, Math.min(6, 2 + Math.round(v.queues[1] / 2)));
+      queue.forEach((q, i) => { q.target = i < want ? 1 : 0; step(q, dt); });
+      crowd(sx, A.people as Anchor[], P, k, now, (a, i) => {
+        if (a.role === 'clerk.A2' && e.stalled) return { pose: 'buried' }; // at A2 the clerk is snowed under
+        if (a.role === 'boy') return { pose: 'stand' };
+        if (a.role === 'walk.a1') { const u = now * 0.22; return { dx: Math.sin(u) * 60, face: Math.cos(u) > 0 ? 1 : -1, phase: now * 1.15 }; }
+        if (a.role?.startsWith('queue.')) { const p = queue[+a.role.slice(6)].x, moving = Math.abs(queue[+a.role.slice(6)].v) > 0.02;
+          return { dx: (1 - p) * 90, alpha: Math.max(0, Math.min(1, p * 1.4)), hide: p < 0.02, ...(moving ? { pose: 'walk' as const, phase: now * 1.6 + i, face: queue[+a.role.slice(6)].target ? -1 : 1 } : {}) }; }
+      }, A.figures as Figs);
+      // surface: telegrams come up the street on the wires, then wait on each counter's sill
+      v.wire.forEach((w) => { const [X, Y, a] = at((A.wires as Pt[][])[w.id % 4], w.p); slip(sx, X, Y, a, 5 * k, C.paper, C.ox); });
+      v.queues.forEach((n, c) => { const [x, y, w] = sill(c); const [X, Y] = P([x, y]), W = w * k;
+        for (let i = 0; i < Math.min(n, 30); i++) { const col = i % 6, row = Math.floor(i / 6); slip(sx, X - W * 0.36 + col * W * 0.145 + hash(i) * 3, Y - 4 * k - row * 6 * k - hash(i, 2) * 2, (hash(i, 3) - 0.5) * 0.8, 4.2 * k, C.paper, C.ox); } });
+      // the jam: a slip stuck in A2's slot, squashed on impact, wobbling to rest (and held squashed while A2 stays stalled)
+      if (e.stalled) { const [x, y] = sill(1), [X, Y] = P([x, y]), [qx, qy] = squash(now, e.tStall, 0.45); sx.save(); sx.translate(X, Y - 2 * k); sx.scale(qx * 1.12, qy * 0.88); slip(sx, 0, 0, 0, 6 * k, C.paper, C.ox); sx.restore(); }
+      // a copy leaves A2 for another counter across the front, springing past the window and settling into it
+      v.out.filter((o) => o.copy).forEach((o) => { const [x0, y0] = sill(1), [x1, y1] = sill(o.counter), u = springEase(Math.min(1, o.p * 1.15)), [X0, Y0] = P([x0, y0 - 10]), [X1, Y1] = P([x1, y1 - 10]);
+        slip(sx, X0 + (X1 - X0) * u, Y0 + (Y1 - Y0) * u - Math.sin(Math.min(1, o.p * 1.15) * Math.PI) * 46 * k, (u - 1) * 3, 5.5 * k, C.paper, C.ox); });
+      birds(sx, now, map.w, map.h * 0.05, map.h * 0.22, k);
+      // reveal: slips in the tubes, the pile at A2, copies rushing to their counter with an overshoot
+      v.inTube.forEach((p) => { const [X, Y, a] = at(A['tube.in'] as Pt[], p); slip(rx, X, Y, a, 4.5 * k, C.line, C.xray, 0.95); });
+      v.out.forEach((o) => { const path = A[`tube.A${o.counter + 1}`] as Pt[], q = o.copy ? springEase(o.p) : o.p, [X, Y, a] = at(path, q);
+        if (o.copy) { for (let t = 1; t <= 8; t++) { const [bx, by] = at(path, Math.max(0, Math.min(1, q) - t * 0.025)); rx.strokeStyle = C.uv; rx.globalAlpha = 0.6 * (1 - t / 9); rx.lineWidth = 3 * k * (1 - t / 10); rx.beginPath(); rx.moveTo(bx, by); rx.lineTo(X, Y); rx.stroke(); } rx.globalAlpha = 1; slip(rx, X, Y, a, 6.5 * k, C.uv, C.xray); }
+        else slip(rx, X, Y, a, 4.5 * k, C.line, C.xray, 0.95); });
+      if (e.stalled) { const path = A['tube.A2'] as Pt[], [X, Y, a] = at(path, 0.97), [qx, qy] = squash(now, e.tStall, 0.5); rx.save(); rx.translate(X, Y); rx.rotate(a); rx.scale(qx * 1.15, qy * 0.85); slip(rx, 0, 0, 0, 5.5 * k, C.uv, C.xray); rx.restore(); }
+      const [px, py, pr] = A.pile as Pt, [PX, PY] = P([px, py]), R = pr * k, n = v.queues[1];
+      const spread = Math.min(1, 0.35 + Math.sqrt(n) / 7), H = R * Math.min(1.5, 0.15 + n * 0.035);
+      for (let i = 0; i < Math.min(n * 3, 180); i++) { const u = hash(i) * 2 - 1, h = hash(i, 5); slip(rx, PX + u * R * spread, PY - h * H * (1 - u * u) - 3 * k, (hash(i, 7) - 0.5) * 2.4, 4.6 * k, hash(i, 9) < 0.8 ? C.uv : C.line, C.xray, 0.9); }
+      [0, 2].forEach((c) => { const [dx, dy] = P(A[`desk.A${c + 1}`] as Pt); for (let i = 0; i < Math.min(v.queues[c], 8); i++) slip(rx, dx - 10 * k + hash(i + c * 9) * 20 * k, dy - 3 * k - i * 3 * k, (hash(i, c) - 0.5) * 0.6, 4.4 * k, v.copiesWaiting[c] > i ? C.uv : C.line, C.xray); });
+      v.done.forEach((d) => { const [dx, dy] = P(A[`desk.A${d.counter + 1}`] as Pt); rx.strokeStyle = d.copy ? C.uv : C.line; rx.globalAlpha = 1 - d.age / 0.6; rx.lineWidth = 2 * k; rx.beginPath(); rx.arc(dx, dy - 14 * k, (6 + d.age * 30) * k, 0, 7); rx.stroke(); rx.globalAlpha = 1; });
+    });
+    return () => engine.setPainter('artc', null);
+  }, []);
+
+  const state = !stalled ? 'healthy' : copies ? 'stalledCopies' : 'stalledNoCopies';
+  return (
+    <Room id="artc" m={m} alt={ALT} c={artc} live={artc.live[state]} shows={(show) => show === state || (show === 'stalled' && stalled)}
+      states={[['A2', stalled ? 'stalled' : 'healthy'], ['Backup copies', copies ? 'on' : 'off']]} controls={<>
+      {/* the button names the action; the state reads beside the controls */}
+      <button className="plate" onClick={() => setStalled(!stalled)}>{stalled ? 'Recover A2' : 'Stall A2'}</button>
+      <button className="plate" onClick={() => setCopies(!copies)}>{copies ? 'Turn copies off' : 'Turn copies on'}</button>
+    </>} />
+  );
+}

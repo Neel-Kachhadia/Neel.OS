@@ -1,0 +1,42 @@
+# deps / build
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# env & secrets (example files are safe to commit)
+.env*
+!.env.example
+
+# test output
+test-results/
+playwright-report/
+
+# OS / editor
+.DS_Store
+*.log
+
+# local font build workspace (sources are large; built woff2 is committed)
+fonts/_iosevka-build/
+
+# review recordings (large; shared outside git)
+review/
+
+# research captures (large; regenerate with scripts/research)
+research/captures/
+
+# moodboard images (third-party, many copyrighted; sources in MOODBOARD.md)
+research/moodboard/*.jpg
+
+# style-frame output (regenerate with mockups/shoot.mjs)
+mockups/shots/
+
+# third-party site screenshots (copyrighted; regenerate with scripts/research)
+research/sheets/
+
+# local-only files
+neel-os.zip
+neel-os/
+.claude/

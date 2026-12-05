@@ -1,0 +1,1356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>loading</title>
+<!-- Style frames, The Dalal Street Files. ?scene=intro|artc &lamp=<objectId>|x,y &t=0..1 (reveal progress) &still=1 -->
+<style>
+@font-face { font-family: 'Rozha One'; src: url(fonts/RozhaOne-Regular.ttf); }
+@font-face { font-family: Mukta; src: url(fonts/Mukta-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Mukta; src: url(fonts/Mukta-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: Mukta; src: url(fonts/Mukta-ExtraBold.ttf); font-weight: 800; }
+:root { --celadon:#C3D1BC; --paper:#D5DFCE; --ink:#13231C; --oxblood:#7B1F24; --ticker:#175C39; --brass:#A9853F; --teal:#1F4B55; --rise:#6FC58C; --xray:#0B1521; --line:#D6F1F4; --mid:#7FB3C2; --uv:#C8EE3F; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--celadon); color: var(--ink); font: 400 17px/1.5 Mukta, sans-serif; }
+canvas#paint { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#ui a, #ui button, #ui summary { pointer-events: auto; }
+.disp { font-family: 'Rozha One', serif; font-weight: 400; line-height: .95; }
+svg.letter { display: block; overflow: visible; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.abs { position: absolute; }
+a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
+:focus-visible { outline: 3px solid var(--uv); outline-offset: 3px; box-shadow: 0 0 0 6px var(--ink); }
+.draft { font: 600 11px/1 Mukta; letter-spacing: .08em; color: var(--ink); background: var(--uv); padding: 3px 5px 2px; vertical-align: middle; white-space: nowrap; }
+
+/* intro: billing block painted onto the poster */
+.billing { position: absolute; color: var(--paper); text-transform: uppercase; text-align: center; }
+.billing .by { font: 600 12px/1.2 Mukta; letter-spacing: .22em; }
+.billing .by b { display: block; font: 400 30px/1 'Rozha One'; letter-spacing: .06em; margin: 4px 0 10px; }
+.billing .cast { font: 400 19px/1.25 'Rozha One'; letter-spacing: .05em; color: #D9C9A0; }
+.billing .cast i { font-style: normal; color: var(--paper); }
+.billing .with { font: 600 11.5px/1.5 Mukta; letter-spacing: .16em; margin-top: 8px; }
+.billing .tag { font: 600 11.5px/1.5 Mukta; letter-spacing: .16em; margin-top: 10px; padding-top: 8px; border-top: 1.5px solid currentColor; display: inline-block; }
+.ticker { position: absolute; left: 0; top: 0; background: var(--ink); color: var(--rise); font: 600 13px/1 Mukta; letter-spacing: .06em; white-space: nowrap; padding: 4px 8px 3px; }
+
+/* case */
+.panel { position: absolute; }
+.caseno { font: 600 14px/1 Mukta; letter-spacing: .18em; text-transform: uppercase; color: var(--oxblood); display: flex; gap: .8em; align-items: center; }
+.caseno::after { content: ''; height: 2px; width: 44px; background: var(--oxblood); }
+.h3 { font-size: 28px; margin: 0 0 8px; }
+.lede { font-size: 18px; max-width: 26em; }
+.controls { display: flex; gap: 10px; margin: 16px 0 10px; flex-wrap: wrap; }
+.plate { font: 600 15px/1 Mukta; padding: 11px 14px 10px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 2px; cursor: pointer; }
+.plate[aria-pressed=true] { background: var(--oxblood); border-color: var(--oxblood); color: var(--paper); }
+.sim { font-size: 14px; color: var(--teal); }
+.live { margin-top: 10px; font-size: 15px; border-left: 3px solid var(--oxblood); padding: 2px 0 2px 12px; max-width: 30em; }
+.lampnote { margin-top: 10px; font-size: 14px; max-width: 32em; }
+.lampnote summary { font-weight: 600; cursor: pointer; color: var(--ink); }
+.results { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+.card { background: var(--paper); padding: 14px 16px 12px; border-top: 3px solid var(--ink); }
+.card .big { font-size: 34px; }
+.card .label { font-size: 15px; line-height: 1.35; margin-top: 6px; }
+.card .cls { font: 600 12px/1.3 Mukta; letter-spacing: .1em; text-transform: uppercase; color: var(--teal); margin-top: 8px; }
+.card a { display: inline-block; font-size: 14px; font-weight: 600; margin-top: 6px; }
+</style>
+</head>
+<body>
+<canvas id="paint" aria-hidden="true"></canvas>
+<main id="ui"></main>
+<script>
+const Q = new URLSearchParams(location.search);
+const SCENE = Q.get('scene') || 'intro';
+const W = innerWidth, H = innerHeight, DPR = Math.min(devicePixelRatio, 2), PORT = W < H;
+const K = { celadon:'#C3D1BC', paper:'#D5DFCE', ink:'#13231C', oxblood:'#7B1F24', ticker:'#175C39', brass:'#A9853F', teal:'#1F4B55', sky:'#3E7A80', rise:'#6FC58C', xray:'#0B1521', line:'#D6F1F4', mid:'#7FB3C2', uv:'#C8EE3F' };
+const DISP = "'Rozha One', serif", BODY = 'Mukta, sans-serif';
+
+// ---------- seeded colour and brush helpers ----------
+let seed = (+Q.get('seed') || 11) >>> 0;
+const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const R = (a, b) => a + (b - a) * rnd();
+const rgb = (h) => typeof h !== 'string' ? h : [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { a = rgb(a); b = rgb(b); return a.map((x, i) => x + (b[i] - x) * t); };
+const css = (c, al = 1) => { c = rgb(c); return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${al})`; };
+const hex = (c) => '#' + rgb(c).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+const cl = (t) => Math.max(0, Math.min(1, t));
+const sm = (a, b, t) => { t = cl((t - a) / (b - a)); return t * t * (3 - 2 * t); };
+const ramp = (st) => (t) => { t = cl(t); for (let i = 1; i < st.length; i++) if (t <= st[i][0]) { const [t0, c0] = st[i - 1], [t1, c1] = st[i]; return mix(c0, c1, (t - t0) / (t1 - t0 || 1)); } return rgb(st.at(-1)[1]); };
+function layer() { const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR; const x = c.getContext('2d', { willReadFrequently: true }); /* CPU raster: the GPU canvas stalled 30 s+ on this many dabs */ x.scale(DPR, DPR); return { c, x }; }
+const bbox = (pts) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; };
+const toPath = (pts) => { const p = new Path2D(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.closePath(); return p; };
+// hand-cut edge: subdivide and nudge each vertex a little
+function wob(pts, amp = .6, step = 9) {
+  const p = new Path2D();
+  pts.forEach(([x0, y0], i) => { const [x1, y1] = pts[(i + 1) % pts.length]; const n = Math.min(300, Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step))); // cap: points behind the camera project far off-screen
+    for (let j = 0; j < n; j++) { const t = j / n, x = x0 + (x1 - x0) * t + (j ? R(-amp, amp) : 0), y = y0 + (y1 - y0) * t + (j ? R(-amp, amp) : 0); i || j ? p.lineTo(x, y) : p.moveTo(x, y); } });
+  p.closePath(); return p;
+}
+// gouache: underpaint in small cells, then opaque dabs whose direction follows the form (o.dir: angle or fn(x,y))
+function paint(x, pts, shade, o = {}) {
+  if (pts.length < 3) return;
+  const path = o.path || wob(pts, o.wob ?? .6, o.step ?? 9), b = o.box || bbox(pts);
+  if (b.w < .5 || b.h < .5 || b.x > W + 50 || b.y > H + 50 || b.x + b.w < -50 || b.y + b.h < -50) return path;
+  const { dir = 0, len = 12, w = 3, dens = 24, spread = .25, jit = 6, a0 = .55, a1 = .95, cell = 6, ga = 1 } = o;
+  const cx = Math.max(b.x, -20), cy = Math.max(b.y, -20), cw = Math.min(b.x + b.w, W + 20) - cx, ch = Math.min(b.y + b.h, H + 20) - cy;
+  x.save(); x.clip(path);
+  if (o.under !== false) for (let yy = cy - cell; yy < cy + ch + cell; yy += cell) for (let xx = cx - cell; xx < cx + cw + cell; xx += cell) { x.fillStyle = css(shade(xx + cell / 2, yy + cell / 2), ga); x.fillRect(xx, yy, cell + .6, cell + .6); }
+  x.lineCap = 'round';
+  const n = Math.min(60000, (cw + 8) * (ch + 8) / dens);
+  for (let i = 0; i < n; i++) {
+    const px = R(cx - 4, cx + cw + 4), py = R(cy - 4, cy + ch + 4), c = shade(px, py), j = R(-jit, jit);
+    x.strokeStyle = css([c[0] + j, c[1] + j, c[2] + j * .8], R(a0, a1) * ga); x.lineWidth = w * R(.6, 1.4);
+    const an = (typeof dir === 'function' ? dir(px, py) : dir) + R(-spread, spread), l = len * R(.5, 1.3);
+    x.beginPath(); x.moveTo(px - Math.cos(an) * l / 2, py - Math.sin(an) * l / 2); x.lineTo(px + Math.cos(an) * l / 2, py + Math.sin(an) * l / 2); x.stroke();
+  }
+  x.restore(); return path;
+}
+const flat = (c) => { c = rgb(c); return () => c; };
+// a painted line: short overlapping strokes
+function edge(x, [x0, y0], [x1, y1], c, w = 2.5, al = .9) {
+  const n = Math.min(400, Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7))); x.lineCap = 'round';
+  for (let i = 0; i < n; i++) { const t0 = i / n, t1 = Math.min(1, (i + 1.4) / n);
+    x.strokeStyle = css(mix(c, '#ffffff', R(0, .06)), al * R(.75, 1)); x.lineWidth = w * R(.7, 1.15);
+    x.beginPath(); x.moveTo(x0 + (x1 - x0) * t0 + R(-.4, .4), y0 + (y1 - y0) * t0 + R(-.4, .4)); x.lineTo(x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1); x.stroke(); }
+}
+const ellipsePts = (cx, cy, rx, ry, n = 28) => Array.from({ length: n }, (_, i) => [cx + Math.cos(i / n * 6.283) * rx, cy + Math.sin(i / n * 6.283) * ry]);
+
+// ---------- a small perspective camera: everything is placed in metres and projected ----------
+let cam, S, FOG = null;
+const norm = (v) => { const l = Math.hypot(...v); return v.map((a) => a / l); };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function camera({ pos, yaw, pitch, f, cx, cy }) {
+  const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  const P = ([X, Y, Z]) => { const x = X - pos[0], y = Y - pos[1], z = Z - pos[2]; const x1 = x * ca - z * sa, z1 = x * sa + z * ca; const y2 = y * cb - z1 * sb, z2 = Math.max(.08, y * sb + z1 * cb); return [cx + f * x1 / z2, cy - f * y2 / z2, z2]; };
+  return { P, f, pos };
+}
+const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const fw = (F, u, v) => lerp3(lerp3(F.c[0], F.c[1], u), lerp3(F.c[3], F.c[2], u), v);
+const fs = (F, u, v) => cam.P(fw(F, u, v));
+const fq = (F, u0 = 0, v0 = 0, u1 = 1, v1 = 1) => [fs(F, u0, v0), fs(F, u1, v0), fs(F, u1, v1), fs(F, u0, v1)];
+const wp = (pts) => pts.map(cam.P);
+function box(x0, x1, y0, y1, z0, z1) {
+  return { front: { c: [[x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0]], n: [0, 0, -1], w: x1 - x0, h: y1 - y0 },
+    left: { c: [[x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [x0, y0, z1]], n: [-1, 0, 0], w: z1 - z0, h: y1 - y0 },
+    right: { c: [[x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0]], n: [1, 0, 0], w: z1 - z0, h: y1 - y0 } };
+}
+const seen = (F) => { const p = F.c[0]; return dot(F.n, [cam.pos[0] - p[0], cam.pos[1] - p[1], cam.pos[2] - p[2]]) > 0; };
+const lit = (n) => Math.max(0, dot(n, S));
+// brush direction along a face's horizontal (u) or vertical (v) axis, measured on screen
+const axis = (F, k) => { const a = k === 'u' ? fs(F, .45, .5) : fs(F, .5, .45), b = k === 'u' ? fs(F, .55, .5) : fs(F, .5, .55); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+const fog = (c, z) => FOG ? mix(c, FOG.c, cl((z - FOG.near) / (FOG.far - FOG.near)) * FOG.max) : rgb(c);
+// paint one face, shaded by light (lo → hi) and darkened toward the ground; strokes follow the face
+function face(x, F, lo, hi, o = {}) {
+  const q = fq(F), z = (q[0][2] + q[2][2]) / 2, L = o.L ?? cl(lit(F.n) * (o.k ?? 2.2)), b = bbox(q);
+  const c0 = fog(mix(lo, hi, L), z), c1 = fog(mix(mix(lo, hi, L), o.foot || lo, .35), z);
+  paint(x, q, (px, py) => mix(c0, c1, sm(b.y, b.y + b.h, py) * (o.grad ?? .7)), { dir: axis(F, o.ax || 'v'), len: o.len || 12, dens: o.dens || 24, spread: .12, wob: .4, ...o.p });
+  return q;
+}
+// text laid on a face (affine fit, good for small plates)
+function faceText(x, F, u0, v0, u1, v1, str, col, font = DISP, k = .62) {
+  const tl = fs(F, u0, v0), tr = fs(F, u1, v0), bl = fs(F, u0, v1), bw = 100, bh = 100 * (F.h * (v1 - v0)) / (F.w * (u1 - u0));
+  x.save(); x.setTransform(DPR * (tr[0] - tl[0]) / bw, DPR * (tr[1] - tl[1]) / bw, DPR * (bl[0] - tl[0]) / bh, DPR * (bl[1] - tl[1]) / bh, DPR * tl[0], DPR * tl[1]);
+  let size = bh * k; x.font = `${size}px ${font}`; const m = x.measureText(str).width; if (m > bw * .9) { size *= bw * .9 / m; x.font = `${size}px ${font}`; }
+  x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(str, bw / 2, bh / 2 + size * .05); x.restore();
+}
+// arch outline in a face's (u,v) space
+const archUV = (u0, u1, vTop, vBot, aspect) => { const pts = [[u0, vBot]], r = (u1 - u0) / 2, rv = r * aspect; for (let i = 0; i <= 10; i++) { const a = Math.PI + i / 10 * Math.PI; pts.push([u0 + r + Math.cos(a) * r, vTop + rv + Math.sin(a) * rv]); } pts.push([u1, vBot]); return pts; };
+
+// ---------- period people (Bombay, 1950s–60s): kurta and cap, bush shirt, sari, jacket and felt hat, messenger boy ----------
+const SKIN = ['#6B4630', '#7A5236', '#5C3D2A', '#86603F'];
+function figure(x, fx, fy, h, sp) {
+  const { kind = 'kurta', pose = 'stand', face: fc = 1, light = 'side', rim = mix(K.brass, K.paper, .45), rimSide = -1, cloth = K.paper, cloth2 = K.teal, skin = SKIN[0], mono, ga = 1 } = sp;
+  const s = pose === 'walk' ? .14 : .04, dark = mix(K.ink, K.teal, .3);
+  const hd = { walk: [[-.1, .53], [.11, .55]], stand: [[-.03, .49], [.05, .5]], read: [[.14, .64], [.16, .67]], watch: [[.13, .7], [.12, .66]], talk: [[.21, .7], [.02, .5]], bag: [[.05, .5], [-.03, .51]], sit: [[.2, .52], [.22, .55]], buried: [[.13, 1.02], [.2, .56]] }[pose];
+  const parts = [];
+  const add = (pts, c, dir = -Math.PI / 2) => parts.push({ pts, c, dir });
+  const limb = (a, b, w, c) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2; add([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], c, Math.atan2(-dy, dx * fc)); };
+  const arm = (hand, c, w = .045) => { const sh = [hand[0] > 0 ? .03 : -.03, .79], el = hand[1] > .6 ? [hand[0] * .35 + .04, .64] : [hand[0] * .5, .65]; limb(sh, el, w, c); limb(el, hand, w * .85, c); add(ellipsePts(hand[0], hand[1] - .005, .022, .022, 8), skin); };
+  const seated = pose === 'sit' || pose === 'buried';
+  const legs = (c, top = .5, w = .062) => { if (pose === 'buried' || sp.legs === false) return; // legs: false behind a counter
+    if (seated) { const st = mix(K.brass, K.ink, .6); if (sp.seat !== false) { add([[-.09, .43], [.07, .43], [.07, .4], [-.09, .4]], st); limb([-.075, .4], [-.085, 0], .016, st); limb([.055, .4], [.065, 0], .016, st); } // a stool, thighs forward, shins down
+      limb([-.02, top - .03], [.2, top - .02], w, mix(c, K.ink, .2)); limb([.02, top - .04], [.22, top - .03], w, c); limb([.2, top - .02], [.19, .02], w * .9, mix(c, K.ink, .2)); limb([.22, top - .03], [.23, .02], w * .9, c);
+      add([[.18, 0], [.27, 0], [.26, .025], [.19, .025]], K.ink); add([[.21, .005], [.3, .005], [.29, .03], [.22, .03]], K.ink); return; } const fF = pose === 'walk' ? [s * .7, 0] : [s, 0], bF = pose === 'walk' ? [-s * .55, 0] : [-s * .6, 0]; limb([-.025, top], bF, w, c); limb([.025, top], fF, w, c); add([[bF[0] - .03, 0], [bF[0] + .05, 0], [bF[0] + .04, .025], [bF[0] - .02, .025]], K.ink); add([[fF[0] - .02, 0], [fF[0] + .07, 0], [fF[0] + .06, .025], [fF[0] - .01, .025]], K.ink); };
+  const torso = (c, hem, wTop = .19, wHem = .2) => add([[-wTop / 2, .81], [wTop / 2, .81], [wHem / 2, hem], [-wHem / 2, hem]], c);
+  const head = (hair = dark) => { add([[-.022, .83], [.022, .83], [.02, .87], [-.02, .87]], mix(skin, K.ink, .2)); add(ellipsePts(.012, .915, .055, .064, 16), skin); add([[.062, .93], [.08, .905], [.062, .9]], skin); add(ellipsePts(-.012, .912, .011, .016, 8), mix(skin, K.ink, .2)); add([[-.05, .93], [.06, .95], [.06, .975], [.0, .985], [-.05, .965]], hair); if (!mono && h > 60) add(ellipsePts(.04, .922, .008, .007, 6), K.ink); };
+  const far = hd[0], near = hd[1];
+  if (kind === 'kurta') { arm(far, mix(cloth, K.teal, .15)); legs(mix(cloth, K.celadon, .3)); torso(cloth, .3, .19, .25); arm(near, cloth); head(); add([[-.055, .955], [.065, .955], [.055, 1.0], [-.045, .995]], K.paper); }
+  else if (kind === 'shirt') { arm(far, mix(cloth, K.teal, .15), .04); legs(cloth2, .5, .066); torso(cloth, .45, .2, .2); arm(near, cloth, .042); head(); }
+  else if (kind === 'jacket') { arm(far, mix(cloth2, K.ink, .2)); legs(mix(K.ink, cloth2, .3), .5, .064); torso(cloth2, .4, .21, .21); add([[-.012, .8], [.024, .8], [.006, .66]], K.paper); arm(near, cloth2); head(); add(ellipsePts(.012, .975, .095, .016, 14), mix(K.ink, K.teal, .2)); add([[-.045, .975], [.07, .975], [.06, 1.04], [-.035, 1.04]], mix(K.ink, K.teal, .2)); }
+  else if (kind === 'sari') { arm(far, skin, .038); add([[-.1, .52], [.1, .52], [.13, 0], [-.12, 0]], cloth); torso(cloth2, .52, .17, .17); add([[.07, .81], [.1, .79], [-.03, .5], [-.1, .52], [-.09, .62]], cloth); add([[-.06, .8], [-.015, .81], [-.07, .44], [-.11, .46]], mix(cloth, K.ink, .15)); arm(near, skin, .036); head(); add(ellipsePts(-.05, .925, .03, .03, 10), dark); }
+  else if (kind === 'boy') { arm(far, skin, .04); legs(skin, .37, .055); add([[-.09, .5], [.09, .5], [.1, .36], [-.1, .36]], cloth2); torso(cloth, .48, .18, .19); add([[.07, .8], [.09, .78], [-.07, .5], [-.09, .52]], mix(K.brass, K.ink, .4)); add([[-.13, .55], [-.04, .55], [-.04, .43], [-.13, .43]], mix(K.brass, K.ink, .35)); arm(near, skin, .04); head(); }
+  if (pose === 'read') add([[.08, .55], [.3, .57], [.29, .8], [.07, .78]], mix(K.paper, K.celadon, .3));
+  if (pose === 'bag') add([[.0, .4], [.1, .4], [.1, .49], [.0, .49]], mix(K.oxblood, K.ink, .35));
+  if (pose === 'buried') add([[.1, 1.0], [.2, 1.02], [.19, 1.08], [.09, 1.06]], K.uv);
+  const toS = (pts, dx = 0) => pts.map(([u, v]) => [fx + u * h * fc + dx, fy - v * h]);
+  const draw = (override, dx) => parts.forEach((pt) => { const pp = toS(pt.pts, dx), b = bbox(pp);
+    const base = override || (mono ? (pt.c === K.uv ? K.uv : mono) : light === 'back' ? mix(dark, pt.c, .3) : pt.c);
+    const shade = override || mono || light === 'back' ? flat(base) : (px) => mix(mix(base, K.paper, .2), mix(base, K.ink, .3), cl((px - b.x) / Math.max(1, b.w)));
+    paint(x, pp, shade, { dens: 6, len: Math.max(2, h * .035), w: Math.max(1, h * .011), jit: 4, wob: Math.min(.4, h * .003), step: 3, dir: pt.dir, spread: .15, cell: 2, ga }); });
+  if (light === 'back' && !mono) draw(rgb(rim), rimSide * Math.max(1.1, h * .012));
+  draw(null, 0);
+}
+// a parked bicycle (telegram messengers)
+function bicycle(x, fx, fy, h, fc, col = K.ink) {
+  const P = ([u, v]) => [fx + u * h * fc, fy - v * h], r = .2, lw = Math.max(1.2, h * .013);
+  x.save(); x.strokeStyle = css(col); x.lineWidth = lw; x.lineCap = 'round';
+  [[-.3, r], [.32, r]].forEach((c) => { const [a, b] = P(c); x.beginPath(); x.ellipse(a, b, r * h, r * h, 0, 0, 7); x.stroke(); });
+  const L = (...pts) => { x.beginPath(); pts.map(P).forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); };
+  L([-.3, r], [-.02, r], [.24, .55], [.32, r]); L([-.3, r], [-.1, .52], [-.02, r]); L([-.1, .52], [.24, .55]); L([-.16, .56], [-.04, .56]); L([.24, .55], [.22, .64], [.15, .66]);
+  x.restore();
+}
+// ground shadow cast away from the sun
+function castShadow(x, X, Z, hm, col, al, wM = .5, clipZ) {
+  const d = norm([-S[0], 0, -S[2]]), L = hm * Math.hypot(S[0], S[2]) / Math.max(.05, S[1]);
+  let e = [X + d[0] * L, 0, Z + d[2] * L]; if (clipZ && e[2] > clipZ) { const t = (clipZ - Z) / (e[2] - Z); e = [X + (e[0] - X) * t, 0, clipZ]; } if (e[2] < 1.2) { const t = (1.2 - Z) / (e[2] - Z); e = [X + (e[0] - X) * t, 0, 1.2]; }
+  const p = [-d[2] * wM / 2, 0, d[0] * wM / 2];
+  paint(x, wp([[X + p[0], 0, Z + p[2]], [e[0] + p[0] * .5, 0, e[2] + p[2] * .5], [e[0] - p[0] * .5, 0, e[2] - p[2] * .5], [X - p[0], 0, Z - p[2]]]), flat(col), { dens: 14, a0: al * .8, a1: al, under: false, len: 8 });
+}
+// a person as a sprite anchor: feet, height in px and dress; the site draws and animates it (lib/sprites.ts person)
+function figAnchor(fx, fy, h, sp) {
+  const r1 = (v) => Math.round(v * 10) / 10;
+  cast.x.save(); if (sp.clip) { cast.x.beginPath(); cast.x.rect(0, 0, W, sp.clip); cast.x.clip(); } figure(cast.x, fx, fy, h, sp); cast.x.restore();
+  (ANCH.people ||= []).push({ x: r1(fx), y: r1(fy), h: r1(h), kind: sp.kind || 'kurta', pose: sp.pose || 'stand', face: sp.face || 1, cloth: hex(sp.cloth ?? K.paper), cloth2: hex(sp.cloth2 ?? K.teal), skin: sp.skin || SKIN[0], ...(sp.clip ? { clip: r1(sp.clip) } : {}), ...(sp.role ? { role: sp.role } : {}) });
+}
+const STYLE = 1.35; // poster licence: people a third larger than life, so they read as people
+function placeFig(x, X, Z, hm, sp, shadow) {
+  hm *= sp.scale ?? STYLE;
+  const [fx, fy] = cam.P([X, 0, Z]), h = fy - cam.P([X, hm, Z])[1];
+  if (shadow) castShadow(x, X, Z, hm, shadow.c, shadow.a, .45, shadow.clipZ);
+  if (sp.bike) { const [bx, by] = cam.P([X + sp.bike, 0, Z + .3]); bicycle(x, bx, by, h, sp.face || 1); }
+  if (EXPORT && !sp.bake) figAnchor(fx, fy, h, sp); else figure(x, fx, fy, h, sp); return [fx, fy, h];
+}
+
+// a neighbour's street face: cornices, shuttered windows, a few balconies, shopfronts with awnings and signboards (calm = pale, behind the text)
+function frontage(x, f, nhi, calm, x0) {
+  const bays = Math.round(f.w / 3.4), floors = Math.floor(f.h / 3.6), ink = (c, t) => calm ? mix(nhi, c, t * .6) : mix(nhi, c, t);
+      for (let rr = 1; rr < floors; rr++) { const vb = 1 - (rr * 3.6) / f.h; // a cornice line and a shadow under it at every floor
+        paint(x, fq(f, 0, vb - .22 / f.h, 1, vb), flat(ink(K.paper, .5)), { dir: axis(f, 'u'), dens: 10, len: 10, cell: 3 }); paint(x, fq(f, 0, vb, 1, vb + .35 / f.h), flat(ink(K.teal, .6)), { dir: axis(f, 'u'), dens: 10, a0: .4, a1: .6, under: false }); }
+      for (let rr = 1; rr < floors; rr++) for (let c = 0; c < bays; c++) { const v1 = 1 - (rr * 3.6 + 1) / f.h, v0 = v1 - 2 / f.h, u0 = (c + .3) / bays, u1 = (c + .7) / bays, sw = .13 / bays;
+        paint(x, fq(f, u0, v0, u1, v1), flat(ink(mix(K.teal, K.ink, R(.15, .4)), .85)), { dens: 10, len: 5, cell: 3, dir: Math.PI / 2 });
+        [[u0 - sw, u0], [u1, u1 + sw]].forEach(([a, b]) => paint(x, fq(f, a, v0, b, v1), flat(ink(mix(K.ticker, K.teal, R(.2, .6)), .7)), { dens: 8, len: 5, cell: 2, dir: Math.PI / 2 })); // open shutters
+        if (rr === 1 && c % 2 === 0) { paint(x, fq(f, u0 - sw, v1, u1 + sw, v1 + .18 / f.h), flat(ink(K.ink, .6)), { dens: 6, cell: 2 }); for (let i = 0; i <= 6; i++) edge(x, fs(f, u0 - sw + (u1 - u0 + 2 * sw) * i / 6, v1), fs(f, u0 - sw + (u1 - u0 + 2 * sw) * i / 6, v1 - .9 / f.h), ink(K.ink, .55), 1.1, .7); edge(x, fs(f, u0 - sw, v1 - .9 / f.h), fs(f, u1 + sw, v1 - .9 / f.h), ink(K.ink, .6), 1.5, .8); } }
+      // shopfronts: shutters half up, an awning and a signboard per shop
+      const shops = Math.max(1, Math.round(f.w / 6.5)), SIGNS = ['STATIONERS', 'TAILORS', 'CHEMIST', 'TYPEWRITERS', 'SWEETS', 'WATCHES'];
+      for (let c = 0; c < shops; c++) { const u0 = (c + .08) / shops, u1 = (c + .92) / shops, top = 1 - 3.1 / f.h;
+        paint(x, fq(f, u0, top + .5 / f.h, u1, 1), (px, py) => mix(ink(mix(K.ink, K.teal, .4), .8), ink(mix(K.brass, K.paper, .3), .6), cl((py - fs(f, u0, top)[1]) / 60)), { dens: 10, len: 6, cell: 3, dir: Math.PI / 2 });
+        for (let i = 1; i < 6; i++) edge(x, fs(f, u0, top + .5 / f.h + i * .14 / f.h), fs(f, u1, top + .5 / f.h + i * .14 / f.h), ink(K.ink, .4), 1, .5);
+        paint(x, fq(f, u0 - .02, top - .05 / f.h, u1 + .02, top + .5 / f.h), flat(ink([K.oxblood, K.ticker, K.teal][(c + Math.abs(x0 | 0)) % 3], .75)), { dens: 8, len: 6, cell: 2, dir: axis(f, 'u') });
+        paint(x, fq(f, u0 + .1 / shops, top - .85 / f.h, u1 - .1 / shops, top - .15 / f.h), flat(ink(K.ink, .7)), { dens: 8, cell: 2 });
+        faceText(x, f, u0 + .12 / shops, top - .82 / f.h, u1 - .12 / shops, top - .18 / f.h, SIGNS[(c + Math.abs(x0 | 0)) % SIGNS.length], css(ink(mix(K.brass, K.paper, .5), .9)), BODY, .62); }
+}
+// ---------- street props (foreground layer) ----------
+// a cast-iron lamp post at (X, Z) with an arm reaching toward dir and a lantern hanging from it
+function lampPost(x, X, Z, dir = -1) {
+  const D = (z) => cam.f / Math.max(.3, cam.P([X, 0, z])[2]), w = Math.max(3, .16 * D(Z)), [bx, by] = cam.P([X, 0, Z]), [tx, ty] = cam.P([X, 5.2, Z]);
+  paint(x, [[bx - w * .9, by], [bx + w * .9, by], [bx + w * .7, by - w * 2.2], [bx - w * .7, by - w * 2.2]], (px) => mix(mix(K.ink, K.teal, .45), K.ink, cl((px - bx + w) / (w * 2))), { dir: Math.PI / 2, dens: 6, cell: 2, len: 6 });
+  paint(x, [[bx - w * .5, by - w * 2], [bx + w * .5, by - w * 2], [tx + w * .3, ty], [tx - w * .3, ty]], (px) => mix(mix(K.ink, K.teal, .55), K.ink, cl((px - bx + w * .5) / w)), { dir: Math.PI / 2, dens: 6, cell: 2, len: 10 });
+  const [ax, ay] = cam.P([X + dir * 1.3, 5.0, Z]); x.strokeStyle = css(K.ink); x.lineWidth = w * .35; x.lineCap = 'round'; x.beginPath(); x.moveTo(tx, ty + w); x.quadraticCurveTo(tx + (ax - tx) * .5, ay - w * 2.4, ax, ay); x.stroke();
+  x.lineWidth = w * .2; x.beginPath(); x.moveTo(tx, ty + w * 3); x.quadraticCurveTo(tx + (ax - tx) * .2, ty + w, ax - (ax - tx) * .3, ay); x.stroke();
+  const L = w * 1.7; x.lineWidth = Math.max(1, w * .1); x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax, ay + L * .5); x.stroke();
+  // the lantern: brass frame, pale glass, a cap
+  const ly = ay + L * .5; paint(x, [[ax - L * .45, ly + L * .3], [ax + L * .45, ly + L * .3], [ax + L * .32, ly + L * 1.3], [ax - L * .32, ly + L * 1.3]], (px, py) => mix(mix(K.paper, K.brass, .25), mix(K.brass, K.paper, .5), cl((py - ly) / (L * 1.3))), { dir: Math.PI / 2, dens: 5, cell: 2, len: 4 });
+  paint(x, [[ax - L * .55, ly + L * .32], [ax, ly], [ax + L * .55, ly + L * .32]], flat(mix(K.ink, K.teal, .3)), { dens: 5, cell: 2 });
+  [[-.45, .3, -.32, 1.3], [.45, .3, .32, 1.3], [0, .3, 0, 1.3]].forEach(([a, b, c, d]) => edge(x, [ax + a * L, ly + b * L], [ax + c * L, ly + d * L], mix(K.brass, K.ink, .4), Math.max(1, L * .06), .9));
+  ANCH.lantern = [...[ax, ly + L * .8].map((v) => Math.round(v * 10) / 10), Math.round(L * 10) / 10];
+}
+// the case's sign: a painted board (hoarding, hanging sign) the site letters the case title onto (ANCH.title, a quad); posts or chains hold it up
+function signBoard(x, F, o = {}) {
+  const { posts, chains, face = mix(K.teal, K.ink, .45), frame = mix(K.brass, K.paper, .2) } = o;
+  if (posts) posts.forEach(([X, Y0, Y1, Z]) => { edge(x, cam.P([X, Y0, Z]), cam.P([X, Y1, Z]), mix(K.ink, K.teal, .2), Math.max(2, cam.f * .14 / Math.max(1, Z - cam.pos[2]))); });
+  if (chains) chains.forEach(([X, Y0, Y1, Z]) => edge(x, cam.P([X, Y0, Z]), cam.P([X, Y1, Z]), K.ink, 1.4, .9));
+  const q = fq(F); paint(x, q, flat(face), { dir: axis(F, 'u'), dens: 10, cell: 3 });
+  q.forEach((pt0, i) => edge(x, pt0, q[(i + 1) % 4], frame, Math.max(2.5, F.h * cam.f / Math.max(1, F.c[0][2] - cam.pos[2]) * .025)));
+  const inner = fq(F, .025, .06, .975, .94); inner.forEach((pt0, i) => edge(x, pt0, inner[(i + 1) % 4], mix(frame, K.ink, .3), 1.2, .8));
+  ANCH.title = fq(F, .04, .08, .96, .92).map(pt);
+}
+// a newspaper stand: a wooden kiosk, papers pegged across the front, a tin roof, a hawker on his stool
+function newsStand(x, X, Z) {
+  const K0 = box(X, X + 1.5, 0, 2.1, Z, Z + .8), F = K0.front, wood = mix(K.brass, K.ink, .35), woodHi = mix(K.brass, K.paper, .25);
+  face(x, F, wood, woodHi, { L: .8, grad: .5 }); if (seen(K0.left)) face(x, K0.left, mix(wood, K.ink, .3), wood, { ax: 'u', L: .2 }); if (seen(K0.right)) face(x, K0.right, mix(wood, K.ink, .3), wood, { ax: 'u', L: .2 });
+  paint(x, wp([[X - .25, 2.35, Z - .35], [X + 1.75, 2.35, Z - .35], [X + 1.75, 2.1, Z + .9], [X - .25, 2.1, Z + .9]]), flat(mix(K.teal, K.ink, .25)), { dens: 6, cell: 2, dir: axis(F, 'u') });
+  edge(x, cam.P([X - .25, 2.35, Z - .35]), cam.P([X + 1.75, 2.35, Z - .35]), mix(K.paper, K.teal, .3), 2, .9);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const u0 = .06 + c * .23, v0 = .1 + r * .2, q = fq(F, u0, v0, u0 + .2, v0 + .17); paint(x, q, flat(mix(K.paper, K.celadon, R(0, .35))), { dens: 5, cell: 2, len: 3 });
+    for (let l = 0; l < 3; l++) edge(x, fs(F, u0 + .03, v0 + .04 + l * .04), fs(F, u0 + .17 - (l ? .05 : 0), v0 + .04 + l * .04), l ? K.ink : K.oxblood, l ? 1 : 1.8, .8); }
+  paint(x, fq(F, .08, .72, .92, .86), flat(K.oxblood), { dens: 5, cell: 2 }); faceText(x, F, .1, .72, .9, .86, 'समाचार · NEWS', K.paper, BODY, .7);
+  ANCH.kiosk = [...pt(fs(F, .41, .29)), Math.round(Math.hypot(...[0, 1].map((i) => fs(F, .46, 0)[i] - fs(F, .29, 0)[i])) * 10) / 10]; // the paper that lifts off (centre, width px)
+  const [hx, hy] = cam.P([X + 1.9, 0, Z + .2]), hh = hy - cam.P([X + 1.9, 1.3 * STYLE, Z + .2])[1];
+  paint(x, [[hx - hh * .12, hy], [hx + hh * .12, hy], [hx + hh * .12, hy - hh * .42], [hx - hh * .12, hy - hh * .42]], flat(mix(K.brass, K.ink, .5)), { dens: 5, cell: 2 });
+  figure(x, hx, hy - hh * .1, hh * 1.05, { kind: 'kurta', pose: 'read', face: -1, light: 'side', skin: SKIN[1], cloth: mix(K.paper, K.celadon, .2) });
+}
+
+// ---------- lettering: extruded, outlined, two-tone face ----------
+const NS = 'http://www.w3.org/2000/svg';
+function letter(text, size, o = {}) {
+  const { face = K.paper, face2 = K.celadon, ext = K.oxblood, shadow = K.ink, depth = Math.round(size * .09), stroke = Math.max(2, size * .045), track = 0, lang } = o;
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'letter'); svg.setAttribute('aria-hidden', 'true');
+  const id = 'g' + Math.random().toString(36).slice(2, 8);
+  svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".56" stop-color="${hex(face)}"/><stop offset=".56" stop-color="${hex(face2)}"/></linearGradient></defs>`;
+  const mk = (fill, dx, dy, st) => { const t = document.createElementNS(NS, 'text'); t.textContent = text; t.setAttribute('x', dx); t.setAttribute('y', dy); t.setAttribute('fill', fill);
+    t.setAttribute('style', `font-family:${DISP};font-size:${size}px;letter-spacing:${track}em;paint-order:stroke;stroke-linejoin:round`); if (lang) t.setAttribute('lang', lang);
+    if (st) { t.setAttribute('stroke', st); t.setAttribute('stroke-width', stroke); } svg.appendChild(t); return t; };
+  mk(hex(shadow), depth + 2, depth + 2, hex(shadow));
+  for (let i = depth; i > 0; i--) mk(hex(ext), i, i, hex(ext));
+  const top = mk(`url(#${id})`, 0, 0, K.ink);
+  // crop to the ink (canvas measureText), not the em box, so stacked lines sit tight
+  svg._fit = () => { const b = top.getBBox(), m = Object.assign(document.createElement('canvas').getContext('2d'), { font: `${size}px ${DISP}` }).measureText(text);
+    const vw = b.width + depth + stroke * 2 + 2, vh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + depth + stroke * 2 + 2, k = o.maxW && vw > o.maxW ? o.maxW / vw : 1;
+    svg.setAttribute('viewBox', `${b.x - stroke} ${-m.actualBoundingBoxAscent - stroke} ${vw} ${vh}`); svg.setAttribute('width', vw * k); svg.setAttribute('height', vh * k); };
+  return svg;
+}
+// rect → screen quad as a CSS matrix3d, so HTML (the ticker) sits on a face in perspective and always fits
+function onQuad(el, q) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q, dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3, den = dx1 * dy2 - dx2 * dy1;
+  const g = (dx3 * dy2 - dx2 * dy3) / den, hh = (dx1 * dy3 - dx3 * dy1) / den, a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3, d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3, w = el.offsetWidth, ht = el.offsetHeight;
+  el.style.transformOrigin = '0 0'; el.style.transform = `matrix3d(${a / w},${d / w},0,${g / w},${b / ht},${e / ht},0,${hh / ht},0,0,1,0,${x0},${y0},0,1)`;
+}
+// hand-lettered luggage tag (screen space), tied by a string to an anchor
+const fontOf = (f, size) => f === 'b' ? `${size}px ${DISP}` : `600 ${size}px ${BODY}`;
+function tag(x, cx, cy, ang, lines, o = {}) {
+  const { bg = K.uv, fg = K.ink, anchor, scale = 1 } = o;
+  const sizes = lines.map((l) => l[1] * scale); let w = 0;
+  lines.forEach(([s, , f], i) => { x.font = fontOf(f, sizes[i]); w = Math.max(w, x.measureText(s).width); });
+  const pad = 10 * scale, hgt = sizes.reduce((a, b) => a + b * 1.18, 0) + pad * 1.6, wid = w + pad * 2 + 12 * scale;
+  if (anchor) { x.strokeStyle = css(K.line, .8); x.lineWidth = 1.2; x.beginPath(); x.moveTo(anchor[0], anchor[1]); x.quadraticCurveTo((anchor[0] + cx) / 2, Math.max(anchor[1], cy) + 14, cx - Math.cos(ang) * (wid / 2 - 8 * scale), cy - Math.sin(ang) * (wid / 2 - 8 * scale)); x.stroke(); }
+  const n = 9 * scale, ca = Math.cos(ang), sa = Math.sin(ang), pts = [[-wid / 2 + n, -hgt / 2], [wid / 2, -hgt / 2], [wid / 2, hgt / 2], [-wid / 2 + n, hgt / 2], [-wid / 2, hgt / 2 - n], [-wid / 2, -hgt / 2 + n]];
+  paint(x, pts.map(([a, b]) => [cx + a * ca - b * sa, cy + a * sa + b * ca]), flat(bg), { dens: 8, len: 6, w: 2, jit: 6, wob: .5, step: 6, cell: 3, dir: ang });
+  x.save(); x.translate(cx, cy); x.rotate(ang);
+  x.fillStyle = css(K.xray); x.beginPath(); x.arc(-wid / 2 + 8 * scale, 0, 2.6 * scale, 0, 7); x.fill();
+  let yy = -hgt / 2 + pad * .9; x.fillStyle = css(fg); x.textAlign = 'left'; x.textBaseline = 'top';
+  lines.forEach(([s, , f], i) => { x.font = fontOf(f, sizes[i]); x.fillText(s, -wid / 2 + pad + 10 * scale, yy); yy += sizes[i] * 1.18; });
+  x.restore();
+}
+// rubber stamp: double border, slightly broken ink
+function stamp(x, cx, cy, ang, lines, col, scale = 1) {
+  const t = layer(), c = t.x; c.translate(cx, cy); c.rotate(ang);
+  let w = 0; lines.forEach(([s, sz, f]) => { c.font = fontOf(f, sz * scale); w = Math.max(w, c.measureText(s).width); });
+  const hgt = lines.reduce((a, l) => a + l[1] * scale * 1.15, 0) + 20 * scale, wid = w + 28 * scale;
+  c.strokeStyle = css(col); c.lineWidth = 2.6 * scale; c.strokeRect(-wid / 2, -hgt / 2, wid, hgt); c.lineWidth = 1.2 * scale; c.strokeRect(-wid / 2 + 5 * scale, -hgt / 2 + 5 * scale, wid - 10 * scale, hgt - 10 * scale);
+  c.fillStyle = css(col); c.textAlign = 'center'; c.textBaseline = 'top'; let yy = -hgt / 2 + 11 * scale;
+  lines.forEach(([s, sz, f]) => { c.font = fontOf(f, sz * scale); c.fillText(s, 0, yy); yy += sz * scale * 1.15; });
+  c.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 260 * scale; i++) { c.fillStyle = `rgba(0,0,0,${R(.2, .7)})`; c.beginPath(); c.arc(R(-wid / 2, wid / 2), R(-hgt / 2, hgt / 2), R(.4, 1.6) * scale, 0, 7); c.fill(); }
+  x.drawImage(t.c, 0, 0, W, H);
+}
+
+// ---------- scene plumbing ----------
+// export=1: leave out everything code animates (slips, pile, tags) and expose layers, masks and attachment points
+const EXPORT = !!Q.get('export'), ANCH = {}, WIRES = [];
+let surf = layer(); const rev = layer(), cast = layer(), objects = [], surfs = [surf]; // cast: what the site animates, baked for the still views (Still tier, reduced motion, no JS)
+const nextLayer = () => { surf = layer(); surfs.push(surf); return surf.x; }; // sky and far city stay on layer 0 for parallax
+const pt = (p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
+const ui = document.getElementById('ui');
+const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+const fig = (id, text) => `<span data-fig="${id}">${text}</span>`;
+const srcHref = (id) => { const f = window.EVIDENCE?.figures.find((x) => x.id === id); if (!f) return '#'; const r = EVIDENCE.repos[f.repo]; return `https://github.com/${EVIDENCE.owner}/${f.repo}/blob/${r.sha}/${r.file}?plain=1#L${f.line}`; };
+const union = (polys) => { const p = new Path2D(); polys.forEach((q) => p.addPath(toPath(q))); return p; };
+
+// =====================================================================================
+// INTRO: Dalal Street at dusk, the sun setting at the far end of the street
+// =====================================================================================
+function intro() {
+  cam = camera(PORT ? { pos: [-5.5, 1.3, 0], yaw: 9, pitch: 17, f: 560, cx: W * .5, cy: H * .37 } : { pos: [-3, 1.3, 0], yaw: 9, pitch: 11, f: 1080, cx: W * .5, cy: H * .5 });
+  S = norm([-.22, .1, 1]);
+  let x = surf.x; const VP = cam.P([cam.pos[0], cam.pos[1], 1e6]), SUN = cam.P([cam.pos[0] + S[0] * 1e5, cam.pos[1] + S[1] * 1e5 * .25, S[2] * 1e5]);
+  const HZ = VP[1], warm = mix(K.paper, K.brass, .4);
+  FOG = { c: mix(warm, K.sky, .35), near: 40, far: 330, max: .72 };
+  // sky: brightest at the street's end, strokes arc around the light
+  const skyR = ramp([[0, mix(K.paper, K.brass, .32)], [.1, mix(K.brass, K.paper, .2)], [.22, mix(K.brass, K.oxblood, .32)], [.38, mix(K.sky, K.oxblood, .22)], [.6, K.sky], [1, mix(K.teal, K.ink, .3)]]);
+  paint(x, [[-10, -10], [W + 10, -10], [W + 10, HZ + 6], [-10, HZ + 6]], (px, py) => skyR(Math.hypot((px - SUN[0]) / W, (py - SUN[1]) / H * 1.4) * (PORT ? 1.05 : 1.25)),
+    { dir: (px, py) => Math.atan2((py - SUN[1]) * .25, px - SUN[0]) + Math.PI / 2, len: 18, w: 5, spread: .07, dens: 26, jit: 2, a0: .8, wob: 0 });
+  // long clouds lit from below
+  [[.2, .3, .3, .022], [.62, .16, .24, .018], [.85, .38, .2, .016], [.08, .5, .18, .014]].forEach(([cx0, cy0, rx, ry]) => { for (let i = 0; i < 5; i++) { const ex = W * (cx0 + R(-rx, rx) * .6), ey = H * (cy0 + R(-.01, .01)), erx = W * rx * R(.3, .55), ery = H * ry * R(.6, 1.1);
+    const lift = cl(1 - Math.hypot((ex - SUN[0]) / W, (ey - SUN[1]) / H));
+    paint(x, ellipsePts(ex, ey, erx, ery), (px, py) => mix(mix(K.teal, K.ink, .15), mix(mix(K.brass, K.oxblood, .3), K.paper, lift * .4), sm(ey - ery * .2, ey + ery, py) * (.5 + lift * .5)), { dir: 0, len: 20, w: 3, spread: .06, dens: 18, wob: 3 }); } });
+  x = nextLayer();
+  // ground: shadowed, with a warm strip where the sun runs down the street
+  const toVP = (px, py) => Math.atan2(VP[1] - py, VP[0] - px);
+  paint(x, [[-10, HZ], [W + 10, HZ], [W + 10, H + 10], [-10, H + 10]], (px, py) => mix(mix(K.teal, K.sky, .35), mix(K.ink, K.teal, .45), sm(HZ, H, py)), { dir: toVP, len: 22, dens: 22, spread: .05 });
+  paint(x, wp([[-4.2, 0, 26], [1.4, 0, 26], [.6, 0, 340], [-2.4, 0, 340]]), (px, py) => mix(mix(K.brass, K.paper, .25), mix(K.brass, K.oxblood, .35), sm(HZ, HZ + (H - HZ) * .5, py)), { dir: toVP, len: 18, dens: 18, spread: .04, a0: .6 });
+  [-2.1, -.9, .9, 2.1].forEach((tx) => edge(x, cam.P([tx, 0, 3]), cam.P([tx, 0, 340]), mix(K.brass, K.paper, .4), 1.3, .45));
+  // far skyline at the street's end, in the haze
+  for (let X = -60; X < 60; X += R(4, 9)) { const hgt = R(6, 15); paint(x, wp([[X, hgt, 340], [X + R(4, 9), hgt, 340], [X + 9, 0, 340], [X, 0, 340]]), flat(mix(FOG.c, K.teal, R(.05, .25))), { dens: 30, dir: Math.PI / 2 }); }
+
+  const stoneLo = mix(K.teal, K.ink, .25), stoneHi = mix(K.brass, K.paper, .42), bounce = mix(K.teal, K.brass, .35);
+  const winLit = () => mix(K.brass, K.paper, R(.35, .62)), winDark = () => mix(K.teal, K.ink, R(.15, .45));
+  // a street block: shaded faces, arched windows, warm cornice rim against the sky
+  function block(b, o = {}) {
+    const F = box(...b); ['left', 'right', 'front'].forEach((k) => { const f = F[k]; if (!seen(f)) return;
+      const q = face(x, f, stoneLo, stoneHi, { ax: k === 'front' ? 'v' : 'u', foot: bounce, k: o.k ?? 3.2 });
+      const z = (q[0][2] + q[2][2]) / 2, floors = Math.floor(f.h / 3.6), bays = Math.max(1, Math.round(f.w / 3.8)), litFace = lit(f.n) * (o.k ?? 3.2) > .5;
+      for (let rr = 1; rr < floors; rr++) for (let c = 0; c < bays; c++) { const u0 = (c + .3) / bays, u1 = (c + .7) / bays, v0 = 1 - (rr + .75) * 3.6 / f.h, v1 = 1 - (rr + .15) * 3.6 / f.h;
+        const on = rnd() < (o.lit ?? .3), col = fog(litFace ? (rnd() < .3 ? mix(K.paper, K.brass, .3) : mix(K.teal, K.sky, .2)) : on ? winLit() : winDark(), z);
+        paint(x, archUV(u0, u1, v0, v1, (f.w / bays * .4) / f.h * 1.1).map(([u, v]) => fs(f, u, v)), flat(col), { dens: 14, len: 4, w: 2, cell: 3, wob: .2 }); }
+      if (o.arcade && k !== 'front') for (let c = 0; c < bays; c++) paint(x, archUV((c + .12) / bays, (c + .88) / bays, 1 - 3.4 / f.h, 1, .2).map(([u, v]) => fs(f, u, v)), flat(fog(mix(mix(K.ink, K.teal, .3), mix(K.brass, K.paper, .4), .32), z)), { dens: 14, len: 5, cell: 3 });
+      edge(x, fs(f, 0, 0), fs(f, 1, 0), fog(mix(K.brass, K.paper, litFace ? .5 : .1), z), Math.max(1, 3.2 * 30 / z), .8); });
+    return F;
+  }
+  // right side beyond the tower: the sunlit side of the street, far to near
+  [[8, 28, 0, 16, 230, 300], [8, 26, 0, 19, 175, 230], [8, 30, 0, 14, 130, 175], [8, 25, 0, 21, 98, 130], [8, 28, 0, 15, 84, 98]].forEach((b) => block(b, { lit: .15 }));
+  // cross street behind the plaza, right of the tower
+  [[40, 70, 0, 18, 54, 64], [26, 40, 0, 14, 50, 60]].forEach((b) => block(b, { lit: .45 }));
+
+  // the exchange tower: Art Deco, street face catching the last sun, front face in shadow
+  const T = box(8, 24, 0, 30, 62, 80);
+  face(x, T.left, stoneLo, stoneHi, { ax: 'u', L: .95, foot: mix(K.brass, K.oxblood, .3), grad: .5 });
+  for (let rr = 1; rr < 8; rr++) for (let c = 0; c < 5; c++) { const u0 = (c + .25) / 5, u1 = (c + .75) / 5, v1 = 1 - (rr * 3.6 + .9) / 30, v0 = v1 - 2.1 / 30;
+    paint(x, fq(T.left, u0, v0, u1, v1), flat(rnd() < .35 ? mix(K.paper, K.brass, .2) : mix(K.teal, K.brass, .25)), { dens: 12, len: 4, w: 2, cell: 3, dir: axis(T.left, 'u') }); }
+  face(x, T.front, mix(K.teal, K.ink, .2), stoneHi, { L: .05, foot: bounce, grad: .5 });
+  // fins: thin boxes whose street side catches the sun
+  const fins = 7;
+  for (let i = 0; i < fins; i++) { const X = 8 + (i + .5) * 16 / fins;
+    if (i < fins - 1) for (let rr = 1; rr < 8; rr++) { const X0 = X + .55, X1 = X + 16 / fins - .55, Y1 = 30 - (rr * 3.6 + .9), Y0 = Y1 - 2.2; paint(x, wp([[X0, Y1, 62], [X1, Y1, 62], [X1, Y0, 62], [X0, Y0, 62]]), flat(rnd() < .4 ? winLit() : winDark()), { dens: 12, len: 4, w: 2, cell: 3 }); }
+    const fb = box(X - .28, X + .28, 4.4, 31.2, 61.4, 62); face(x, fb.front, mix(K.teal, K.ink, .1), stoneHi, { L: .12, len: 14, p: { w: 2.4 } }); face(x, fb.left, stoneLo, mix(K.paper, K.brass, .2), { L: .92, len: 14, p: { w: 2 } }); }
+  // entrance arches, warm inside
+  [.2, .5, .8].forEach((u) => { const top = fs(T.front, 0, 1 - 3.4 / 30)[1]; paint(x, archUV(u - .1, u + .1, 1 - 3.4 / 30, 1, .7).map(([a, b]) => fs(T.front, a, b)), (px, py) => mix(mix(K.ink, K.teal, .4), mix(K.brass, K.paper, .5), cl((py - top) / 60)), { dens: 14, len: 8, dir: Math.PI / 2 }); });
+  edge(x, fs(T.front, 0, 1 - 4.5 / 30), fs(T.front, 1, 1 - 4.5 / 30), mix(K.brass, K.ink, .2), 3);
+  edge(x, fs(T.front, 0, 0), fs(T.front, 0, 1), mix(K.paper, K.brass, .2), 2.4);
+  // setbacks and crown
+  [[9.5, 22.5, 30, 35, 63.5, 78.5], [12, 20, 35, 39.5, 66, 76], [14.5, 17.5, 39.5, 44, 69, 73]].forEach((b) => { const F = box(...b); face(x, F.left, stoneLo, stoneHi, { L: .95, ax: 'u', grad: .4 }); face(x, F.front, mix(K.teal, K.ink, .2), stoneHi, { L: .06, grad: .4 }); edge(x, fs(F.front, 0, 0), fs(F.front, 1, 0), mix(K.brass, K.paper, .45), 2.2); edge(x, fs(F.left, 0, 0), fs(F.left, 1, 0), mix(K.paper, K.brass, .2), 2.2); edge(x, fs(F.front, 0, 0), fs(F.front, 0, 1), mix(K.paper, K.brass, .3), 2); });
+  edge(x, cam.P([16, 44, 71]), cam.P([16, 49, 71]), K.ink, 2);
+  // clock on the first setback
+  const C0 = [16, 32.5, 63.45], cr = 1.9, ring = (rad) => wp(Array.from({ length: 40 }, (_, i) => [C0[0] + Math.cos(i / 40 * 6.283) * rad, C0[1] + Math.sin(i / 40 * 6.283) * rad, C0[2]]));
+  paint(x, ring(cr * 1.16), flat(mix(K.brass, K.ink, .3)), { dens: 10, cell: 3 });
+  const clockPts = ring(cr), cb = bbox(clockPts); paint(x, clockPts, (px, py) => mix(mix(K.paper, K.teal, .2), mix(K.paper, K.teal, .45), cl((py - cb.y) / cb.h)), { dens: 10, cell: 3 });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; edge(x, cam.P([C0[0] + Math.cos(a) * cr * .78, C0[1] + Math.sin(a) * cr * .78, C0[2] - .05]), cam.P([C0[0] + Math.cos(a) * cr * .9, C0[1] + Math.sin(a) * cr * .9, C0[2] - .05]), K.ink, 1.4); }
+  edge(x, cam.P(C0), cam.P([C0[0] + 1.0, C0[1] - .35, C0[2]]), K.ink, 2.4); edge(x, cam.P(C0), cam.P([C0[0] - .2, C0[1] + 1.35, C0[2]]), K.ink, 1.8);
+
+  // tram coming up the street toward us, with its overhead wire
+  // in the export the tram is the site's to draw (it rolls up the street and back): its front, side and pole at a few distances
+  if (EXPORT) ANCH.tram = [0, 6, 15, 32, 70, 150].map((dz) => { const T = box(-2.6, -.4, .35, 3.4, 46 + dz, 56 + dz); return [...fq(T.front).map(pt).flat(), ...fq(T.right).map(pt).flat(), ...pt(cam.P([-1.5, 3.4, 51 + dz])), ...pt(cam.P([-1.5, 5.6, 47 + dz]))]; });
+  ((x) => { const TR = box(-2.6, -.4, .35, 3.4, 46, 56);
+  face(x, TR.right, mix(K.oxblood, K.ink, .45), mix(K.oxblood, K.brass, .3), { ax: 'u', L: .1 }); face(x, TR.front, mix(K.oxblood, K.ink, .5), K.oxblood, { L: .05 });
+  [.18, .5, .82].forEach((u) => paint(x, fq(TR.front, u - .12, .22, u + .12, .5), flat(winLit()), { dens: 10, cell: 2, len: 3, w: 1.6 }));
+  for (let i = 0; i < 6; i++) paint(x, fq(TR.right, (i + .2) / 6, .22, (i + .8) / 6, .5), flat(rnd() < .7 ? winLit() : winDark()), { dens: 10, cell: 2, len: 3, w: 1.5 });
+  faceText(x, TR.front, .2, .04, .8, .18, 'FORT', K.paper, `600 ${BODY}`, .8);
+  edge(x, fs(TR.front, 0, 0), fs(TR.front, 1, 0), mix(K.brass, K.paper, .4), 1.6);
+  edge(x, cam.P([-1.5, 3.4, 51]), cam.P([-1.5, 5.6, 47]), K.ink, 1.2); })(EXPORT ? cast.x : x);
+  edge(x, cam.P([-1.5, 5.6, 4]), cam.P([-1.5, 5.6, 340]), K.ink, 1, .7);
+
+  // left side: deep shade, warm shop arcades, cornices rimmed by the sky (far to near)
+  [[-22, -7, 0, 18, 220, 300], [-22, -7, 0, 15, 160, 220], [-22, -7, 0, 21, 112, 160], [-22, -7, 0, 16, 80, 112], [-22, -7, 0, 23, 52, 80], [-22, -7, 0, 17, 30, 52], [-22, -7, 0, 24, 6, 30]].forEach((b) => block(b, { lit: .32, arcade: true }));
+  // near right: a low arcade framing the plaza
+  block([8, 32, 0, 8.5, 13, 30], { lit: .4, arcade: true, k: 1 });
+  // street lamps with their pools
+  [[-6.2, 14], [-6.2, 36], [-6.2, 64], [6.6, 40]].forEach(([X, Z]) => { paint(x, wp(Array.from({ length: 18 }, (_, i) => [X + Math.cos(i / 18 * 6.283) * 1.8, 0, Z + Math.sin(i / 18 * 6.283) * 1.8])), flat(mix(K.brass, K.paper, .3)), { dens: 14, a0: .15, a1: .3, under: false });
+    edge(x, cam.P([X, 0, Z]), cam.P([X, 4.3, Z]), K.ink, Math.max(1.2, cam.f * .12 / cam.P([X, 0, Z])[2]), 1);
+    paint(x, wp([[X - .22, 4.9, Z], [X + .22, 4.9, Z], [X + .15, 4.3, Z], [X - .15, 4.3, Z]]), flat(mix(K.paper, K.brass, .3)), { dens: 6, cell: 2, len: 3 }); });
+  // pigeons over the crown
+  for (let i = 0; i < 6; i++) { const [px, py] = cam.P([R(6, 26), R(40, 52), R(66, 76)]), sz = R(3, 5.5); x.strokeStyle = css(K.ink, .85); x.lineWidth = 1.4; x.beginPath(); x.moveTo(px - sz, py - sz * .4); x.quadraticCurveTo(px - sz * .4, py - sz * .7, px, py); x.quadraticCurveTo(px + sz * .4, py - sz * .7, px + sz, py - sz * .4); x.stroke(); }
+
+  // people: three groups at three depths, backlit, long shadows toward us
+  const sh = { c: mix(K.ink, K.teal, .2), a: .5 };
+  const rimFor = (X, Z) => (cam.P([X, 0, Z])[0] > SUN[0] ? -1 : 1);
+  const people = [
+    [-4.4, 150, 1.6, { kind: 'sari', pose: 'walk', face: 1, cloth: K.teal, cloth2: K.brass }], [3.2, 128, 1.7, { kind: 'shirt', pose: 'walk', face: -1, cloth: K.paper, cloth2: K.ink }],
+    [6.9, 57, 1.7, { kind: 'shirt', pose: 'talk', face: 1, cloth: mix(K.celadon, K.brass, .3), cloth2: K.teal }], [8.0, 57.6, 1.74, { kind: 'jacket', pose: 'stand', face: -1, cloth2: K.teal }],
+    [-4.8, 22, 1.42, { kind: 'boy', pose: 'walk', face: 1, cloth: K.paper, cloth2: K.teal }],
+    ...(PORT ? [] : [[2.9, 11, 1.6, { kind: 'sari', pose: 'bag', face: -1, cloth: K.oxblood, cloth2: K.teal }], [1.9, 10.2, 1.72, { kind: 'kurta', pose: 'read', face: -1 }]]),
+  ];
+  people.sort((a, b) => b[1] - a[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, { light: 'back', rimSide: rimFor(X, Z), skin: SKIN[(X * 7 | 0) & 3], bake: true, scale: 1, ...sp }, sh));
+
+  // reveal: the clock's mechanism, painted in X-ray
+  const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);
+  const gear = (gx, gy, rr, teeth, col, al) => { const pts = []; for (let i = 0; i < teeth * 4; i++) { const a = i / (teeth * 4) * 6.283, k = [1, 1, .84, .84][i % 4]; pts.push([C0[0] + gx + Math.cos(a) * rr * k, C0[1] + gy + Math.sin(a) * rr * k, C0[2] + .3]); }
+    const q = wp(pts); paint(r, q, flat(col), { dens: 6, cell: 2, ga: al, len: 4, w: 1.5 }); q.forEach((p, i) => i % 2 || edge(r, p, q[(i + 1) % q.length], K.line, 1.2, .8));
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; edge(r, cam.P([C0[0] + gx, C0[1] + gy, C0[2] + .3]), cam.P([C0[0] + gx + Math.cos(a) * rr * .7, C0[1] + gy + Math.sin(a) * rr * .7, C0[2] + .3]), K.xray, 2, .8); } };
+  paint(r, clockPts, flat(K.line), { dens: 8, cell: 2, ga: .07, len: 5 });
+  gear(0, 0, cr * .56, 18, K.line, .35); gear(cr * .6, cr * .36, cr * .3, 11, K.mid, .45); gear(-cr * .52, -cr * .48, cr * .26, 9, K.mid, .45);
+  edge(r, cam.P(C0), cam.P([C0[0], C0[1] - cr * .92, C0[2] + .3]), K.uv, 2); const bob = cam.P([C0[0], C0[1] - cr * .92, C0[2]]); paint(r, ellipsePts(bob[0], bob[1], 4, 4, 12), flat(K.uv), { dens: 4, cell: 2 });
+  objects.push({ id: 'clock', label: 'Exchange clock', text: 'Inside the clock: a gear train turns the hands, regulated by a pendulum.', path: toPath(clockPts), box: cb });
+
+  // ticker on the tower's front face, mapped onto the face so it always fits
+  const tk = el(`<div class="ticker" aria-hidden="true">ARTC &#9650; ${fig('artc.soak.ok', '900,000 of 900,000')} SUCCEEDED &nbsp;&middot;&nbsp; ${fig('artc.soak.p99', 'p99 1.732 ms')} &nbsp;&middot;&nbsp; ${fig('artc.soak.zero', 'zero rejections')}</div>`);
+  ANCH.ticker = fq(T.front, .02, 1 - 6.1 / 30, .98, 1 - 3.5 / 30).map(pt); // a deep band, so the lettering clears 12 px on a phone ANCH.clock = [...pt(cam.P(C0)), Math.round(cb.w / 2)];
+  ui.append(tk); onQuad(tk, fq(T.front, .04, 1 - 5.0 / 30, .96, 1 - 3.75 / 30));
+
+  // titles
+  const t = el(`<div class="abs" style="left:${PORT ? 20 : W * .045}px;top:${PORT ? H * .04 : H * .075}px"><h1 class="sr">Neel Kachhadia in The Dalal Street Files</h1></div>`);
+  ui.append(t);
+  const name = letter('NEEL KACHHADIA', PORT ? 38 : 52, { depth: PORT ? 3 : 4, ext: K.ink, face2: K.paper, track: .04, maxW: W - 40 });
+  const inn = el(`<div style="color:var(--paper);font:600 ${PORT ? 14 : 17}px/1 Mukta;letter-spacing:.32em;margin:${PORT ? 10 : 14}px 0 ${PORT ? 0 : 18}px ${PORT ? 2 : 4}px">IN</div>`);
+  t.append(name, inn);
+  const sz = PORT ? 64 : 108, maxW = PORT ? W - 36 : W * .5;
+  const l1 = letter('THE DALAL', sz, { maxW }), l2 = letter('STREET FILES', sz, { maxW });
+  const dev = letter('दलाल\u2002स्ट्रीट\u2002फ़ाइल्स', PORT ? 32 : 46, { ext: K.ink, depth: 3, face: mix(K.brass, K.paper, .55), face2: K.brass, lang: 'hi' });
+  l2.style.marginTop = PORT ? '8px' : '12px'; dev.style.marginTop = PORT ? '14px' : '22px';
+  if (PORT) { const tb = el(`<div class="abs" style="left:18px;top:${H * .555}px"></div>`); tb.append(l1, l2, dev); ui.append(tb); } else t.append(l1, l2, dev);
+  // billing block, credits-style, painted onto the poster's shadowed foreground
+  ui.append(el(`<div class="billing" style="left:${PORT ? 14 : W * .035}px;${PORT ? 'right:14px' : `width:${W * .52}px`};bottom:${PORT ? 20 : 30}px">
+    <div class="by">Written, directed and built by<b style="${PORT ? 'font-size:22px' : ''}">Neel Kachhadia</b></div>
+    <div class="cast" style="${PORT ? 'font-size:14px' : ''}">ARTC <i>·</i> InferScale <i>·</i> FleetRight <i>·</i> KavachPay <i>·</i> BharatTerminal <i>·</i> NeuroFin</div>
+    <div class="with" style="${PORT ? 'font-size:10px' : ''}">KavachPay with Arnav Bhandari, NASHG80 and Kalp Rambhia</div>
+    <div class="tag" style="${PORT ? 'font-size:10px' : ''}">Six cases where milliseconds and money matter <span class="draft">DRAFT</span></div></div>`));
+  return [l1, l2, dev, name];
+}
+
+// =====================================================================================
+// INFERSCALE: the teleprinter room of an evening paper; one machine prints for everyone, a copy desk decides who goes next
+// =====================================================================================
+function inferscale() {
+  cam = camera(PORT ? { pos: [7.0, 2.3, -3.4], yaw: 0, pitch: 9, f: 400, cx: W * .5, cy: H * .3 } : { pos: [7, 1.9, -6], yaw: 0, pitch: 0, f: 1110, cx: W * .69, cy: H * .44 });
+  S = norm([-.75, .55, .35]); FOG = null;
+  const wall = mix(K.celadon, K.teal, .38), wallHi = mix(K.celadon, K.paper, .35), wood = mix(K.brass, K.ink, .38), iron = mix(K.teal, K.ink, .55), ironHi = mix(K.teal, K.paper, .25);
+  const ZB = 12, CH = 5.4, ROOM = box(-9, 14, 0, CH, 0, ZB);
+  let x = surf.x;
+  // through the windows: the city at dusk (far layer)
+  paint(x, [[-10, -10], [W + 10, -10], [W + 10, H + 10], [-10, H + 10]], (px, py) => mix(mix(K.brass, K.oxblood, .25), mix(K.sky, K.teal, .3), cl(py / H * 1.6)), { dir: 0, len: 22, w: 4, dens: 30, spread: .06 });
+  for (let X = -12; X < 18; X += R(1.4, 2.6)) { const hgt = R(1.6, 3.4); paint(x, wp([[X, hgt + 1.2, 40], [X + R(1.2, 2.4), hgt + 1.2, 40], [X + 2.4, 0, 40], [X, 0, 40]]).map(([a, b]) => [a, b]), flat(mix(K.teal, K.ink, R(.25, .5))), { dens: 20, dir: Math.PI / 2 }); }
+  x = nextLayer();
+  // back wall with three tall arched windows (cut out, the far layer shows through)
+  const back = ROOM.front; back.c = [[-9, CH, ZB], [14, CH, ZB], [14, 0, ZB], [-9, 0, ZB]]; back.n = [0, 0, -1]; back.w = 23; back.h = CH;
+  const wins = [[-4.2, -2.4], [.6, 2.4], [11.8, 13.6]].map(([a, b]) => archUV((a + 9) / 23, (b + 9) / 23, 1 - 4.4 / CH, 1 - 1.3 / CH, 23 / CH).map(([u, v]) => fs(back, u, v)));
+  x.save(); const cut = new Path2D(); cut.rect(-10, -10, W + 20, H + 20); wins.forEach((w) => { cut.moveTo(...w[0]); w.forEach((p) => cut.lineTo(...p)); cut.closePath(); }); x.clip(cut, 'evenodd');
+  paint(x, fq(back), (px, py) => mix(wallHi, wall, cl(px / W) * .7), { dir: Math.PI / 2, len: 16, dens: 22, spread: .1 });
+  paint(x, fq(back, 0, 1 - 1.1 / CH, 1, 1), flat(wood), { dir: 0, len: 18, dens: 18 }); x.restore(); // wainscot
+  edge(x, fs(back, 0, 1 - 1.1 / CH), fs(back, 1, 1 - 1.1 / CH), mix(K.brass, K.paper, .2), 2);
+  wins.forEach((w) => { for (let i = 1; i < w.length; i++) edge(x, w[i - 1], w[i], mix(K.paper, K.brass, .3), 3.5); const b = bbox(w); edge(x, [b.x + b.w / 2, b.y + 6], [b.x + b.w / 2, b.y + b.h], mix(K.paper, K.brass, .3), 2.4); edge(x, [b.x, b.y + b.h * .55], [b.x + b.w, b.y + b.h * .55], mix(K.paper, K.brass, .3), 2.4); });
+  // right wall and ceiling, darker
+  const rw = ROOM.right; paint(x, fq(rw), flat(mix(wall, K.ink, .3)), { dir: axis(rw, 'v'), dens: 22 });
+  paint(x, wp([[-9, CH, -5.5], [14, CH, -5.5], [14, CH, ZB], [-9, CH, ZB]]), flat(mix(K.teal, K.ink, .45)), { dir: 0, len: 20, dens: 22 });
+  for (let z = 2; z < ZB; z += 3.2) paint(x, wp([[-9, CH, z], [14, CH, z], [14, CH - .3, z], [-9, CH - .3, z]]), flat(mix(K.teal, K.ink, .65)), { dens: 10, cell: 3 }); // beams
+  // floor boards toward the back, with sun patches from the windows
+  const VP = cam.P([cam.pos[0], 0, 1e5]);
+  paint(x, wp([[-9, 0, -5.5], [14, 0, -5.5], [14, 0, ZB], [-9, 0, ZB]]), (px, py) => mix(mix(K.brass, K.teal, .55), mix(K.brass, K.ink, .3), sm(VP[1], H, py)), { dir: (px, py) => Math.atan2(VP[1] - py, VP[0] - px), len: 30, dens: 20, spread: .02 });
+  [[.6, 2.4], [11.8, 13.6]].forEach(([a, b]) => paint(x, wp([[a + 2.2, 0, ZB - .2], [b + 2.2, 0, ZB - .2], [b + 4.8, 0, ZB - 4.2], [a + 4.8, 0, ZB - 4.2]]), flat(mix(K.brass, K.paper, .35)), { dens: 14, a0: .35, a1: .5, under: false, len: 10 }));
+  // the edition board, clock and the day's front page on the back wall
+  const bd = { c: [[6.4, 3.25, ZB - .05], [10.4, 3.25, ZB - .05], [10.4, 1.95, ZB - .05], [6.4, 1.95, ZB - .05]], n: [0, 0, -1], w: 4, h: 1.3 };
+  paint(x, fq(bd), flat(mix(K.ink, K.teal, .25)), { dir: 0, dens: 12, cell: 3 }); fq(bd).forEach((p, i, q) => edge(x, p, q[(i + 1) % 4], wood, 3));
+  faceText(x, bd, .05, .08, .95, .34, 'EVENING EDITION', mix(K.paper, K.celadon, .3), DISP, .8);
+  if (!EXPORT) [.45, .62, .79].forEach((v, i) => edge(x, fs(bd, .08, v), fs(bd, .5 + i * .12, v), mix(K.paper, K.celadon, .5), 1.6, .7));
+  ANCH.title = fq(bd, .05, .36, .95, .95).map(pt); ANCH.edition = fq(bd).map(pt);
+  { // the window the camera dollies through: the one most inside the frame, right of the copy on a desktop
+    const bs = wins.map((w) => bbox(w)).filter((b) => b.x > W * (PORT ? .02 : .45) && b.x + b.w < W * .98 && b.y > 0); const b = bs.sort((a2, b2) => b2.w - a2.w)[0];
+    if (b) ANCH.portal = [...pt([b.x, b.y]), ...pt([b.x + b.w, b.y + b.h]), 2]; }
+  const C0 = [8.4, 3.85, ZB - .05], cr = cam.P([8.4 + .42, 3.85, ZB - .05])[0] - cam.P(C0)[0], cc = cam.P(C0);
+  paint(x, ellipsePts(cc[0], cc[1], cr, cr), flat(K.brass), { dens: 6, cell: 2 }); paint(x, ellipsePts(cc[0], cc[1], cr * .82, cr * .82), flat(K.paper), { dens: 6, cell: 2 });
+  edge(x, cc, [cc[0], cc[1] - cr * .65], K.ink, 2.2); edge(x, cc, [cc[0] + cr * .45, cc[1] + cr * .1], K.ink, 2.2);
+  const np = { c: [[10.7, 3.2, ZB - .05], [11.15, 3.2, ZB - .05], [11.15, 1.9, ZB - .05], [10.7, 1.9, ZB - .05]], n: [0, 0, -1], w: .45, h: 1.3 };
+  paint(x, fq(np), flat(mix(K.paper, K.celadon, .15)), { dens: 8, cell: 2 }); faceText(x, np, .05, .04, .95, .16, 'THE EVENING WIRE', K.ink, DISP, .7);
+  for (let i = 0; i < 9; i++) edge(x, fs(np, .1, .24 + i * .08), fs(np, .9, .24 + i * .08), mix(K.ink, K.paper, .45), 1, .6);
+  // hanging lamps over the desk and the machine: enamel shades, flat pools of light below
+  [[3.8, 7.0], [7.2, 7.9]].forEach(([X, Z]) => { edge(x, cam.P([X, CH, Z]), cam.P([X, 3.3, Z]), K.ink, 1.4); paint(x, wp([[X - .35, 3.3, Z], [X + .35, 3.3, Z], [X + .55, 2.95, Z], [X - .55, 2.95, Z]]), flat(K.ticker), { dens: 8, cell: 2 });
+    paint(x, ellipsePts(...cam.P([X, 0, Z]).slice(0, 2), cam.f * 1.6 / Z, cam.f * .35 / Z), flat(mix(K.brass, K.paper, .45)), { dens: 14, a0: .3, a1: .45, under: false, len: 8 }); });
+  // copy desk with its rack: CHAT on top, BATCH below
+  const D = box(2.1, 5.5, 0, .95, 6.4, 7.6), RK = box(2.3, 5.3, .95, 2.05, 7.25, 7.6);
+  const deskPolys = [], pressPolys = [], trayPolys = [];
+  ['left', 'front'].forEach((k) => { if (seen(D[k])) deskPolys.push(face(x, D[k], mix(wood, K.ink, .25), mix(wood, K.paper, .25), { ax: 'u' })); });
+  paint(x, wp([[2.1, .95, 6.4], [5.5, .95, 6.4], [5.5, .95, 7.6], [2.1, .95, 7.6]]), flat(mix(wood, K.paper, .3)), { dir: 0, dens: 12 });
+  deskPolys.push(wp([[2.1, .95, 6.4], [5.5, .95, 6.4], [5.5, .95, 7.6], [2.1, .95, 7.6]]));
+  ['left', 'front'].forEach((k) => { if (seen(RK[k])) deskPolys.push(face(x, RK[k], mix(wood, K.ink, .35), mix(wood, K.paper, .15), { ax: 'u' })); });
+  const rf = RK.front; for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) paint(x, fq(rf, (c + .08) / 6, (r + .14) / 2, (c + .92) / 6, (r + .86) / 2), flat(mix(K.ink, wood, .35)), { dens: 6, cell: 2 });
+  faceText(x, rf, -.02, .0, .2, .12, 'CHAT', K.paper, BODY, .9); faceText(x, rf, -.02, .5, .2, .62, 'BATCH', K.paper, BODY, .9);
+  ANCH['rack.chat'] = [...pt(fs(rf, 0, .5 / 2)), ...pt(fs(rf, 1, .5 / 2))]; ANCH['rack.batch'] = [...pt(fs(rf, 0, 1.5 / 2)), ...pt(fs(rf, 1, 1.5 / 2))];
+  ANCH['rack.h'] = Math.round(fs(rf, 0, .5)[1] - fs(rf, 0, 0)[1]);
+  // the copy chute from the floor above, ending over the desk
+  const chute = [[2.7, CH, 7.0], [2.7, 2.5, 7.0], [3.0, 1.4, 6.9]];
+  for (let i = 0; i < chute.length - 1; i++) { const a = cam.P(chute[i]), b = cam.P(chute[i + 1]); x.strokeStyle = css(K.brass); x.lineWidth = cam.f * .12 / a[2]; x.lineCap = 'round'; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }
+  ANCH.chute = chute.map((p) => pt(cam.P(p)));
+  // the teleprinter: one machine printing four lines of copy at once
+  const PB = box(6.3, 10.3, 0, 1.75, 7.2, 8.6);
+  ['left', 'front'].forEach((k) => { if (seen(PB[k])) pressPolys.push(face(x, PB[k], iron, ironHi, { ax: 'u', k: 1.2 })); });
+  const ptop = wp([[6.3, 1.75, 7.2], [10.3, 1.75, 7.2], [10.3, 1.75, 8.6], [6.3, 1.75, 8.6]]); paint(x, ptop, flat(mix(iron, K.paper, .2)), { dir: 0, dens: 12 }); pressPolys.push(ptop);
+  paint(x, fq(PB.front, .3, .08, .7, .2), flat(K.brass), { dens: 6, cell: 2 }); faceText(x, PB.front, .3, .08, .7, .2, 'TELEPRINTER', K.ink, DISP, .75);
+  [.12, .88].forEach((u) => edge(x, fs(PB.front, u, .3), fs(PB.front, u, .95), mix(K.brass, K.ink, .2), 2));
+  for (let l = 0; l < 4; l++) { const X = 6.85 + l, roll = wp([[X - .38, 2.15, 8.0], [X + .38, 2.15, 8.0], [X + .38, 1.75, 8.0], [X - .38, 1.75, 8.0]]);
+    paint(x, roll, (px, py) => mix(K.paper, mix(K.paper, K.teal, .3), cl((py - roll[0][1]) / Math.max(1, roll[3][1] - roll[0][1]))), { dir: 0, dens: 8, cell: 2 }); pressPolys.push(roll);
+    const top = cam.P([X, 2.0, 7.55]), lip = cam.P([X, 1.78, 7.18]), bot = cam.P([X, .05, 6.7]), wpx = cam.f * .62 / 7.4;
+    ANCH['lane.' + l] = [[...pt(top), Math.round(wpx)], [...pt(lip), Math.round(wpx)], [...pt(bot), Math.round(cam.f * .62 / 6.7)]]; }
+  pressPolys.push(wp([[6.4, 2.15, 7.4], [10.2, 2.15, 7.4], [10.2, 1.75, 7.2], [6.4, 1.75, 7.2]]));
+  ANCH.rail = [...pt(cam.P([6.5, 1.3, 7.2])), ...pt(cam.P([10.1, 1.3, 7.2]))];
+  // basket in front of the machine for printed copy, and the "held over" basket for turned-away requests
+  paint(x, wp([[6.4, .5, 6.5], [10.2, .5, 6.5], [10.2, 0, 6.6], [6.4, 0, 6.6]]), flat(mix(wood, K.ink, .45)), { dens: 10, cell: 2 });
+  const TB = box(10.8, 11.9, .65, 1.05, 6.9, 7.7), ST = box(11.0, 11.7, 0, .65, 7.0, 7.6);
+  ['left', 'front'].forEach((k) => { if (seen(ST[k])) trayPolys.push(face(x, ST[k], mix(wood, K.ink, .4), wood, { ax: 'v' })); if (seen(TB[k])) { const q = fq(TB[k]); trayPolys.push(q); paint(x, q, flat(mix(K.brass, K.ink, .35)), { dens: 8, cell: 2 }); for (let i = 1; i < 6; i++) edge(x, fs(TB[k], i / 6, 0), fs(TB[k], i / 6, 1), mix(K.brass, K.paper, .2), 1, .7); } });
+  paint(x, fq(TB.front, .15, .25, .85, .75), flat(K.paper), { dens: 6, cell: 2 }); faceText(x, TB.front, .15, .25, .85, .75, 'HELD OVER', K.oxblood, BODY, .8);
+  ANCH.tray = [...pt(cam.P([11.35, 1.05, 7.3])), Math.round(cam.f * 1.0 / 7.3)];
+  // people: the sub-editor at the desk, a reporter reading a strip by the machine, a copy boy coming in
+  const sh = { c: mix(K.brass, K.ink, .5), a: .3 };
+  [[1.55, 6.9, 1.3, { kind: 'shirt', pose: 'sit', face: 1, cloth: mix(K.paper, K.celadon, .2), cloth2: K.teal, skin: SKIN[2], light: 'side', role: 'subeditor' }],
+   [10.45, 6.75, 1.72, { kind: 'jacket', pose: 'read', face: -1, cloth2: mix(K.oxblood, K.ink, .3), skin: SKIN[0], light: 'side', role: 'reporter' }],
+   [PORT ? 9.6 : 5.2, PORT ? 4.4 : 3.4, 1.4, { kind: 'boy', pose: 'walk', face: 1, cloth: K.paper, cloth2: K.teal, skin: SKIN[1], light: 'side', role: 'boy' }]]
+    .sort((a, b) => b[1] - a[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, sp, sh));
+  // a ceiling fan over the desk (its blades turn in the site) and the light pools the dust drifts in
+  ANCH.fan = [...pt(cam.P([5.4, CH - .55, 5.2])), Math.round(cam.f * .75 / (5.2 - cam.pos[2]))];
+  edge(x, cam.P([5.4, CH, 5.2]), cam.P([5.4, CH - .5, 5.2]), K.ink, 2);
+  ANCH.dust = [[3.8, 7.0], [7.2, 7.9]].map(([X, Z]) => [...pt(cam.P([X, 1.7, Z])), Math.round(cam.f * .7 / (Z - cam.pos[2])), Math.round(cam.f * 1.4 / (Z - cam.pos[2]))]);
+
+  // ---------------- props nearest the camera (their own layer): the night editor's desk edge, a typewriter, the spike, a hanging lamp
+  x = nextLayer();
+  { const z0 = PORT ? -1.2 : -3.2, z1 = z0 + 1.3, top = .78, wd = mix(K.brass, K.ink, .3);
+    paint(x, wp([[-12, top, z1], [20, top, z1], [20, top, z0], [-12, top, z0]]), (px, py) => mix(mix(wd, K.paper, .3), wd, cl(px / W) * .5), { dir: 0, len: 26, dens: 16, spread: .03 });
+    edge(x, cam.P([-12, top, z0]), cam.P([20, top, z0]), mix(K.brass, K.paper, .45), 3);
+    paint(x, wp([[-12, top, z0], [20, top, z0], [20, -.2, z0], [-12, -.2, z0]]), flat(mix(wd, K.ink, .45)), { dir: 0, len: 22, dens: 16 });
+    const on = (X, Zd, wM, hM, dM, col, hi) => { const B = box(X - wM / 2, X + wM / 2, top, top + hM, z0 + Zd, z0 + Zd + dM); ['left', 'right', 'front'].forEach((k) => seen(B[k]) && face(x, B[k], col, hi, { ax: 'u', k: 1.4 })); paint(x, wp([[X - wM / 2, top + hM, z0 + Zd], [X + wM / 2, top + hM, z0 + Zd], [X + wM / 2, top + hM, z0 + Zd + dM], [X - wM / 2, top + hM, z0 + Zd + dM]]), flat(hi), { dens: 8, cell: 2 }); return B; };
+    // the typewriter: body, a platen with a sheet standing in it, rows of keys
+    const TX = PORT ? 7.4 : 7.6, TW = on(TX, .45, .5, .13, .38, mix(K.ink, K.teal, .2), mix(K.teal, K.paper, .25));
+    paint(x, wp([[TX - .3, top + .2, z0 + .76], [TX + .3, top + .2, z0 + .76], [TX + .3, top + .12, z0 + .8], [TX - .3, top + .12, z0 + .8]]), flat(K.ink), { dens: 6, cell: 2 });
+    paint(x, wp([[TX - .17, top + .5, z0 + .8], [TX + .17, top + .5, z0 + .8], [TX + .17, top + .2, z0 + .78], [TX - .17, top + .2, z0 + .78]]), flat(mix(K.paper, K.celadon, .1)), { dens: 6, cell: 2 });
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) { const [kx, ky] = cam.P([TX - .2 + c * .05, top + .14, z0 + .5 + r * .07]); x.fillStyle = css(mix(K.paper, K.celadon, .3)); x.beginPath(); x.arc(kx, ky, Math.max(1.2, cam.f * .012 / (z0 + .5 - cam.pos[2])), 0, 7); x.fill(); }
+    // a stack of copy, a spike with chits, a telephone
+    on(TX + .9, .3, .32, .06, .42, mix(K.paper, K.celadon, .2), K.paper);
+    const SX = TX - 1.05, [sbx, sby] = cam.P([SX, top + .02, z0 + .6]), [stx, sty] = cam.P([SX, top + .32, z0 + .6]); x.fillStyle = css(K.ink); x.beginPath(); x.ellipse(sbx, sby, 9, 3.5, 0, 0, 7); x.fill(); edge(x, [sbx, sby], [stx, sty], K.ink, 1.6);
+    for (let i = 0; i < 5; i++) { const [cx0, cy0] = cam.P([SX, top + .05 + i * .035, z0 + .6]); x.save(); x.translate(cx0, cy0); x.rotate(R(-.4, .4)); x.fillStyle = css(mix(K.paper, K.celadon, R(0, .3))); x.fillRect(-11, -3, 22, 5); x.restore(); }
+    on(TX - 1.9, .4, .26, .1, .24, mix(K.ink, K.teal, .1), mix(K.ink, K.paper, .25));
+  }
+  // a hanging lamp close to us, top right, its cord running up out of frame
+  { const LX = PORT ? 8.9 : 9.5, LZ = PORT ? 1.4 : .6; edge(x, cam.P([LX, CH, LZ]), cam.P([LX, 3.4, LZ]), K.ink, 1.6);
+    paint(x, wp([[LX - .3, 3.4, LZ], [LX + .3, 3.4, LZ], [LX + .5, 3.05, LZ], [LX - .5, 3.05, LZ]]), (px) => mix(K.ticker, mix(K.ticker, K.paper, .25), cl((px - cam.P([LX - .5, 3, LZ])[0]) / 120)), { dens: 6, cell: 2 });
+    const [bx, by] = cam.P([LX, 3.02, LZ]); x.fillStyle = css(mix(K.paper, K.brass, .2)); x.beginPath(); x.ellipse(bx, by, cam.f * .13 / (LZ - cam.pos[2]), cam.f * .04 / (LZ - cam.pos[2]), 0, 0, 7); x.fill(); }
+
+  // ---------------------------------------------------------------- reveal: the room X-rayed
+  const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);
+  const xr = (pts, col, ga, o = {}) => paint(r, pts, flat(col), { dens: 8, len: 8, w: 2.4, cell: 3, ga, jit: 2, ...o });
+  const outline = (q, col = K.line, w = 2, al = .8) => q.forEach((p, i) => edge(r, p, q[(i + 1) % q.length], col, w, al));
+  outline(fq(back), K.mid, 1.2, .5); wins.forEach((w) => outline(w, K.mid, 1.4, .6)); outline(fq(bd), K.line, 2);
+  for (let i = 0; i <= 10; i++) { edge(r, cam.P([-9 + i * 2.3, 0, -5]), cam.P([-9 + i * 2.3, 0, ZB]), K.mid, 1, .25); }
+  // the edition board: the clock's movement and the deadline it keeps
+  for (let g = 0; g < 3; g++) { const gx = cc[0] + (g - 1) * cr * .5, gy = cc[1] + (g % 2) * cr * .3, gr = cr * (.35 + g * .08); r.strokeStyle = css(K.line, .8); r.lineWidth = 1.6; r.beginPath(); r.arc(gx, gy, gr, 0, 7); r.stroke(); for (let t = 0; t < 10; t++) { const a = t / 10 * 6.283; edge(r, [gx + Math.cos(a) * gr, gy + Math.sin(a) * gr], [gx + Math.cos(a) * gr * 1.2, gy + Math.sin(a) * gr * 1.2], K.line, 1.4, .8); } }
+  outline(fq(np), K.line, 1.6); xr(fq(np), K.line, .1);
+  // the copy desk: the rack, and the scales that weigh whose turn is next
+  outline(fq(D.front), K.mid, 1.6); outline(fq(rf), K.line, 2);
+  for (let rr = 0; rr < 2; rr++) for (let c = 0; c < 6; c++) outline(fq(rf, (c + .08) / 6, (rr + .14) / 2, (c + .92) / 6, (rr + .86) / 2), K.mid, 1.2, .7);
+  faceText(r, rf, -.02, .0, .2, .12, 'CHAT', css(K.uv), BODY, .9); faceText(r, rf, -.02, .5, .2, .62, 'BATCH', css(K.line), BODY, .9);
+  { const [x0, y0] = fs(rf, 1.04, 0), [, y1] = fs(rf, 1.04, 1); edge(r, [x0, y0], [x0, y1], K.line, 2); for (let i = 0; i <= 8; i++) edge(r, [x0, y0 + (y1 - y0) * i / 8], [x0 + 6, y0 + (y1 - y0) * i / 8], K.line, 1.2); ANCH.scale = [...pt([x0 + 10, y0]), ...pt([x0 + 10, y1])]; }
+  figure(r, ...cam.P([1.55, 0, 6.9]).slice(0, 2), cam.P([1.55, 0, 6.9])[1] - cam.P([1.55, 1.3 * STYLE, 6.9])[1], { kind: 'shirt', pose: 'sit', face: 1, mono: K.line, ga: .8 });
+  // the teleprinter: one print head on one carriage serves all four lines (one GPU, many requests)
+  outline(fq(PB.front), K.line, 2.2); if (seen(PB.left)) outline(fq(PB.left), K.mid, 1.6); outline(ptop, K.mid, 1.4);
+  for (let g = 0; g < 4; g++) { const [gx, gy] = cam.P([7.0 + g * .95, .75, 7.6]), gr = cam.f * (.28 + (g % 2) * .1) / 7.6; r.strokeStyle = css(K.mid, .9); r.lineWidth = 1.6; r.beginPath(); r.arc(gx, gy, gr, 0, 7); r.stroke(); for (let t = 0; t < 12; t++) { const a = t / 12 * 6.283 + g; edge(r, [gx + Math.cos(a) * gr, gy + Math.sin(a) * gr], [gx + Math.cos(a) * gr * 1.22, gy + Math.sin(a) * gr * 1.22], K.mid, 1.4, .8); } }
+  { const [a, b, c2, d] = ANCH.rail; edge(r, [a, b], [c2, d], K.line, 3); edge(r, [a, b + 7], [c2, d + 7], K.mid, 1.4, .7); }
+  for (let l = 0; l < 4; l++) { const [[tx, ty], [lx, ly]] = ANCH['lane.' + l]; edge(r, [tx, ty], [lx, ly], K.mid, 1.2, .6); const ro = wp([[6.85 + l - .38, 2.15, 8.0], [6.85 + l + .38, 2.15, 8.0], [6.85 + l + .38, 1.75, 8.0], [6.85 + l - .38, 1.75, 8.0]]); outline(ro, K.line, 1.4, .8); }
+  figure(r, ...cam.P([10.45, 0, 6.75]).slice(0, 2), cam.P([10.45, 0, 6.75])[1] - cam.P([10.45, 1.72 * STYLE, 6.75])[1], { kind: 'jacket', pose: 'read', face: -1, mono: K.mid, ga: .6 });
+  // the held-over basket
+  ['left', 'front'].forEach((k) => { if (seen(TB[k])) outline(fq(TB[k]), K.line, 1.8); if (seen(ST[k])) outline(fq(ST[k]), K.mid, 1.2, .6); });
+  // tag anchors
+  const sc = PORT ? .55 : 1;
+  if (PORT) { ANCH['tag.tput'] = pt(cam.P([7.4, -.75, 7.1])); ANCH['tag.ttft'] = pt(cam.P([3.6, 3.3, 7.4])); ANCH['tag.reject'] = pt(cam.P([10.8, -2.1, 7.3])); ANCH['tag.paper'] = pt(cam.P([9.6, 5.7, ZB - .1])); } // phone: the floor and ceiling have room
+  else { ANCH['tag.tput'] = pt(cam.P([8.3, .85, 7.1])); ANCH['tag.ttft'] = pt(cam.P([3.6, 2.95, 7.4])); ANCH['tag.reject'] = pt(cam.P([11.4, 1.9, 7.3])); ANCH['tag.paper'] = pt(cam.P([10.2, 4.55, ZB - .1])); }
+  objects.push({ id: 'press', label: 'press', text: '', path: union(pressPolys), box: bbox(pressPolys.flat()) });
+  objects.push({ id: 'rack', label: 'rack', text: '', path: union(deskPolys), box: bbox(deskPolys.flat()) });
+  objects.push({ id: 'tray', label: 'tray', text: '', path: union(trayPolys), box: bbox(trayPolys.flat()) });
+  const boardPolys = [fq(bd), ellipsePts(cc[0], cc[1], cr * 1.05, cr * 1.05), fq(np)];
+  objects.push({ id: 'board', label: 'board', text: '', path: union(boardPolys), box: bbox(boardPolys.flat()) });
+  return [];
+}
+
+// =====================================================================================
+// FLEETRIGHT: a lodging house at lighting-up time. Rooms are servers, floors are machines, the two wings are zones.
+// The front desk plans how many rooms to open; the inspector at the door checks every plan; the board keeps the costs.
+// =====================================================================================
+function fleetright() {
+  cam = camera(PORT ? { pos: [11, 1.6, 5], yaw: 0, pitch: 6, f: 315, cx: W * .5, cy: H * .6 } : { pos: [14.5, 2.0, 1.5], yaw: 7, pitch: 5, f: 640, cx: W * .8, cy: H * .74 });
+  S = norm([.7, .45, -.55]); FOG = { c: mix(K.celadon, K.teal, .25), near: 40, far: 160, max: .45 };
+  let x = surf.x; const VPx = cam.P([cam.pos[0] + 1e6, cam.pos[1], cam.pos[2]]), HZ = cam.P([0, cam.pos[1], 1e6])[1];
+  const ZF = 24, G = 4.2, FH = 3.2, TOP = G + 4 * FH; // ground floor, four upper floors
+  // dusk sky: teal overhead, warm low toward the sea end of the street (right)
+  paint(x, [[-10, -10], [W + 10, -10], [W + 10, HZ + 40], [-10, HZ + 40]], (px, py) => mix(mix(mix(K.celadon, K.sky, .55), mix(K.celadon, K.sky, .15), cl(py / HZ)), mix(K.paper, K.brass, .35), (px / W) * cl(py / HZ) * .5), { dir: 0, len: 26, w: 4, spread: .06, dens: 28, jit: 4, wob: 0 });
+  [[.3, .12, .12], [.7, .07, .1]].forEach(([cx0, cy0, rx]) => { for (let i = 0; i < 3; i++) { const ex = W * (cx0 + R(-rx, rx) * .5), ey = H * (cy0 + R(-.01, .01)), erx = W * rx * R(.3, .5), ery = H * R(.01, .018); paint(x, ellipsePts(ex, ey, erx, ery), (px, py) => mix(mix(K.sky, K.paper, .35), mix(K.teal, K.sky, .4), sm(ey - ery, ey + ery, py) * .7), { dir: 0, len: 18, w: 3, spread: .08, dens: 18, wob: 2.5 }); } });
+  for (let X = -70; X < 90; X += R(6, 12)) { const hgt = R(8, 18); paint(x, wp([[X, hgt, 150], [X + R(6, 12), hgt, 150], [X + 12, 0, 150], [X, 0, 150]]), flat(mix(FOG.c, K.teal, R(.2, .45))), { dens: 30, dir: Math.PI / 2 }); }
+  x = nextLayer();
+  // road and pavement, strokes along the street
+  const along = (px, py) => Math.atan2(VPx[1] - py, VPx[0] - px);
+  paint(x, [[-10, HZ], [W + 10, HZ], [W + 10, H + 10], [-10, H + 10]], (px, py) => mix(mix(K.teal, K.celadon, .45), mix(K.teal, K.ink, .25), sm(HZ, H, py)), { dir: along, len: 26, dens: 26, spread: .04, jit: 4 });
+  paint(x, wp([[-80, 0, 21], [120, 0, 21], [120, 0, ZF - .05], [-80, 0, ZF - .05]]), flat(mix(K.celadon, K.brass, .25)), { dir: along, len: 20, dens: 20, spread: .04, jit: 4 });
+  edge(x, cam.P([-60, .05, 21]), cam.P([90, .05, 21]), mix(K.paper, K.brass, .15), 2.2);
+  // neighbours: plain, lower, calm on the left where the text sits
+  [[-40, -1.2, 0, 10, ZF + .6, 40, 1], [23.2, 40, 0, 13.5, ZF + .3, 40, 0], [40.5, 60, 0, 9, ZF + .6, 40, 0]].forEach(([x0, x1, y0, y1, z0, z1, calm]) => {
+    const N = box(x0, x1, y0, y1, z0, z1), nlo = calm ? mix(K.celadon, K.teal, .3) : mix(K.teal, K.ink, .2), nhi = calm ? mix(K.celadon, K.teal, .12) : mix(K.teal, K.celadon, .4);
+    ['left', 'right', 'front'].forEach((k) => { if (!seen(N[k])) return; const f = N[k]; face(x, f, nlo, nhi, { ax: k === 'front' ? 'v' : 'u', k: 1.4, grad: .4 });
+      if (k !== 'front') return; frontage(x, f, nhi, calm, x0); }); });
+
+  // the lodge: two wings and a taller stair tower; deco render lit warm from the street lamps on the right
+  const lo = mix(K.ticker, K.ink, .35), hi = mix(K.ticker, K.celadon, .5), foot = mix(K.ticker, K.ink, .45);
+  const LW = box(0, 9, 0, TOP + .6, ZF, 36), RW = box(13, 22, 0, TOP + .6, ZF, 36), TW = box(9, 13, 0, TOP + 3.4, ZF - .35, 36), CAP = box(9.6, 12.4, TOP + 3.4, TOP + 4.3, ZF - .2, 30);
+  const blocks = [LW, RW, TW, CAP];
+  blocks.forEach((F) => ['left', 'right', 'front'].forEach((k) => { if (!seen(F[k])) return; face(x, F[k], lo, hi, { ax: k === 'front' ? 'v' : 'u', foot, k: 1.5, grad: .45 }); }));
+  // horizontal deco bands at each floor line, a speed-line trio on the tower
+  const band = (F, y, col = mix(hi, K.paper, .3)) => { paint(x, fq(F, 0, 1 - y / F.h, 1, 1 - (y - .28) / F.h), flat(col), { dir: axis(F, 'u'), dens: 8, len: 10, cell: 3 }); paint(x, fq(F, 0, 1 - (y - .28) / F.h, 1, 1 - (y - .5) / F.h), flat(mix(lo, K.ink, .25)), { dir: axis(F, 'u'), dens: 10, a0: .4, a1: .6, under: false }); };
+  for (let k = 0; k <= 4; k++) [LW.front, RW.front].forEach((F) => band(F, G + k * FH + (k === 4 ? .6 : 0)));
+  [0, 1, 2].forEach((i) => band(TW.front, TOP + 2.6 - i * .55, mix(K.brass, K.paper, .35)));
+  // rooms: three windows a floor in each wing, each under a chajja (sunshade); painted dark, the code lights them
+  const rooms = [];
+  for (let fl = 0; fl < 4; fl++) [LW.front, RW.front].forEach((F, wing) => { for (let s = 0; s < 3; s++) {
+    const u0 = (s + .22) / 3, u1 = (s + .78) / 3, y0 = G + fl * FH + .55, y1 = y0 + 1.95, q = fq(F, u0, 1 - y1 / F.h, u1, 1 - y0 / F.h);
+    paint(x, q, (px, py) => mix(mix(K.ink, K.teal, .35), mix(K.teal, K.ink, .15), cl((py - q[0][1]) / Math.max(1, q[3][1] - q[0][1]))), { dir: Math.PI / 2, dens: 8, len: 6, cell: 2 });
+    edge(x, fs(F, (u0 + u1) / 2, 1 - y1 / F.h), fs(F, (u0 + u1) / 2, 1 - y0 / F.h), mix(K.ink, K.teal, .2), 1.4, .8); // mullion
+    paint(x, fq(F, u0 - .03, 1 - (y1 + .32) / F.h, u1 + .03, 1 - (y1 + .12) / F.h), flat(mix(hi, K.paper, .35)), { dir: axis(F, 'u'), dens: 8, cell: 2 });
+    paint(x, fq(F, u0 - .03, 1 - (y1 + .12) / F.h, u1 + .03, 1 - (y1 - .25) / F.h), flat(mix(lo, K.ink, .3)), { dir: axis(F, 'u'), dens: 8, a0: .3, a1: .45, under: false });
+    paint(x, fq(F, u0, 1 - (y0 + .02) / F.h, u1, 1 - (y0 - .14) / F.h), flat(mix(K.brass, K.ink, .3)), { dir: axis(F, 'u'), dens: 6, cell: 2 }); // sill
+    rooms.push({ fl, wing, s, F, u0, u1, y0, y1, q: q.map(pt) });
+  } });
+  ANCH.rooms = rooms.map((r) => r.q.flat());
+  { const f3 = rooms.filter((r) => r.fl === 2).flatMap((r) => r.q); ANCH.floor3 = pt([f3.reduce((a, p) => a + p[0], 0) / f3.length, f3.reduce((a, p) => a + p[1], 0) / f3.length]); }
+  // a hoarding on the left wing's roof: the case title is lettered on it
+  signBoard(x, { c: [[-1.4, TOP + 6.6, ZF + 1.2], [7.9, TOP + 6.6, ZF + 1.2], [7.9, TOP + 1.6, ZF + 1.2], [-1.4, TOP + 1.6, ZF + 1.2]], n: [0, 0, -1], w: 9.3, h: 5 }, { posts: [[.2, TOP + .6, TOP + 1.6, ZF + 1.2], [6.6, TOP + .6, TOP + 1.6, ZF + 1.2]] });
+  // the tower: tall stair window, the sign, the door
+  { const F = TW.front, q = fq(F, .3, 1 - (TOP + 1.6) / F.h, .7, 1 - (G + .4) / F.h); paint(x, q, flat(mix(K.teal, K.ink, .35)), { dir: Math.PI / 2, dens: 8, cell: 2 }); for (let i = 1; i < 12; i++) edge(x, fs(F, .3, 1 - (G + .4 + i * (TOP + 1.2 - G) / 12) / F.h), fs(F, .7, 1 - (G + .4 + i * (TOP + 1.2 - G) / 12) / F.h), mix(K.brass, K.ink, .3), 1.2, .7); }
+  { const F = TW.front; paint(x, fq(F, .04, 1 - (G + .1) / F.h, .96, 1 - (G - 1.1) / F.h), flat(K.oxblood), { dir: axis(F, 'u'), dens: 8, cell: 2 });
+    faceText(x, F, .06, 1 - (G - .02) / F.h, .94, 1 - (G - .62) / F.h, 'FLEET LODGE', K.paper); faceText(x, F, .2, 1 - (G - .6) / F.h, .8, 1 - (G - 1.08) / F.h, 'फ़्लीट लॉज', hex(mix(K.brass, K.paper, .5)));
+    const d = fq(F, .2, 1 - 2.9 / F.h, .8, 1); paint(x, d, (px, py) => mix(mix(K.brass, K.paper, .2), mix(K.brass, K.ink, .3), cl((py - d[0][1]) / Math.max(1, d[3][1] - d[0][1]))), { dir: Math.PI / 2, dens: 8, cell: 2 }); // lit doorway
+    edge(x, fs(F, .5, 1 - 2.9 / F.h), fs(F, .5, 1), mix(K.brass, K.ink, .45), 1.6);
+    paint(x, fq(CAP.front, .1, .2, .9, .85), flat(K.ink), { dens: 6, cell: 2 }); faceText(x, CAP.front, .1, .2, .9, .85, 'ROOMS', mix(K.brass, K.paper, .4), DISP, .8); }
+  ANCH.door = pt(cam.P([11, 0, ZF - .4]));
+  { const F = TW.front, d = fq(F, .2, 1 - 2.9 / F.h, .8, 1); ANCH.portal = [...pt(d[0]), ...pt(d[2]), 1]; }
+  // ground floor, left wing: the reception window, the manager at the front desk with the plan ledger
+  const F0 = LW.front, recQ = fq(F0, .1, 1 - 3.4 / F0.h, .9, 1 - .8 / F0.h);
+  paint(x, recQ, (px, py) => mix(mix(K.brass, K.paper, .35), mix(K.brass, K.teal, .35), cl((py - recQ[0][1]) / Math.max(1, recQ[3][1] - recQ[0][1]))), { dir: Math.PI / 2, dens: 8, cell: 2 });
+  [.37, .63].forEach((u) => edge(x, fs(F0, u, 1 - 3.4 / F0.h), fs(F0, u, 1 - .8 / F0.h), mix(K.brass, K.ink, .4), 2));
+  { const [fx, fy] = fs(F0, .55, 1 - .9 / F0.h), hh = fs(F0, .55, 1 - .9 / F0.h)[1] - fs(F0, .55, 1 - 2.25 / F0.h)[1]; figure(x, fx, fy, hh, { kind: 'jacket', pose: 'read', face: -1, cloth2: mix(K.oxblood, K.ink, .25), skin: SKIN[0], light: 'side' }); }
+  paint(x, fq(F0, .14, 1 - 1.45 / F0.h, .86, 1 - .8 / F0.h), flat(mix(K.brass, K.ink, .45)), { dir: axis(F0, 'u'), dens: 8, cell: 2 }); // desk front
+  paint(x, fq(F0, .3, 1 - 4.0 / F0.h, .7, 1 - 3.55 / F0.h), flat(K.brass), { dens: 6, cell: 2 }); faceText(x, F0, .3, 1 - 4.0 / F0.h, .7, 1 - 3.55 / F0.h, 'RECEPTION', K.ink, BODY, .8);
+  // ground floor, right wing: shuttered shopfronts
+  [[.08, .46]].forEach(([a, b]) => { const q = fq(RW.front, a, 1 - 3.2 / RW.front.h, b, 1); paint(x, q, flat(mix(K.teal, K.ink, .3)), { dir: Math.PI / 2, dens: 8, cell: 2 }); for (let i = 1; i < 10; i++) edge(x, fs(RW.front, a, 1 - (3.2 - i * .3) / RW.front.h), fs(RW.front, b, 1 - (3.2 - i * .3) / RW.front.h), mix(K.teal, K.celadon, .3), 1, .6); });
+  // the inspector's booth on the pavement by the door, and the board of tonight's rates
+  const BO = box(13.5, 15.3, 0, 2.7, 22.3, 23.5), BR = box(13.35, 15.45, 2.7, 2.95, 22.15, 23.65);
+  const boothPolys = []; ANCH.booth = pt(fs(BO.front, .5, .32));
+  ['left', 'front', 'right'].forEach((k) => { if (seen(BO[k])) boothPolys.push(face(x, BO[k], mix(K.oxblood, K.ink, .35), mix(K.oxblood, K.paper, .15), { ax: 'v', k: 1.4 })); if (seen(BR[k])) boothPolys.push(face(x, BR[k], K.ink, mix(K.ink, K.teal, .4), { ax: 'u' })); });
+  { const F = BO.front, q = fq(F, .14, .14, .86, .5); paint(x, q, flat(mix(K.brass, K.paper, .35)), { dens: 8, cell: 2 }); boothPolys.push(q);
+    const [fx, fy] = fs(F, .5, .62), hh = fy - fs(F, .5, .2)[1]; figure(x, fx, fy, hh * 1.25, { kind: 'shirt', pose: 'read', face: -1, cloth: mix(K.paper, K.celadon, .2), cloth2: K.teal, skin: SKIN[3], light: 'side' });
+    paint(x, fq(F, .08, .5, .92, .62), flat(mix(K.brass, K.ink, .2)), { dens: 6, cell: 2 }); paint(x, fq(F, .14, .7, .86, .84), flat(K.paper), { dens: 6, cell: 2 }); faceText(x, F, .14, .7, .86, .84, 'INSPECTOR', K.oxblood, BODY, .8); }
+  const SB = { c: [[18.2, 3.0, ZF - .08], [21.0, 3.0, ZF - .08], [21.0, .7, ZF - .08], [18.2, .7, ZF - .08]], n: [0, 0, -1], w: 2.8, h: 2.3 };
+  const boardPolys = [fq(SB)]; paint(x, fq(SB), flat(mix(K.ink, K.ticker, .35)), { dir: 0, dens: 8, cell: 2 });
+  fq(SB).forEach((p, i, q) => edge(x, p, q[(i + 1) % 4], mix(K.brass, K.ink, .2), 2.4));
+  faceText(x, SB, .08, .06, .92, .22, 'TARIFF', mix(K.paper, K.celadon, .2), DISP, .8);
+  [.38, .52, .66, .8].forEach((v) => edge(x, fs(SB, .12, v), fs(SB, .6 + R(0, .25), v), mix(K.paper, K.celadon, .4), 1.4, .7));
+  // street lamps: iron posts, enamel heads, flat pools of light
+  [[-2.2, 21.4], [24.2, 21.4]].forEach(([X, Z]) => { castShadow(x, X, Z, 5.6, mix(K.teal, K.ink, .2), .3, .2, ZF - .1);
+    const q = wp([[X - .09, 5.6, Z], [X + .09, 5.6, Z], [X + .09, 0, Z], [X - .09, 0, Z]]); paint(x, q, flat(K.ink), { dir: Math.PI / 2, dens: 6, cell: 2 });
+    paint(x, wp([[X - .45, 5.9, Z], [X + .45, 5.9, Z], [X + .25, 5.5, Z], [X - .25, 5.5, Z]]), flat(K.ticker), { dens: 6, cell: 2 });
+    paint(x, ellipsePts(...cam.P([X, 0, Z + .8]).slice(0, 2), cam.f * 2.2 / Z, cam.f * .45 / Z), flat(mix(K.brass, K.paper, .25)), { dens: 14, a0: .25, a1: .4, under: false, len: 8 }); });
+  // a few people already about: a porter by the door, a couple arriving (the code adds the crowd)
+  const sh = { c: mix(K.teal, K.ink, .2), a: .35, clipZ: ZF - .1 };
+  [[12.3, 23.0, 1.7, { kind: 'kurta', pose: 'stand', face: -1, skin: SKIN[1] }], [16.6, 21.9, 1.6, { kind: 'sari', pose: 'bag', face: -1, cloth: K.oxblood, cloth2: K.brass, skin: SKIN[3] }], [17.4, 22.1, 1.74, { kind: 'jacket', pose: 'walk', face: -1, cloth2: mix(K.teal, K.ink, .3), skin: SKIN[2] }]]
+    .sort((a, b) => b[1] - a[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, { light: 'side', ...sp }, sh));
+  // where the code walks its guests: up the street from the right, a queue by the door, and away to the left
+  const P3 = (X, Z) => { const [a, b, z] = cam.P([X, 0, Z]); return [Math.round(a * 10) / 10, Math.round(b * 10) / 10, Math.round(cam.f * 1.68 / z * 10) / 10]; };
+  ANCH.walk = [P3(46, 22.1), P3(30, 22.2), P3(16.4, 22.6), P3(11.6, 23.2)]; ANCH.queue = [P3(12.6, 22.9), P3(26, 22.0)]; ANCH.leave = [P3(10.4, 23.2), P3(5, 22.6), P3(-30, 22.4)];
+  // props nearest the camera, their own layer: trunks waiting for rooms on a porter's handcart, and a lamp post
+  x = nextLayer();
+  { const HX = PORT ? 9.0 : 9.6, HZ2 = PORT ? 9.6 : 9.4; // the handcart (thela): two wheels, a deck, shafts on the ground
+    const deck = wp([[HX - 1.1, .62, HZ2], [HX + 1.1, .62, HZ2], [HX + 1.1, .62, HZ2 + .9], [HX - 1.1, .62, HZ2 + .9]]); paint(x, deck, flat(mix(K.brass, K.ink, .3)), { dens: 6, cell: 2, dir: 0 });
+    paint(x, wp([[HX - 1.1, .62, HZ2], [HX + 1.1, .62, HZ2], [HX + 1.1, .48, HZ2], [HX - 1.1, .48, HZ2]]), flat(mix(K.brass, K.ink, .55)), { dens: 6, cell: 2 });
+    const [wx, wy] = cam.P([HX - .2, .4, HZ2 - .05]), wr = cam.f * .4 / (HZ2 - cam.pos[2]); x.strokeStyle = css(K.ink); x.lineWidth = Math.max(2, wr * .1); x.beginPath(); x.ellipse(wx, wy, wr, wr, 0, 0, 7); x.stroke(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI; x.beginPath(); x.moveTo(wx - Math.cos(a) * wr, wy - Math.sin(a) * wr); x.lineTo(wx + Math.cos(a) * wr, wy + Math.sin(a) * wr); x.stroke(); }
+    edge(x, cam.P([HX + 1.1, .55, HZ2 + .2]), cam.P([HX + 2.4, .05, HZ2 + .1]), K.ink, Math.max(2, wr * .08));
+    // trunks and a holdall, stacked
+    [[-.9, .62, .9, .5, K.oxblood], [.1, .62, .8, .42, K.teal], [-.7, 1.12, .7, .36, mix(K.brass, K.ink, .2)], [.15, 1.04, .55, .3, mix(K.paper, K.brass, .3)]].forEach(([dx, y, w, h, c]) => {
+      const B = box(HX + dx, HX + dx + w, y, y + h, HZ2 + .15, HZ2 + .7); ['front', 'left', 'right'].forEach((k) => seen(B[k]) && face(x, B[k], mix(c, K.ink, .35), mix(c, K.paper, .2), { ax: 'u', k: 1.3 }));
+      paint(x, wp([[HX + dx, y + h, HZ2 + .15], [HX + dx + w, y + h, HZ2 + .15], [HX + dx + w, y + h, HZ2 + .7], [HX + dx, y + h, HZ2 + .7]]), flat(mix(c, K.paper, .3)), { dens: 6, cell: 2 });
+      [.2, .8].forEach((u) => edge(x, fs(B.front, u, 0), fs(B.front, u, 1), mix(K.brass, K.ink, .3), 1.6, .9)); }); }
+  lampPost(x, PORT ? 14.8 : 19.4, PORT ? 11.4 : 12.2, -1);
+
+  // ---------------------------------------------------------------- reveal: the lodge as a blueprint cutaway
+  const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);
+  const xr = (pts, col, ga, o = {}) => paint(r, pts, flat(col), { dens: 8, len: 8, w: 2.4, cell: 3, ga, jit: 2, ...o });
+  const outline = (q, col = K.line, w = 2, al = .8) => q.forEach((p, i) => edge(r, p, q[(i + 1) % q.length], col, w, al));
+  blocks.forEach((F) => { xr(fq(F.front), K.line, .05, { dir: axis(F.front, 'u'), len: 22, dens: 400 }); outline(fq(F.front), K.line, 2, .7); });
+  // floor slabs: each floor is one machine; its number on the slab
+  for (let fl = 0; fl <= 4; fl++) { const y = G + fl * FH; [LW, RW].forEach((B) => { edge(r, fs(B.front, 0, 1 - y / B.front.h), fs(B.front, 1, 1 - y / B.front.h), K.line, 2.4, .9); }); edge(r, fs(TW.front, 0, 1 - y / TW.front.h), fs(TW.front, 1, 1 - y / TW.front.h), K.mid, 1.4, .6);
+    if (fl < 4) faceText(r, TW.front, .08, 1 - (y + 2.4) / TW.front.h, .92, 1 - (y + .8) / TW.front.h, `FLOOR ${fl + 1}`, css(K.mid), BODY, .55); }
+  // every room a cell with three beds (a room holds three guests); walls between rooms, the stair in the tower
+  ANCH.beds = [];
+  rooms.forEach((rm) => { const F = rm.F, c0 = rm.s / 3, c1 = (rm.s + 1) / 3, v0 = 1 - (G + rm.fl * FH + FH - .1) / F.h, v1 = 1 - (G + rm.fl * FH + .1) / F.h;
+    if (rm.s) edge(r, fs(F, c0, v0), fs(F, c0, v1), K.mid, 1.3, .7);
+    const beds = []; for (let b = 0; b < 3; b++) { const bu0 = c0 + (b + .14) / 3 * (c1 - c0), bu1 = c0 + (b + .86) / 3 * (c1 - c0), q = fq(F, bu0, 1 - (G + rm.fl * FH + .75) / F.h, bu1, 1 - (G + rm.fl * FH + .25) / F.h); outline(q, K.mid, 1.2, .8); beds.push(pt(fs(F, (bu0 + bu1) / 2, 1 - (G + rm.fl * FH + .75) / F.h))); }
+    ANCH.beds.push(beds.flat()); outline(rm.q, K.mid, 1, .35); });
+  { const F = TW.front; for (let i = 0; i < 14; i++) { const y = G + i * (4 * FH / 14); edge(r, fs(F, .25 + (i % 2) * .5, 1 - y / F.h), fs(F, .75 - (i % 2) * .5, 1 - (y + 4 * FH / 14) / F.h), K.mid, 1.2, .55); } }
+  // the reception: the manager's ledger, one row a floor, one box a room
+  { const [fx, fy] = fs(F0, .55, 1 - .9 / F0.h), hh = fy - fs(F0, .55, 1 - 2.25 / F0.h)[1]; figure(r, fx, fy, hh, { kind: 'jacket', pose: 'read', face: -1, mono: K.line, ga: .75 }); }
+  const LG = { c: [[1.2, 3.6, ZF - .02], [5.0, 3.6, ZF - .02], [5.0, 1.55, ZF - .02], [1.2, 1.55, ZF - .02]], n: [0, 0, -1], w: 3.8, h: 2.05 };
+  xr(fq(LG), K.line, .12); outline(fq(LG), K.line, 2);
+  for (let fl = 0; fl < 4; fl++) for (let c = 0; c < 6; c++) outline(fq(LG, .08 + c * .145, .08 + (3 - fl) * .23, .08 + c * .145 + .115, .08 + (3 - fl) * .23 + .18), K.mid, 1.2, .7);
+  ANCH.ledger = fq(LG).map(pt).flat();
+  ANCH.route = rooms.map((rm) => { const y = G + rm.fl * FH + .35, rx = fw(rm.F, (rm.s + .5) / 3, 0)[0]; return [[11, .1, ZF - .5], [11, .1, ZF + 2], [11, y, ZF + 2], [rx, y, ZF + 2]].map((p) => pt(cam.P(p))); });
+  // the inspector's rule book: three rules, a box each for the tick
+  { const F = BO.front; outline(fq(F), K.line, 1.8); const [fx, fy] = fs(F, .5, .62), hh = fy - fs(F, .5, .2)[1]; figure(r, fx, fy, hh * 1.25, { kind: 'shirt', pose: 'read', face: -1, mono: K.mid, ga: .6 }); }
+  const RB = { c: [[13.6, 2.25, 22.25], [15.2, 2.25, 22.25], [15.2, 1.35, 22.25], [13.6, 1.35, 22.25]], n: [0, 0, -1], w: 1.6, h: .9 };
+  // the rule book open on the counter: three rules (lettered in the stamp the code shows), a box each for the tick
+  xr(fq(RB), K.line, .12); outline(fq(RB), K.line, 2); edge(r, fs(RB, .5, .04), fs(RB, .5, .96), K.mid, 1.4, .7);
+  [0, 1, 2].forEach((i) => { outline(fq(RB, .08, .18 + i * .26, .2, .38 + i * .26), K.mid, 1.4); [0, 1].forEach((j) => edge(r, fs(RB, .26, .24 + i * .26 + j * .08), fs(RB, .44, .24 + i * .26 + j * .08), K.mid, 1.1, .6)); });
+  ANCH.rules = [0, 1, 2].map((i) => [...pt(fs(RB, .14, .28 + i * .26)), Math.round(fs(RB, .2, .3)[0] - fs(RB, .08, .3)[0])]);
+  // the board under UV: the cost ledger
+  outline(fq(SB), K.line, 2); [.38, .52, .66, .8].forEach((v) => edge(r, fs(SB, .12, v), fs(SB, .88, v), K.mid, 1, .5));
+  // tag anchors
+  const sc = PORT ? .55 : 1;
+  ANCH['tag.plan'] = pt(fs(LG, .5, PORT ? -.9 : -.75)); ANCH['tag.verdict'] = pt(PORT ? fs(RB, .5, -.75) : fs(RB, .5, -.9)); ANCH['tag.cost'] = pt(fs(SB, .5, PORT ? 1.4 : -.8)); ANCH['tag.n1'] = pt(fs(RW.front, .5, PORT ? .05 : .02));
+  const upper = (F) => [fq(F.front, 0, 0, 1, 1 - G / F.front.h)], lower = (F) => [fq(F.front, 0, 1 - G / F.front.h, 1, 1)];
+  [['lodge', [...upper(LW), ...upper(RW), ...upper(TW), fq(CAP.front)]], ['reception', [...lower(LW), fq(LG)]], ['booth', [...boothPolys, fq(RB), ...lower(TW)]], ['tariff', [...boardPolys, ...lower(RW)]]] // ids are unique across the site
+    .forEach(([id, polys]) => objects.push({ id, label: id, text: '', path: union(polys), box: bbox(polys.flat()) }));
+  return [];
+}
+// =====================================================================================
+// KAVACHPAY: the payments hall of a bank, after hours. The agent and its runners bring chits to the teller's cage;
+// the dial on the cage keeps the mandate's limit; every decision is sealed and spiked; the strong room never pays past the limit.
+// =====================================================================================
+function kavachpay() {
+  cam = camera(PORT ? { pos: [7.6, 1.6, 2.8], yaw: 0, pitch: 3, f: 340, cx: W * .5, cy: H * .38 } : { pos: [7.7, 1.6, 1.6], yaw: -2, pitch: 1, f: 880, cx: W * .64, cy: H * .56 });
+  S = norm([-.55, .6, .5]); FOG = null;
+  const ZB = 12, CH = 6.2, wall = mix(K.celadon, K.teal, .3), wallHi = mix(K.celadon, K.paper, .3), wood = mix(K.brass, K.ink, .42), iron = mix(K.teal, K.ink, .55), ironHi = mix(K.teal, K.paper, .2), brassHi = mix(K.brass, K.paper, .35);
+  const D = (z) => cam.f / Math.max(.5, z - cam.pos[2]); // px per metre at depth z
+  let x = surf.x;
+  // through the tall windows on the left: the street at dusk (far layer)
+  paint(x, [[-10, -10], [W + 10, -10], [W + 10, H + 10], [-10, H + 10]], (px, py) => mix(mix(K.brass, K.oxblood, .2), mix(K.sky, K.teal, .35), cl(py / H * 1.5)), { dir: 0, len: 22, w: 4, dens: 30, spread: .06 });
+  for (let X = -26; X < 6; X += R(1.2, 2.2)) { const hgt = R(2, 4.4); paint(x, wp([[X, hgt + 1.4, 40], [X + R(1, 2), hgt + 1.4, 40], [X + 2, 0, 40], [X, 0, 40]]), flat(mix(K.teal, K.ink, R(.25, .5))), { dens: 20, dir: Math.PI / 2 }); }
+  x = nextLayer();
+  // back wall with two tall arched windows (cut out); a wainscot and a deco frieze
+  const back = { c: [[-16, CH, ZB], [16, CH, ZB], [16, 0, ZB], [-16, 0, ZB]], n: [0, 0, -1], w: 32, h: CH };
+  const wins = [[-7.4, -5.2], [-2.6, -.4]].map(([a2, b2]) => archUV((a2 + 16) / 32, (b2 + 16) / 32, 1 - 5.0 / CH, 1 - 1.2 / CH, 32 / CH).map(([u, v]) => fs(back, u, v)));
+  x.save(); const cut = new Path2D(); cut.rect(-10, -10, W + 20, H + 20); wins.forEach((w) => { cut.moveTo(...w[0]); w.forEach((p) => cut.lineTo(...p)); cut.closePath(); }); x.clip(cut, 'evenodd');
+  paint(x, fq(back), (px, py) => mix(wallHi, wall, cl(px / W) * .55 + cl(py / H) * .3), { dir: Math.PI / 2, len: 16, dens: 22, spread: .1 });
+  paint(x, fq(back, 0, 1 - 1.15 / CH, 1, 1), flat(wood), { dir: 0, len: 18, dens: 18 }); x.restore();
+  edge(x, fs(back, 0, 1 - 1.15 / CH), fs(back, 1, 1 - 1.15 / CH), brassHi, 2);
+  paint(x, fq(back, 0, 1 - 5.6 / CH, 1, 1 - 5.35 / CH), flat(mix(K.teal, K.ink, .3)), { dir: 0, dens: 10, cell: 3 });
+  for (let X = -15.5; X < 16; X += .7) paint(x, wp([[X, 5.57, ZB - .01], [X + .3, 5.57, ZB - .01], [X + .3, 5.38, ZB - .01], [X, 5.38, ZB - .01]]), flat(brassHi), { dens: 6, cell: 2 });
+  wins.forEach((w) => { for (let i = 1; i < w.length; i++) edge(x, w[i - 1], w[i], mix(K.paper, K.brass, .3), 3.5); const b2 = bbox(w); edge(x, [b2.x + b2.w / 2, b2.y + 6], [b2.x + b2.w / 2, b2.y + b2.h], mix(K.paper, K.brass, .3), 2.4); edge(x, [b2.x, b2.y + b2.h * .55], [b2.x + b2.w, b2.y + b2.h * .55], mix(K.paper, K.brass, .3), 2.4); });
+  // pilasters between the bays
+  [1.2, 13.6].forEach((X) => { const F = { c: [[X - .3, 5.35, ZB - .02], [X + .3, 5.35, ZB - .02], [X + .3, 0, ZB - .02], [X - .3, 0, ZB - .02]], n: [0, 0, -1], w: .6, h: 5.35 }; paint(x, fq(F), (px) => mix(wallHi, wall, .3), { dir: Math.PI / 2, dens: 12, cell: 3 }); edge(x, fs(F, 0, 0), fs(F, 0, 1), mix(wall, K.ink, .25), 1.6, .7); edge(x, fs(F, 1, 0), fs(F, 1, 1), mix(wall, K.ink, .25), 1.6, .7); });
+  // ceiling, and a floor of two-tone terrazzo tiles with an oxblood border
+  paint(x, wp([[-16, CH, -3], [16, CH, -3], [16, CH, ZB], [-16, CH, ZB]]), flat(mix(K.teal, K.ink, .45)), { dir: 0, len: 20, dens: 22 });
+  const VP = cam.P([cam.pos[0], 0, 1e5]), fl0 = mix(K.celadon, K.brass, .22), fl1 = mix(K.teal, K.celadon, .45);
+  paint(x, wp([[-16, 0, -3], [16, 0, -3], [16, 0, ZB], [-16, 0, ZB]]), (px, py) => mix(fl0, mix(fl1, K.ink, .1), sm(VP[1], H, py) * .6), { dir: 0, len: 14, dens: 18, spread: .5, jit: 12 });
+  for (let X = -16; X < 16; X += 1.2) for (let Z = 2; Z < ZB; Z += 1.2) if ((Math.round(X / 1.2) + Math.round(Z / 1.2)) % 2) paint(x, wp([[X, 0, Z], [X + 1.2, 0, Z], [X + 1.2, 0, Z + 1.2], [X, 0, Z + 1.2]]), flat(mix(fl1, fl0, .25)), { dens: 14, a0: .35, a1: .55, under: false, len: 8, spread: .6 });
+  [[ZB - .7, ZB - 1.0], [4.4, 4.1]].forEach(([z0, z1]) => paint(x, wp([[-16, 0, z0], [16, 0, z0], [16, 0, z1], [-16, 0, z1]]), flat(mix(K.oxblood, K.ink, .3)), { dens: 10, cell: 3 }));
+  // hanging lamps, flat pools below
+  [[-1.5, 8.5], [3.4, 8.4], [9.6, 9.2]].forEach(([X, Z]) => { edge(x, cam.P([X, CH, Z]), cam.P([X, 3.9, Z]), K.ink, 1.4); paint(x, wp([[X - .35, 3.9, Z], [X + .35, 3.9, Z], [X + .55, 3.55, Z], [X - .55, 3.55, Z]]), flat(K.ticker), { dens: 8, cell: 2 });
+    paint(x, ellipsePts(...cam.P([X, 0, Z]).slice(0, 2), D(Z) * 1.7, D(Z) * .38), flat(mix(K.brass, K.paper, .45)), { dens: 14, a0: .3, a1: .45, under: false, len: 8 }); });
+  const sh = { c: mix(K.brass, K.ink, .5), a: .26 };
+
+  // the bank's sign, hung on chains over the hall: the case title is lettered on it
+  { const X0 = PORT ? 5.5 : 4.4, X1 = PORT ? 9.7 : 9.6, SZ = 6.6, Y0 = 3.2, Y1 = 4.25; signBoard(x, { c: [[X0, Y1, SZ], [X1, Y1, SZ], [X1, Y0, SZ], [X0, Y0, SZ]], n: [0, 0, -1], w: X1 - X0, h: Y1 - Y0 }, { chains: [[X0 + .3, CH, Y1, SZ], [X1 - .3, CH, Y1, SZ]], face: mix(K.ticker, K.ink, .45) }); }
+  // the mandate: a letter of authority on an easel by the cage
+  const MZ = 9.5, MD = { c: [[3.1, 3.15, MZ], [4.4, 3.15, MZ], [4.4, 1.15, MZ], [3.1, 1.15, MZ]], n: [0, 0, -1], w: 1.3, h: 2.0 };
+  [[3.25, 1.2], [4.25, 1.2]].forEach(([X, Y]) => edge(x, cam.P([X, Y, MZ - .02]), cam.P([X - .12 + (X > 3.75 ? .24 : 0), 0, MZ - .25]), wood, 4)); edge(x, cam.P([3.75, 2.0, MZ + .05]), cam.P([3.75, 0, MZ + .6]), mix(wood, K.ink, .3), 3);
+  fq(MD).forEach((p, i, q) => edge(x, p, q[(i + 1) % 4], wood, 6));
+  paint(x, fq(MD), flat(mix(K.paper, K.celadon, .12)), { dens: 8, cell: 2 });
+  faceText(x, MD, .1, .05, .9, .15, 'MANDATE', K.ink, DISP, .8); faceText(x, MD, .15, .15, .85, .23, 'अधिकार पत्र', K.oxblood, DISP, .8);
+  for (let i = 0; i < 9; i++) edge(x, fs(MD, .14, .3 + i * .06), fs(MD, .86 - (i % 3) * .12, .3 + i * .06), mix(K.ink, K.paper, .45), 1, .6);
+  paint(x, ellipsePts(...fs(MD, .76, .87), D(MZ) * .12, D(MZ) * .12, 14), flat(K.oxblood), { dens: 6, cell: 2 }); // wax seal
+  const mandatePolys = [fq(MD, -.04, -.03, 1.04, 1.03)];
+  // the strong room: a round door in the back wall, closed; its bolts and wheel
+  const VC = [10.95, 2.0, ZB - .05], vr = 1.26, vc = cam.P(VC), vR = vr * D(VC[2]);
+  paint(x, ellipsePts(vc[0], vc[1], vR * 1.15, vR * 1.15, 48), flat(mix(iron, K.ink, .3)), { dens: 8, cell: 3 });
+  paint(x, ellipsePts(vc[0], vc[1], vR, vR, 48), (px, py) => mix(ironHi, iron, cl((px - vc[0] + vR) / (2 * vR)) * .8 + cl((py - vc[1] + vR) / (2 * vR)) * .3), { dir: (px, py) => Math.atan2(py - vc[1], px - vc[0]) + Math.PI / 2, len: 10, dens: 10, cell: 3 });
+  [.86, .62].forEach((k2, i) => { x.strokeStyle = css(i ? brassHi : mix(K.brass, K.ink, .2)); x.lineWidth = i ? 2 : 3; x.beginPath(); x.arc(vc[0], vc[1], vR * k2, 0, 7); x.stroke(); });
+  for (let i = 0; i < 16; i++) { const an = i / 16 * 6.283; paint(x, ellipsePts(vc[0] + Math.cos(an) * vR * .93, vc[1] + Math.sin(an) * vR * .93, vR * .035, vR * .035, 8), flat(brassHi), { dens: 4, cell: 1 }); }
+  for (let i = 0; i < 5; i++) { const an = i / 5 * 6.283 - Math.PI / 2; edge(x, vc, [vc[0] + Math.cos(an) * vR * .42, vc[1] + Math.sin(an) * vR * .42], K.brass, 4); paint(x, ellipsePts(vc[0] + Math.cos(an) * vR * .46, vc[1] + Math.sin(an) * vR * .46, vR * .05, vR * .05, 8), flat(K.brass), { dens: 4, cell: 1 }); }
+  paint(x, ellipsePts(vc[0], vc[1], vR * .1, vR * .1, 12), flat(K.brass), { dens: 4, cell: 1 });
+  paint(x, ellipsePts(vc[0] + vR * .5, vc[1] - vR * .5, vR * .12, vR * .12, 14), flat(mix(K.brass, K.paper, .2)), { dens: 4, cell: 1 }); // combination dial
+  const SR = { c: [[9.7, 4.25, ZB - .04], [12.3, 4.25, ZB - .04], [12.3, 3.7, ZB - .04], [9.7, 3.7, ZB - .04]], n: [0, 0, -1], w: 2.6, h: .55 };
+  paint(x, fq(SR), flat(K.ink), { dens: 6, cell: 2 }); faceText(x, SR, .04, .08, .64, .92, 'STRONG ROOM', brassHi, DISP, .7); faceText(x, SR, .64, .08, .97, .92, 'तिजोरी', mix(K.brass, K.paper, .2), DISP, .8);
+  const vaultPolys = [ellipsePts(vc[0], vc[1], vR * 1.17, vR * 1.17, 32), fq(SR)];
+  // the teller's cage: counter, brass grille with one window, and the limit dial on its crest
+  const CZ = 9.6, CT = box(4.6, 8.2, 0, 1.05, CZ, CZ + .8), cagePolys = [];
+  ['left', 'front'].forEach((k) => { if (seen(CT[k])) cagePolys.push(face(x, CT[k], mix(wood, K.ink, .25), mix(wood, K.paper, .22), { ax: 'u' })); });
+  const ctop = wp([[4.55, 1.05, CZ - .1], [8.25, 1.05, CZ - .1], [8.25, 1.05, CZ + .8], [4.55, 1.05, CZ + .8]]); paint(x, ctop, flat(mix(K.oxblood, K.ink, .25)), { dir: 0, dens: 10 }); cagePolys.push(ctop);
+  for (let i = 0; i < 4; i++) paint(x, fq(CT.front, .06 + i * .235, .2, .23 + i * .235, .8), flat(mix(wood, K.ink, .35)), { dens: 8, cell: 2 }); // panels
+  const GR = { c: [[4.6, 2.55, CZ + .2], [8.2, 2.55, CZ + .2], [8.2, 1.05, CZ + .2], [4.6, 1.05, CZ + .2]], n: [0, 0, -1], w: 3.6, h: 1.5 };
+  const WU = [(6.0 - 4.6) / 3.6, (6.8 - 4.6) / 3.6], WV = [1 - (1.72 - 1.05) / 1.5, 1];
+  paint(x, fq(GR, WU[0], WV[0], WU[1], WV[1]), (px, py) => mix(mix(K.brass, K.paper, .4), mix(K.brass, K.teal, .3), cl((py - fs(GR, 0, WV[0])[1]) / 50)), { dir: Math.PI / 2, dens: 8, cell: 2 }); // lit window
+  const teller = () => { const [fx, fy] = fs(GR, .5, 1.04), hh = fy - fs(GR, .5, 1 - 1.2 / 1.5)[1]; return [fx, fy, hh * 1.05]; };
+  { const [fx, fy, hh] = teller(); figure(x, fx, fy, hh, { kind: 'shirt', pose: 'sit', legs: false, face: -1, cloth: mix(K.paper, K.celadon, .2), cloth2: K.teal, skin: SKIN[2], light: 'side' }); }
+  for (let i = 0; i <= 24; i++) { const u = i / 24; if (u > WU[0] + .005 && u < WU[1] - .005) { edge(x, fs(GR, u, 0), fs(GR, u, WV[0]), K.brass, 2.2); continue; } edge(x, fs(GR, u, 0), fs(GR, u, 1), K.brass, 2.2); }
+  [0, .5].forEach((v) => edge(x, fs(GR, 0, v), fs(GR, 1, v), brassHi, 3)); edge(x, fs(GR, WU[0], WV[0]), fs(GR, WU[1], WV[0]), brassHi, 3);
+  cagePolys.push(fq(GR));
+  const PL = { c: [[5.0, 2.95, CZ + .18], [7.8, 2.95, CZ + .18], [7.8, 2.58, CZ + .18], [5.0, 2.58, CZ + .18]], n: [0, 0, -1], w: 2.8, h: .37 };
+  paint(x, fq(PL), flat(K.ticker), { dens: 6, cell: 2 }); faceText(x, PL, .04, .05, .62, .95, 'PAYMENTS', mix(K.paper, K.celadon, .2), DISP, .75); faceText(x, PL, .62, .05, .97, .95, 'भुगतान', brassHi, DISP, .8); cagePolys.push(fq(PL));
+  // the dial: a gauge from empty to the mandate's limit, with the red past it; the code turns the needle
+  const DC = [6.4, 3.55, CZ + .18], dc = cam.P(DC), dR = .55 * D(DC[2]);
+  paint(x, ellipsePts(dc[0], dc[1], dR * 1.18, dR * 1.18, 32), flat(mix(K.brass, K.ink, .3)), { dens: 6, cell: 2 });
+  paint(x, ellipsePts(dc[0], dc[1], dR, dR, 32), flat(mix(K.paper, K.celadon, .1)), { dens: 6, cell: 2 });
+  const A0 = Math.PI * .8, A1 = Math.PI * 2.0, AX = Math.PI * 2.2; // empty, the limit, the end of the red
+  x.lineCap = 'butt'; x.strokeStyle = css(K.oxblood); x.lineWidth = dR * .16; x.beginPath(); x.arc(dc[0], dc[1], dR * .8, A1, AX); x.stroke();
+  for (let i = 0; i <= 10; i++) { const an = A0 + (A1 - A0) * i / 10; edge(x, [dc[0] + Math.cos(an) * dR * .72, dc[1] + Math.sin(an) * dR * .72], [dc[0] + Math.cos(an) * dR * (i % 5 ? .84 : .9), dc[1] + Math.sin(an) * dR * (i % 5 ? .84 : .9)], K.ink, i % 5 ? 1.2 : 2); }
+  faceText(x, { c: [[6.0, 3.36, CZ + .17], [6.8, 3.36, CZ + .17], [6.8, 3.18, CZ + .17], [6.0, 3.18, CZ + .17]], n: [0, 0, -1], w: .8, h: .18 }, 0, 0, 1, 1, 'LIMIT', K.ink, BODY, .8);
+  cagePolys.push(ellipsePts(dc[0], dc[1], dR * 1.2, dR * 1.2, 24));
+  ANCH.dial = [...pt(dc), Math.round(dR * 10) / 10, A0, A1, AX];
+  ANCH.window = pt(fs(GR, .5, (WV[0] + 1) / 2)); ANCH.shutter = fq(GR, WU[0], WV[0], WU[1], WV[1]).map(pt).flat();
+  ANCH.bell = [...pt(fs(GR, .5, WV[0] - .1)), Math.round(D(CZ) * .09 * 10) / 10];
+  // queue stanchions: brass posts and a rope leading to the window
+  const posts = [[2.6, 7.4], [3.9, 8.1], [5.1, 8.75]];
+  posts.forEach(([X, Z], i) => { const a = cam.P([X, 0, Z]), b = cam.P([X, .95, Z]); edge(x, a, b, K.brass, Math.max(2, D(Z) * .05)); paint(x, ellipsePts(a[0], a[1], D(Z) * .14, D(Z) * .04, 10), flat(mix(K.brass, K.ink, .3)), { dens: 4, cell: 1 }); paint(x, ellipsePts(b[0], b[1], D(Z) * .05, D(Z) * .05, 8), flat(brassHi), { dens: 4, cell: 1 });
+    if (i) { const [PX, PZ] = posts[i - 1], p0 = cam.P([PX, .9, PZ]), p1 = b, mid = cam.P([(PX + X) / 2, .68, (PZ + Z) / 2]); x.strokeStyle = css(K.oxblood); x.lineWidth = Math.max(2, D(Z) * .045); x.beginPath(); x.moveTo(p0[0], p0[1]); x.quadraticCurveTo(mid[0] * 2 - (p0[0] + p1[0]) / 2, mid[1] * 2 - (p0[1] + p1[1]) / 2, p1[0], p1[1]); x.stroke(); } });
+  // the receipt desk: a seal press, and the spike every receipt goes on
+  const RZ = 10.0, RD = box(8.35, 9.05, 0, .95, RZ, RZ + .7), sealPolys = [];
+  ['left', 'front'].forEach((k) => { if (seen(RD[k])) sealPolys.push(face(x, RD[k], mix(wood, K.ink, .3), mix(wood, K.paper, .15), { ax: 'u' })); });
+  const rtop = wp([[8.35, .95, RZ], [9.05, .95, RZ], [9.05, .95, RZ + .7], [8.35, .95, RZ + .7]]); paint(x, rtop, flat(mix(wood, K.paper, .3)), { dir: 0, dens: 10 }); sealPolys.push(rtop);
+  const SP = box(8.42, 8.76, .95, 1.3, RZ + .15, RZ + .45); ['left', 'front'].forEach((k) => { if (seen(SP[k])) sealPolys.push(face(x, SP[k], iron, ironHi, { ax: 'u' })); });
+  { const a = cam.P([8.6, 1.3, RZ + .3]), b = cam.P([8.88, 1.6, RZ + .3]); edge(x, a, b, K.ink, 3); paint(x, ellipsePts(b[0], b[1], 4, 4, 8), flat(K.brass), { dens: 4, cell: 1 }); sealPolys.push([[a[0] - 5, a[1] + 2], [b[0] + 7, b[1] - 7], [b[0] + 7, b[1] + 7], [a[0] + 5, a[1] + 6]]); }
+  const sb = cam.P([8.95, .95, RZ + .25]), st = cam.P([8.95, 1.55, RZ + .25]); edge(x, sb, st, K.ink, 1.8); paint(x, ellipsePts(sb[0], sb[1], 7, 2.5, 10), flat(K.ink), { dens: 4, cell: 1 });
+  sealPolys.push([[sb[0] - 12, sb[1] + 4], [sb[0] + 12, sb[1] + 4], [st[0] + 12, st[1] - 6], [st[0] - 12, st[1] - 6]]);
+  ANCH.spike = [...pt(sb), Math.round(sb[1] - st[1]), Math.round(D(RZ) * .15 * 10) / 10];
+  // people: a peon on his stool by the strong room; the code brings the agent and its runners
+  // the waiting bench under the windows, and its two customers; the peon on his stool by the strong room; a customer crossing
+  { const BX0 = -1.6, BX1 = 1.0, BZ = 11.3, BB = box(BX0, BX1, 0, .48, BZ, BZ + .45); ['left', 'right', 'front'].forEach((k) => seen(BB[k]) && face(x, BB[k], mix(wood, K.ink, .3), mix(wood, K.paper, .15), { ax: 'u' }));
+    paint(x, wp([[BX0, .48, BZ], [BX1, .48, BZ], [BX1, .48, BZ + .45], [BX0, .48, BZ + .45]]), flat(mix(wood, K.paper, .25)), { dir: 0, dens: 8, cell: 2 }); }
+  [[12.9, 10.9, 1.25, { kind: 'kurta', pose: 'sit', face: -1, skin: SKIN[1], light: 'side', role: 'peon' }],
+   [1.5, 10.8, 1.55, { kind: 'sari', pose: 'stand', face: -1, cloth: K.oxblood, cloth2: mix(K.brass, K.paper, .3), skin: SKIN[3], role: 'bench.0' }],
+   [-.5, 11.35, .78, { kind: 'jacket', pose: 'sit', seat: false, face: 1, cloth2: mix(K.teal, K.ink, .3), skin: SKIN[0], role: 'bench.1' }],
+   [2.0, 9.4, 1.7, { kind: 'kurta', pose: 'walk', face: 1, skin: SKIN[2], role: 'walk.c' }],
+  ].sort((a2, b2) => b2[1] - a2[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, sp, sh));
+  // a ceiling fan over the queue (its blades turn in the site), and the lamps' light pools the dust drifts in
+  { const FX = 9.0, FZ = 9.0, FY = 4.6; edge(x, cam.P([FX, CH, FZ]), cam.P([FX, FY + .05, FZ]), K.ink, 2); ANCH.fan = [...pt(cam.P([FX, FY, FZ])), Math.round(D(FZ) * .8)]; }
+  ANCH.dust = [[-1.5, 8.5], [3.4, 8.4], [9.6, 9.2]].map(([X, Z]) => [...pt(cam.P([X, 2.0, Z])), Math.round(D(Z) * .55), Math.round(D(Z) * 1.4)]);
+  const P3 = (X, Z, hm = 1.7) => { const [a, b2, z] = cam.P([X, 0, Z]); return [Math.round(a * 10) / 10, Math.round(b2 * 10) / 10, Math.round(cam.f * hm / z * 10) / 10]; };
+  ANCH.walk = [P3(-8, 6.6), P3(1.4, 7.2), P3(2.9, 7.9), P3(4.4, 8.6), P3(6.4, 9.15)];
+  ANCH.burst = [P3(2.6, 7.4, 1.45), P3(3.5, 7.1, 1.45)];
+
+  // ---------------- props nearest the camera (their own layer): a customer's writing desk with its inkwell, pen, passbook and slips; a hanging lamp
+  x = nextLayer();
+  { const z0 = cam.pos[2] + (PORT ? 2.1 : 2.7), z1 = z0 + .75, top = PORT ? .8 : .9, X0 = -14, X1 = PORT ? 30 : 6.2, wd = mix(K.brass, K.ink, .38);
+    paint(x, wp([[X0, top, z1], [X1, top, z1], [X1, top, z0], [X0, top, z0]]), (px) => mix(mix(K.oxblood, K.ink, .15), mix(K.oxblood, K.paper, .12), cl(px / W)), { dir: 0, len: 26, dens: 16, spread: .03 }); // leather top
+    edge(x, cam.P([X0, top, z0]), cam.P([X1, top, z0]), mix(K.brass, K.paper, .45), 3); edge(x, cam.P([X1, top, z0]), cam.P([X1, top, z1]), mix(K.brass, K.paper, .45), 3);
+    paint(x, wp([[X0, top, z0], [X1, top, z0], [X1, -.4, z0], [X0, -.4, z0]]), flat(wd), { dir: 0, len: 22, dens: 16 });
+    paint(x, wp([[X1, top, z0], [X1, top, z1], [X1, -.4, z1], [X1, -.4, z0]]), flat(mix(wd, K.ink, .3)), { dir: Math.PI / 2, len: 16, dens: 12 });
+    for (let X = X1 - 1.6; X > X0; X -= 1.6) paint(x, wp([[X - .65, top - .15, z0 - .001], [X + .65, top - .15, z0 - .001], [X + .65, .05, z0 - .001], [X - .65, .05, z0 - .001]]), flat(mix(wd, K.ink, .2)), { dens: 8, cell: 2 }); // panels
+    const on = (X, Zd, wM, hM, dM, col, hi) => { const B = box(X - wM / 2, X + wM / 2, top, top + hM, z0 + Zd, z0 + Zd + dM); ['left', 'right', 'front'].forEach((k) => seen(B[k]) && face(x, B[k], col, hi, { ax: 'u', k: 1.4 })); paint(x, wp([[X - wM / 2, top + hM, z0 + Zd], [X + wM / 2, top + hM, z0 + Zd], [X + wM / 2, top + hM, z0 + Zd + dM], [X - wM / 2, top + hM, z0 + Zd + dM]]), flat(hi), { dens: 8, cell: 2 }); return B; };
+    const IX = PORT ? 8.4 : X1 - .7;
+    on(IX, .2, .14, .1, .14, mix(K.ink, K.teal, .2), mix(K.teal, K.paper, .3)); // the inkwell
+    edge(x, cam.P([IX + .03, top + .1, z0 + .27]), cam.P([IX + .16, top + .42, z0 + .3]), K.ink, 2.2); // the pen in it
+    on(IX - .75, .15, .34, .02, .48, mix(K.ticker, K.ink, .2), mix(K.ticker, K.paper, .15)); // a passbook
+    for (let i = 0; i < 3; i++) { const q = wp([[IX - 1.75 + i * .07, top + .005, z0 + .12 + i * .04], [IX - 1.3 + i * .07, top + .005, z0 + .12 + i * .04], [IX - 1.3 + i * .07, top + .005, z0 + .62 + i * .04], [IX - 1.75 + i * .07, top + .005, z0 + .62 + i * .04]]); paint(x, q, flat(mix(K.paper, K.celadon, .1 + i * .08)), { dens: 6, cell: 2 }); } // deposit slips
+    ANCH.slip = pt(cam.P([IX - 1.45, top + .01, z0 + .4]));
+    on(IX - 2.5, .3, .22, .07, .16, mix(K.brass, K.ink, .25), mix(K.brass, K.paper, .3)); // a rubber stamp and its pad
+  }
+  // (the near hanging lamp gave way to the bank's hanging sign)
+  if (false) { const LX = 6.6, LZ = cam.pos[2] + (PORT ? 3 : 3.2), LY = 2.6; edge(x, cam.P([LX, CH, LZ]), cam.P([LX, LY + .3, LZ]), K.ink, 1.6);
+    paint(x, wp([[LX - .2, LY + .3, LZ], [LX + .2, LY + .3, LZ], [LX + .36, LY, LZ], [LX - .36, LY, LZ]]), (px) => mix(K.ticker, mix(K.ticker, K.paper, .25), cl((px - cam.P([LX - .36, LY, LZ])[0]) / 120)), { dens: 6, cell: 2 });
+    const [bx, by] = cam.P([LX, LY - .03, LZ]); x.fillStyle = css(mix(K.paper, K.brass, .2)); x.beginPath(); x.ellipse(bx, by, D(LZ) * .13, D(LZ) * .04, 0, 0, 7); x.fill(); }
+
+  // ---------------------------------------------------------------- reveal: the hall X-rayed, the mandate under UV
+  const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);
+  const xr = (pts, col, ga, o = {}) => paint(r, pts, flat(col), { dens: 8, len: 8, w: 2.4, cell: 3, ga, jit: 2, ...o });
+  const outline = (q, col = K.line, w = 2, al = .8) => q.forEach((p, i) => edge(r, p, q[(i + 1) % q.length], col, w, al));
+  outline(fq(back), K.mid, 1.2, .5); wins.forEach((w) => outline(w, K.mid, 1.4, .6));
+  for (let i = 0; i <= 26; i++) edge(r, cam.P([-16 + i * 1.2, 0, 2]), cam.P([-16 + i * 1.2, 0, ZB]), K.mid, 1, .2);
+  // the mandate under UV: the grant and its limit, the signature, and each runner's smaller grant inside the agent's
+  outline(fq(MD), K.line, 2); xr(fq(MD), K.line, .08);
+  faceText(r, MD, .1, .05, .9, .15, 'MANDATE', css(K.uv), DISP, .8);
+  outline(fq(MD, .1, .2, .9, .76), K.uv, 1.8, .95); faceText(r, MD, .12, .21, .62, .29, 'AGENT · LIMIT', css(K.uv), BODY, .8);
+  ANCH.subs = [[.16, .34, .48, .7], [.52, .34, .84, .7]].map((b2, i) => { outline(fq(MD, ...b2), K.uv, 1.4, .9); faceText(r, MD, b2[0] + .02, b2[1] + .02, b2[2] - .02, b2[1] + .1, `RUNNER ${i + 1}`, css(K.uv), BODY, .8); return fq(MD, ...b2).map(pt).flat(); });
+  { const pts = []; for (let i = 0; i <= 24; i++) pts.push(fs(MD, .14 + i / 24 * .5, .87 + Math.sin(i * 1.3) * .03 - i * .002)); for (let i = 1; i < pts.length; i++) edge(r, pts[i - 1], pts[i], K.uv, 1.8); }
+  faceText(r, MD, .62, .9, .92, .97, 'SIGNED', css(K.uv), BODY, .8);
+  ANCH.mandate = fq(MD).map(pt).flat();
+  // the strong room: the bolt work, and the limit wall: one compartment for each tenth of the limit (the code fills them)
+  r.strokeStyle = css(K.line, .85); r.lineWidth = 2; r.beginPath(); r.arc(vc[0], vc[1], vR * 1.15, 0, 7); r.stroke(); r.beginPath(); r.arc(vc[0], vc[1], vR, 0, 7); r.stroke();
+  for (let i = 0; i < 16; i++) { const an = i / 16 * 6.283; paint(r, [[vc[0] + Math.cos(an - .04) * vR * .9, vc[1] + Math.sin(an - .04) * vR * .9], [vc[0] + Math.cos(an + .04) * vR * .9, vc[1] + Math.sin(an + .04) * vR * .9], [vc[0] + Math.cos(an + .03) * vR * 1.12, vc[1] + Math.sin(an + .03) * vR * 1.12], [vc[0] + Math.cos(an - .03) * vR * 1.12, vc[1] + Math.sin(an - .03) * vR * 1.12]], flat(K.mid), { dens: 4, cell: 1, ga: .8 }); }
+  for (let g = 0; g < 3; g++) { const gx = vc[0] + (g - 1) * vR * .2, gy = vc[1] + (g % 2 ? -1 : 1) * vR * .1, gr = vR * (.12 + g * .03); r.strokeStyle = css(K.line, .8); r.lineWidth = 1.4; r.beginPath(); r.arc(gx, gy, gr, 0, 7); r.stroke(); for (let t = 0; t < 10; t++) { const an = t / 10 * 6.283; edge(r, [gx + Math.cos(an) * gr, gy + Math.sin(an) * gr], [gx + Math.cos(an) * gr * 1.25, gy + Math.sin(an) * gr * 1.25], K.line, 1.2, .8); } }
+  for (let i = 0; i < 10; i++) { const a0 = -Math.PI / 2 + i / 10 * 6.283 + .04, a1 = -Math.PI / 2 + (i + 1) / 10 * 6.283 - .04; r.strokeStyle = css(K.mid, .9); r.lineWidth = 1.4; r.beginPath(); r.arc(vc[0], vc[1], vR * .5, a0, a1); r.arc(vc[0], vc[1], vR * .84, a1, a0, true); r.closePath(); r.stroke(); }
+  outline(fq(SR), K.mid, 1.4, .7); faceText(r, SR, .04, .08, .96, .92, 'THE LIMIT WALL', css(K.line), BODY, .75);
+  ANCH.vault = [...pt(vc), Math.round(vR * 10) / 10]; ANCH.portal = [...pt(vc), Math.round(vR * 10) / 10, 0, 3];
+  // the cage: two trays in the counter (held, then paid), the grille, and the dial's movement
+  ['left', 'front'].forEach((k) => { if (seen(CT[k])) outline(fq(CT[k]), K.mid, 1.4, .7); }); outline(ctop, K.mid, 1.2, .6);
+  for (let i = 0; i <= 12; i++) edge(r, fs(GR, i / 12, 0), fs(GR, i / 12, i / 12 > WU[0] && i / 12 < WU[1] ? WV[0] : 1), K.mid, 1.2, .55);
+  outline(fq(GR, WU[0], WV[0], WU[1], WV[1]), K.line, 1.8);
+  const tray = (u0, u1, name) => { const q = fq(CT.front, u0, .18, u1, .82); outline(q, K.uv, 1.8, .95); faceText(r, CT.front, u0, .82, u1, .98, name, css(K.uv), BODY, .8); return q.map(pt).flat(); };
+  ANCH.held = tray(.1, .44, '1 · HELD'); ANCH.paid = tray(.56, .9, '2 · PAID');
+  r.strokeStyle = css(K.line, .9); r.lineWidth = 2; r.beginPath(); r.arc(dc[0], dc[1], dR * 1.15, 0, 7); r.stroke();
+  for (let g = 0; g < 2; g++) { const gx = dc[0] + (g ? .35 : -.3) * dR, gy = dc[1] + (g ? .3 : .15) * dR, gr = dR * (g ? .2 : .26); r.strokeStyle = css(K.mid, .9); r.lineWidth = 1.2; r.beginPath(); r.arc(gx, gy, gr, 0, 7); r.stroke(); for (let t = 0; t < 9; t++) { const an = t / 9 * 6.283 + g; edge(r, [gx + Math.cos(an) * gr, gy + Math.sin(an) * gr], [gx + Math.cos(an) * gr * 1.25, gy + Math.sin(an) * gr * 1.25], K.mid, 1.1, .8); } }
+  outline(fq(PL), K.mid, 1.2, .6); faceText(r, PL, .04, .1, .96, .9, 'RESERVE, THEN PAY', css(K.line), BODY, .7);
+  { const [fx, fy, hh] = teller(); figure(r, fx, fy, hh, { kind: 'shirt', pose: 'sit', legs: false, face: -1, mono: K.mid, ga: .6 }); }
+  // the receipt desk: the seal's die, and the spike
+  ['left', 'front'].forEach((k) => { if (seen(RD[k])) outline(fq(RD[k]), K.mid, 1.4, .7); if (seen(SP[k])) outline(fq(SP[k]), K.line, 1.6); });
+  edge(r, sb, st, K.line, 1.8);
+  { const d = cam.P([8.6, .97, RZ + .3]), dr = D(RZ) * .17; r.strokeStyle = css(K.uv); r.lineWidth = 1.6; [1, .7].forEach((k2) => { r.beginPath(); r.ellipse(d[0], d[1] - dr * .3, dr * k2, dr * k2 * .5, 0, 0, 7); r.stroke(); }); }
+  // tag anchors
+  if (PORT) { ANCH['tag.wall'] = pt(cam.P([11.0, 5.0, ZB])); ANCH['tag.cage'] = pt(cam.P([5.6, 4.7, CZ])); ANCH['tag.receipt'] = pt(cam.P([9.6, -1.1, RZ])); ANCH['tag.mandate'] = pt(cam.P([3.6, -1.0, MZ])); }
+  else { ANCH['tag.wall'] = pt(cam.P([11.0, 4.85, ZB])); ANCH['tag.cage'] = pt(cam.P([6.4, 4.65, CZ])); ANCH['tag.receipt'] = pt(cam.P([8.75, 2.35, RZ])); ANCH['tag.mandate'] = pt(cam.P([5.3, -.35, MZ])); } // on the floor right of the easel: the panel covers the space to its left
+  [['vault', vaultPolys], ['cage', cagePolys], ['seal', sealPolys], ['mandate', mandatePolys]] // ids are unique across the site
+    .forEach(([id, polys]) => objects.push({ id, label: id, text: '', path: union(polys), box: bbox(polys.flat()) }));
+  return [];
+}
+const hash2 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+
+// =====================================================================================
+// BHARATTERMINAL: a Dalal Street terminal room, evening; the quote board on the back wall, desks of ticker machines
+// =====================================================================================
+// shared by Cases 5 and 6: a back wall with windows, a ceiling, a tiled floor, hanging lamps
+function hall(x, { ZB, CH, X0, X1, wins, wall, lamps }) {
+  const wood = mix(K.brass, K.ink, .42), wallHi = mix(wall, K.paper, .3), D = (z) => cam.f / Math.max(.5, z - cam.pos[2]);
+  const back = { c: [[X0, CH, ZB], [X1, CH, ZB], [X1, 0, ZB], [X0, 0, ZB]], n: [0, 0, -1], w: X1 - X0, h: CH };
+  const ws = wins.map(([a, b, y0, y1]) => fq(back, (a - X0) / back.w, 1 - y1 / CH, (b - X0) / back.w, 1 - y0 / CH));
+  x.save(); const cut = new Path2D(); cut.rect(-10, -10, W + 20, H + 20); ws.forEach((w) => { cut.moveTo(...w[0]); w.forEach((p) => cut.lineTo(...p)); cut.closePath(); }); x.clip(cut, 'evenodd');
+  paint(x, fq(back), (px, py) => mix(wallHi, wall, cl(px / W) * .5 + cl(py / H) * .3), { dir: Math.PI / 2, len: 16, dens: 26, spread: .1 });
+  paint(x, fq(back, 0, 1 - 1.0 / CH, 1, 1), flat(wood), { dir: 0, len: 18, dens: 22 }); x.restore();
+  edge(x, fs(back, 0, 1 - 1.0 / CH), fs(back, 1, 1 - 1.0 / CH), mix(K.brass, K.paper, .35), 2);
+  ws.forEach((w) => { w.forEach((p, i) => edge(x, p, w[(i + 1) % 4], mix(K.paper, K.brass, .3), 3.5)); const m0 = [(w[0][0] + w[1][0]) / 2, (w[0][1] + w[1][1]) / 2], m1 = [(w[3][0] + w[2][0]) / 2, (w[3][1] + w[2][1]) / 2]; edge(x, m0, m1, mix(K.paper, K.brass, .3), 2.4); });
+  paint(x, wp([[X0, CH, -3], [X1, CH, -3], [X1, CH, ZB], [X0, CH, ZB]]), flat(mix(K.teal, K.ink, .5)), { dir: 0, len: 20, dens: 26 });
+  const VP = cam.P([cam.pos[0], 0, 1e5]), f0 = mix(K.celadon, K.brass, .25), f1 = mix(K.teal, K.celadon, .4);
+  paint(x, wp([[X0, 0, -3], [X1, 0, -3], [X1, 0, ZB], [X0, 0, ZB]]), (px, py) => mix(f0, mix(f1, K.ink, .15), sm(VP[1], H, py) * .6), { dir: 0, len: 14, dens: 22, spread: .5, jit: 12 });
+  for (let X = X0; X < X1; X += 1.2) for (let Z = 2; Z < ZB; Z += 1.2) if ((Math.round(X / 1.2) + Math.round(Z / 1.2)) % 2) paint(x, wp([[X, 0, Z], [X + 1.2, 0, Z], [X + 1.2, 0, Z + 1.2], [X, 0, Z + 1.2]]), flat(mix(f1, f0, .3)), { dens: 18, a0: .3, a1: .5, under: false, len: 8, spread: .6 });
+  lamps.forEach(([X, Z, Y]) => { edge(x, cam.P([X, CH, Z]), cam.P([X, Y, Z]), K.ink, 1.4); paint(x, wp([[X - .3, Y, Z], [X + .3, Y, Z], [X + .5, Y - .32, Z], [X - .5, Y - .32, Z]]), flat(K.ticker), { dens: 8, cell: 2 });
+    paint(x, ellipsePts(...cam.P([X, 0, Z]).slice(0, 2), D(Z) * 1.5, D(Z) * .34), flat(mix(K.brass, K.paper, .45)), { dens: 16, a0: .3, a1: .45, under: false, len: 8 }); });
+  return back;
+}
+// a desk with its two visible faces and its top; returns the polygons
+function desk(x, X0, X1, top, Z0, Z1, col) {
+  const B = box(X0, X1, 0, top, Z0, Z1), out = [];
+  ['left', 'right', 'front'].forEach((k) => { if (seen(B[k])) out.push(face(x, B[k], mix(col, K.ink, .3), mix(col, K.paper, .15), { ax: 'u' })); });
+  const t = wp([[X0, top, Z0], [X1, top, Z0], [X1, top, Z1], [X0, top, Z1]]); paint(x, t, flat(mix(col, K.paper, .25)), { dir: 0, dens: 12 }); out.push(t);
+  return { B, out, t };
+}
+// a ticker machine under its glass dome, with the tape running out of it
+function tickerDome(x, X, Y, Z, D) {
+  const [bx, by] = cam.P([X, Y, Z]), r = D(Z) * .12;
+  paint(x, [[bx - r * 1.1, by], [bx + r * 1.1, by], [bx + r, by - r * .35], [bx - r, by - r * .35]], flat(mix(K.ink, K.teal, .2)), { dens: 5, cell: 2 });
+  paint(x, ellipsePts(bx, by - r * 1.05, r * .85, r * .75, 18), flat(mix(K.paper, K.celadon, .35)), { dens: 5, cell: 2, ga: .75 });
+  edge(x, [bx - r * .6, by - r * 1.3], [bx - r * .3, by - r * 1.5], K.paper, 1.4, .8);
+  paint(x, ellipsePts(bx, by - r * .7, r * .35, r * .25, 10), flat(K.brass), { dens: 4, cell: 1 });
+  const tape = [[bx + r * .9, by - r * .2]]; for (let i = 1; i < 7; i++) tape.push([bx + r * (1 + i * .35), by - r * .2 + Math.sin(i * 1.1) * r * .15 + i * r * .05]);
+  for (let i = 1; i < tape.length; i++) edge(x, tape[i - 1], tape[i], mix(K.paper, K.brass, .15), Math.max(1.5, r * .16));
+}
+function bharatterminal() {
+  cam = camera(PORT ? { pos: [10.4, 1.6, 2.2], yaw: 0, pitch: 3, f: 330, cx: W * .5, cy: H * .36 } : { pos: [9.2, 1.7, 1.2], yaw: -2, pitch: 1, f: 820, cx: W * .62, cy: H * .55 });
+  S = norm([.5, .6, .45]); FOG = null;
+  const ZB = 12, CH = 7.2, wood = mix(K.brass, K.ink, .42), D = (z) => cam.f / Math.max(.5, z - cam.pos[2]);
+  let x = surf.x;
+  // through the windows: the street lit for the evening (far layer)
+  paint(x, [[-10, -10], [W + 10, -10], [W + 10, H + 10], [-10, H + 10]], (px, py) => mix(mix(K.teal, K.ink, .2), mix(K.sky, K.brass, .25), cl(py / H * 1.3)), { dir: 0, len: 22, w: 4, dens: 34, spread: .06 });
+  for (let X = -12; X < 24; X += R(1.4, 2.4)) { const hgt = R(3, 6); paint(x, wp([[X, hgt + 2, 40], [X + R(1.2, 2.2), hgt + 2, 40], [X + 2.2, 0, 40], [X, 0, 40]]), flat(mix(K.teal, K.ink, R(.4, .65))), { dens: 24, dir: Math.PI / 2 }); }
+  x = nextLayer();
+  const back = hall(x, { ZB, CH, X0: -10, X1: 22, wall: mix(K.celadon, K.teal, .35), wins: [[-1.2, 1.8, 2.2, 6.0], [17.2, 20.2, 2.2, 6.0]], lamps: [[4.0, 8.0, 4.6], [9.5, 7.6, 4.6], [14.5, 8.2, 4.6]] });
+  // the quote board: a wooden frame, a slate face, rows of tiles with a name strip and a price window each (the code letters them)
+  const BD = { c: [[5.6, 5.3, ZB - .03], [15.4, 5.3, ZB - .03], [15.4, 1.7, ZB - .03], [5.6, 1.7, ZB - .03]], n: [0, 0, -1], w: 9.8, h: 3.6 };
+  const bq = fq(BD); paint(x, bq, flat(mix(wood, K.ink, .2)), { dens: 10, cell: 3 });
+  paint(x, fq(BD, .02, .05, .98, .95), flat(mix(K.ink, K.teal, .15)), { dens: 12, cell: 3 });
+  const ROWS = 5, COLS = 6, tiles = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const u0 = .04 + c * .155, v0 = .09 + r * .17, u1 = u0 + .135, v1 = v0 + .13;
+    paint(x, fq(BD, u0, v0, u1, v0 + .045), flat(mix(K.paper, K.celadon, .25)), { dens: 5, cell: 2 }); // name strip
+    paint(x, fq(BD, u0, v0 + .055, u1, v1), flat(mix(K.ink, K.ticker, .25)), { dens: 5, cell: 2 }); // price window
+    tiles.push(fq(BD, u0, v0 + .055, u1, v1).map(pt)); }
+  ANCH.board = bq.map(pt); ANCH.tiles = tiles; ANCH.tileGrid = [ROWS, COLS];
+  // the board's sign above it: the case title is lettered on it
+  signBoard(x, { c: [[7.0, 6.65, ZB - .05], [14.0, 6.65, ZB - .05], [14.0, 5.55, ZB - .05], [7.0, 5.55, ZB - .05]], n: [0, 0, -1], w: 7, h: 1.1 }, { chains: [[7.4, CH, 6.65, ZB - .05], [13.6, CH, 6.65, ZB - .05]], face: mix(K.oxblood, K.ink, .35) });
+  // a wall clock left of the board, and the chalk board of the day's notices
+  { const c = cam.P([3.6, 4.8, ZB - .04]), rr = D(ZB) * .42; paint(x, ellipsePts(c[0], c[1], rr * 1.12, rr * 1.12, 24), flat(K.brass), { dens: 5, cell: 2 }); paint(x, ellipsePts(c[0], c[1], rr, rr, 24), flat(mix(K.paper, K.celadon, .1)), { dens: 5, cell: 2 }); edge(x, c, [c[0], c[1] - rr * .7], K.ink, 2); edge(x, c, [c[0] + rr * .5, c[1] + rr * .1], K.ink, 2); ANCH.clock = [...pt(c), Math.round(rr * 10) / 10]; }
+  // two rows of desks, each with ticker machines and a telephone; clerks seated behind
+  const sh = { c: mix(K.brass, K.ink, .5), a: .24 };
+  [[3.6, 15.6, 8.6, 9.3], [5.4, 13.8, 5.9, 6.6]].forEach(([X0, X1, Z0, Z1], row) => {
+    const n = row ? 3 : 4;
+    for (let i = 0; i < n; i++) { const X = X0 + (i + .5) * (X1 - X0) / n; placeFig(x, X + .2, Z1 + .25, 1.25, { kind: ['shirt', 'kurta', 'jacket', 'shirt'][(i + row) % 4], pose: 'sit', legs: false, face: i % 2 ? -1 : 1, skin: SKIN[(i + row) % 4], cloth: mix(K.paper, K.celadon, .2 + .1 * (i % 2)), light: 'side', bake: true }); }
+    desk(x, X0, X1, .82, Z0, Z1, wood);
+    for (let i = 0; i < n; i++) { const X = X0 + (i + .5) * (X1 - X0) / n; tickerDome(x, X - .35, .82, Z0 + .3, D);
+      const ph = cam.P([X + .45, .82, Z0 + .3]), pr = D(Z0) * .1; paint(x, [[ph[0] - pr, ph[1]], [ph[0] + pr, ph[1]], [ph[0] + pr * .7, ph[1] - pr * 1.4], [ph[0] - pr * .7, ph[1] - pr * 1.4]], flat(K.ink), { dens: 4, cell: 1 }); }
+  });
+  // a runner bringing a slip to the board
+  placeFig(x, 4.8, 10.6, 1.6, { kind: 'boy', pose: 'walk', face: 1, skin: SKIN[3], cloth: mix(K.paper, K.celadon, .2), bake: true }, sh);
+  ANCH.dust = [[4.0, 8.0], [9.5, 7.6], [14.5, 8.2]].map(([X, Z]) => [...pt(cam.P([X, 2.4, Z])), Math.round(D(Z) * .5), Math.round(D(Z) * 1.6)]);
+
+  // ---------------- nearest the camera: the end of a desk, the tape spilling off it, the evening paper (it lifts off to become Case 6's)
+  x = nextLayer();
+  { const z0 = cam.pos[2] + (PORT ? 2.0 : 2.6), z1 = z0 + .8, top = PORT ? .78 : .86, X0 = PORT ? 6 : 8.6, X1 = 40;
+    paint(x, wp([[X0, top, z1], [X1, top, z1], [X1, top, z0], [X0, top, z0]]), flat(mix(wood, K.paper, .2)), { dir: 0, len: 26, dens: 18, spread: .03 });
+    edge(x, cam.P([X0, top, z0]), cam.P([X1, top, z0]), mix(K.brass, K.paper, .4), 3); edge(x, cam.P([X0, top, z0]), cam.P([X0, top, z1]), mix(K.brass, K.paper, .4), 3);
+    paint(x, wp([[X0, top, z0], [X1, top, z0], [X1, -.4, z0], [X0, -.4, z0]]), flat(mix(wood, K.ink, .15)), { dir: 0, len: 22, dens: 18 });
+    paint(x, wp([[X0, top, z0], [X0, top, z1], [X0, -.4, z1], [X0, -.4, z0]]), flat(mix(wood, K.ink, .4)), { dir: Math.PI / 2, dens: 14 });
+    const NX = X0 + (PORT ? .5 : .55), NP = wp([[NX, top + .004, z0 + .14], [NX + .62, top + .004, z0 + .1], [NX + .66, top + .004, z0 + .6], [NX + .04, top + .004, z0 + .64]]);
+    paint(x, NP, flat(mix(K.paper, K.celadon, .1)), { dens: 6, cell: 2 }); // the evening paper, folded
+    { const q = { c: [[NX, top + .005, z0 + .14], [NX + .62, top + .005, z0 + .1], [NX + .66, top + .005, z0 + .6], [NX + .04, top + .005, z0 + .64]] }; for (let i = 0; i < 6; i++) edge(x, cam.P(fw(q, .1, .25 + i * .11)), cam.P(fw(q, .9 - (i % 2) * .25, .25 + i * .11)), i ? K.ink : K.oxblood, i ? 1 : 2.2, .8); }
+    const nb = bbox(NP); ANCH.kiosk = [Math.round(nb.x + nb.w / 2), Math.round(nb.y + nb.h / 2), Math.round(nb.w)];
+    // ticker tape spilling over the desk's edge in a loose coil
+    const T0 = cam.P([NX + 1.2, top, z0 + .4]); let p = T0; const tp = [p]; for (let i = 1; i < 18; i++) { p = [T0[0] + Math.sin(i * .7) * 30 + i * 6, T0[1] + i * 9 + Math.cos(i * .9) * 6]; tp.push(p); }
+    for (let i = 1; i < tp.length; i++) edge(x, tp[i - 1], tp[i], mix(K.paper, K.brass, .15), 4);
+  }
+
+  // ---------------- reveal (Case 5's hotspots arrive with its simulation): the room X-rayed
+  const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);
+  const outline = (q, col = K.line, w = 2, al = .8) => q.forEach((p, i) => edge(r, p, q[(i + 1) % q.length], col, w, al));
+  outline(fq(back), K.mid, 1.2, .5); outline(bq, K.line, 2);
+  tiles.forEach((t) => outline(t, K.mid, 1.2, .6));
+  return [];
+}
+
+// =====================================================================================
+// NEUROFIN: a merchant's ledger desk at dusk; the cash box, three tins (savings, spending, goals), the ledger open
+// =====================================================================================
+function neurofin() {
+  cam = camera(PORT ? { pos: [5.6, 2.0, 2.0], yaw: 0, pitch: -6, f: 360, cx: W * .5, cy: H * .3 } : { pos: [5.9, 2.1, 1.0], yaw: -2, pitch: -7, f: 880, cx: W * .64, cy: H * .5 });
+  S = norm([-.6, .55, .45]); FOG = null;
+  const ZB = 8, CH = 4.4, wood = mix(K.brass, K.ink, .45), D = (z) => cam.f / Math.max(.5, z - cam.pos[2]);
+  let x = surf.x;
+  paint(x, [[-10, -10], [W + 10, -10], [W + 10, H + 10], [-10, H + 10]], (px, py) => mix(mix(K.brass, K.oxblood, .3), mix(K.sky, K.teal, .4), cl(py / H * 1.4)), { dir: 0, len: 22, w: 4, dens: 34, spread: .06 });
+  for (let X = -14; X < 20; X += R(1.4, 2.6)) { const hgt = R(2, 4); paint(x, wp([[X, hgt + 1.2, 30], [X + R(1, 2), hgt + 1.2, 30], [X + 2, 0, 30], [X, 0, 30]]), flat(mix(K.teal, K.ink, R(.3, .55))), { dens: 24, dir: Math.PI / 2 }); }
+  x = nextLayer();
+  const back = hall(x, { ZB, CH, X0: -8, X1: 14, wall: mix(K.celadon, K.ticker, .22), wins: [[-.4, 1.8, 1.3, 3.5]], lamps: [[5.4, 5.8, 2.9]] });
+  // shelves on the back wall: bolts of cloth, jars, account books
+  const SH = { c: [[2.6, 2.8, ZB - .3], [9.6, 2.8, ZB - .3], [9.6, .2, ZB - .3], [2.6, .2, ZB - .3]], n: [0, 0, -1], w: 7, h: 2.6 };
+  paint(x, fq(SH), flat(mix(wood, K.ink, .35)), { dens: 12, cell: 3 });
+  for (let s = 0; s < 3; s++) { const v = .32 + s * .33; edge(x, fs(SH, 0, v), fs(SH, 1, v), mix(K.brass, K.paper, .2), 3);
+    for (let u = .03; u < .95; u += R(.05, .09)) { const w2 = R(.03, .06), hh = R(.12, .26), col = [K.oxblood, K.teal, K.ticker, mix(K.paper, K.brass, .3), K.brass][Math.floor(R(0, 5))]; paint(x, fq(SH, u, v - hh, u + w2, v - .01), flat(col), { dens: 5, cell: 2 }); } }
+  // the shop's sign over the shelves: the case title is lettered on it
+  signBoard(x, { c: [[2.9, 4.05, ZB - .05], [9.3, 4.05, ZB - .05], [9.3, 3.05, ZB - .05], [2.9, 3.05, ZB - .05]], n: [0, 0, -1], w: 6.4, h: 1.0 }, { face: mix(K.ticker, K.ink, .4) });
+  // a wall calendar and a framed photograph
+  { const F = { c: [[10.4, 2.9, ZB - .04], [11.3, 2.9, ZB - .04], [11.3, 1.6, ZB - .04], [10.4, 1.6, ZB - .04]], n: [0, 0, -1], w: .9, h: 1.3 }; paint(x, fq(F), flat(mix(K.paper, K.celadon, .1)), { dens: 5, cell: 2 }); paint(x, fq(F, 0, 0, 1, .4), flat(K.oxblood), { dens: 5, cell: 2 });
+    for (let r2 = 0; r2 < 4; r2++) for (let c = 0; c < 5; c++) paint(x, fq(F, .1 + c * .17, .48 + r2 * .12, .2 + c * .17, .54 + r2 * .12), flat(K.ink), { dens: 3, cell: 1 }); }
+  // the merchant, seated behind the desk with his pen
+  placeFig(x, 5.3, 6.15, 1.25, { kind: 'kurta', pose: 'read', legs: false, face: -1, skin: SKIN[1], cloth: mix(K.paper, K.celadon, .25), light: 'side', bake: true });
+  // the desk: the ledger open on it, the cash box at right, three tins at left
+  const DK = desk(x, 2.6, 8.4, .78, 5.2, 5.9, wood);
+  const LG = { c: [[3.95, .8, 5.25], [5.95, .8, 5.25], [5.95, .8, 5.75], [3.95, .8, 5.75]] }; // ledger, as a flat face on the top
+  const lq = [fw(LG, 0, 1), fw(LG, 1, 1), fw(LG, 1, 0), fw(LG, 0, 0)].map(cam.P); paint(x, wp([[3.9, .79, 5.22], [6.0, .79, 5.22], [6.0, .79, 5.78], [3.9, .79, 5.78]]), flat(K.oxblood), { dens: 5, cell: 2 });
+  paint(x, lq, flat(mix(K.paper, K.celadon, .12)), { dens: 5, cell: 2 }); edge(x, cam.P([4.95, .81, 5.25]), cam.P([4.95, .81, 5.75]), mix(K.ink, K.paper, .4), 1.6);
+  for (let i = 1; i < 7; i++) { const z = 5.25 + i * .07; edge(x, cam.P([4.05, .81, z]), cam.P([4.85, .81, z]), mix(K.teal, K.paper, .4), 1, .7); edge(x, cam.P([5.05, .81, z]), cam.P([5.85, .81, z]), mix(K.teal, K.paper, .4), 1, .7); }
+  [4.2, 5.3].forEach((X) => edge(x, cam.P([X, .81, 5.25]), cam.P([X, .81, 5.75]), K.oxblood, 1.2, .8)); // red margin lines
+  ANCH.ledger = lq.map(pt);
+  // the cash box (a small register): brass keys and a drawer
+  const CB = box(6.8, 7.8, .78, 1.28, 5.3, 5.8); ['left', 'front'].forEach((k) => seen(CB[k]) && face(x, CB[k], mix(K.ink, K.teal, .3), mix(K.teal, K.paper, .25), { ax: 'u' }));
+  paint(x, wp([[6.8, 1.28, 5.3], [7.8, 1.28, 5.3], [7.8, 1.28, 5.8], [6.8, 1.28, 5.8]]), flat(mix(K.teal, K.paper, .3)), { dens: 5, cell: 2 });
+  for (let r2 = 0; r2 < 2; r2++) for (let c = 0; c < 5; c++) paint(x, ellipsePts(...fs(CB.front, .14 + c * .18, .25 + r2 * .25).slice(0, 2), D(5.3) * .035, D(5.3) * .035, 8), flat(K.brass), { dens: 3, cell: 1 });
+  paint(x, fq(CB.front, .08, .72, .92, .92), flat(mix(K.brass, K.ink, .3)), { dens: 4, cell: 2 }); ANCH.register = fq(CB.front).map(pt);
+  // three tins: savings, spending, goals
+  ANCH.tins = [['बचत', K.ticker], ['खर्च', K.oxblood], ['लक्ष्य', K.teal]].map(([lab, col], i) => { const X = 2.7 + i * .38, T = box(X, X + .3, .78, 1.2, 5.35, 5.6);
+    face(x, T.front, mix(col, K.ink, .2), mix(col, K.paper, .25), { ax: 'u' }); if (seen(T.left)) face(x, T.left, mix(col, K.ink, .4), col, { ax: 'u' });
+    paint(x, ellipsePts(...cam.P([X + .15, 1.2, 5.47]).slice(0, 2), D(5.4) * .17, D(5.4) * .05, 12), flat(mix(K.brass, K.paper, .3)), { dens: 3, cell: 1 });
+    faceText(x, T.front, .05, .3, .95, .6, lab, css(K.paper), DISP, .7); return fq(T.front).map(pt); });
+  // the evening paper, folded on the desk's corner: Case 5's paper lands here
+  { const E = { c: [[6.08, .79, 5.3], [6.58, .79, 5.27], [6.62, .79, 5.74], [6.12, .79, 5.77]] }, eq = [fw(E, 0, 1), fw(E, 1, 1), fw(E, 1, 0), fw(E, 0, 0)].map(cam.P); paint(x, eq, flat(mix(K.paper, K.celadon, .1)), { dens: 4, cell: 2 }); ANCH.edition = eq.map(pt); }
+
+  // ---------------- nearest the camera: a stool with a bolt of cloth and a brass lota
+  x = nextLayer();
+  { const X = PORT ? 3.4 : 2.0, Z = cam.pos[2] + (PORT ? 1.6 : 1.9), B = box(X - .35, X + .35, 0, .5, Z, Z + .5); ['right', 'front'].forEach((k) => seen(B[k]) && face(x, B[k], mix(wood, K.ink, .3), wood, { ax: 'u' }));
+    paint(x, wp([[X - .35, .5, Z], [X + .35, .5, Z], [X + .35, .5, Z + .5], [X - .35, .5, Z + .5]]), flat(mix(wood, K.paper, .2)), { dens: 8, cell: 2 });
+    const C2 = box(X - .3, X + .25, .5, .72, Z + .1, Z + .4); face(x, C2.front, mix(K.oxblood, K.ink, .2), mix(K.oxblood, K.paper, .2), { ax: 'u' });
+    const lb = cam.P([X + .18, .5, Z + .2]), lr = D(Z) * .1; paint(x, ellipsePts(lb[0], lb[1] - lr, lr, lr, 14), flat(K.brass), { dens: 3, cell: 1 }); }
+
+  // ---------------- reveal (Case 6's hotspots arrive with its simulation)
+  const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);
+  const outline = (q, col = K.line, w = 2, al = .8) => q.forEach((p, i) => edge(r, p, q[(i + 1) % q.length], col, w, al));
+  outline(fq(back), K.mid, 1.2, .5); DK.out.forEach((q) => outline(q, K.mid, 1.4, .7)); outline(lq, K.line, 2);
+  return [];
+}
+
+// =====================================================================================
+// ARTC: the telegraph exchange, late afternoon, sun low from the left
+// =====================================================================================
+function artc() {
+  cam = camera(PORT ? { pos: [17, 1.6, 10], yaw: 0, pitch: 3, f: 290, cx: W * .5, cy: H * .56 } : { pos: [14, 1.5, 7], yaw: 8, pitch: 6, f: 490, cx: W * .745, cy: H * .655 });
+  S = norm([-.75, .5, -.45]); FOG = { c: mix(K.celadon, K.paper, .5), near: 40, far: 160, max: .5 };
+  let x = surf.x; const VPx = cam.P([cam.pos[0] + 1e6, cam.pos[1], cam.pos[2]]), HZ = cam.P([0, cam.pos[1], 1e6])[1];
+  // sky, a little warmer toward the sun
+  paint(x, [[-10, -10], [W + 10, -10], [W + 10, HZ + 40], [-10, HZ + 40]], (px, py) => mix(mix(mix(K.celadon, K.sky, .45), mix(K.celadon, K.sky, .12), cl(py / HZ)), mix(K.paper, K.brass, .25), (1 - px / W) * cl(py / HZ) * .35), { dir: 0, len: 26, w: 4, spread: .06, dens: 28, jit: 4, wob: 0 });
+  [[.25, .1, .14], [.62, .05, .1], [.9, .17, .12]].forEach(([cx0, cy0, rx]) => { for (let i = 0; i < 4; i++) { const ex = W * (cx0 + R(-rx, rx) * .5), ey = H * (cy0 + R(-.01, .01)), erx = W * rx * R(.3, .5), ery = H * R(.012, .02); paint(x, ellipsePts(ex, ey, erx, ery), (px, py) => mix(K.paper, mix(K.celadon, K.sky, .25), sm(ey - ery, ey + ery, py) * .7), { dir: 0, len: 18, w: 3, spread: .08, dens: 18, wob: 2.5 }); } });
+  // far city across the road
+  for (let X = -70; X < 90; X += R(6, 12)) { const hgt = R(8, 16); paint(x, wp([[X, hgt, 150], [X + R(6, 12), hgt, 150], [X + 12, 0, 150], [X, 0, 150]]), flat(mix(FOG.c, K.sky, R(.15, .35))), { dens: 30, dir: Math.PI / 2 }); }
+  x = nextLayer();
+  // road and pavement: strokes run along the street
+  const along = (px, py) => Math.atan2(VPx[1] - py, VPx[0] - px);
+  paint(x, [[-10, HZ], [W + 10, HZ], [W + 10, H + 10], [-10, H + 10]], (px, py) => mix(mix(K.celadon, K.paper, .3), mix(K.celadon, K.brass, .18), sm(HZ, H, py)), { dir: along, len: 26, dens: 26, spread: .04, jit: 4 });
+  paint(x, wp([[-80, 0, 11.4], [120, 0, 11.4], [120, 0, 23.95], [-80, 0, 23.95]]), (px, py) => mix(mix(K.paper, K.brass, .22), mix(K.celadon, K.brass, .32), sm(HZ, H, py) * .8), { dir: along, len: 20, dens: 20, spread: .04, jit: 4 });
+  // paving joints running along the street, and the kerb with its gutter
+  [14, 16.8, 19.4].forEach((z) => edge(x, cam.P([-60, .01, z]), cam.P([90, .01, z]), mix(K.paper, K.brass, .35), 1.2, .45));
+  paint(x, wp([[-80, .18, 11.4], [120, .18, 11.4], [120, 0, 11.25], [-80, 0, 11.25]]), flat(mix(K.paper, K.celadon, .25)), { dir: along, len: 16, dens: 14 });
+  edge(x, cam.P([-60, .18, 11.4]), cam.P([90, .18, 11.4]), mix(K.paper, K.brass, .1), 2.4);
+  paint(x, wp([[-80, 0, 10.6], [120, 0, 10.6], [120, 0, 11.25], [-80, 0, 11.25]]), flat(mix(K.teal, K.celadon, .5)), { dir: along, len: 16, dens: 16, a0: .5, a1: .8, under: false });
+  // neighbours on the same frontage, plainer than the exchange
+  // left of the exchange they sit behind the text, so they stay pale and low-contrast
+  [[-60, -26, 0, 8, 24.6, 40, 1], [-25.5, -1.5, 0, 9.5, 24.4, 40, 1], [34, 52, 0, 14, 24.4, 40, 0], [52.5, 72, 0, 11, 24.6, 40, 0]].forEach(([x0, x1, y0, y1, z0, z1, calm]) => {
+    const N = box(x0, x1, y0, y1, z0, z1), nlo = calm ? mix(K.celadon, K.teal, .12) : mix(K.celadon, K.teal, .45), nhi = calm ? mix(K.celadon, K.paper, .5) : mix(K.celadon, K.paper, .55);
+    ['left', 'right', 'front'].forEach((k) => { if (!seen(N[k])) return; const f = N[k]; face(x, f, nlo, nhi, { ax: k === 'front' ? 'v' : 'u', k: 1.6, grad: .4 });
+      if (k !== 'front') return; frontage(x, f, nhi, calm, x0);
+      if (!calm) { edge(x, fs(f, 0, 0), fs(f, 1, 0), mix(K.paper, K.brass, .3), 2); edge(x, fs(f, 0, 1 - 4.2 / f.h), fs(f, 1, 1 - 4.2 / f.h), mix(nlo, K.ink, .2), 1.6); } }); });
+
+  // a hoarding on the roof, behind the crown: the case title is lettered on it
+  signBoard(x, { c: [[8.6, 28.6, 27], [21.4, 28.6, 27], [21.4, 23.6, 27], [8.6, 23.6, 27]], n: [0, 0, -1], w: 12.8, h: 5 }, { posts: [[10, 17, 23.6, 27], [15, 19.6, 23.6, 27], [20, 17, 23.6, 27]] });
+  // the exchange: wings and a taller centre, stone lit from the left
+  const lo = mix(K.brass, K.teal, .45), hi = mix(K.brass, K.paper, .5), foot = mix(K.brass, K.teal, .3);
+  const blocks = [[0, 9, 0, 12, 24, 40], [21, 30, 0, 12, 24, 40], [9, 21, 0, 17, 23.6, 40], [11.5, 18.5, 17, 18.4, 23.6, 30], [13.5, 16.5, 18.4, 19.6, 23.6, 28]].map((b) => box(...b));
+  const sil = [];
+  blocks.forEach((F) => ['left', 'front'].forEach((k) => { if (!seen(F[k])) return; sil.push(face(x, F[k], lo, hi, { ax: k === 'left' ? 'u' : 'v', foot, k: 1.6, grad: .4 })); }));
+  const [L, Rw, C] = blocks;
+  // cornices: a protruding band, lit on top, shadow beneath
+  const cornice = (F, y) => { paint(x, fq(F, 0, 1 - y / F.h, 1, 1 - (y - .55) / F.h), flat(mix(hi, K.paper, .2)), { dir: axis(F, 'u'), dens: 10, len: 10, cell: 3 }); paint(x, fq(F, 0, 1 - (y - .55) / F.h, 1, 1 - (y - .9) / F.h), flat(mix(lo, K.teal, .3)), { dir: axis(F, 'u'), dens: 10, a0: .4, a1: .6, under: false }); };
+  [[L.front, 11.6], [Rw.front, 11.6], [C.front, 16.6], [L.left, 11.6], [L.front, 4.6], [C.front, 4.6], [Rw.front, 4.6]].filter(([F]) => seen(F)).forEach(([F, y]) => cornice(F, y));
+  // pilasters and their shadows (sun from the left throws them right)
+  const shadowOn = (F, u0, v0, u1, v1, al = .35) => paint(x, fq(F, u0, v0, u1, v1), flat(mix(K.teal, K.ink, .15)), { dens: 10, a0: al * .8, a1: al, under: false, dir: axis(F, 'v') });
+  [[L.front, 3], [C.front, 6], [Rw.front, 3]].forEach(([F, n]) => { for (let i = 1; i < n; i++) { const u = i / n, pw = .35 / F.w; shadowOn(F, u + pw, .06, u + pw + .5 / F.w, 1 - 4.6 / F.h); paint(x, fq(F, u - pw, .06, u + pw, 1 - 4.6 / F.h), () => mix(mix(K.paper, K.brass, .2), lo, .25), { dir: axis(F, 'v'), dens: 8, len: 10, w: 2, cell: 3 }); } });
+  // arched windows on the upper floors
+  const windows = (F, n, rows) => seen(F) && rows.forEach(([y0, y1]) => { for (let i = 0; i < n; i++) { const u0 = (i + .24) / n, u1 = (i + .76) / n, pts = archUV(u0, u1, 1 - y1 / F.h, 1 - y0 / F.h, (F.w / n * .52 / 2) / F.h * 1.4);
+    const top = fs(F, u0, 1 - y1 / F.h)[1], bot = fs(F, u0, 1 - y0 / F.h)[1];
+    paint(x, pts.map(([u, v]) => fs(F, u, v)), (px, py) => mix(mix(K.teal, K.ink, .25), mix(K.teal, K.sky, .45), cl((py - top) / Math.max(1, bot - top))), { dir: Math.PI / 2, dens: 10, len: 6, cell: 3 });
+    shadowOn(F, u0, 1 - y1 / F.h, u0 + .18 / n, 1 - y0 / F.h, .45); edge(x, fs(F, u0 - .02, 1 - y0 / F.h), fs(F, u1 + .02, 1 - y0 / F.h), mix(K.paper, K.brass, .1), 2.2); } });
+  windows(L.front, 3, [[5.6, 9.6]]); windows(Rw.front, 3, [[5.6, 9.6]]); windows(C.front, 6, [[5.6, 9.6], [10.4, 12.6]]); windows(L.left, 4, [[5.6, 9.6], [1.2, 3.6]]);
+  // sign plate, bilingual
+  paint(x, fq(C.front, .12, 1 - 15.9 / 17, .88, 1 - 13.4 / 17), flat(K.oxblood), { dir: axis(C.front, 'u'), dens: 10, cell: 3 });
+  faceText(x, C.front, .14, 1 - 15.85 / 17, .86, 1 - 14.75 / 17, 'CENTRAL TELEGRAPH EXCHANGE', K.paper);
+  ANCH.exchange = pt(fs(C.front, .5, 1 - 15.3 / 17));
+  faceText(x, C.front, .3, 1 - 14.7 / 17, .7, 1 - 13.5 / 17, 'केन्द्रीय तार घर', hex(mix(K.brass, K.paper, .5)));
+  // counters: A1 left wing, A2 centre, A3 right wing
+  const counters = [[L.front, .5, 'A1'], [C.front, .5, 'A2'], [Rw.front, .5, 'A3']].map(([F, u, name]) => {
+    const hw = 2.4 / F.w, u0 = u - hw, u1 = u + hw, v0 = 1 - 3.0 / F.h, v1 = 1 - .3 / F.h, X0 = fw(F, u0, 0)[0], X1 = fw(F, u1, 0)[0], Z = F.c[0][2];
+    const q = fq(F, u0, v0, u1, v1);
+    paint(x, q, (px, py) => mix(mix(K.teal, K.ink, .35), mix(K.brass, K.paper, .35), cl((py - q[0][1]) / (q[3][1] - q[0][1])) * (name === 'A2' ? .45 : .8)), { dir: Math.PI / 2, dens: 10, cell: 3 });
+    // the clerk behind the window; at A2, a heap of slips already shows
+    const [cx0, cy0] = fs(F, u, 1 - 1.15 / F.h), ch = q[3][1] - q[0][1];
+    const csp = { kind: 'shirt', pose: 'sit', face: name === 'A1' ? 1 : -1, cloth: mix(K.paper, K.teal, .3), cloth2: K.teal, light: 'side', skin: SKIN[2], clip: cy0, role: 'clerk.' + name };
+    if (EXPORT) figAnchor(cx0 + (name === 'A1' ? -ch * .12 : ch * .15), cy0 + ch * .5, ch * .95, csp); else if (name !== 'A2') figure(x, cx0 + (name === 'A1' ? -ch * .12 : ch * .15), cy0 + ch * .5, ch * .95, csp);
+    else if (!EXPORT) for (let i = 0; i < 30; i++) { const [px, py] = fs(F, u + R(-hw * .8, hw * .8), 1 - R(1.15, 1.15 + 1.1 * (1 - Math.abs(R(-1, 1)))) / F.h); x.save(); x.translate(px, py); x.rotate(R(-.6, .6)); x.fillStyle = css(mix(K.paper, K.celadon, R(0, .4))); x.fillRect(-5, -3, 10, 6); x.restore(); }
+    paint(x, fq(F, u0, 1 - 1.15 / F.h, u1, 1 - .9 / F.h), flat(mix(K.brass, K.ink, .15)), { dir: axis(F, 'u'), dens: 8, cell: 2 });
+    // striped awning in the world, its shadow thrown right and down onto the wall
+    const st = 7, a0 = 3.5, a1 = 2.75, d = 1.25;
+    shadowOn(F, u0 + 1.4 / F.w, 1 - (a1 - .2) / F.h, u1 + 1.6 / F.w, 1 - (a1 - 1.25) / F.h, .3);
+    for (let s = 0; s < st; s++) { const xa = X0 - .3 + (X1 - X0 + .6) * s / st, xb = X0 - .3 + (X1 - X0 + .6) * (s + 1) / st;
+      paint(x, wp([[xa, a0, Z - .02], [xb, a0, Z - .02], [xb, a1, Z - d], [xa, a1, Z - d]]), flat(s % 2 ? mix(K.paper, K.brass, .1) : K.oxblood), { dens: 8, len: 6, cell: 3, dir: Math.PI / 2 }); }
+    paint(x, wp([[X0 - .3, a1, Z - d], [X1 + .3, a1, Z - d], [X1 + .3, a1 - .3, Z - d], [X0 - .3, a1 - .3, Z - d]]), flat(mix(K.oxblood, K.ink, .2)), { dens: 8, cell: 2 });
+    // brass name plate
+    paint(x, fq(F, u - 1 / F.w, 1 - 4.25 / F.h, u + 1 / F.w, 1 - 3.65 / F.h), flat(K.brass), { dens: 6, cell: 2 }); faceText(x, F, u - 1 / F.w, 1 - 4.25 / F.h, u + 1 / F.w, 1 - 3.65 / F.h, name, K.ink, DISP, .8);
+    ANCH['sill.' + name] = [...pt(fs(F, u, 1 - 1.15 / F.h)), Math.round(Math.hypot(...[0, 1].map((k) => fs(F, u1, .5)[k] - fs(F, u0, .5)[k])))];
+    return { F, u, name, X: (X0 + X1) / 2, Z };
+  });
+  // telegraph pole, wires into the right wing, telegrams in flight
+  const PX = 32, PZ = 21.4, ph = 9.5, PX2 = 58; // wires come up the street from the right and into the right wing
+  castShadow(x, PX, PZ, ph, mix(K.teal, K.celadon, .3), .4, .25, 23.9);
+  const pq = wp([[PX - .13, ph, PZ], [PX + .13, ph, PZ], [PX + .13, 0, PZ], [PX - .13, 0, PZ]]); paint(x, pq, (px) => mix(mix(K.brass, K.ink, .4), K.ink, cl((px - pq[0][0]) / Math.max(1, pq[1][0] - pq[0][0]))), { dir: Math.PI / 2, dens: 8, cell: 2, len: 10 });
+  [ph - .4, ph - 1.1].forEach((y) => paint(x, wp([[PX - .9, y + .12, PZ], [PX + .9, y + .12, PZ], [PX + .9, y, PZ], [PX - .9, y, PZ]]), flat(K.ink), { dens: 6, cell: 2 }));
+  const wire = (a, b, sag, slip) => { const pts = Array.from({ length: 24 }, (_, i) => { const t = i / 23; return cam.P([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t]); });
+    x.strokeStyle = css(K.ink, .85); x.lineWidth = 1.2; x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke();
+    WIRES.push(pts.map(pt)); if (slip && !EXPORT) { const [px, py] = pts[Math.round(slip * 23)]; x.save(); x.translate(px, py); x.rotate(R(-.3, .3)); x.fillStyle = css(K.paper); x.fillRect(-7, -5, 14, 9); x.fillStyle = css(K.oxblood); x.fillRect(-4, -1, 8, 1.5); x.restore(); } };
+  { const q2 = wp([[PX2 - .12, ph, PZ], [PX2 + .12, ph, PZ], [PX2 + .12, 0, PZ], [PX2 - .12, 0, PZ]]); paint(x, q2, flat(mix(K.brass, K.ink, .55)), { dir: Math.PI / 2, dens: 8, cell: 2 }); paint(x, wp([[PX2 - .9, ph - .28, PZ], [PX2 + .9, ph - .28, PZ], [PX2 + .9, ph - .4, PZ], [PX2 - .9, ph - .4, PZ]]), flat(K.ink), { dens: 6, cell: 2 }); }
+  [-.7, -.25, .25, .7].forEach((o, i) => { wire([PX + o, ph - .3, PZ], [28.6 - i * 1.1, 9.9, 23.95], .35, i === 1 ? .55 : 0); wire([PX + o, ph - .3, PZ], [PX2 + o, ph - .3, PZ], .9, i === 2 ? .4 : 0); wire([PX2 + o, ph - .3, PZ], [PX2 + 40, ph + .5, PZ], 1.4); });
+  // people: a short queue at A2 (one checking his watch), one at A1, a messenger leaving A3
+  const sh = { c: mix(K.teal, K.celadon, .25), a: .38, clipZ: 23.9 };
+  const QX = counters[1].X;
+  [[QX + .2, 22.3, 1.58, { kind: 'sari', pose: 'bag', face: -1, cloth: K.ticker, cloth2: K.brass, skin: SKIN[3], role: 'queue.0' }],
+   [QX + 1.3, 21.1, 1.74, { kind: 'kurta', pose: 'watch', face: -1, skin: SKIN[1], role: 'queue.1' }],
+   [QX + 2.3, 19.9, 1.72, { kind: 'shirt', pose: 'read', face: -1, cloth: mix(K.paper, K.brass, .2), cloth2: K.teal, skin: SKIN[0], role: 'queue.2' }],
+   [QX + 2.9, 18.3, 1.7, { kind: 'jacket', pose: 'stand', face: -1, cloth2: mix(K.teal, K.ink, .2), skin: SKIN[2], role: 'queue.3' }],
+   [QX + 3.3, 16.4, 1.66, { kind: 'kurta', pose: 'talk', face: -1, cloth: mix(K.paper, K.celadon, .3), skin: SKIN[0], role: 'queue.4' }],
+   [QX + 3.5, 14.6, 1.6, { kind: 'sari', pose: 'stand', face: -1, cloth: K.oxblood, cloth2: K.teal, skin: SKIN[2], role: 'queue.5' }],
+   [counters[0].X + 3.5, 19.5, 1.7, { kind: 'jacket', pose: 'walk', face: 1, cloth2: mix(K.oxblood, K.ink, .45), skin: SKIN[2], role: 'walk.a1' }],
+   [counters[2].X - 1.6, 17.0, 1.42, { kind: 'boy', pose: 'walk', face: -1, cloth: K.paper, cloth2: K.teal, skin: SKIN[1], bike: -1.4, role: 'boy' }]]
+    .sort((a, b) => b[1] - a[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, { light: 'side', ...sp }, sh));
+  const exPath = union(sil);
+  const NS_ = PORT ? [12.6, 15.6] : [8.6, 11.9], LP = PORT ? [20.4, 15.2] : [18.6, 12.2];
+  // the shadow of a building behind us, across the near pavement: the foreground darkens and frames the exchange
+  paint(x, wp([[-40, 0, 3], [40, 0, 3], [40, 0, 11.6], [30, 0, 11.6], [28, 0, 12.6], [21, 0, 12.6], [20, 0, 11.9], [12, 0, 11.9], [11, 0, 13.2], [2, 0, 13.2], [1, 0, 12.4], [-40, 0, 12.4]]), (px, py) => mix(mix(K.teal, K.celadon, .62), mix(K.teal, K.celadon, .3), sm(HZ, H, py)), { dens: 14, a0: .6, a1: .85, ga: .9, len: 18, dir: along, spread: .03 });
+  castShadow(x, LP[0], LP[1], 5.2, mix(K.teal, K.celadon, .3), .35, .18); castShadow(x, NS_[0] + .7, NS_[1] + .4, 2.3, mix(K.teal, K.celadon, .3), .32, 1.3);
+  x = nextLayer();
+  newsStand(x, NS_[0], NS_[1]);
+  lampPost(x, LP[0], LP[1], -1);
+  { const [bx, by] = cam.P([LP[0] - .9, 0, LP[1] + .15]), bh = by - cam.P([LP[0] - .9, 1.7, LP[1] + .15])[1]; bicycle(x, bx, by, bh, 1, mix(K.ink, K.teal, .2)); }
+
+  // ---------------------------------------------------------------- reveal: the same building, X-rayed
+  const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);
+  const xr = (pts, col, ga, o = {}) => paint(r, pts, flat(col), { dens: 8, len: 8, w: 2.4, cell: 3, ga, jit: 2, ...o });
+  // floors seen through the walls
+  [4.6, 9.4, 12.2].forEach((y) => xr(wp([[0, y, 24.1], [30, y, 24.1], [30, y, 40], [0, y, 40]]), K.line, .06, { dir: axis(C.front, 'u') }));
+  // ground floor: three counters with clerks at their desks; A2's clerk is buried
+  counters.forEach((c, i) => { const Zd = c.Z + 1.0, X0 = c.X - 1.6, X1 = c.X + 1.6;
+    const desk = wp([[X0, .95, Zd], [X1, .95, Zd], [X1, 0, Zd], [X0, 0, Zd]]);
+    const [fx, fy] = cam.P([c.X, .42, Zd + .8]), hh = (fy - cam.P([c.X, 1.75, Zd + .8])[1]) * 1.7; // painted a little larger than life so they read
+    figure(r, fx, fy, hh, { kind: 'shirt', pose: c.name === 'A2' && !EXPORT ? 'buried' : 'sit', face: i ? -1 : 1, mono: K.line, ga: .8 });
+    xr(desk, K.mid, .7, { dir: Math.PI / 2 });
+    if (c.name === 'A2') { const pb = cam.P([c.X, 0, Zd]); ANCH.pile = [...pt(pb), Math.round(pb[0] - cam.P([c.X - 1.9, 0, Zd])[0])]; for (let k = 0; k < (EXPORT ? 0 : 220); k++) { const a = R(-1, 1), X = c.X + a * 1.9, Y = R(0, 1.55 * (1 - a * a) + .25), Zs = Zd - .2 + R(-.3, .5), [px, py, pz] = cam.P([X, Y, Zs]), s = cam.f * .16 / pz;
+        r.save(); r.translate(px, py); r.rotate(R(-1.2, 1.2)); r.fillStyle = css(mix(K.uv, K.line, R(0, .25)), R(.55, .95)); r.fillRect(-s, -s * .62, s * 2, s * 1.24); r.fillStyle = css(K.xray, .55); r.fillRect(-s * .6, -s * .1, s * 1.2, s * .18); r.restore(); }
+      c.pile = cam.P([c.X + 1.3, 1.6, Zd]); }
+    c.desk = cam.P([c.X, 1.0, Zd]); ANCH['desk.' + c.name] = pt(c.desk); });
+  // first floor: the routing desk, its pigeonholes and a sorting clerk
+  const rd = { X0: 12.4, X1: 17.6, Y: 4.6, Z: 30 };
+  xr(wp([[rd.X0, rd.Y + 4, rd.Z + 2], [rd.X1, rd.Y + 4, rd.Z + 2], [rd.X1, rd.Y + 1.2, rd.Z + 2], [rd.X0, rd.Y + 1.2, rd.Z + 2]]), K.line, .12);
+  for (let i = 0; i <= 8; i++) edge(r, cam.P([rd.X0 + (rd.X1 - rd.X0) * i / 8, rd.Y + 1.2, rd.Z + 2]), cam.P([rd.X0 + (rd.X1 - rd.X0) * i / 8, rd.Y + 4, rd.Z + 2]), K.mid, 1, .5);
+  for (let j = 0; j <= 4; j++) edge(r, cam.P([rd.X0, rd.Y + 1.2 + j * .7, rd.Z + 2]), cam.P([rd.X1, rd.Y + 1.2 + j * .7, rd.Z + 2]), K.mid, 1, .5);
+  { const [fx, fy] = cam.P([15, rd.Y, rd.Z + 1.2]), hh = (fy - cam.P([15, rd.Y + 1.72, rd.Z + 1.2])[1]) * 1.7; figure(r, fx, fy, hh, { kind: 'kurta', pose: 'read', face: 1, mono: K.line, ga: .8 }); }
+  const rdesk = { c: [[rd.X0, rd.Y + 1, rd.Z], [rd.X1, rd.Y + 1, rd.Z], [rd.X1, rd.Y, rd.Z], [rd.X0, rd.Y, rd.Z]], n: [0, 0, -1], w: rd.X1 - rd.X0, h: 1 };
+  xr(fq(rdesk), K.line, .3, { dir: axis(rdesk, 'u') }); faceText(r, rdesk, .25, .12, .75, .88, 'ARTC', hex(K.line), DISP, .8);
+  // pneumatic tubes: translucent glass with bright walls and rings
+  const tubeW = .34;
+  const tube = (pts, slips = [], copy) => { const sp = pts.map(cam.P);
+    const run = (w, col, al) => { r.strokeStyle = css(col, al); r.lineJoin = 'round'; r.lineCap = 'round'; for (let i = 0; i < sp.length - 1; i++) { r.lineWidth = Math.max(1, cam.f * w / ((sp[i][2] + sp[i + 1][2]) / 2)); r.beginPath(); r.moveTo(sp[i][0], sp[i][1]); r.lineTo(sp[i + 1][0], sp[i + 1][1]); r.stroke(); } };
+    run(tubeW, K.line, .9); run(tubeW * .72, K.xray, .9); run(tubeW * .72, K.mid, .22); run(tubeW * .12, K.line, .5);
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+      for (let k = .6; k < len; k += 1.4) { const p = lerp3(a, b, k / len), [px, py, pz] = cam.P(p), wpx = cam.f * tubeW / pz, q = cam.P([p[0] + d[0] * .05, p[1] + d[1] * .05, p[2] + d[2] * .05]), an = Math.atan2(q[1] - py, q[0] - px) + Math.PI / 2;
+        edge(r, [px - Math.cos(an) * wpx * .55, py - Math.sin(an) * wpx * .55], [px + Math.cos(an) * wpx * .55, py + Math.sin(an) * wpx * .55], K.line, 1.4, .6); } }
+    const at = (t) => { const segs = pts.slice(1).map((b, i) => Math.hypot(...b.map((v, j) => v - pts[i][j]))), tot = segs.reduce((a, b) => a + b, 0); let d = t * tot; for (let i = 0; i < segs.length; i++) { if (d <= segs[i]) return [lerp3(pts[i], pts[i + 1], d / segs[i]), norm(pts[i + 1].map((v, j) => v - pts[i][j]))]; d -= segs[i]; } return [pts.at(-1), [0, -1, 0]]; };
+    ANCH['tube.' + (pts[0][0] > 25 ? 'in' : counters[outs.indexOf(pts)]?.name)] = sp.map((q) => [...pt(q), Math.round(cam.f * tubeW / q[2] * 10) / 10]);
+    (EXPORT ? [] : slips).forEach((t) => { const [p, d] = at(t), [px, py, pz] = cam.P(p), s = cam.f * .17 / pz, q = cam.P(p.map((v, j) => v + d[j] * .1)), an = Math.atan2(q[1] - py, q[0] - px);
+      if (copy) for (let k = 1; k < 11; k++) { const bp = cam.P(p.map((v, j) => v - d[j] * k * .32)); edge(r, [bp[0], bp[1]], [px, py], K.uv, Math.max(1, s * .5 * (1 - k / 7)), .5 * (1 - k / 8)); }
+      r.save(); r.translate(px, py); r.rotate(an); r.fillStyle = css(K.uv); r.fillRect(-s * 1.1, -s * .7, s * 2.2, s * 1.4); r.fillStyle = css(K.xray, .6); r.fillRect(-s * .7, -s * .1, s * 1.4, s * .2); r.restore(); });
+    return at; };
+  // in: wires enter the left wing and run to the routing desk
+  // out: down through the floor to each counter
+  let outs = [];
+  outs = counters.map((c, i) => [[14 + i, rd.Y + .3, rd.Z - .4], [14 + i, 4.0, rd.Z - .6], [c.X, 4.0, c.Z + 1.3], [c.X, 1.25, c.Z + 1.3]]);
+  tube([[29.8, 9.0, 30], [25, 9.0, 30], [18.4, 7.6, rd.Z], [17, 5.9, rd.Z - .3]], [.32, .7]);
+  tube(outs[0], []); tube(outs[1], [.8, .86, .92, .97]); const a3 = tube(outs[2], [.62], true);
+  // walls last, translucent: brighter where the stone is thick
+  blocks.forEach((F) => ['left', 'front'].forEach((k) => { if (!seen(F[k])) return; const f = F[k];
+    xr(fq(f), K.line, .06, { dir: axis(f, 'u'), len: 22, dens: 400 });
+    [[0, 0, 1, 0], [0, 0, 0, 1], [1, 0, 1, 1]].forEach(([u0, v0, u1, v1]) => edge(r, fs(f, u0, v0), fs(f, u1, v1), K.line, 2.2, .75)); }));
+  [[L.front, 3], [C.front, 6], [Rw.front, 3]].forEach(([F, n]) => { for (let i = 1; i < n; i++) xr(fq(F, i / n - .3 / F.w, .06, i / n + .3 / F.w, 1 - 4.6 / F.h), K.line, .12, { dens: 400 }); });
+  [[L.front, 3, [[5.6, 9.6]]], [Rw.front, 3, [[5.6, 9.6]]], [C.front, 6, [[5.6, 9.6], [10.4, 12.6]]]].forEach(([F, n, rows]) => rows.forEach(([y0, y1]) => { for (let i = 0; i < n; i++) { const pts = archUV((i + .24) / n, (i + .76) / n, 1 - y1 / F.h, 1 - y0 / F.h, (F.w / n * .52 / 2) / F.h * 1.4).map(([u, v]) => fs(F, u, v)); pts.forEach((p, j) => j && edge(r, pts[j - 1], p, K.mid, 1.5, .8)); } }));
+  [[L.front, 11.6], [Rw.front, 11.6], [C.front, 16.6], [L.front, 4.6], [C.front, 4.6], [Rw.front, 4.6]].forEach(([F, y]) => { edge(r, fs(F, 0, 1 - y / F.h), fs(F, 1, 1 - y / F.h), K.line, 2, .8); edge(r, fs(F, 0, 1 - (y - .9) / F.h), fs(F, 1, 1 - (y - .9) / F.h), K.mid, 1.2, .6); });
+  { const q = fq(C.front, .12, 1 - 15.9 / 17, .88, 1 - 13.4 / 17); q.forEach((pt, i) => edge(r, pt, q[(i + 1) % 4], K.line, 1.6, .8)); faceText(r, C.front, .14, 1 - 15.85 / 17, .86, 1 - 14.75 / 17, 'CENTRAL TELEGRAPH EXCHANGE', css(K.mid, .8)); }
+  counters.forEach(({ F, u }) => { const hw = 2.4 / F.w; [[u - hw, 1 - 3 / F.h, u + hw, 1 - 3 / F.h], [u - hw, 1 - 3 / F.h, u - hw, 1 - .3 / F.h], [u + hw, 1 - 3 / F.h, u + hw, 1 - .3 / F.h]].forEach(([a, b, c2, d]) => edge(r, fs(F, a, b), fs(F, c2, d), K.mid, 1.3, .55)); });
+  // figures as a hand-lettered tag, a stamp and a small tag, placed in the scene
+  const sc = PORT ? .5 : .72, pile = counters[1].pile;
+  ANCH['tag.pile'] = pt([pile[0] - 160 * sc, pile[1] - (PORT ? 40 : 5) * sc]); ANCH.router = pt(cam.P([15, rd.Y + 1, rd.Z]));
+  if (!EXPORT) tag(r, pile[0] - 160 * sc, pile[1] - (PORT ? 40 : 5) * sc, -.06, [['154.111 ms', 26, 'b'], ['without copies', 13], ['slowest 1 in 100', 11], ['one exploratory trial', 11]], { anchor: pile, scale: sc });
+  const cps = cam.P(a3(.62)[0]);
+  ANCH['tag.copy'] = pt([cps[0] + 10 * sc, cps[1] + 44 * sc]);
+  if (!EXPORT) tag(r, cps[0] + 10 * sc, cps[1] + 44 * sc, .07, [['a copy after 5 ms', 13]], { anchor: [cps[0] - 6, cps[1]], scale: sc });
+  const d3 = counters[2].desk;
+  ANCH.stamp = pt([d3[0] - (PORT ? 70 : 6) * sc, d3[1] - 150 * sc]); ANCH.wires = [0, 1, 2, 3].map((i) => [...[...WIRES[i * 3 + 2]].reverse(), ...[...WIRES[i * 3 + 1]].reverse(), ...WIRES[i * 3]]); // off-frame → far pole → pole → building
+  if (!EXPORT) stamp(r, d3[0] - (PORT ? 70 : 6) * sc, d3[1] - 150 * sc, .08, [['9.063 ms', 24, 'b'], ['with copies', 13], ['one exploratory trial', 11]], K.line, sc);
+  const lampText = 'Cutaway of the exchange: telegrams come in by wire to the ARTC routing desk on the first floor and drop by pneumatic tube to counters A1, A2 and A3. The A2 clerk is buried under a growing pile of slips. After 5 ms, a copy of a waiting slip shoots down the tube to A3, and whichever answer comes back first is used.';
+  // four objects, each revealed on its own: the three counters and the routing floor above them
+  const faces = (F, v0 = 0, v1 = 1) => ['left', 'front'].filter((k) => seen(F[k])).map((k) => fq(F[k], 0, v0, 1, v1)), split = 1 - 4.6 / 17;
+  [['a1', faces(L)], ['a2', faces(C, split, 1)], ['a3', faces(Rw)], ['desk', [...faces(C, 0, split), ...faces(blocks[3]), ...faces(blocks[4])]]]
+    .forEach(([id, polys]) => objects.push({ id, label: id, text: lampText, path: union(polys), box: bbox(polys.flat()) }));
+
+  // ---------------------------------------------------------------- text
+  const pad = PORT ? 20 : W * .04, sx = W * .37;
+  const head = el(`<div class="panel" style="left:${pad}px;top:${PORT ? 18 : H * .075}px;right:${PORT ? pad : W - sx + 14}px"><div class="caseno">Case No. 1</div><h2 class="sr">Who held up request #4,812?</h2></div>`);
+  const qo = { face: K.ink, face2: K.ink, ext: K.oxblood, shadow: K.oxblood, depth: PORT ? 3 : 4, stroke: .01, maxW: PORT ? W - 40 : sx - pad - 20 };
+  const q2 = letter('Who held up', PORT ? 40 : 62, qo), q3 = letter('request #4,812?', PORT ? 40 : 62, qo);
+  q2.style.marginTop = '16px'; q3.style.marginTop = '8px'; head.append(q2, q3, el('<span class="draft" style="display:inline-block;margin-top:8px">DRAFT question</span>'));
+  ui.append(head);
+  const body = el(`<div class="panel" style="left:${pad}px;top:${PORT ? H * .64 : H * .345}px;width:${PORT ? W - pad * 2 : sx - pad - 30}px">
+    <h3 class="disp h3" style="${PORT ? 'font-size:25px' : ''}">Traffic that routes around trouble <span class="draft">DRAFT</span></h3>
+    <p class="lede" style="${PORT ? 'font-size:16px' : ''}">When one server stalls, ARTC sends a backup request to another and keeps whichever answer arrives first. <a href="#how">How it works</a></p>
+    <div class="controls"><button class="plate" aria-pressed="true">A2 stalled</button><button class="plate" aria-pressed="true">Backup copies: on</button><button class="plate" aria-pressed="false">Reveal all</button></div>
+    <p class="sim">A simulation of how ARTC works. Real results below.</p>
+    <p class="live" role="status">A2 stalled. Slow messages are copied to another counter. In the one trial, the slowest 1 in 100 fell from ${fig('artc.trial.unhedged', '154.111 ms')} to ${fig('artc.trial.hedged', '9.063 ms')}. <span class="draft">DRAFT</span></p>
+    <details class="lampnote"><summary>What the lamp shows</summary><p>${lampText}</p></details>
+    <div class="results" style="${PORT ? 'grid-template-columns:1fr' : ''}">
+      <div class="card"><div class="disp big">${fig('artc.soak.ok', '900,000 of 900,000')}</div><p class="label">requests succeeded ${fig('artc.soak.rate', 'at 250 requests/s')}</p><p class="cls">Measured · one-hour run</p><a href="${srcHref('artc.soak.ok')}" target="_blank" rel="noopener">Source &#8599;</a></div>
+      <div class="card"><div class="disp big">${fig('artc.trial.hedged', '9.063 ms')}</div><p class="label">slowest 1 in 100, with backup copies</p><p class="cls">Measured · one exploratory trial</p><a href="${srcHref('artc.trial.hedged')}" target="_blank" rel="noopener">Source &#8599;</a></div>
+    </div></div>`);
+  ui.append(body);
+  return [q2, q3];
+}
+
+// ---------- lamp: the reveal grows as the object's own silhouette, scaled out from where the lamp touched it ----------
+const v = document.getElementById('paint'); v.width = W * DPR; v.height = H * DPR; const vx = v.getContext('2d'); vx.scale(DPR, DPR);
+const lamp = { x: -999, y: -999, on: false };
+function draw() {
+  vx.setTransform(DPR, 0, 0, DPR, 0, 0); vx.clearRect(0, 0, W, H); surfs.forEach((l) => vx.drawImage(l.c, 0, 0, W, H));
+  if (lamp.on) { const g = vx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 170); g.addColorStop(0, css(K.brass, .3)); g.addColorStop(1, css(K.brass, 0)); vx.globalCompositeOperation = 'soft-light'; vx.fillStyle = g; vx.fillRect(0, 0, W, H); vx.globalCompositeOperation = 'source-over'; }
+  for (const o of objects) {
+    const want = Q.get('reveal') === 'all' || (lamp.on && vx.isPointInPath(o.path, lamp.x * DPR, lamp.y * DPR)) ? 1 : 0;
+    if (want && !o.t) { o.cx = lamp.on ? lamp.x : o.box.x + o.box.w / 2; o.cy = lamp.on ? lamp.y : o.box.y + o.box.h / 2; }
+    o.t = Q.get('still') ? want * (+Q.get('t') || 1) : (o.t || 0) + (want - (o.t || 0)) * .1;
+    if (o.t < .002) continue;
+    const e = 1 - (1 - o.t) ** 3, grow = () => { vx.translate(o.cx, o.cy); vx.scale(e, e); vx.translate(-o.cx, -o.cy); };
+    vx.save(); vx.clip(o.path); grow(); vx.clip(o.path); vx.setTransform(DPR, 0, 0, DPR, 0, 0); vx.drawImage(rev.c, 0, 0, W, H); vx.restore();
+    if (e < .999) { vx.save(); vx.clip(o.path); grow(); vx.strokeStyle = css(K.mid); vx.lineWidth = 2 / e; vx.stroke(o.path); vx.restore(); }
+    vx.strokeStyle = css(K.mid, e); vx.lineWidth = 1.5; vx.stroke(o.path);
+  }
+  if (lamp.on && !PORT) { vx.strokeStyle = css(K.brass, .95); vx.lineWidth = 1.5; vx.beginPath(); vx.arc(lamp.x, lamp.y, 13, 0, 7); vx.stroke(); vx.fillStyle = K.brass; vx.beginPath(); vx.arc(lamp.x, lamp.y, 2.5, 0, 7); vx.fill(); }
+  if (!Q.get('still')) requestAnimationFrame(draw);
+}
+addEventListener('pointermove', (e) => { lamp.x = e.clientX; lamp.y = e.clientY; lamp.on = true; });
+
+document.fonts.ready.then(async () => {
+  await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
+  const t0 = performance.now();
+  const letters = SCENE === 'artc' ? artc() : SCENE === 'inferscale' ? inferscale() : SCENE === 'fleetright' ? fleetright() : SCENE === 'kavachpay' ? kavachpay() : SCENE === 'bharatterminal' ? bharatterminal() : SCENE === 'neurofin' ? neurofin() : intro();
+  letters.forEach((s) => s._fit());
+  const lq = Q.get('lamp');
+  if (lq) { const o = objects.find((ob) => ob.id === lq); const [a, b] = o ? [o.box.x + o.box.w * (+Q.get('lx') || .5), o.box.y + o.box.h * (+Q.get('ly') || .5)] : lq.split(',').map(Number).map((n, i) => n * (i ? H : W)); Object.assign(lamp, { x: a, y: b, on: true }); }
+  // every figure shown must sit verbatim inside its evidence quote (evidence injected by shoot.mjs)
+  if (window.EVIDENCE) document.querySelectorAll('[data-fig]').forEach((n) => { const f = EVIDENCE.figures.find((x) => x.id === n.dataset.fig); if (!f || !f.quote.includes(n.textContent.trim())) console.error('figure mismatch', n.dataset.fig, n.textContent); });
+  objects.forEach((o) => { const b = document.createElement('button'); b.className = 'sr'; b.textContent = `${o.label}: reveal. ${o.text}`; b.onfocus = () => { lamp.x = o.box.x + o.box.w / 2; lamp.y = o.box.y + o.box.h / 2; lamp.on = true; }; ui.append(b); });
+  draw();
+  if (EXPORT) window.EXPORT_DATA = { W, H, DPR, layers: surfs.map((l) => l.c), cast: cast.c, reveal: rev.c, anchors: ANCH, objects: objects.map((o) => { const m = layer(); m.x.fillStyle = '#fff'; m.x.fill(o.path); return { id: o.id, box: o.box, mask: m.c }; }) };
+  document.title = `ready ${Math.round(performance.now() - t0)}ms`;
+}).catch((e) => { console.error(e.stack); document.title = 'ready (error)'; });
+</script>
+</body>
+</html>

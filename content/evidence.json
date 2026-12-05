@@ -1,0 +1,1876 @@
+{
+  "owner": "Neel-Kachhadia",
+  "repos": {
+    "ARTC": {
+      "sha": "e883eb666b822cf8d48431dd29e30205979f6b1c",
+      "file": "README.md"
+    },
+    "InferScale": {
+      "sha": "07c34011ff81ebe15a9de7c7ffd924a8fb09589e",
+      "file": "README.md"
+    },
+    "FleetRight": {
+      "sha": "80d31f1fd8ae5bd885d17d6d549429458d083634",
+      "file": "README.md"
+    },
+    "KavachPay": {
+      "sha": "cd68acf2d6e19b5f65fb2fcf205d3fdd6c9fd28c",
+      "file": "README.md"
+    },
+    "BharatTerminal": {
+      "sha": "a3e3bbbe0bc2ee2c13e205f1b69f8c7ea85ea654",
+      "file": "README.md"
+    },
+    "NeuroFin": {
+      "sha": "1bbc81c0269074fba891b271dccde7d738f8baba",
+      "file": "README.md"
+    }
+  },
+  "figures": [
+    {
+      "id": "artc.title",
+      "repo": "ARTC",
+      "line": 1,
+      "quote": "Adaptive RPC Tail Controller",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "ARTC is a C++23 unary gRPC traffic layer"
+      },
+      "label": "name",
+      "scope": "README title"
+    },
+    {
+      "id": "artc.what",
+      "repo": "ARTC",
+      "line": 3,
+      "quote": "ARTC is a C++23 unary gRPC traffic layer that routes requests across a static replica pool.",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "ARTC is a C++23 unary gRPC traffic layer"
+      },
+      "label": "what it is",
+      "scope": "README description"
+    },
+    {
+      "id": "artc.mechanisms",
+      "repo": "ARTC",
+      "line": 3,
+      "quote": "deadline-aware admission, replica-health selection, adaptive concurrency, bounded hedging, and idempotency-aware retries",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "ARTC is a C++23 unary gRPC traffic layer"
+      },
+      "label": "mechanisms",
+      "scope": "README description"
+    },
+    {
+      "id": "artc.soak.ok",
+      "repo": "ARTC",
+      "line": 7,
+      "quote": "900,000 of 900,000 scheduled requests succeeded",
+      "class": "measured",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "healthy soak: requests succeeded",
+      "scope": "one-hour soak, single-host Compose environment"
+    },
+    {
+      "id": "artc.soak.rate",
+      "repo": "ARTC",
+      "line": 7,
+      "quote": "at 250 requests/s",
+      "class": "measured",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "offered rate",
+      "scope": "same one-hour soak"
+    },
+    {
+      "id": "artc.soak.zero",
+      "repo": "ARTC",
+      "line": 7,
+      "quote": "zero rejections, zero deadline misses",
+      "class": "measured",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "rejections and deadline misses",
+      "scope": "same one-hour soak"
+    },
+    {
+      "id": "artc.soak.amp",
+      "repo": "ARTC",
+      "line": 7,
+      "quote": "attempt amplification of 1.00",
+      "class": "measured",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "attempt amplification",
+      "scope": "single-attempt policy; hedging and retries disabled in the soak"
+    },
+    {
+      "id": "artc.soak.p50",
+      "repo": "ARTC",
+      "line": 7,
+      "quote": "p50 1.123 ms",
+      "class": "measured",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "healthy soak p50",
+      "scope": "same one-hour soak; scheduled arrival to completion"
+    },
+    {
+      "id": "artc.soak.p95",
+      "repo": "ARTC",
+      "line": 7,
+      "quote": "p95 1.529 ms",
+      "class": "measured",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "healthy soak p95",
+      "scope": "same one-hour soak"
+    },
+    {
+      "id": "artc.soak.p99",
+      "repo": "ARTC",
+      "line": 7,
+      "quote": "p99 1.732 ms",
+      "class": "measured",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "healthy soak p99",
+      "scope": "same one-hour soak"
+    },
+    {
+      "id": "artc.soak.drift",
+      "repo": "ARTC",
+      "line": 7,
+      "quote": "no monotonic drift across 325 samples",
+      "class": "measured",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "resource drift",
+      "scope": "same one-hour soak"
+    },
+    {
+      "id": "artc.disposition",
+      "repo": "ARTC",
+      "line": 9,
+      "quote": "Phase 4 disposition: PASS WITH LIMITATION.",
+      "class": "disclosure",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "disposition",
+      "scope": "README verdict"
+    },
+    {
+      "id": "artc.scope.fleet",
+      "repo": "ARTC",
+      "line": 9,
+      "quote": "This does not establish readiness for every production fleet or deployment environment.",
+      "class": "disclosure",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "scope limit",
+      "scope": "README limit"
+    },
+    {
+      "id": "artc.fault.duration",
+      "repo": "ARTC",
+      "line": 11,
+      "quote": "ran for 20 minutes at the same offered rate while A2 had 75 ms egress delay for 60 seconds",
+      "class": "measured",
+      "basis": {
+        "line": 11,
+        "quote": "The bounded faulted soak ran for 20 minutes"
+      },
+      "label": "faulted soak setup",
+      "scope": "bounded faulted soak"
+    },
+    {
+      "id": "artc.fault.ok",
+      "repo": "ARTC",
+      "line": 11,
+      "quote": "All 300,000 requests succeeded with amplification 1.00",
+      "class": "measured",
+      "basis": {
+        "line": 11,
+        "quote": "The bounded faulted soak ran for 20 minutes"
+      },
+      "label": "faulted soak: requests succeeded",
+      "scope": "same faulted soak"
+    },
+    {
+      "id": "artc.fault.probes",
+      "repo": "ARTC",
+      "line": 11,
+      "quote": "200 recovery probes succeeded",
+      "class": "measured",
+      "basis": {
+        "line": 11,
+        "quote": "The bounded faulted soak ran for 20 minutes"
+      },
+      "label": "recovery probes",
+      "scope": "same faulted soak"
+    },
+    {
+      "id": "artc.fault.rss",
+      "repo": "ARTC",
+      "line": 11,
+      "quote": "RSS rose by 2,360 KiB between analyzer medians",
+      "class": "measured",
+      "basis": {
+        "line": 11,
+        "quote": "The bounded faulted soak ran for 20 minutes"
+      },
+      "label": "memory change",
+      "scope": "same faulted soak; 108 samples"
+    },
+    {
+      "id": "artc.fault.counts",
+      "repo": "ARTC",
+      "line": 11,
+      "quote": "FD/thread/socket/process counts stayed at 12/21/5/22",
+      "class": "measured",
+      "basis": {
+        "line": 11,
+        "quote": "The bounded faulted soak ran for 20 minutes"
+      },
+      "label": "resource counts",
+      "scope": "same faulted soak"
+    },
+    {
+      "id": "artc.soak.policy",
+      "repo": "ARTC",
+      "line": 13,
+      "quote": "the soak resource result applies to the single-attempt policy",
+      "class": "disclosure",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "soak scope",
+      "scope": "README limit"
+    },
+    {
+      "id": "artc.soak.notrepeated",
+      "repo": "ARTC",
+      "line": 13,
+      "quote": "the long soaks were not repeated",
+      "class": "disclosure",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "repetition",
+      "scope": "README limit"
+    },
+    {
+      "id": "artc.scope",
+      "repo": "ARTC",
+      "line": 15,
+      "quote": "The project does not claim universal production readiness or a stable p999 result.",
+      "class": "disclosure",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "scope limit",
+      "scope": "README limit"
+    },
+    {
+      "id": "artc.p999",
+      "repo": "ARTC",
+      "line": 15,
+      "quote": "The histogram code now withholds p999 until 1,000,000 observations",
+      "class": "design",
+      "basis": {
+        "line": 7,
+        "quote": "The one-hour healthy soak measured"
+      },
+      "label": "p999 policy",
+      "scope": "README statement"
+    },
+    {
+      "id": "artc.attempts",
+      "repo": "ARTC",
+      "line": 88,
+      "quote": "Runtime limits are at most two active attempts and three total attempts per logical request.",
+      "class": "design",
+      "basis": {
+        "line": 88,
+        "quote": "Runtime limits are at most two active attempts"
+      },
+      "label": "attempt limits",
+      "scope": "design statement"
+    },
+    {
+      "id": "artc.besteffort",
+      "repo": "ARTC",
+      "line": 91,
+      "quote": "Cancellation is best effort.",
+      "class": "disclosure",
+      "basis": {
+        "line": 88,
+        "quote": "Runtime limits are at most two active attempts"
+      },
+      "label": "cancellation",
+      "scope": "README limit"
+    },
+    {
+      "id": "artc.config",
+      "repo": "ARTC",
+      "line": 92,
+      "quote": "Phase 4 rejected 31 malformed configurations",
+      "class": "measured",
+      "basis": {
+        "line": 92,
+        "quote": "Configuration is validated before serving."
+      },
+      "label": "config validation",
+      "scope": "Phase 4"
+    },
+    {
+      "id": "artc.startstop",
+      "repo": "ARTC",
+      "line": 92,
+      "quote": "20 start/stop cycles",
+      "class": "measured",
+      "basis": {
+        "line": 92,
+        "quote": "Configuration is validated before serving."
+      },
+      "label": "startup matrix",
+      "scope": "Phase 4"
+    },
+    {
+      "id": "artc.lab.pairs",
+      "repo": "ARTC",
+      "line": 98,
+      "quote": "13 risk-selected pairwise interactions",
+      "class": "design",
+      "basis": {
+        "line": 100,
+        "quote": "The final 120-row reconciliation contains"
+      },
+      "label": "fault-lab pairs",
+      "scope": "catalog design"
+    },
+    {
+      "id": "artc.lab.rows",
+      "repo": "ARTC",
+      "line": 100,
+      "quote": "41 `PASS`, 28 `PASS WITH LIMITATION`, 39 `NOT RUN`, and 12 `NOT APPLICABLE`",
+      "class": "measured",
+      "basis": {
+        "line": 100,
+        "quote": "The final 120-row reconciliation contains"
+      },
+      "label": "fault-lab reconciliation (120 rows)",
+      "scope": "NOT RUN is not counted as coverage"
+    },
+    {
+      "id": "artc.lab.notrun",
+      "repo": "ARTC",
+      "line": 100,
+      "quote": "An explicit `NOT RUN` is not counted as coverage.",
+      "class": "disclosure",
+      "basis": {
+        "line": 100,
+        "quote": "The final 120-row reconciliation contains"
+      },
+      "label": "coverage rule",
+      "scope": "README limit"
+    },
+    {
+      "id": "artc.trial.unhedged.load",
+      "repo": "ARTC",
+      "line": 118,
+      "quote": "| A2 straggler, unhedged | 150 RPS / 450 |",
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "straggler trial load",
+      "scope": "one exploratory trial"
+    },
+    {
+      "id": "artc.trial.unhedged",
+      "repo": "ARTC",
+      "line": 118,
+      "quote": "1.093 / 153.983 / 154.111 ms",
+      "cols": {
+        "line": 115,
+        "quote": "p50 / p95 / p99"
+      },
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "A2 straggler, unhedged p50 / p95 / p99",
+      "scope": "one exploratory trial, 450 requests"
+    },
+    {
+      "id": "artc.trial.hedged",
+      "repo": "ARTC",
+      "line": 119,
+      "quote": "1.126 / 8.919 / 9.063 ms",
+      "cols": {
+        "line": 115,
+        "quote": "p50 / p95 / p99"
+      },
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "A2 straggler, 5 ms hedge p50 / p95 / p99",
+      "scope": "one exploratory trial; not a repeated headline estimate"
+    },
+    {
+      "id": "artc.trial.hedged.amp",
+      "repo": "ARTC",
+      "line": 119,
+      "quote": "| 450 / 0 | 1.33 |",
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "goodput / rejected, amplification with 5 ms hedge",
+      "scope": "same trial"
+    },
+    {
+      "id": "artc.trial.hedge.delay",
+      "repo": "ARTC",
+      "line": 119,
+      "quote": "| A2 straggler, 5 ms hedge |",
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "hedge delay used in the trial",
+      "scope": "one exploratory trial"
+    },
+    {
+      "id": "artc.trial.hedges",
+      "repo": "ARTC",
+      "line": 119,
+      "quote": "150 hedge attempts",
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "hedge attempts",
+      "scope": "same trial"
+    },
+    {
+      "id": "artc.trial.notheadline",
+      "repo": "ARTC",
+      "line": 119,
+      "quote": "The observed p99 delta is not a repeated headline estimate.",
+      "class": "disclosure",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "trial caveat",
+      "scope": "README limit"
+    },
+    {
+      "id": "artc.trial.full",
+      "repo": "ARTC",
+      "line": 120,
+      "quote": "2.089 / 2.685 / 24.639 ms",
+      "cols": {
+        "line": 115,
+        "quote": "p50 / p95 / p99"
+      },
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "full policy under one A2 straggler p50 / p95 / p99",
+      "scope": "one run, 200 RPS / 4,000"
+    },
+    {
+      "id": "artc.trial.full.amp",
+      "repo": "ARTC",
+      "line": 120,
+      "quote": "| 4,000 / 0 | 1.022 | 88 hedge attempts; one run. |",
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "full policy goodput / amplification",
+      "scope": "one run"
+    },
+    {
+      "id": "artc.shed.lat",
+      "repo": "ARTC",
+      "line": 121,
+      "quote": "0.394 / 53.567 / 56.703 ms",
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "Service B 50 ms slowdown at 2,000 RPS p50 / p95 / p99",
+      "scope": "percentiles pool successes and fast rejections"
+    },
+    {
+      "id": "artc.shed.goodput",
+      "repo": "ARTC",
+      "line": 121,
+      "quote": "3,378 (168.9/s) / 36,622",
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "goodput / rejected",
+      "scope": "demonstrates load shedding, not protection versus an unbounded baseline"
+    },
+    {
+      "id": "artc.infeasible",
+      "repo": "ARTC",
+      "line": 122,
+      "quote": "| 0.862 / 1.143 / 1.258 ms | 0 / 4,000 | No attempts admitted |",
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "all replicas slowed: latency, goodput / rejected",
+      "scope": "deadline-infeasibility shedding"
+    },
+    {
+      "id": "artc.infeasible.setup",
+      "repo": "ARTC",
+      "line": 122,
+      "quote": "Each replica had 150 ms egress delay and the caller deadline was 100 ms",
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "all-replicas-slowed setup",
+      "scope": "same run"
+    },
+    {
+      "id": "artc.infeasible.longer",
+      "repo": "ARTC",
+      "line": 122,
+      "quote": "admitted 50/50 calls with 1.10 amplification",
+      "class": "measured",
+      "basis": {
+        "line": 113,
+        "quote": "Short policy rows are single trials"
+      },
+      "label": "120 ms / 5 s clean-checkout case",
+      "scope": "separate case"
+    },
+    {
+      "id": "artc.fault.lat",
+      "repo": "ARTC",
+      "line": 123,
+      "quote": "| 1.234 / 2.339 / 2.683 ms |",
+      "class": "measured",
+      "basis": {
+        "line": 11,
+        "quote": "The bounded faulted soak ran for 20 minutes"
+      },
+      "label": "faulted soak p50 / p95 / p99",
+      "scope": "20 minutes; A2 delay applied and removed"
+    },
+    {
+      "id": "artc.fault.slow",
+      "repo": "ARTC",
+      "line": 123,
+      "quote": "934 observations exceeded 100 ms",
+      "class": "measured",
+      "basis": {
+        "line": 11,
+        "quote": "The bounded faulted soak ran for 20 minutes"
+      },
+      "label": "faulted soak slow observations",
+      "scope": "same faulted soak"
+    },
+    {
+      "id": "artc.micro",
+      "repo": "ARTC",
+      "line": 130,
+      "quote": "Its selector mean was 2.221 µs, compared with a 0.416 µs clock-pair baseline",
+      "class": "measured",
+      "basis": {
+        "line": 127,
+        "quote": "Additional negative results are retained"
+      },
+      "label": "selector microbenchmark",
+      "scope": "not end-to-end healthy-request overhead"
+    },
+    {
+      "id": "artc.micro.rest",
+      "repo": "ARTC",
+      "line": 130,
+      "quote": "admission, snapshot read, and controller update means were 1.494 µs, 0.588 µs, and 26.198 µs",
+      "class": "measured",
+      "basis": {
+        "line": 127,
+        "quote": "Additional negative results are retained"
+      },
+      "label": "control-path microbenchmarks",
+      "scope": "focused timings, 100,000 observations per operation"
+    },
+    {
+      "id": "artc.cancel.hedges",
+      "repo": "ARTC",
+      "line": 131,
+      "quote": "both dispatched 67 hedges (1.335x attempts)",
+      "class": "measured",
+      "basis": {
+        "line": 127,
+        "quote": "Additional negative results are retained"
+      },
+      "label": "cancellation runs: hedges",
+      "scope": "200-call runs"
+    },
+    {
+      "id": "artc.cancel",
+      "repo": "ARTC",
+      "line": 131,
+      "quote": "532 us of post-cancel work when honoring cancellation and 9,389,720 us when ignoring it",
+      "class": "measured",
+      "basis": {
+        "line": 127,
+        "quote": "Additional negative results are retained"
+      },
+      "label": "backend work after cancel",
+      "scope": "200-call runs; why amplification alone does not measure waste"
+    },
+    {
+      "id": "artc.hedge.sweep",
+      "repo": "ARTC",
+      "line": 132,
+      "quote": "20 ms and 50 ms hedge delays had worse p99 than 5 ms",
+      "class": "measured",
+      "basis": {
+        "line": 127,
+        "quote": "Additional negative results are retained"
+      },
+      "label": "hedge-delay sweep",
+      "scope": "a single sweep, not a universal hedge setting"
+    },
+    {
+      "id": "artc.hedge.sweep.caveat",
+      "repo": "ARTC",
+      "line": 132,
+      "quote": "This is a single sweep, not a universal hedge setting.",
+      "class": "disclosure",
+      "basis": {
+        "line": 127,
+        "quote": "Additional negative results are retained"
+      },
+      "label": "sweep caveat",
+      "scope": "README limit"
+    },
+    {
+      "id": "artc.gate.neg",
+      "repo": "ARTC",
+      "line": 133,
+      "quote": "recorded 90,652 successes with the gate off and 71,842 with it on",
+      "class": "measured",
+      "basis": {
+        "line": 127,
+        "quote": "Additional negative results are retained"
+      },
+      "label": "deadline gate at 8,000 RPS / 300 ms",
+      "scope": "one workload-specific negative result"
+    },
+    {
+      "id": "artc.aimd",
+      "repo": "ARTC",
+      "line": 134,
+      "quote": "reached its 512 cap by the second high wave",
+      "class": "measured",
+      "basis": {
+        "line": 127,
+        "quote": "Additional negative results are retained"
+      },
+      "label": "AIMD concurrency limit",
+      "scope": "three repeated 1x/5x load cycles"
+    },
+    {
+      "id": "artc.retry.storm",
+      "repo": "ARTC",
+      "line": 135,
+      "quote": "Retries contain extra work but cannot create backend capacity.",
+      "class": "disclosure",
+      "basis": {
+        "line": 127,
+        "quote": "Additional negative results are retained"
+      },
+      "label": "retry storms",
+      "scope": "four 50-call runs"
+    },
+    {
+      "id": "artc.sanitizers",
+      "repo": "ARTC",
+      "line": 159,
+      "quote": "47 focused ASan/UBSan/LSan tests, and 49 targeted TSan tests",
+      "class": "measured",
+      "basis": {
+        "line": 159,
+        "quote": "The updated code-only runner passed"
+      },
+      "label": "sanitizer tests",
+      "scope": "fresh isolated checkout"
+    },
+    {
+      "id": "artc.seeds",
+      "repo": "ARTC",
+      "line": 172,
+      "quote": "replays 32 fixed seeds through five event types",
+      "class": "measured",
+      "basis": {
+        "line": 172,
+        "quote": "it is deterministic state-sequence testing"
+      },
+      "label": "seeded state-machine campaign",
+      "scope": "deterministic, not exhaustive"
+    },
+    {
+      "id": "artc.notimpl",
+      "repo": "ARTC",
+      "line": 180,
+      "quote": "streaming RPCs; dynamic discovery; distributed controller state",
+      "class": "disclosure",
+      "basis": {
+        "line": 88,
+        "quote": "Runtime limits are at most two active attempts"
+      },
+      "label": "not implemented",
+      "scope": "README support boundary"
+    },
+    {
+      "id": "is.what",
+      "repo": "InferScale",
+      "line": 3,
+      "quote": "InferScale is a C++20 single-GPU inference runtime for decoder LLMs.",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "InferScale is a C++20 single-GPU inference runtime"
+      },
+      "label": "what it is",
+      "scope": "README description"
+    },
+    {
+      "id": "is.owns",
+      "repo": "InferScale",
+      "line": 3,
+      "quote": "It owns request lifecycle, admission, scheduling, cancellation, and SSE backpressure.",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "InferScale is a C++20 single-GPU inference runtime"
+      },
+      "label": "what it owns",
+      "scope": "README description"
+    },
+    {
+      "id": "is.fifo",
+      "repo": "InferScale",
+      "line": 7,
+      "quote": "FIFO is the conservative default and same-runtime control.",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "InferScale is a C++20 single-GPU inference runtime"
+      },
+      "label": "default scheduler",
+      "scope": "design statement"
+    },
+    {
+      "id": "is.sawds",
+      "repo": "InferScale",
+      "line": 8,
+      "quote": "SA-WDS adds interactive/batch weighted service credits, bounded aging, deadline urgency, and decode protection.",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "InferScale is a C++20 single-GPU inference runtime"
+      },
+      "label": "SA-WDS mechanism",
+      "scope": "design statement"
+    },
+    {
+      "id": "is.chunked",
+      "repo": "InferScale",
+      "line": 9,
+      "quote": "Chunked prefill lets the scheduler reconsider long prompts between exact, contiguous token ranges.",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "InferScale is a C++20 single-GPU inference runtime"
+      },
+      "label": "chunked prefill",
+      "scope": "design statement"
+    },
+    {
+      "id": "is.kv",
+      "repo": "InferScale",
+      "line": 10,
+      "quote": "this is not PagedAttention or physical page allocation",
+      "class": "disclosure",
+      "basis": {
+        "line": 3,
+        "quote": "InferScale is a C++20 single-GPU inference runtime"
+      },
+      "label": "KV accounting scope",
+      "scope": "README limit"
+    },
+    {
+      "id": "is.default",
+      "repo": "InferScale",
+      "line": 18,
+      "quote": "FIFO remains the recommended default.",
+      "class": "design",
+      "basis": {
+        "line": 18,
+        "quote": "These small-sample measurements remain development evidence, not release-grade estimates."
+      },
+      "label": "recommendation",
+      "scope": "README statement"
+    },
+    {
+      "id": "is.tradeoff",
+      "repo": "InferScale",
+      "line": 18,
+      "quote": "showed a tradeoff",
+      "class": "development",
+      "basis": {
+        "line": 18,
+        "quote": "These small-sample measurements remain development evidence, not release-grade estimates."
+      },
+      "label": "framing",
+      "scope": "small-sample development evidence"
+    },
+    {
+      "id": "is.setup",
+      "repo": "InferScale",
+      "line": 18,
+      "quote": "TinyLlama-1.1B Chat Q4_K_M and an RTX 4060 Laptop GPU",
+      "class": "development",
+      "basis": {
+        "line": 18,
+        "quote": "These small-sample measurements remain development evidence, not release-grade estimates."
+      },
+      "label": "model and GPU",
+      "scope": "Prompt-2 development measurements"
+    },
+    {
+      "id": "is.ttft",
+      "repo": "InferScale",
+      "line": 18,
+      "quote": "442 ms versus FIFO's 471 ms",
+      "class": "development",
+      "basis": {
+        "line": 18,
+        "quote": "These small-sample measurements remain development evidence, not release-grade estimates."
+      },
+      "label": "interactive TTFT p99, SA-WDS C3 vs FIFO",
+      "scope": "small-sample development evidence"
+    },
+    {
+      "id": "is.goodput",
+      "repo": "InferScale",
+      "line": 18,
+      "quote": "6.48 to 5.35 requests/s",
+      "class": "development",
+      "basis": {
+        "line": 18,
+        "quote": "These small-sample measurements remain development evidence, not release-grade estimates."
+      },
+      "label": "SLO goodput, FIFO to SA-WDS",
+      "scope": "the cost of the lower p99"
+    },
+    {
+      "id": "is.throughput",
+      "repo": "InferScale",
+      "line": 18,
+      "quote": "258.23 to 218.07 tokens/s",
+      "class": "development",
+      "basis": {
+        "line": 18,
+        "quote": "These small-sample measurements remain development evidence, not release-grade estimates."
+      },
+      "label": "output throughput, FIFO to SA-WDS",
+      "scope": "same"
+    },
+    {
+      "id": "is.rejections",
+      "repo": "InferScale",
+      "line": 18,
+      "quote": "rejections from 25 to 43 per 240 offers",
+      "class": "development",
+      "basis": {
+        "line": 18,
+        "quote": "These small-sample measurements remain development evidence, not release-grade estimates."
+      },
+      "label": "rejections, FIFO to SA-WDS",
+      "scope": "same"
+    },
+    {
+      "id": "is.c4",
+      "repo": "InferScale",
+      "line": 18,
+      "quote": "Adaptive C4 had a lower development p99 than static C3, with lower goodput and more rejections.",
+      "class": "development",
+      "basis": {
+        "line": 18,
+        "quote": "These small-sample measurements remain development evidence, not release-grade estimates."
+      },
+      "label": "adaptive C4",
+      "scope": "same"
+    },
+    {
+      "id": "is.arms",
+      "repo": "InferScale",
+      "line": 20,
+      "quote": "151 remain `INVALID_THERMAL`",
+      "class": "measured",
+      "basis": {
+        "line": 20,
+        "quote": "The final Prompt-3 campaign indexed 156 planned treatment arms"
+      },
+      "label": "of 156 planned treatment arms",
+      "scope": "Prompt-3 campaign"
+    },
+    {
+      "id": "is.thermal",
+      "repo": "InferScale",
+      "line": 20,
+      "quote": "started at 47/61/59 C, a 14 C span above the frozen 5 C pair limit",
+      "class": "measured",
+      "basis": {
+        "line": 20,
+        "quote": "The final Prompt-3 campaign indexed 156 planned treatment arms"
+      },
+      "label": "thermal mismatch",
+      "scope": "trial-1 arms"
+    },
+    {
+      "id": "is.noeffect",
+      "repo": "InferScale",
+      "line": 20,
+      "quote": "No Prompt-3 p99, goodput, throughput, or rejection effect is estimated.",
+      "class": "disclosure",
+      "basis": {
+        "line": 20,
+        "quote": "The final Prompt-3 campaign indexed 156 planned treatment arms"
+      },
+      "label": "no estimate",
+      "scope": "README limit"
+    },
+    {
+      "id": "is.notestablish",
+      "repo": "InferScale",
+      "line": 20,
+      "quote": "the evidence does not establish that it outperforms the other policies",
+      "class": "disclosure",
+      "basis": {
+        "line": 20,
+        "quote": "The final Prompt-3 campaign indexed 156 planned treatment arms"
+      },
+      "label": "FIFO is not proven better",
+      "scope": "README limit"
+    },
+    {
+      "id": "is.soak",
+      "repo": "InferScale",
+      "line": 22,
+      "quote": "20.26 minutes with 2,462 offers, zero invariant or hard-capacity violations",
+      "class": "measured",
+      "basis": {
+        "line": 22,
+        "quote": "The dedicated FIFO resource soak ran for 20.26 minutes"
+      },
+      "label": "FIFO resource soak",
+      "scope": "tested workload"
+    },
+    {
+      "id": "is.rss",
+      "repo": "InferScale",
+      "line": 22,
+      "quote": "an RSS plateau or absence of slow growth is not established",
+      "class": "disclosure",
+      "basis": {
+        "line": 22,
+        "quote": "The dedicated FIFO resource soak ran for 20.26 minutes"
+      },
+      "label": "memory caveat",
+      "scope": "README limit"
+    },
+    {
+      "id": "is.planshare",
+      "repo": "InferScale",
+      "line": 24,
+      "quote": "about 0.036% of the backend execution range",
+      "class": "measured",
+      "basis": {
+        "line": 24,
+        "quote": "Prompt-2 profiling found backend CUDA execution and synchronization dominate"
+      },
+      "label": "batch-plan construction share",
+      "scope": "Prompt-2 profiling"
+    },
+    {
+      "id": "is.nospeedup",
+      "repo": "InferScale",
+      "line": 24,
+      "quote": "no custom CUDA optimization or speedup claim was retained",
+      "class": "disclosure",
+      "basis": {
+        "line": 24,
+        "quote": "Prompt-2 profiling found backend CUDA execution and synchronization dominate"
+      },
+      "label": "no speedup claim",
+      "scope": "README limit"
+    },
+    {
+      "id": "is.smoke",
+      "repo": "InferScale",
+      "line": 60,
+      "quote": "completed 8/8 requests at 62 C start, 68 C peak, and 2.295 ms maximum sender lateness",
+      "class": "measured",
+      "basis": {
+        "line": 60,
+        "quote": "This is reproduction evidence only, not performance evidence."
+      },
+      "label": "clean-build smoke",
+      "scope": "reproduction evidence only, not performance evidence"
+    },
+    {
+      "id": "is.vram",
+      "repo": "InferScale",
+      "line": 69,
+      "quote": "one RTX 4060 Laptop GPU with 8,188 MiB VRAM",
+      "class": "design",
+      "basis": {
+        "line": 69,
+        "quote": "Validation covers one RTX 4060 Laptop GPU"
+      },
+      "label": "validation hardware",
+      "scope": "scope statement"
+    },
+    {
+      "id": "is.itl",
+      "repo": "InferScale",
+      "line": 69,
+      "quote": "SSE-piece intervals are not exact token-level ITL.",
+      "class": "disclosure",
+      "basis": {
+        "line": 69,
+        "quote": "Validation covers one RTX 4060 Laptop GPU"
+      },
+      "label": "timing caveat",
+      "scope": "README limit"
+    },
+    {
+      "id": "is.notimpl",
+      "repo": "InferScale",
+      "line": 69,
+      "quote": "it does not implement physical PagedAttention, multi-GPU or distributed serving, training, or fine-tuning",
+      "class": "disclosure",
+      "basis": {
+        "line": 69,
+        "quote": "Validation covers one RTX 4060 Laptop GPU"
+      },
+      "label": "not implemented",
+      "scope": "README limit"
+    },
+    {
+      "id": "fr.what",
+      "repo": "FleetRight",
+      "line": 3,
+      "quote": "FleetRight is an SLO-constrained capacity optimizer.",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "FleetRight is an SLO-constrained capacity optimizer."
+      },
+      "label": "what it is",
+      "scope": "README description"
+    },
+    {
+      "id": "fr.measures",
+      "repo": "FleetRight",
+      "line": 3,
+      "quote": "It measures how much load a service shape can carry",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "FleetRight is an SLO-constrained capacity optimizer."
+      },
+      "label": "what it does",
+      "scope": "README description"
+    },
+    {
+      "id": "fr.plans",
+      "repo": "FleetRight",
+      "line": 5,
+      "quote": "placement plans under hard availability, N-1, topology and resource constraints",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "FleetRight is an SLO-constrained capacity optimizer."
+      },
+      "label": "constraints",
+      "scope": "README description"
+    },
+    {
+      "id": "fr.verifier",
+      "repo": "FleetRight",
+      "line": 5,
+      "quote": "Plans are checked by a",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "FleetRight is an SLO-constrained capacity optimizer."
+      },
+      "label": "separate verifier",
+      "scope": "README description"
+    },
+    {
+      "id": "fr.status",
+      "repo": "FleetRight",
+      "line": 10,
+      "quote": "research-grade, portfolio-scale system",
+      "class": "disclosure",
+      "basis": {
+        "line": 11,
+        "quote": "It has never run in production and its cost figures are synthetic."
+      },
+      "label": "status",
+      "scope": "README limit"
+    },
+    {
+      "id": "fr.synthetic",
+      "repo": "FleetRight",
+      "line": 11,
+      "quote": "It has never run in production and its cost figures are synthetic.",
+      "class": "disclosure",
+      "basis": {
+        "line": 11,
+        "quote": "It has never run in production and its cost figures are synthetic."
+      },
+      "label": "disclosure",
+      "scope": "README limit"
+    },
+    {
+      "id": "fr.hpa",
+      "repo": "FleetRight",
+      "line": 16,
+      "quote": "startup, readiness and node activation take tens of seconds",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "FleetRight is an SLO-constrained capacity optimizer."
+      },
+      "label": "why reactive scaling lags",
+      "scope": "README reasoning, not a measurement"
+    },
+    {
+      "id": "fr.honest",
+      "repo": "FleetRight",
+      "line": 21,
+      "quote": "reactive baselines it is often cheaper but frequently by taking more SLO-violation windows",
+      "class": "disclosure",
+      "basis": {
+        "line": 11,
+        "quote": "It has never run in production and its cost figures are synthetic."
+      },
+      "label": "what the evidence shows",
+      "scope": "README limit"
+    },
+    {
+      "id": "fr.forecast.note",
+      "repo": "FleetRight",
+      "line": 22,
+      "quote": "not help in the simulated model",
+      "class": "disclosure",
+      "basis": {
+        "line": 92,
+        "quote": "(15 simulated scenarios)"
+      },
+      "label": "forecasting",
+      "scope": "README limit"
+    },
+    {
+      "id": "fr.mode",
+      "repo": "FleetRight",
+      "line": 40,
+      "quote": "Default mode is `RECOMMEND`.",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "FleetRight is an SLO-constrained capacity optimizer."
+      },
+      "label": "default mode",
+      "scope": "design statement"
+    },
+    {
+      "id": "fr.planner.p95",
+      "repo": "FleetRight",
+      "line": 88,
+      "quote": "**196.9 ms** (target 250 ms)",
+      "class": "measured",
+      "basis": {
+        "line": 88,
+        "quote": "| measured, Release |"
+      },
+      "label": "planner API p95, 1000 workloads / 500 nodes",
+      "scope": "Release build, this host"
+    },
+    {
+      "id": "fr.planner.scale",
+      "repo": "FleetRight",
+      "line": 88,
+      "quote": "Planner API p95, 1000 workloads / 500 nodes",
+      "class": "measured",
+      "basis": {
+        "line": 88,
+        "quote": "| measured, Release |"
+      },
+      "label": "what the planner timing measured",
+      "scope": "Release build, this host"
+    },
+    {
+      "id": "fr.verifier.p95",
+      "repo": "FleetRight",
+      "line": 89,
+      "quote": "**20.7 ms** (target 25 ms)",
+      "class": "measured",
+      "basis": {
+        "line": 89,
+        "quote": "| measured, Release |"
+      },
+      "label": "verifier API p95",
+      "scope": "Release build, this host"
+    },
+    {
+      "id": "fr.agreement",
+      "repo": "FleetRight",
+      "line": 90,
+      "quote": "60/60 (was 49/60 before fixes)",
+      "class": "measured",
+      "basis": {
+        "line": 90,
+        "quote": "| real planner |"
+      },
+      "label": "planner/verifier agreement on 60 random instances",
+      "scope": "real planner"
+    },
+    {
+      "id": "fr.mutations",
+      "repo": "FleetRight",
+      "line": 91,
+      "quote": "360/360",
+      "class": "measured",
+      "basis": {
+        "line": 91,
+        "quote": "| real planner |"
+      },
+      "label": "mutated plans rejected by the verifier",
+      "scope": "real planner"
+    },
+    {
+      "id": "fr.scenarios",
+      "repo": "FleetRight",
+      "line": 92,
+      "quote": "(15 simulated scenarios)",
+      "class": "simulated",
+      "basis": {
+        "line": 92,
+        "quote": "(15 simulated scenarios)"
+      },
+      "label": "how many simulated scenarios",
+      "scope": "cost figures are synthetic"
+    },
+    {
+      "id": "fr.cost",
+      "repo": "FleetRight",
+      "line": 92,
+      "quote": "median cost -8.6%",
+      "class": "simulated",
+      "basis": {
+        "line": 92,
+        "quote": "(15 simulated scenarios)"
+      },
+      "label": "reactive FleetRight vs HPA-like",
+      "scope": "15 simulated scenarios; cost figures are synthetic"
+    },
+    {
+      "id": "fr.outcomes",
+      "repo": "FleetRight",
+      "line": 92,
+      "quote": "6 better / 3 worse / 6 trade-off",
+      "class": "simulated",
+      "basis": {
+        "line": 92,
+        "quote": "(15 simulated scenarios)"
+      },
+      "label": "scenario outcomes vs HPA-like",
+      "scope": "same simulation"
+    },
+    {
+      "id": "fr.violations",
+      "repo": "FleetRight",
+      "line": 92,
+      "quote": "hard-violation-free in 11/15 scenarios (HPA-like 10/15, static peak 15/15)",
+      "class": "simulated",
+      "basis": {
+        "line": 92,
+        "quote": "(15 simulated scenarios)"
+      },
+      "label": "hard-violation-free scenarios",
+      "scope": "same simulation"
+    },
+    {
+      "id": "fr.predictive",
+      "repo": "FleetRight",
+      "line": 93,
+      "quote": "0 better, 5 worse, 10 trade-off",
+      "class": "simulated",
+      "basis": {
+        "line": 92,
+        "quote": "(15 simulated scenarios)"
+      },
+      "label": "predictive vs reactive FleetRight",
+      "scope": "forecasting did not help in the simulated model"
+    },
+    {
+      "id": "fr.kind",
+      "repo": "FleetRight",
+      "line": 94,
+      "quote": "15 live tests + 3 Docker E2E passed",
+      "class": "measured",
+      "basis": {
+        "line": 94,
+        "quote": "| live, one lab |"
+      },
+      "label": "live Kind qualification",
+      "scope": "live, one lab"
+    },
+    {
+      "id": "fr.tests",
+      "repo": "FleetRight",
+      "line": 95,
+      "quote": "C++ 52/52, Python 499 passed / 20 live-gated skips",
+      "class": "measured",
+      "basis": {
+        "line": 95,
+        "quote": "| Tests | C++ 52/52"
+      },
+      "label": "tests",
+      "scope": "live suites run separately"
+    },
+    {
+      "id": "kp.motto",
+      "repo": "KavachPay",
+      "line": 3,
+      "quote": "Authority is not access. It is a bound contract.",
+      "class": "design",
+      "basis": {
+        "line": 5,
+        "quote": "KavachPay is an enterprise control plane"
+      },
+      "label": "motto",
+      "scope": "README statement"
+    },
+    {
+      "id": "kp.what",
+      "repo": "KavachPay",
+      "line": 5,
+      "quote": "KavachPay is an enterprise control plane and guardrail infrastructure for autonomous AI agent payments.",
+      "class": "design",
+      "basis": {
+        "line": 5,
+        "quote": "KavachPay is an enterprise control plane"
+      },
+      "label": "what it is",
+      "scope": "README description"
+    },
+    {
+      "id": "kp.velocity",
+      "repo": "KavachPay",
+      "line": 43,
+      "quote": "Rolling limits configured per `TRANSACTION`, `DAILY`, `WEEKLY`, or `MONTHLY` intervals.",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "time-windowed limits",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.blacklist",
+      "repo": "KavachPay",
+      "line": 44,
+      "quote": "evaluated prior to payment authorization",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "blocked categories",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.stepup",
+      "repo": "KavachPay",
+      "line": 45,
+      "quote": "Distinguishes between automatic approvals (under cap) and step-up approvals requiring interactive human confirmation.",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "step-up",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.doublespend",
+      "repo": "KavachPay",
+      "line": 48,
+      "quote": "Solves the multi-agent double-spend vulnerability",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "double-spend",
+      "scope": "design statement; no load-test figure in README"
+    },
+    {
+      "id": "kp.twophase",
+      "repo": "KavachPay",
+      "line": 49,
+      "quote": "Employs a two-phase reservation protocol backed by DynamoDB `TransactWrite` conditional expressions.",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "two-phase reservation",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.nooverdraft.claim",
+      "repo": "KavachPay",
+      "line": 50,
+      "quote": "Guarantees zero overdrafts and strict invariant safety under heavy concurrent load.",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "design guarantee",
+      "scope": "design statement; the README gives no load-test figure"
+    },
+    {
+      "id": "kp.bounded",
+      "repo": "KavachPay",
+      "line": 54,
+      "quote": "Sub-agent capacity is bounded by the parent grant.",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "delegation bound",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.revoke",
+      "repo": "KavachPay",
+      "line": 55,
+      "quote": "Revoking a root mandate triggers instant cascading revocation across all downstream delegations and pending reservations.",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "cascading revocation",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.decisions",
+      "repo": "KavachPay",
+      "line": 58,
+      "quote": "Every authorization decision (`ALLOW`, `STEP_UP`, `DENY`) generates an immutable receipt.",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "decision receipts",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.receipt",
+      "repo": "KavachPay",
+      "line": 59,
+      "quote": "RSASSA-PSS-SHA-256",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "receipt signature",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.voice",
+      "repo": "KavachPay",
+      "line": 64,
+      "quote": "(`CREATE_MANDATE` → `CREATE_DELEGATION` → `START_AGENT` → `CREATE_ORDER`)",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "voice-to-workflow graph",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.attack",
+      "repo": "KavachPay",
+      "line": 69,
+      "quote": "Rapid parallel burst attacks attempting balance exhaustion.",
+      "class": "design",
+      "basis": {
+        "line": 40,
+        "quote": "## Core Capabilities"
+      },
+      "label": "Attack Lab scenario",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.overdraft",
+      "repo": "KavachPay",
+      "line": 273,
+      "quote": "Request fails atomically (`LIMIT_EXCEEDED`), 0 exposure",
+      "class": "design",
+      "basis": {
+        "line": 271,
+        "quote": "| Invariant | Implementation Mechanism | Failure Mode |"
+      },
+      "label": "no-overdraft failure mode",
+      "scope": "design statement; no load-test figure in README"
+    },
+    {
+      "id": "kp.revoked",
+      "repo": "KavachPay",
+      "line": 274,
+      "quote": "Subsequent intent evaluations rejected immediately (`GRANT_REVOKED`)",
+      "class": "design",
+      "basis": {
+        "line": 271,
+        "quote": "| Invariant | Implementation Mechanism | Failure Mode |"
+      },
+      "label": "revocation failure mode",
+      "scope": "design statement"
+    },
+    {
+      "id": "kp.blind",
+      "repo": "KavachPay",
+      "line": 277,
+      "quote": "Execution blocked until explicit user authorization",
+      "class": "design",
+      "basis": {
+        "line": 271,
+        "quote": "| Invariant | Implementation Mechanism | Failure Mode |"
+      },
+      "label": "zero blind execution",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.tagline",
+      "repo": "BharatTerminal",
+      "line": 3,
+      "quote": "Local-first market intelligence and analytics for Indian equities and derivatives.",
+      "class": "design",
+      "basis": {
+        "line": 5,
+        "quote": "BharatTerminal is a native desktop research terminal"
+      },
+      "label": "tagline",
+      "scope": "README statement"
+    },
+    {
+      "id": "bt.what",
+      "repo": "BharatTerminal",
+      "line": 5,
+      "quote": "BharatTerminal is a native desktop research terminal for the Indian equity and F&O markets.",
+      "class": "design",
+      "basis": {
+        "line": 5,
+        "quote": "BharatTerminal is a native desktop research terminal"
+      },
+      "label": "what it is",
+      "scope": "README description"
+    },
+    {
+      "id": "bt.localfirst",
+      "repo": "BharatTerminal",
+      "line": 7,
+      "quote": "market data, analytical compute, credentials, and persistent state remain on the user's machine wherever possible",
+      "class": "design",
+      "basis": {
+        "line": 5,
+        "quote": "BharatTerminal is a native desktop research terminal"
+      },
+      "label": "local-first",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.scope",
+      "repo": "BharatTerminal",
+      "line": 9,
+      "quote": "BharatTerminal does not place live broker orders and is not financial advice.",
+      "class": "disclosure",
+      "basis": {
+        "line": 9,
+        "quote": "**Scope:** research and analytical workflows."
+      },
+      "label": "scope",
+      "scope": "README limit"
+    },
+    {
+      "id": "bt.shell",
+      "repo": "BharatTerminal",
+      "line": 15,
+      "quote": "Native Windows desktop application built with **Tauri v2**",
+      "class": "design",
+      "basis": {
+        "line": 13,
+        "quote": "## Highlights"
+      },
+      "label": "desktop shell",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.feed",
+      "repo": "BharatTerminal",
+      "line": 16,
+      "quote": "Live NIFTY market-data ingestion through **Angel One SmartAPI**",
+      "class": "design",
+      "basis": {
+        "line": 13,
+        "quote": "## Highlights"
+      },
+      "label": "live feed",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.indicators",
+      "repo": "BharatTerminal",
+      "line": 18,
+      "quote": "Technical indicators: **EMA, SMA, RSI, MACD, Bollinger Bands**",
+      "class": "design",
+      "basis": {
+        "line": 13,
+        "quote": "## Highlights"
+      },
+      "label": "indicators",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.options",
+      "repo": "BharatTerminal",
+      "line": 19,
+      "quote": "Options analytics: **Greeks, IV, IV surface, skew, term structure**",
+      "class": "design",
+      "basis": {
+        "line": 13,
+        "quote": "## Highlights"
+      },
+      "label": "options analytics",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.honest",
+      "repo": "BharatTerminal",
+      "line": 136,
+      "quote": "Unavailable or insufficient data is intended to be represented honestly rather than replaced with fabricated values.",
+      "class": "design",
+      "basis": {
+        "line": 5,
+        "quote": "BharatTerminal is a native desktop research terminal"
+      },
+      "label": "honest gaps",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.tick.ttl",
+      "repo": "BharatTerminal",
+      "line": 353,
+      "quote": "| `tick:NIFTY` | Latest NIFTY tick | 15–60 s |",
+      "class": "design",
+      "basis": {
+        "line": 349,
+        "quote": "Representative short-lived keys:"
+      },
+      "label": "tick cache TTL",
+      "scope": "typical TTL, design statement"
+    },
+    {
+      "id": "bt.chain.ttl",
+      "repo": "BharatTerminal",
+      "line": 354,
+      "quote": "| `chain:NIFTY:{expiry}` | Cached option chain | 15 s |",
+      "class": "design",
+      "basis": {
+        "line": 349,
+        "quote": "Representative short-lived keys:"
+      },
+      "label": "option-chain cache TTL",
+      "scope": "typical TTL, design statement"
+    },
+    {
+      "id": "bt.failclosed",
+      "repo": "BharatTerminal",
+      "line": 437,
+      "quote": "Missing or unverified market/model data must not become plausible-looking values.",
+      "class": "design",
+      "basis": {
+        "line": 437,
+        "quote": "**Fail closed on unavailable data.**"
+      },
+      "label": "fail closed",
+      "scope": "engineering rule"
+    },
+    {
+      "id": "bt.ratelimit",
+      "repo": "BharatTerminal",
+      "line": 480,
+      "quote": "NSE endpoints may rate-limit or change behavior.",
+      "class": "disclosure",
+      "basis": {
+        "line": 437,
+        "quote": "**Fail closed on unavailable data.**"
+      },
+      "label": "upstream caveat",
+      "scope": "README limit"
+    },
+    {
+      "id": "bt.delayed",
+      "repo": "BharatTerminal",
+      "line": 499,
+      "quote": "Market data may be delayed, incomplete, unavailable, or affected by upstream providers.",
+      "class": "disclosure",
+      "basis": {
+        "line": 9,
+        "quote": "**Scope:** research and analytical workflows."
+      },
+      "label": "data caveat",
+      "scope": "README limit"
+    },
+    {
+      "id": "nf.what",
+      "repo": "NeuroFin",
+      "line": 3,
+      "quote": "NeuroFin is an AI-powered financial planning platform",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "NeuroFin is an AI-powered financial planning platform"
+      },
+      "label": "what it is",
+      "scope": "README description"
+    },
+    {
+      "id": "nf.agents",
+      "repo": "NeuroFin",
+      "line": 7,
+      "quote": "Agentic AI system with role-based intelligence",
+      "class": "design",
+      "basis": {
+        "line": 5,
+        "quote": " # Features"
+      },
+      "label": "architecture",
+      "scope": "feature statement; no measured figure in README"
+    },
+    {
+      "id": "nf.budget",
+      "repo": "NeuroFin",
+      "line": 8,
+      "quote": "Personalized budgeting, saving, goals and investment insights",
+      "class": "design",
+      "basis": {
+        "line": 5,
+        "quote": " # Features"
+      },
+      "label": "budgeting",
+      "scope": "feature statement"
+    },
+    {
+      "id": "nf.tax",
+      "repo": "NeuroFin",
+      "line": 9,
+      "quote": "Tax optimization and expense classification",
+      "class": "design",
+      "basis": {
+        "line": 5,
+        "quote": " # Features"
+      },
+      "label": "classification",
+      "scope": "feature statement"
+    },
+    {
+      "id": "nf.festive",
+      "repo": "NeuroFin",
+      "line": 10,
+      "quote": "Forecasting tools and festive financial planning",
+      "class": "design",
+      "basis": {
+        "line": 5,
+        "quote": " # Features"
+      },
+      "label": "forecasting",
+      "scope": "feature statement"
+    }
+  ]
+}

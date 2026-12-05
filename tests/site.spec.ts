@@ -1,0 +1,48 @@
+import { test, expect } from '@playwright/test';
+import { CASES } from '../content/site';
+
+test('nav, hero links and end card reach résumé and contact; every section has a URL and a share image', async ({ page, request }) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Site' });
+  await expect(nav.getByRole('link', { name: /Résumé/ })).toHaveAttribute('href', '/resume');
+  await expect(nav.getByRole('link', { name: 'Contact' })).toBeVisible();
+  await expect(nav.getByRole('combobox')).toBeVisible(); // Effects, reachable from the top
+  await expect(page.locator('.hero-card .summary')).toBeVisible();
+  await expect(page.locator('.hero-card').getByRole('link', { name: 'Contact' })).toBeVisible();
+  for (const name of [/Email/, /Résumé/, /GitHub/, /LinkedIn/]) await expect(page.locator('#contact').getByRole('link', { name })).toBeVisible();
+  // the PDF is withheld until there is one without the phone number: no file, no Download PDF button
+  expect((await request.get('/resume.pdf')).status()).toBe(404);
+  // the web résumé: no phone number, a way back; one canonical URL per page
+  await page.goto('/resume');
+  await expect(page.getByRole('link', { name: 'Download PDF' })).toHaveCount(0);
+  expect(await page.locator('main').textContent()).not.toMatch(/\+?91[\s-]?\d{5}|\d{10}/);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/resume$/);
+  await page.goto('/');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /^https?:\/\/[^/]+\/?$/);
+  // object ids address one object across the whole page (reveal, aria-describedby)
+  const ids = await page.locator('[data-object]').evaluateAll((ns) => ns.map((n) => (n as HTMLElement).dataset.object!));
+  expect(new Set(ids).size, ids.join(' ')).toBe(ids.length);
+  for (const c of CASES.slice(2)) { await expect(page.locator(`#${c.slug} .tc-no`)).toHaveText(c.caseNo); await expect(page.locator(`#${c.slug} h2`)).toBeVisible(); }
+  for (const s of ['', ...CASES.map((c) => c.slug), 'contact']) {
+    const html = await (await request.get(`/${s}`)).text(), img = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+    expect(img, s).toBeTruthy(); expect(html, s).toContain('name="twitter:card" content="summary_large_image"');
+    expect((await request.get(new URL(img!).pathname)).status(), img).toBe(200);
+  }
+});
+
+test('reduced motion: Auto resolves to Reduced and shows surface and reveal side by side', async ({ browser }) => {
+  const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/\brm\b/);
+  await expect(page.locator('html')).not.toHaveAttribute('data-tier', 'high');
+  await expect(page.locator('#artc .rm-pair')).toBeVisible();
+});
+
+test('unbuilt cases: title cards are 50-60% of the screen; solo projects say so', async ({ page }) => {
+  await page.goto('/');
+  const cards = page.locator('.case-file .case-card');
+  expect(await cards.count()).toBeGreaterThan(0);
+  for (const r of await cards.evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().height / innerHeight))) { expect(r).toBeGreaterThanOrEqual(0.5); expect(r).toBeLessThanOrEqual(0.6); }
+  await expect(page.locator('#neurofin .case-role')).toHaveText('Solo project');
+  await expect(page.locator('#neurofin .case-closed .say')).toBeVisible();
+});
