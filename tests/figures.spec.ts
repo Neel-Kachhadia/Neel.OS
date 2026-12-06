@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 
 test('a manifest cut-out replaces the placeholder at the same feet and height', async ({ page }) => {
   await page.goto('/?tier=high');
-  await page.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.2));
+  await page.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.7));
   await page.waitForFunction(() => (window as any).__engine.stages.find((s: any) => s.scene === 'artc')?.spr, null, { timeout: 20000 });
   const at = () => page.evaluate(() => {
     const s = (window as any).__engine.stages.find((x: any) => x.scene === 'artc'), a = s.vr.anchors.people.find((p: any) => p.role === 'clerk.A3');

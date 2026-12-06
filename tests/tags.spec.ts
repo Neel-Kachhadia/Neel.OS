@@ -7,7 +7,7 @@ const ROOMS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal'
 
 async function open(page: Page, id: string, phone: boolean) {
   if (phone) await page.locator(`#${id} .bench`).evaluate((b) => scrollTo(0, scrollY + b.getBoundingClientRect().top - innerHeight * 0.42));
-  else await page.evaluate((id) => scrollTo(0, document.getElementById(id)!.offsetTop + innerHeight), id);
+  else await page.evaluate((id) => scrollTo(0, document.getElementById(id)!.offsetTop + innerHeight * 1.5), id);
   await page.waitForTimeout(900);
   // the room must have loaded (masks, objects, layout) before Reveal all: clicked earlier, a phone once showed no tags
   await expect(page.locator(`#${id} [data-stage]`)).toHaveAttribute('data-loaded', 'on', { timeout: 20000 });

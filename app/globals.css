@@ -110,14 +110,21 @@ html[data-tier=lite] .lite-reveal.on { opacity: 1; }
 .scene-room { display: grid; }
 .scene-room > .stage { grid-area: 1 / 1; position: sticky; top: 0; }
 .scene-room > .panel { grid-area: 1 / 1; position: relative; z-index: 3; margin-top: 100vh; margin-top: 100svh; padding: 36px 32px 12vh 4vw; width: 40vw; background: var(--celadon); border-top: 3px solid var(--ink); }
-.js .scene-room > .panel { margin-top: 180vh; margin-top: 180svh; }
+.js .scene-room > .panel { margin-top: 230vh; margin-top: 230svh; } /* half a screen of tram ride, then the iris (80%) */
+/* the Cases menu, section URLs and hash links land in the opened room, never on the ride (engine: RIDE + IRIS screens) */
+.js .scene-room { scroll-margin-top: calc(-130vh - 2px); scroll-margin-top: calc(-130svh - 2px); }
 .iris, .titlecard { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .iris { background: var(--ink); }
-.js .iris { --r: calc(var(--iris, 0) * var(--iris, 0) * 72vmax); mask-image: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 1px)); -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 1px)); }
+.js .iris { --r: calc(var(--iris, 0) * var(--iris, 0) * 92vmax); mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); -webkit-mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); }
+.iris > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* reduced motion: the building and its sign held still, then a crossfade into the room */
+.rm .iris { mask-image: none; -webkit-mask-image: none; opacity: calc(1 - var(--iris, 0)); }
 html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
-.titlecard { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 22vh; padding-top: 22svh; gap: .9vw; opacity: clamp(0, calc(1 - var(--iris, 0) * 3), 1); }
+.titlecard { display: flex; justify-content: center; align-items: flex-start; padding-top: 16vh; padding-top: 16svh; transform: translateX(var(--tx, 0px)); }
+/* the case's signboard over the building's door: an ink board in a brass rim, the case lettered on it */
+.tc-board { display: flex; flex-direction: column; align-items: center; gap: .9vw; max-width: 84vw; padding: 2.2vw 3vw 2.6vw; background: var(--ink); border: 3px solid var(--brass); outline: 2px solid var(--ink); text-align: center; }
 .tc-no { color: var(--paper); font: 600 15px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; margin-bottom: 1vw; }
-.tc-q { font-size: 5.6vw; }
+.tc-q { font-size: 4.6vw; }
 .caseno { font: 600 15px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--oxblood); display: flex; gap: .8em; align-items: center; }
 .caseno::after { content: ''; height: 2px; width: 44px; background: var(--oxblood); }
 .case-q { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: clamp(36px, 4.3vw, 66px); font-weight: 400; margin: 16px 0 8px; }
@@ -255,7 +262,7 @@ a.plate { text-decoration: none; }
   .nav-now { display: none; }
   .credits { grid-template-columns: 1fr; gap: 0; } .credits dd { margin-bottom: 8px; }
   .case-body { grid-template-columns: 1fr; padding: 32px 20px 56px; } .case-role { margin: 8px 0 0; display: table; }
-  .tc-q { font-size: 11vw; } .tc-no { margin-bottom: 3vw; }
+  .tc-q { font-size: 8.6vw; } .tc-no { margin-bottom: 3vw; } .tc-board { padding: 18px 16px 20px; gap: 6px; }
   /* phone tags: the figure, its first label line and its class or source; the cards carry the full labels */
   .tag > span:nth-child(n+3):not(:last-child) { display: none; } .tag .big { font-size: 18px; } .tag { max-width: calc(100vw - 20px); } .tag-stamp { padding: 6px 9px; } .tag-tag { padding: 5px 9px 5px 16px; }
   .case-q { font-size: 40px; } .h3 { font-size: 25px; margin-top: 24px; } .lede { font-size: 16px; }

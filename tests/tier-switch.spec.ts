@@ -19,7 +19,7 @@ async function healthy(p: Page, tier: string) {
 test('Effects: Auto -> Full -> Still -> Full keeps drawing, slow and fast', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await page.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.4));
+  await page.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.9));
   await page.waitForTimeout(800);
   for (const [v, t] of [['high', 'high'], ['lite', 'lite'], ['high', 'high']]) { await pick(page, v); await healthy(page, t); }
   // fast: no time for a load to finish between switches

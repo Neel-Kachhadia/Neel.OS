@@ -7,18 +7,18 @@ import { test, expect, type Page } from '@playwright/test';
 const VIEWS: [string, (p: Page) => Promise<void>][] = [
   ['hero', async (p) => { await p.waitForTimeout(3800); }], // the title painted (to 2.7 s) and the billing printed (to 3.5 s)
   ['artc title card', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop)); }],
-  ['artc room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.4)); await p.locator('#artc').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
-  ['inferscale room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('inferscale')!.offsetTop + innerHeight * 1.4)); await p.locator('#inferscale').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['artc room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.9)); await p.locator('#artc').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['inferscale room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('inferscale')!.offsetTop + innerHeight * 1.9)); await p.locator('#inferscale').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
   ['inferscale cards', async (p) => { await p.locator('#inferscale .results').scrollIntoViewIfNeeded(); }],
-  ['fleetright room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('fleetright')!.offsetTop + innerHeight * 1.4)); await p.locator('#fleetright').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['fleetright room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('fleetright')!.offsetTop + innerHeight * 1.9)); await p.locator('#fleetright').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
   ['fleetright cards', async (p) => { await p.locator('#fleetright .results').scrollIntoViewIfNeeded(); }],
-  ['kavachpay room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('kavachpay')!.offsetTop + innerHeight * 1.4)); await p.locator('#kavachpay').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['kavachpay room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('kavachpay')!.offsetTop + innerHeight * 1.9)); await p.locator('#kavachpay').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
   ['kavachpay credits', async (p) => { await p.locator('#kavachpay .credits').scrollIntoViewIfNeeded(); }],
-  ['bharatterminal room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('bharatterminal')!.offsetTop + innerHeight * 1.4)); await p.locator('#bharatterminal').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['bharatterminal room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('bharatterminal')!.offsetTop + innerHeight * 1.9)); await p.locator('#bharatterminal').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
   ['bharatterminal cards', async (p) => { await p.locator('#bharatterminal .card').first().scrollIntoViewIfNeeded(); }],
   ['artc cards', async (p) => { await p.locator('#artc .results').scrollIntoViewIfNeeded(); }],
   ['artc verdict', async (p) => { await p.locator('#artc .verdict').scrollIntoViewIfNeeded(); }],
-  ['neurofin room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('neurofin')!.offsetTop + innerHeight * 1.4)); await p.locator('#neurofin').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['neurofin room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('neurofin')!.offsetTop + innerHeight * 1.9)); await p.locator('#neurofin').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
   ['neurofin cards', async (p) => { await p.locator('#neurofin .card').first().scrollIntoViewIfNeeded(); }],
   ['end card', async (p) => { await p.locator('#contact').scrollIntoViewIfNeeded(); }],
 ];
@@ -93,7 +93,7 @@ test('NeuroFin ledger: the rendered rows are large enough to read and hold 4.5:1
   test.setTimeout(120000);
   const phone = info.project.name.includes('390'), minPx = phone ? 13 : 20;
   await page.goto('/?tier=mid#neurofin'); // the live painter (a WebGL tier)
-  await page.evaluate(() => scrollTo(0, document.getElementById('neurofin')!.offsetTop + innerHeight * 1.4));
+  await page.evaluate(() => scrollTo(0, document.getElementById('neurofin')!.offsetTop + innerHeight * 1.9));
   // the live painter must be running: under parallel workers the room can take a while to load (a fixed wait was flaky)
   const state = () => page.evaluate(() => { const st = document.querySelector('[data-stage="neurofin"]') as HTMLElement; return { tier: document.documentElement.dataset.tier, gl: st.dataset.gl ?? null, rows: (JSON.parse(st.dataset.ledger ?? 'null')?.rows ?? []).length as number }; });
   await expect.poll(async () => { const s = await state(); return s.tier === 'lite' ? 'no WebGL: the page fell back to the Still tier' : s.gl === 'on' && s.rows >= 3 ? 'ok' : JSON.stringify(s); }, { timeout: 20000, message: 'the live painter reports the ledger' }).toBe('ok');
