@@ -83,6 +83,14 @@ Part 1, complete the portfolio:
   - [x] Room (components/BharatTerminalRoom.tsx): prices chalked on, wiped with a smear when they run out, guessed tiles in oxblood stamped GUESSED; the boy's ladder rolls to the wiped column; feed lever on a spring, ticker wheel and tape; a REFUSED card swings under the clock; camera pushes on cut, first blank, refusal and mode change. Reveal: slips with time left (UV bars), NO DATA slots, GUESSED slips, the fetch wheel running down with a cross per refused fetch, the cupboard's drawers filling
   - [x] Tests: room test, mobile band, readability; all 89 pass (1 skip is the phone-only band test on desktop)
   - [x] Engine: room load no longer a long task (textures uploaded and masks packed in strips across idle moments)
+  - [x] C1 fix round (Neel's review 2026-12-06):
+    1. Board lettering chalked: Kalam Bold (OFL, ITF) subset to 7 KB, each character off its line and grain-rubbed (lib/chalk.ts, sprites cached, at most 8 new per frame); headings painted on the slate (no white strips); the live line, ALT and readability test unchanged
+    2. A price that runs out is wiped into a haze at once (never left up stale); the chalk boy then chalks a small dash in it; NO DATA stays in the reveal
+    3. Board in three panels with aisles; four fixed ladders in the aisles and at the ends; the boy walks the floor (head below the plate), climbs beside the column and never covers a cell, heading or the plate (plate now two lines under the middle panel); hidden behind the clerks' desk and the feed's pedestal
+    4. Sign lowered and the Devanagari leads on the left; the sign belongs to the board's object, so the phone band keeps it below the nav; fully visible at 1440 and 390
+    5. Reframe: board ~11% wider; a street view in the window (clipped to the window), a second clerks' desk and a broker reading by the window fill the left third. Still at 1440: 93.5 KB (was 97.9 KB): lighter wall/floor dabs, cast and scene encoded a little harder, cast prices without grain
+    6. Tags, card labels, How it works entries and lamp texts marked DRAFT; all BharatTerminal drafts listed in COPY_REVIEW.md
+    LinkedIn: /in/neelkachhadia everywhere (site, web résumé). Long tasks: the 59 ms one is gone (it was the board's first frame lettering everything at once); 0 at both widths, cold and warm
   - [ ] GATE: Neel reviews C1 on the Vercel preview
 - [ ] C2. NeuroFin, Case No. 6
 - [ ] C3. Film language: per-case transitions, poster title sequence, credits ending, the visit poster
@@ -90,7 +98,7 @@ Part 1, complete the portfolio:
 
 Part 2, effects (later): lamp modes + movement, shared hover objects, per-case eggs, site-wide eggs, market-hours/night states.
 
-- [ ] GATE: Neel reviews P0 + P1 (then P2: per-case transitions, poster title sequence, BharatTerminal, NeuroFin, credits ending) (still open: not confirmed on his phone yet)
+- [x] GATE: Neel reviewed P0 + P1, checked on his phone (2026-12-06)
 - [ ] Not built yet: sound; tags in reduced motion (hidden; text covers them)
 
 ### Swappable paintings
@@ -140,15 +148,14 @@ Still budget (tests/budget.spec.ts): whole visit 1.34 MB at 1440, 1.27 MB at 390
 | C1 | 1440 | high | 167 | 234.5 | 22/26982 | 824 | 380 | 197.7 |
 | C1 | 390 | mid | 155 | 235 | 14/26317 | 839 | 484 | 197.7 |
 
-Long tasks while scrolling (scripts/profile-scroll.mjs, cold / warm): main 1440 2 (116, 114 ms) / 1 (126 ms), 390 0 / 0; C1 1440 1 (59 ms, BharatTerminal's first painted frame: first upload of its painter canvas and first glyph rasterising) / 0, 390 0 / 0.
-Still budget (tests/budget.spec.ts): 1607 KB now, 1997 KB projected for eight scenes (limit 2048 KB). NeuroFin must stay at or under KavachPay's 127 KB, or the projection passes 2 MB.
+Long tasks while scrolling (scripts/profile-scroll.mjs, cold / warm): main 1440 2 (116, 114 ms) / 1 (126 ms), 390 0 / 0; C1 1440 1 (59 ms, BharatTerminal's first painted frame: first upload of its painter canvas and first glyph rasterising) / 0, 390 0 / 0. Neel asked to leave it for C3; the C1 fix round removed it anyway (chalk sprites made at most 8 per frame): C1 fix 1440 0 / 0, 390 0 / 0 (two runs). If it returns, it belongs to C3.
+Still budget (tests/budget.spec.ts): 1607 KB now, 1997 KB projected for eight scenes (limit 2048 KB); after the C1 fix round ~1611 KB now, 1935 KB projected (BharatTerminal 92 KiB at 1440 / 86 at 390). NeuroFin must stay at or under KavachPay's 127 KB, or the projection passes 2 MB.
 
 ## Open inputs needed from Neel
-- LinkedIn: review 3 said "LinkedIn is [CONFIRMED URL]" with the placeholder unfilled. The résumé PDF links /in/neel-kachhadia, the site /in/neelkachhadia; which one? (asked again in C1: the answer template came back unfilled, links unchanged)
+- LinkedIn settled 2026-12-06: /in/neelkachhadia (the June 2026 résumé PDF still links /in/neel-kachhadia: fix it in the PDF)
 - Three résumé lines without a source stay marked CHECK until Neel fixes them in the résumé
-- BharatTerminal copy (all [DRAFT]): case question, headline, sentence, caption, verdict, nine live-region lines
+- BharatTerminal copy (all [DRAFT], listed in COPY_REVIEW.md): case question, headline, sentence, caption, verdict, nine live-region lines, eight tags, card headings and labels, ten How it works entries, four lamp texts
 - Case questions, ARTC headline/sentence/caption and live-region lines in his words (all [DRAFT])
-- Try the ARTC room on his real phone (emulated fps only so far)
 - Illustrator: budget and whether to commission
 - Confirm contact links carried over from the earlier site (email, LinkedIn /in/neelkachhadia, résumé: the June 2026 PDF lists his phone number, so it is withheld and the Download PDF button hidden until he supplies one without it; set `links.resumePdf` in content/site.ts); [DOMAIN] → set NEXT_PUBLIC_SITE_URL
 - Hero summary, verdict and end note in his words (all [DRAFT])

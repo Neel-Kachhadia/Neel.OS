@@ -6,9 +6,10 @@ import { bharatterminal as c, type BtState } from '@/content/bharatterminal';
 import { C, along, hash, crowd, dust, springEase, figure, type Pt, type Anchor, type Figs } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
 import { Room, Segmented } from './Room';
+import { loadChalk, chalkSprite, chalkBudget, smudgeSprite, drawSprite, aspectOf } from '@/lib/chalk';
 
-const ALT = 'Painted quote hall of a Dalal Street broker\'s office in the evening: a big slate quote board of thirty tiles under a hanging sign reading Quotations, a brass plate beneath it saying the prices are invented and not market data, a brass-rimmed wall clock, a steel cupboard marked Records, the feed\'s ticker machine under a glass dome on a pedestal with its cable running to the wall, a chalk boy on a rolling ladder at the board, clerks at a desk of ticker machines and telephones, and in the foreground a desk with the evening paper and a coil of ticker tape.';
-const BRASS = '#A9853F', RISE = '#6FC58C', FALL = '#E27A78', CHALK = '#E3EADC', WOOD = '#5D4E30';
+const ALT = 'Painted quote hall of a Dalal Street broker\'s office in the evening: a slate quote board in three panels with prices chalked under painted headings, a hanging sign reading Bhav, Quotations, a brass plate under the middle panel saying the prices are invented and not market data, ladders standing between the panels for the chalk boy, a brass-rimmed wall clock, a steel cupboard marked Records, the feed\'s ticker machine under a glass dome on a pedestal with its cable running to the wall, a window onto the building across the street at dusk, a broker reading the evening paper by it, clerks at two desks of ticker machines and telephones, and in the foreground a desk with the evening paper and a coil of ticker tape.';
+const BRASS = '#A9853F', RISE = '#6FC58C', FALL = '#E27A78', CHALK = '#E3EADC';
 
 type Q = [number, number][];
 const quad = (q: Pt[] | number[], map: Mapper): Q => (Array.isArray(q[0]) ? (q as Pt[]) : [0, 1, 2, 3].map((i) => [(q as number[])[i * 2], (q as number[])[i * 2 + 1]])).map((p) => map.p(p) as [number, number]);
@@ -54,12 +55,19 @@ export function BharatTerminalRoom({ m }: { m: Manifest }) {
     return () => clearInterval(id);
   }, []);
   // measure the board's characters before the room is reached, once the page is idle (after the fonts load)
-  useEffect(() => { const go = () => document.fonts.ready.then(() => [600].forEach((w) => width(null, CHARS, w))); const id = 'requestIdleCallback' in window ? requestIdleCallback(go) : setTimeout(go, 500); return () => { if ('cancelIdleCallback' in window) cancelIdleCallback(id as number); else clearTimeout(id as unknown as number); }; }, []);
+  useEffect(() => { const go = () => { if (engine.gpu()) loadChalk(); document.fonts.ready.then(() => [600].forEach((w) => width(null, CHARS, w))); }; const id = 'requestIdleCallback' in window ? requestIdleCallback(go) : setTimeout(go, 500); return () => { if ('cancelIdleCallback' in window) cancelIdleCallback(id as number); else clearTimeout(id as unknown as number); }; }, []);
   useEffect(() => {
     // events as motion: the feed lever on a spring, the boy's ladder rolling to the wipe, a refused card swinging under the clock, chalk written on
-    const lever = spring(1, 120, 0.45), lad = spring(0.55, 26, 0.9), ev = { wasCut: false, cutAt: -1e9, wasExpired: false, wasLimited: false, limitAt: -1e9, lastWipe: -1e9, wipeCol: 0, wheel: 0, tape: 0 };
-    const prev: (string | null)[] = [], changed: number[] = [], wiped: number[] = [];
+    const lever = spring(1, 120, 0.45), ev = { wasCut: false, cutAt: -1e9, wasExpired: false, wasLimited: false, limitAt: -1e9, wheel: 0, tape: 0 };
+    // per tile: when its price last came back (chalked on), when it ran out (wiped), when the boy chalked its dash (0: not yet)
+    const prev: (string | null | undefined)[] = [], changed: number[] = [], wiped: number[] = [], dashed: number[] = [], last: (HTMLCanvasElement | null)[] = [];
+    // the chalk boy: p = where along the four ladders (0..3, a ladder at each whole number), y = how far up (a share of the ladder)
+    const boy = { p: 2, y: 0, face: -1, writeAt: 0, writing: -1, wanderAt: 6, wander: 2, phase: 0 };
+    // the board's chalk font is fetched only when the board is drawn live (idle time on a WebGL tier, or here on a switch from Still;
+    // the Still views have their prices baked)
+    let chalk = false;
     engine.setPainter('bharatterminal', (sx, rx, map: Mapper, dt, A) => {
+      if (!chalk) { chalk = true; loadChalk(); }
       const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
       if (v.feed === 'cut' && !ev.wasCut) ev.cutAt = now; ev.wasCut = v.feed === 'cut';
       // the moment the last tick runs out, the camera goes to the board
@@ -70,28 +78,41 @@ export function BharatTerminalRoom({ m }: { m: Manifest }) {
       const walk = A.walk as Pt[];
       crowd(sx, A.people as Anchor[], P, k, now, (a) => { if (a.role === 'walk.r') { const u = (now * 0.05) % 1, e = u < 0.5 ? u * 2 : 2 - u * 2, x = walk[0][0] + (walk[1][0] - walk[0][0]) * (e * e * (3 - 2 * e)); return { dx: x - a.x, phase: now * 1.3, face: u < 0.5 ? 1 : -1, pose: 'walk' }; } }, A.figures as Figs);
 
-      // the board: names on the strips, prices chalked into the windows; a tile that runs out is wiped, and a guess is marked GUESSED every time
-      const tiles = A.tiles as number[][][], names = A.names as number[][][];
+      // the board: prices chalked into the windows under the painted headings. A price that runs out is wiped into a haze at once
+      // (never left up stale); the chalk boy then climbs beside its column and chalks a small dash, so the gap reads as deliberate.
+      // A guess is chalked like a price, its heading stamped GUESSED every time it shows.
+      const tiles = A.tiles as number[][][], names = A.names as number[][][], cols = (A.tileGrid as number[])[1];
+      chalkBudget(8);
       v.tiles.forEach((t, i) => {
-        // chalked on only when a price comes back after a gap; a running price just changes
-        if (prev[i] !== t.text) { if (t.text === null && prev[i]) { wiped[i] = now; ev.lastWipe = now; ev.wipeCol = t.col; } else if (prev[i] === null) changed[i] = now; prev[i] = t.text; }
-        const win = quad(tiles[i], map), strip = quad(names[i], map);
-        if (t.guessed) { sx.fillStyle = C.ox; path(sx, strip); sx.fill(); text(sx, strip, `GUESSED · ${t.name}`, C.paper, 0.78); sx.strokeStyle = C.ox; sx.lineWidth = Math.max(1.5, 2 * k); path(sx, win); sx.stroke(); }
-        else text(sx, strip, t.name, C.ink, 0.74);
-        if (t.text !== null) { const col = t.source === 'label' ? C.paper : t.row === 0 && t.col < 2 && t.up !== undefined && !t.guessed ? (t.up ? RISE : FALL) : CHALK; text(sx, win, t.text, col, 0.66, 600, Math.min(1, (now - (changed[i] ?? 0)) / 0.22)); }
-        else if (now - (wiped[i] ?? -9) < 1.2) { const a = 1 - (now - wiped[i]) / 1.2; sx.globalAlpha = a * 0.5; sx.strokeStyle = CHALK; sx.lineWidth = 3 * k; sx.lineCap = 'round'; for (let j = 0; j < 3; j++) { const [x0, y0] = bil(win, 0.1, 0.3 + j * 0.2), [x1, y1] = bil(win, 0.9, 0.25 + j * 0.2 + hash(i, j) * 0.1); sx.beginPath(); sx.moveTo(x0, y0); sx.lineTo(x1, y1); sx.stroke(); } sx.globalAlpha = 1; }
+        if (prev[i] !== t.text) { if (t.text === null) { wiped[i] = now; dashed[i] = 0; last[i] = null; } /* a price that ran out is never shown again, not even for a frame */ else { if (prev[i] === null) changed[i] = now; dashed[i] = 0; } prev[i] = t.text; }
+        const win = quad(tiles[i], map), asp = aspectOf(win);
+        if (t.guessed) { const strip = quad(names[i], map); sx.fillStyle = C.ox; path(sx, strip); sx.fill(); text(sx, strip, 'GUESSED', C.paper, 0.78); sx.strokeStyle = C.ox; sx.lineWidth = Math.max(1.5, 2 * k); path(sx, win); sx.stroke(); }
+        if (t.text !== null) { const col = t.row === 0 && t.col < 2 && t.up !== undefined && !t.guessed ? (t.up ? RISE : FALL) : CHALK; last[i] = chalkSprite(t.text, col, asp, { seed: i, rub: 0.3 }) ?? last[i]; drawSprite(sx, win, last[i], Math.min(1, (now - (changed[i] ?? 0)) / 0.22)); }
+        else { drawSprite(sx, win, smudgeSprite(CHALK, asp, i)); if (dashed[i]) drawSprite(sx, win, chalkSprite('–', CHALK, asp, { k: 0.8, seed: i % 3, rub: 0.3 }), Math.min(1, (now - dashed[i]) / 0.18)); }
       });
-      // the chalk boy rolls his ladder to the column just wiped, or idles slowly along the board
-      { const [lx0, lx1, ly, lh, fh, bh] = A.ladder as number[], cols = (A.tileGrid as number[])[1];
-        lad.target = now - ev.lastWipe < 2.5 ? (ev.wipeCol + 0.5) / cols : 0.5 + 0.35 * Math.sin(now * 0.12); step(lad, dt);
-        const [X, Y] = P([lx0 + (lx1 - lx0) * lad.x, ly]), H = lh * k, B = bh * k, F = fh * k;
-        // the ladder stands behind the clerks' desk: cut out the desk's silhouette
-        sx.save(); if (A.desk) { const d = quad(A.desk as Pt[], map); sx.beginPath(); sx.rect(-1e4, -1e4, 2e4, 2e4); d.forEach(([a, b], i) => (i ? sx.lineTo(a, b) : sx.moveTo(a, b))); sx.closePath(); sx.clip('evenodd'); }
-        sx.strokeStyle = WOOD; sx.lineWidth = Math.max(2, B * 0.03); sx.lineCap = 'round';
-        [-1, 1].forEach((d) => { sx.beginPath(); sx.moveTo(X + d * B * 0.12, Y); sx.lineTo(X + d * B * 0.1 + B * 0.05, Y - H); sx.stroke(); });
-        for (let i = 1; i < 8; i++) { const yy = Y - (H * i) / 8, dx = (B * 0.05 * i) / 8; sx.beginPath(); sx.moveTo(X - B * 0.12 + dx, yy); sx.lineTo(X + B * 0.12 + dx, yy); sx.stroke(); }
-        const writing = now - ev.lastWipe < 1.5;
-        figure(sx, A.figures as Figs, 'chalk', X, Y - F, B, { kind: 'boy', pose: writing ? 'talk' : 'stand', face: -1, skin: '#7A5236', cloth: C.paper, cloth2: '#1F4B55', t: now, seed: 41 }); sx.restore(); }
+      // the chalk boy works beside the columns, never in front of them: he walks along the floor (his head below the plate) to the
+      // ladder next to a wiped column, climbs to its row and chalks the dash, one tile at a time; a dash he hasn't reached in 6 s appears anyway
+      { const slots = A.slots as number[][], feet = A.rowFeet as number[], slotOf = (c: number) => (c === 0 ? 0 : c === cols - 1 ? 3 : (c + 1) >> 1);
+        const pend = v.tiles.flatMap((t, i) => (t.text === null && wiped[i] !== undefined && !dashed[i] ? [i] : []));
+        pend.forEach((i) => { if (now - wiped[i] > 6) dashed[i] = now; });
+        let goal: { s: number; row: number; tiles: number[] } | null = null;
+        for (const i of pend) { if (dashed[i]) continue; const t = v.tiles[i], s = slotOf(t.col);
+          if (!goal || Math.abs(s - boy.p) < Math.abs(goal.s - boy.p) || (s === goal.s && t.row < goal.row)) goal = { s, row: t.row, tiles: [] }; }
+        if (goal) goal.tiles = pend.filter((i) => !dashed[i] && slotOf(v.tiles[i].col) === goal!.s && v.tiles[i].row === goal!.row);
+        // wandering when there is nothing to chalk: every few seconds to another ladder's foot (not the second: the feed's dome hides it)
+        if (!goal && now > boy.wanderAt) { boy.wander = [0, 2, 3][Math.floor(hash(Math.floor(now), 3) * 3)]; boy.wanderAt = now + 7 + hash(Math.floor(now), 5) * 6; }
+        const ts = goal ? goal.s : boy.wander, ty = goal ? Math.max(0, feet[goal.row]) : 0, WALK = 0.75, CLIMB = 0.45;
+        let pose: 'walk' | 'stand' | 'talk' = 'stand';
+        if (Math.abs(boy.p - ts) > 0.002) { if (boy.y > 0) boy.y = Math.max(0, boy.y - CLIMB * dt); else { const d = ts - boy.p; boy.p += Math.sign(d) * Math.min(Math.abs(d), WALK * dt); boy.face = Math.sign(d) || boy.face; boy.phase += dt * 1.6; pose = 'walk'; } boy.writing = -1; }
+        else if (Math.abs(boy.y - ty) > 0.002) { const d = ty - boy.y; boy.y += Math.sign(d) * Math.min(Math.abs(d), CLIMB * dt); boy.writing = -1; }
+        else if (goal && goal.tiles.length) { const i = goal.tiles[0], left = v.tiles[i].col < (goal.s === 0 ? 0 : goal.s * 2); boy.face = left ? -1 : 1; pose = 'talk';
+          if (boy.writing !== i) { boy.writing = i; boy.writeAt = now; } else if (now - boy.writeAt > 0.4) { dashed[i] = now; boy.writing = -1; } }
+        boy.p = Math.max(0, Math.min(3, boy.p));
+        const s0 = Math.floor(boy.p), s1 = Math.min(3, s0 + 1), u = boy.p - s0, foot = [slots[s0][0] + (slots[s1][0] - slots[s0][0]) * u, slots[s0][1] + (slots[s1][1] - slots[s0][1]) * u];
+        const at = slots[Math.round(boy.p)], fx = foot[0] + (at[2] - at[0]) * boy.y, fy = foot[1] + (at[3] - at[1]) * boy.y, [X, Y] = P([fx, fy]);
+        // he is behind the clerks' desk and the feed's pedestal: cut out their silhouettes
+        sx.save(); sx.beginPath(); sx.rect(-1e4, -1e4, 2e4, 2e4); for (const o of [A.desk, A.pedestal]) if (o) { quad(o as Pt[], map).forEach(([a, b], j) => (j ? sx.lineTo(a, b) : sx.moveTo(a, b))); sx.closePath(); } sx.clip('evenodd');
+        figure(sx, A.figures as Figs, 'chalk', X, Y, (A.boyH as number) * k, { kind: 'boy', pose, face: boy.face, skin: '#7A5236', cloth: C.paper, cloth2: '#1F4B55', t: now, seed: 41, phase: boy.phase }); sx.restore(); }
 
       // the clock: hours and minutes of the (compressed) session; while the exchange refuses, a card swings under it
       { const [cx, cy, cr] = A.clock as number[], [X, Y] = P([cx, cy]), R = cr * k, sec = v.session, hand = (a: number, l: number, w: number) => { sx.strokeStyle = C.ink; sx.lineWidth = w; sx.lineCap = 'round'; sx.beginPath(); sx.moveTo(X, Y); sx.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); sx.stroke(); };

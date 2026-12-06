@@ -11,7 +11,7 @@ const STEPS = {
   bharatterminal: [
     ['open', async () => {}, 2500],
     ['reveal', async (r) => r.getByRole('button', { name: 'Reveal all' }).click(), 1500],
-    ['cut', async (r) => { await r.getByRole('button', { name: 'Cover all' }).click(); await r.getByRole('button', { name: 'Cut the feed' }).click(); }, 7000],
+    ['cut', async (r) => { await r.getByRole('button', { name: 'Cover all' }).click(); await r.getByRole('button', { name: 'Cut the feed' }).click(); }, 13000],
     ['guess', async (r) => r.getByRole('button', { name: 'Guess a price' }).click(), 1500],
     ['guess-reveal', async (r) => r.getByRole('button', { name: 'Reveal all' }).click(), 1500],
     ['limited', async (r) => { await r.getByRole('button', { name: 'Cover all' }).click(); await r.getByRole('button', { name: /Leave it blank/ }).click(); await r.getByRole('button', { name: 'Restore the feed' }).click(); await r.getByRole('button', { name: 'Exchange rate-limits' }).click(); }, 2500],

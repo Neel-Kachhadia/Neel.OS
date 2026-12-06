@@ -26,7 +26,9 @@ for (const s of scenes) for (const v of ['desktop', 'phone']) {
   const two = `${root}${s}/${v}/cast@2x.webp`, one = `${root}${s}/${v}/cast@1x.webp`; let src;
   try { src = readFileSync(one); } catch { continue; }
   const { width, height } = await sharp(src).metadata();
-  const out = await sharp(two).resize(width, height).webp({ quality: 60, alphaQuality: 50, effort: 6 }).toBuffer();
+  // BharatTerminal's cast also carries the board's chalked prices; it is encoded a little harder to stay in the scene's budget
+  const q = s.endsWith('bharatterminal') ? { quality: 42, alphaQuality: 35 } : { quality: 60, alphaQuality: 50 };
+  const out = await sharp(two).resize(width, height).webp({ ...q, effort: 6 }).toBuffer();
   if (out.length < src.length) writeFileSync(one, out);
   c0 += src.length; c1 += Math.min(out.length, src.length);
 }

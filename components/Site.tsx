@@ -69,7 +69,7 @@ export function EndCard() {
         <li><a className="plate" href={links.github} {...ext}>GitHub<span className="sr"> (opens in a new tab)</span></a></li>
         <li><a className="plate" href={links.linkedin} {...ext}>LinkedIn<span className="sr"> (opens in a new tab)</span></a></li>
       </ul>
-      {links.confirm && <Draft>DRAFT links: confirm email, résumé and LinkedIn</Draft>}
+      {links.confirm && <Draft>DRAFT links: confirm email and résumé</Draft>}
       <p className="end-credit">Written, directed and built by Neel Kachhadia</p>
     </section>
   );

@@ -16,4 +16,6 @@ The painted-poster look comes from how the type is lettered, not from the font a
 
 **Production:** subset each face to Latin + Devanagari as used, convert to woff2, and self-host from `app/fonts/` with the OFL text included. Expected size for A: about 60 KB display and 2 × 45 KB body after subsetting (estimated; to be measured at build).
 
+**Painted-in lettering (not site type):** BharatTerminal's quote board is chalked in **Kalam** Bold (Indian Type Foundry, OFL), subset to the board's digits, capitals and signs (7 KB, `public/fonts/kalam-board.woff2`, licence beside it). Each character is set slightly off its line and rubbed with a grain (lib/chalk.ts); it is loaded only when the board is drawn live. It appears only inside the painting, never as interface text.
+
 Avoids: Georgia, Playfair, Fraunces, Inter, Geist, the banned mono faces, typewriter-font body text and italic accent words.

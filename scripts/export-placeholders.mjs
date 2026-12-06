@@ -10,8 +10,9 @@ const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, h
 // phone crops: keep the case's key object in the band above the copy (A2 for ARTC; its pile is the star)
 // (ARTC's phone camera now frames A2 and A3 itself; no crop)
 const CROP = {};
-// encode quality per scene and layer (default .78 at 1x, .82 at 2x): BharatTerminal's cast carries the board's lettered prices, which compress poorly
-const QUALITY = { bharatterminal: { cast: [.6, .7], sky: [.6, .7] } };
+// encode quality per scene and layer (default .78 at 1x, .82 at 2x): BharatTerminal's cast carries the board's chalked prices and its
+// scene the painted headings, which compress poorly; both are encoded a little harder to keep the scene in its Still budget
+const QUALITY = { bharatterminal: { cast: [.45, .6], sky: [.5, .6], scene: [.74, .8] } };
 const browser = await launch(['--allow-file-access-from-files']);
 
 for (const scene of scenes) {
@@ -27,7 +28,7 @@ for (const scene of scenes) {
       const d = window.EXPORT_DATA;
       const enc = (c, scale, type, q) => { const t = document.createElement('canvas'); t.width = Math.round(d.W * scale); t.height = Math.round(d.H * scale); const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL(type, q).split(',')[1]; };
       const both = (c, q = [.78, .82]) => ({ 1: enc(c, 1, 'image/webp', q[0]), 2: enc(c, 2, 'image/webp', q[1]) });
-      return { W: d.W, H: d.H, anchors: d.anchors, layers: d.layers.map((l, i) => both(l, i === 0 ? Q.sky : undefined)), cast: both(d.cast, Q.cast), reveal: both(d.reveal), objects: d.objects.map((o) => ({ id: o.id, box: o.box, lamp: o.lamp, mask: enc(o.mask, 1, 'image/png') })) };
+      return { W: d.W, H: d.H, anchors: d.anchors, layers: d.layers.map((l, i) => both(l, i === 0 ? Q.sky : i === 1 ? Q.scene : undefined)), cast: both(d.cast, Q.cast), reveal: both(d.reveal), objects: d.objects.map((o) => ({ id: o.id, box: o.box, lamp: o.lamp, mask: enc(o.mask, 1, 'image/png') })) };
     }, QUALITY[scene] ?? {});
     const dir = `${root}public/scenes/${scene}/${variant}`; mkdirSync(dir, { recursive: true });
     const save = (name, b64) => { writeFileSync(`${dir}/${name}`, Buffer.from(b64, 'base64')); return `${variant}/${name}`; };

@@ -35,6 +35,8 @@ export const bharatterminal = {
     'back-guess': ['The feed is back. Real prices replace the guesses, which had drifted from them.'] as Seg[],
   } satisfies Record<BtState, Seg[]>,
   verdict: ['When the feed went quiet, the board went blank: no price was guessed.', 'Missing data stayed missing, and the keys never left the machine.'], verdictDraft: true,
+  // written for this room; Neel rewrites them (COPY_REVIEW.md, Case No. 5)
+  tagsDraft: true, cardsDraft: true, howDraft: true, objectsDraft: true,
   tags: {
     rule: { anchor: 'tag.board', for: 'quotes', kind: 'tag' as const, show: 'calm', lines: [RULE, 'a price that has run out', 'is left blank'] as Seg[] },
     blank: { anchor: 'tag.board', for: 'quotes', kind: 'stamp' as const, show: 'blank', lines: ['Left blank', 'the price ran out', 'not guessed'] as Seg[] },

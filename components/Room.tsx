@@ -16,6 +16,8 @@ export type RoomContent = {
   headline: string; headlineDraft?: boolean; sentence: string; sentenceDraft?: boolean;
   sim: string; caption: Seg[]; captionDraft?: boolean;
   verdict: string[]; verdictDraft?: boolean;
+  // copy written for Neel to rewrite, badged where it shows: tag lines, card labels, How it works entries, lamp texts
+  tagsDraft?: boolean; cardsDraft?: boolean; howDraft?: boolean; objectsDraft?: boolean;
   tags: Record<string, { anchor: string; for: string; kind: 'tag' | 'stamp'; show: string; lines: Line[] }>;
   cards: { big: Fig; from?: Fig; tally?: Fig[]; label: Seg[]; cls: string; tech?: string; say?: string }[]; pair?: [string, string]; note?: string;
   how: { term: string; plain: string | Seg[]; f: { href: string; line: number; quote: string; repo: string } }[];
@@ -39,7 +41,7 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [] }: { id
         {objects.map(([oid, o]) => <button key={oid} className="obj" data-object={oid} aria-pressed="false" aria-describedby={`${oid}-text`}><span className="sr">{o.label}: reveal</span></button>)}
         {Object.entries(c.tags).map(([tid, t]) => (
           <div key={tid} className={`tag tag-${t.kind}`} data-anchor={t.anchor} data-for={t.for} data-active={shows(t.show)} aria-hidden="true">
-            {t.lines.map((l, i) => <span key={i} className={i === 0 && t.lines.length > 1 ? 'big' : ''}><Segs s={Array.isArray(l) ? l : [l]} /></span>)}
+            {t.lines.map((l, i) => <span key={i} className={i === 0 && t.lines.length > 1 ? 'big' : ''}><Segs s={Array.isArray(l) ? l : [l]} />{i === 0 && c.tagsDraft && <> <Draft /></>}</span>)}
           </div>
         ))}
         </div>
@@ -72,7 +74,7 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [] }: { id
             <p className="live" role="status" aria-live="polite"><Segs s={live} /> <Draft /></p>
           </div>
           <p className="caption"><Segs s={c.caption} /> {c.captionDraft && <Draft />}</p>
-          <details className="lampnote"><summary>What the lamp shows</summary>{objects.map(([oid, o]) => <p key={oid} id={`${oid}-text`}>{o.text}</p>)}</details>
+          <details className="lampnote"><summary>What the lamp shows</summary>{objects.map(([oid, o]) => <p key={oid} id={`${oid}-text`}>{o.text}{c.objectsDraft && <> <Draft /></>}</p>)}</details>
           <div className="results">
             {c.cards.map((k) => (
               <div className="card" key={k.big.id + k.big.text}>
@@ -80,9 +82,9 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [] }: { id
                 {k.tally ? <p className="big tally">{k.tally.map((f) => <span key={f.text} data-fig={f.id}>{f.text}</span>)}</p>
                   : k.from && c.pair
                   ? <p className="big"><span className="sr">{c.pair[0]}: </span><span data-fig={k.from.id}>{k.from.text}</span><span aria-hidden="true"> &rarr; </span><span className="sr">, {c.pair[1]}: </span><span data-fig={k.big.id}>{k.big.text}</span></p>
-                  : k.say ? <><p className="big long">{k.say}</p><p className="tech" data-fig={k.big.id}>{k.big.text}</p></>
+                  : k.say ? <><p className="big long">{k.say}{c.cardsDraft && <> <Draft /></>}</p><p className="tech" data-fig={k.big.id}>{k.big.text}</p></>
                   : <p className={k.big.text.length > 14 ? 'big long' : 'big'} data-fig={k.big.id}>{k.big.text}</p>}
-                <p className="label"><Segs s={k.label} /></p>
+                <p className="label"><Segs s={k.label} />{c.cardsDraft && <> <Draft /></>}</p>
                 {k.tech && <p className="tech">{k.tech}</p>}
                 <p className="cls">{k.cls}</p>
                 <Source f={k.big} />
@@ -95,7 +97,7 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [] }: { id
           </div>
           <details className="how" id={`${id}-how`}>
             <summary>How it works</summary>
-            <dl>{c.how.map((h) => <div key={h.term}><dt>{h.term}</dt><dd><Segs s={typeof h.plain === 'string' ? [h.plain] : h.plain} /> <Source f={h.f} /></dd></div>)}</dl>
+            <dl>{c.how.map((h) => <div key={h.term}><dt>{h.term}</dt><dd><Segs s={typeof h.plain === 'string' ? [h.plain] : h.plain} />{c.howDraft && <> <Draft /></>} <Source f={h.f} /></dd></div>)}</dl>
           </details>
           <RmPair m={m} alt={alt} revealAlt={`Under the lamp: ${objects.map(([, o]) => o.text).join(' ')}`} />
         </div>
