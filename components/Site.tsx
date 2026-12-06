@@ -4,6 +4,7 @@ import { plain } from '@/content/index';
 import { TierControl, NavNow } from './Engine';
 import { Letter, Draft } from './Letter';
 import { Source } from './Segs';
+import { VisitPoster } from './VisitPoster';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
@@ -93,6 +94,7 @@ export function EndCard() {
         <li><a className="plate" href={links.linkedin} {...ext}>LinkedIn<span className="sr"> (opens in a new tab)</span></a></li>
       </ul>
       {links.confirm && <Draft>DRAFT links: confirm email and résumé</Draft>}
+      <VisitPoster />
     </section>
   );
 }

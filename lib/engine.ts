@@ -7,6 +7,7 @@ import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
 import { spring, step, type Spring } from './spring';
 import { type Tier, override, hints, fromHints, down, governor } from './tier';
 import { drawStreet, slideOf, STOPS } from './street';
+import { visit, listen } from './visit';
 
 /** Screens of scroll: the tram ride to a case's building, then the iris opening on its door (globals.css: .panel margin, scroll-margin). */
 const RIDE = 0.5, IRIS = 0.8;
@@ -85,7 +86,7 @@ class Stage {
   spr?: { s: HTMLCanvasElement; r: HTMLCanvasElement; sx: CanvasRenderingContext2D; rx: CanvasRenderingContext2D; dpr: number };
   rect = new DOMRect(); revealAll = false; panel: HTMLElement | null; band = '';
   /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
-  iris = -1; streetKey = '';
+  iris = -1; streetKey = ''; reached = '';
   constructor(el: HTMLElement, manifest: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = manifest.scene; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
 }
 
@@ -110,7 +111,7 @@ class Engine {
   onTier(cb: (t: Tier) => void) { this.listeners.add(cb); cb(this.tier); return () => this.listeners.delete(cb); }
 
   start(canvas: HTMLCanvasElement, manifests: Manifest[]) {
-    if (this.started) return; this.started = true; this.canvas = canvas;
+    if (this.started) return; this.started = true; this.canvas = canvas; listen();
     const mq = matchMedia('(prefers-reduced-motion: reduce)'); this.osRm = mq.matches;
     mq.addEventListener('change', (e) => { this.osRm = e.matches; this.apply(); });
     for (const el of document.querySelectorAll<HTMLElement>('[data-stage]')) { const m = manifests.find((x) => x.scene === el.dataset.stage); if (m) this.stages.push(new Stage(el, m)); }
@@ -319,7 +320,7 @@ class Engine {
         const want = o.pinned || this.focus === o.id || hit === o.k;
         if (want && !o.was && o.e.x < 0.05) { const lx = this.lamp.on || this.lamp.touch ? this.lamp.x : r.left + r.width / 2, ly = this.lamp.on || this.lamp.touch ? this.lamp.y : r.top + r.height / 2; o.o = this.toImg(s, lx, ly); }
         o.was = want; o.e.target = want ? 1 : 0; if (this.rm) o.e.x = o.e.target; else step(o.e, dt);
-        const on = o.e.x > 0.6; if (on !== o.on) { o.on = on; s.el.querySelectorAll(`[data-for="${o.id}"]`).forEach((n) => { n.classList.toggle('on', on); if (on) n.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.src = i.dataset.src!; i.removeAttribute('data-src'); }); }); }
+        const on = o.e.x > 0.6; if (on !== o.on) { o.on = on; if (on) visit.revealed(o.id, (s.vr.objects.find((x) => x.id === o.id) as { lamp?: string } | undefined)?.lamp); s.el.querySelectorAll(`[data-for="${o.id}"]`).forEach((n) => { n.classList.toggle('on', on); if (on) n.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.src = i.dataset.src!; i.removeAttribute('data-src'); }); }); }
       }
       if (!gpu || !s.tex.front) continue;
       const p = this.painters.get(s.scene);
@@ -404,9 +405,10 @@ class Engine {
   /** A case's stop: the tram ride down Dalal Street to its building, the title card on the signboard, then the iris on the door.
    *  Still tier: the building drawn once, then a cut. Reduced motion: building and sign still, then a crossfade (CSS .rm .iris). */
   stop(s: Stage) {
-    const vh = innerHeight, top = s.section.getBoundingClientRect().top, raw = (-top - vh * RIDE) / (vh * IRIS), still = this.tier === 'lite' && !this.rm;
+    const vh = innerHeight, sec = s.section.getBoundingClientRect(), top = sec.top, raw = (-top - vh * RIDE) / (vh * IRIS), still = this.tier === 'lite' && !this.rm;
     const iris = still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
+    if (iris >= 1 && sec.bottom > vh * 0.5 && s.scene !== s.reached) { s.reached = s.scene; visit.reached(s.scene); } // seen open, not skipped past
     if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
     const W = s.rect.width || innerWidth, H = s.rect.height || vh, ride = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE))));
     const idx = this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s), key = `${ride.toFixed(4)}|${W}|${H}`;

@@ -64,7 +64,7 @@ function filler(x: CanvasRenderingContext2D, l: number, w: number, t: number, g:
 }
 
 /** The case's building: its facade around the signboard; returns the doorway's centre x. */
-function building(x: CanvasRenderingContext2D, kind: Kind, l: number, r: number, t: number, g: number, board: Box, H: number): number {
+export function building(x: CanvasRenderingContext2D, kind: Kind, l: number, r: number, t: number, g: number, board: Box, H: number): number {
   const w = r - l, cx = (l + r) / 2, wall = kind === 'bank' || kind === 'exchange' ? C.wall[0] : kind === 'shop' ? C.wall[2] : kind === 'hotel' ? C.wall[3] : C.wall[1];
   x.fillStyle = C.ink; x.fillRect(l - 3, t - 3, w + 6, g - t + 3);
   x.fillStyle = wall; x.fillRect(l, t, w, g - t);

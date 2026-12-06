@@ -250,6 +250,18 @@ a.plate { text-decoration: none; }
 .roll-who div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .3em; font-size: 17px; } .roll-who dt { font-weight: 600; } .roll-who dd { margin: 0; color: #D9C9A0; } .roll-who dd::before { content: '· '; }
 .roll-lines { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 36em; font-size: 17px; line-height: 1.45; }
 .roll-by { font: 600 22px/1.3 var(--body); color: #D9C9A0; margin-top: 24px; }
+/* the poster your visit made */
+.poster { margin-top: 48px; padding-top: 40px; border-top: 2px solid #C9B78A; max-width: 40em; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.poster-h { font: 400 clamp(30px, 3.4vw, 46px)/1.1 var(--display); }
+.poster-note { font-size: 17px; color: #D9C9A0; }
+.poster-form { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+.poster-name { display: flex; align-items: center; gap: 10px; font: 600 17px/1 var(--body); }
+.poster-name input { min-height: 44px; width: 15em; padding: 8px 12px; font: 400 17px/1 var(--body); color: var(--ink); background: var(--paper); border: 2px solid var(--paper); border-radius: 2px; }
+.poster-name input::placeholder { color: #4A5A50; }
+.poster-facts { list-style: none; padding: 0; font-size: 16px; line-height: 1.5; }
+.poster-out { margin: 8px 0 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.poster-out img { width: min(420px, 86vw); height: auto; border: 3px solid var(--brass); }
+.poster-actions { display: flex; gap: 12px; }
 
 /* phone: the painting is a band; text rides up over the ground on the ground's own colour */
 @media (max-aspect-ratio: 1/1) {
