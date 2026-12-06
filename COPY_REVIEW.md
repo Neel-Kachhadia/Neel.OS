@@ -213,6 +213,8 @@ Figures in {braces} are README words through `part()`, kept verbatim. All text b
 | poster.note | Drawn in your browser from what you did on this visit. Nothing is uploaded, and it is forgotten when this tab closes. | 140 |
 | poster.default | The Investigator (shown when no name is typed after "Starring") | 24 |
 | poster.footer (painted) | Made in your browser from this visit · nothing uploaded | 60 |
+| poster.invite (empty visit, painted and listed) | No case opened yet: open the cases on Dalal Street and this poster fills in | 80 |
+| poster.billing (painted) | starring · in <cases> · with <techniques> · and <controls> · special appearances by <eggs> | — |
 
 ## Still open beyond copy
 - Positioning, role and bio in your words. The hero summary above is the only one on the site.
