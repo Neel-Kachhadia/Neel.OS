@@ -38,10 +38,26 @@ main, .foot { position: relative; z-index: 1; }
 .letter-case { --face: var(--ink); --face2: var(--ink); --ext: var(--oxblood); --shadow: var(--oxblood); --stroke: .01em; }
 .letter-case .l-ext { text-shadow: .015em .015em 0 var(--ext), .03em .03em 0 var(--ext), .045em .045em 0 var(--ext), .06em .06em 0 var(--ext); }
 .letter-card { --face: var(--paper); --face2: #C9B78A; --ext: var(--oxblood); --shadow: #000; }
-/* lettered in, line by line, like a sign painter's stroke (not a fade) */
-.js .intro-title .letter, .js .intro-title .t-in { animation: ink .67s var(--ink-in) both; }
-.intro-title .t-in { animation-delay: .15s; } .intro-title .t-1 { animation-delay: .3s; } .intro-title .t-2 { animation-delay: .55s; } .intro-title .t-deva { animation-delay: .9s; }
+/* the poster title, painted letter by letter like a sign painter (Letter paint): outline, a brush-edged sweep of the face, then the drop
+   shadow slides into place. Only with JS on; reduced motion turns every animation off, so the finished poster shows at once. */
+.painted .pt { display: inline-block; }
+.painted .l-face .pt { background: linear-gradient(var(--face) 58%, var(--face2) 0); -webkit-background-clip: text; background-clip: text; }
+.painted .l-face { background: none; }
+.js .painted .l-out .pt { animation: pt-out .16s var(--d) linear both; }
+.js .painted .l-face .pt { animation: pt-face .22s calc(var(--d) + .08s) var(--ink-in) both; }
+.js .painted .l-ext .pt { animation: pt-ext .18s calc(var(--d) + .2s) var(--ink-in) both; }
+@keyframes pt-out { from { clip-path: inset(-20% 100% -20% -20%); } to { clip-path: inset(-20% -20% -20% -20%); } }
+/* the brush's leading edge is ragged; same vertex count both ends so it sweeps rather than morphs */
+@keyframes pt-face { from { clip-path: polygon(-30% -20%, -20% -20%, -25% 12%, -18% 34%, -24% 58%, -17% 82%, -22% 120%, -30% 120%); } to { clip-path: polygon(-30% -20%, 135% -20%, 130% 12%, 137% 34%, 131% 58%, 138% 82%, 133% 120%, -30% 120%); } }
+@keyframes pt-ext { from { opacity: 0; transform: translate(-.09em, -.09em); } to { opacity: 1; transform: none; } }
+.js .intro-title .t-in { animation: ink .3s .75s var(--ink-in) both; }
 @keyframes ink { from { clip-path: inset(-20% 100% -20% -5%); animation-timing-function: var(--ink-in); } to { clip-path: inset(-20% -12% -20% -5%); } }
+/* billing block: printed line by line, like letterpress (each line lands at once with the plate's small give, no fade) */
+.js .billing { animation: press-line .2s 2.72s steps(1, jump-start) both; } /* the plate goes down just before its first line */
+.js .billing > p { animation: press-line .24s steps(1, jump-start) both, press-give .24s var(--stamp) both; }
+.js .billing > .by { animation-delay: 2.8s; } .js .billing > .cast { animation-delay: 2.95s; } .js .billing > .with { animation-delay: 3.1s; } .js .billing > .tagline { animation-delay: 3.25s; }
+@keyframes press-line { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes press-give { from { transform: translateY(1.5px) scale(.992); } to { transform: none; } }
 
 /* ---------- scenes ---------- */
 .scene { position: relative; }
@@ -94,14 +110,21 @@ html[data-tier=lite] .lite-reveal.on { opacity: 1; }
 .scene-room { display: grid; }
 .scene-room > .stage { grid-area: 1 / 1; position: sticky; top: 0; }
 .scene-room > .panel { grid-area: 1 / 1; position: relative; z-index: 3; margin-top: 100vh; margin-top: 100svh; padding: 36px 32px 12vh 4vw; width: 40vw; background: var(--celadon); border-top: 3px solid var(--ink); }
-.js .scene-room > .panel { margin-top: 180vh; margin-top: 180svh; }
+.js .scene-room > .panel { margin-top: 230vh; margin-top: 230svh; } /* half a screen of tram ride, then the iris (80%) */
+/* the Cases menu, section URLs and hash links land in the opened room, never on the ride (engine: RIDE + IRIS screens) */
+.js .scene-room { scroll-margin-top: calc(-130vh - 2px); scroll-margin-top: calc(-130svh - 2px); }
 .iris, .titlecard { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .iris { background: var(--ink); }
-.js .iris { --r: calc(var(--iris, 0) * var(--iris, 0) * 72vmax); mask-image: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 1px)); -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 1px)); }
+.js .iris { --r: calc(var(--iris, 0) * var(--iris, 0) * 92vmax); mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); -webkit-mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); }
+.iris > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* reduced motion: the building and its sign held still, then a crossfade into the room */
+.rm .iris { mask-image: none; -webkit-mask-image: none; opacity: calc(1 - var(--iris, 0)); }
 html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
-.titlecard { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 22vh; padding-top: 22svh; gap: .9vw; opacity: clamp(0, calc(1 - var(--iris, 0) * 3), 1); }
+.titlecard { display: flex; justify-content: center; align-items: flex-start; padding-top: 16vh; padding-top: 16svh; transform: translateX(var(--tx, 0px)); }
+/* the case's signboard over the building's door: an ink board in a brass rim, the case lettered on it */
+.tc-board { display: flex; flex-direction: column; align-items: center; gap: .9vw; max-width: 84vw; padding: 2.2vw 3vw 2.6vw; background: var(--ink); border: 3px solid var(--brass); outline: 2px solid var(--ink); text-align: center; }
 .tc-no { color: var(--paper); font: 600 15px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; margin-bottom: 1vw; }
-.tc-q { font-size: 5.6vw; }
+.tc-q { font-size: 4.6vw; }
 .caseno { font: 600 15px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--oxblood); display: flex; gap: .8em; align-items: center; }
 .caseno::after { content: ''; height: 2px; width: 44px; background: var(--oxblood); }
 .case-q { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: clamp(36px, 4.3vw, 66px); font-weight: 400; margin: 16px 0 8px; }
@@ -175,7 +198,7 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 
 /* hero: one plain line for a recruiter, and the contact links, on a solid plate */
 .hero-card { width: min(30vw, 440px); margin-top: 1.8vw; background: var(--ink); color: var(--paper); padding: 14px 16px; }
-.js .hero-card { animation: ink .67s 1.1s var(--ink-in) both; }
+.js .hero-card { animation: ink .67s 1.6s var(--ink-in) both; }
 .summary { font-size: 16px; line-height: 1.4; }
 .hero-links { display: flex; gap: 10px; margin-top: 12px; }
 a.plate { text-decoration: none; }
@@ -208,14 +231,37 @@ a.plate { text-decoration: none; }
 
 /* the end card, in film style */
 .endcard { position: relative; z-index: 1; background: var(--ink); color: var(--paper); display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 88px 20px 56px; text-align: center; }
-.end-title { font-size: clamp(64px, 10vw, 160px); font-weight: 400; }
-.end-deva { font-size: clamp(32px, 4vw, 60px); }
+.end-title { font-size: clamp(44px, 9vw, 140px); font-weight: 400; }
 .end-note { font-size: 17px; margin-top: 8px; }
 .end-links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
 .endcard .plate { background: var(--ink); border-color: var(--paper); color: var(--paper); }
 .end-links { align-items: center; } .end-links .primary { flex-basis: 100%; display: flex; justify-content: center; margin-bottom: 4px; }
 .endcard .primary .plate { background: var(--paper); color: var(--ink); font: 600 26px/1 var(--body); padding: 16px 30px 14px; border-width: 3px; }
-.end-credit { margin-top: 24px; font: 600 15px/1.4 var(--body); color: #C9B78A; }
+.end-deva { font-size: clamp(22px, 2.4vw, 36px); margin-top: -6px; } /* समाप्त, a small second line under Case closed */
+/* the end credits: ink, centred like a film's roll; the visitor's scroll is the roll */
+.roll { position: relative; z-index: 1; background: var(--ink); color: var(--paper); text-align: center; padding: 22vh 20px 14vh; display: flex; flex-direction: column; align-items: center; gap: 56px; }
+.roll-h { font: 600 15px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: #C9B78A; }
+.roll-cases { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 64px; max-width: 40em; }
+.roll-cases li { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.roll-no { font: 600 15px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: #C9B78A; }
+.roll-q { font: 400 clamp(28px, 3.2vw, 44px)/1.1 var(--display); }
+.roll-p { font: 600 19px/1.3 var(--body); }
+.roll-who { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.roll-who div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .3em; font-size: 17px; } .roll-who dt { font-weight: 600; } .roll-who dd { margin: 0; color: #D9C9A0; } .roll-who dd::before { content: '· '; }
+.roll-lines { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 36em; font-size: 17px; line-height: 1.45; }
+.roll-by { font: 600 22px/1.3 var(--body); color: #D9C9A0; margin-top: 24px; }
+/* the poster your visit made */
+.poster { margin-top: 48px; padding-top: 40px; border-top: 2px solid #C9B78A; max-width: 40em; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.poster-h { font: 400 clamp(30px, 3.4vw, 46px)/1.1 var(--display); }
+.poster-note { font-size: 17px; color: #D9C9A0; }
+.poster-form { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+.poster-name { display: flex; align-items: center; gap: 10px; font: 600 17px/1 var(--body); }
+.poster-name input { min-height: 44px; width: 15em; padding: 8px 12px; font: 400 17px/1 var(--body); color: var(--ink); background: var(--paper); border: 2px solid var(--paper); border-radius: 2px; }
+.poster-name input::placeholder { color: #4A5A50; }
+.poster-facts { list-style: none; padding: 0; font-size: 16px; line-height: 1.5; }
+.poster-out { margin: 8px 0 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.poster-out img { width: min(420px, 86vw); height: auto; border: 3px solid var(--brass); }
+.poster-actions { display: flex; gap: 12px; }
 
 /* phone: the painting is a band; text rides up over the ground on the ground's own colour */
 @media (max-aspect-ratio: 1/1) {
@@ -239,7 +285,7 @@ a.plate { text-decoration: none; }
   .nav-now { display: none; }
   .credits { grid-template-columns: 1fr; gap: 0; } .credits dd { margin-bottom: 8px; }
   .case-body { grid-template-columns: 1fr; padding: 32px 20px 56px; } .case-role { margin: 8px 0 0; display: table; }
-  .tc-q { font-size: 11vw; } .tc-no { margin-bottom: 3vw; }
+  .tc-q { font-size: 8.6vw; } .tc-no { margin-bottom: 3vw; } .tc-board { padding: 18px 16px 20px; gap: 6px; }
   /* phone tags: the figure, its first label line and its class or source; the cards carry the full labels */
   .tag > span:nth-child(n+3):not(:last-child) { display: none; } .tag .big { font-size: 18px; } .tag { max-width: calc(100vw - 20px); } .tag-stamp { padding: 6px 9px; } .tag-tag { padding: 5px 9px 5px 16px; }
   .case-q { font-size: 40px; } .h3 { font-size: 25px; margin-top: 24px; } .lede { font-size: 16px; }

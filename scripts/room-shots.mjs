@@ -33,7 +33,7 @@ for (const [w, vp] of [[1440, { viewport: { width: 1440, height: 900 }, deviceSc
   page.on('console', (m) => m.type() === 'error' && (bad++, console.error('console', m.text())));
   await page.goto('http://localhost:3100/');
   // the room opened: past its title card and iris; on the phone, the controls just under the band
-  await page.evaluate((id) => { const s = document.getElementById(id); scrollTo(0, s.offsetTop + innerHeight * 1.0); }, room);
+  await page.evaluate((id) => { const s = document.getElementById(id); scrollTo(0, s.offsetTop + innerHeight * 1.5); }, room);
   await page.waitForTimeout(1200);
   if (w === 390) await page.locator(`#${room} .bench`).evaluate((b) => scrollTo(0, scrollY + b.getBoundingClientRect().top - innerHeight * 0.42));
   const r = page.locator(`#${room}`);

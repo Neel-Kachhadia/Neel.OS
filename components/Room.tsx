@@ -29,8 +29,8 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [] }: { id
   const [all, setAll] = useState(false), objects = Object.entries(c.objects);
   // "Reveal all" mirrors the objects: it reads "Cover all" exactly when every object is pinned
   useEffect(() => { const st = document.querySelector(`[data-stage="${id}"]`)!, on = (e: Event) => setAll((e as CustomEvent<boolean>).detail); st.addEventListener('pins', on); return () => st.removeEventListener('pins', on); }, [id]);
-  // keyboard focus entering before the iris has opened jumps to the opened scene
-  const focusRoom = () => { const r = document.getElementById(id)!.getBoundingClientRect(); if (-r.top < innerHeight * 0.8) scrollTo({ top: scrollY + r.top + innerHeight * 0.8 + 1, behavior: 'instant' as ScrollBehavior }); };
+  // keyboard focus entering before the iris has opened (the tram ride, then the iris) jumps to the opened scene
+  const focusRoom = () => { const r = document.getElementById(id)!.getBoundingClientRect(); if (-r.top < innerHeight * 1.3) scrollTo({ top: scrollY + r.top + innerHeight * 1.3 + 1, behavior: 'instant' as ScrollBehavior }); };
 
   return (
     <section id={id} className="scene scene-room" data-iris="" aria-labelledby={`${id}-h`} onFocus={focusRoom}>
@@ -45,10 +45,14 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [] }: { id
           </div>
         ))}
         </div>
-        <div className="iris" aria-hidden="true" />
-        <div className="titlecard" aria-hidden="true">
-          <span className="tc-no">{c.caseNo}</span>
-          {c.question.map((q) => <Letter key={q} text={q} tone="card" className="tc-q" />)}
+        {/* the tram's stop: the street (engine: street canvas), the case's building with the title card on its signboard; the iris opens on its doorway */}
+        <div className="iris" aria-hidden="true">
+          <div className="titlecard">
+            <div className="tc-board">
+              <span className="tc-no">{c.caseNo}</span>
+              {c.question.map((q) => <Letter key={q} text={q} tone="card" className="tc-q" />)}
+            </div>
+          </div>
         </div>
       </div>
 

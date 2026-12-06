@@ -26,12 +26,12 @@ export function Intro({ m }: { m: Manifest }) {
         </div>
         <div className="intro-title">
           <h1 id="intro-h">
-            <Letter text="NEEL KACHHADIA" tone="name" className="t-name" />
+            <Letter text="NEEL KACHHADIA" tone="name" className="t-name" paint={[0, 0.7]} />
             <span className="t-in">in</span>
-            <Letter text="THE DALAL" className="t-big t-1" />
-            <Letter text="STREET FILES" className="t-big t-2" />
+            <Letter text="THE DALAL" className="t-big t-1" paint={[0.8, 1.4]} />
+            <Letter text="STREET FILES" className="t-big t-2" paint={[1.3, 1.95]} />
           </h1>
-          <Letter text={'दलाल स्ट्रीट फ़ाइल्स'} tone="deva" className="t-deva" lang="hi" />
+          <Letter text={'दलाल स्ट्रीट फ़ाइल्स'} tone="deva" className="t-deva" lang="hi" paint={[2.2, 2.7]} by="word" />
           <div className="hero-card">
             <p className="summary">{hero.summary} {hero.summaryDraft && <Draft />}</p>
             <HeroLinks />

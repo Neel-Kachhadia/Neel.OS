@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Home from '../page';
 import { CASES } from '@/content/site';
 
-const SECTIONS = [...CASES.map((c) => ({ slug: c.slug, name: `${c.caseNo}: ${c.project.repo}`, alt: `${c.caseNo}: ${c.question.join(' ')}` })), { slug: 'contact', name: 'The End', alt: 'The End: contact Neel Kachhadia' }];
+const SECTIONS = [...CASES.map((c) => ({ slug: c.slug, name: `${c.caseNo}: ${c.project.repo}`, alt: `${c.caseNo}: ${c.question.join(' ')}` })), { slug: 'contact', name: 'Case closed', alt: 'Case closed: contact Neel Kachhadia' }];
 type P = { params: Promise<{ section: string }> };
 
 export const dynamicParams = false;

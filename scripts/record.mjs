@@ -28,10 +28,10 @@ for (const [w, vp] of Object.entries(VIEWPORTS)) {
   const lcp = await page.evaluate(() => new Promise((ok) => new PerformanceObserver((l) => ok(Math.round(l.getEntries().at(-1).startTime))).observe({ type: 'largest-contentful-paint', buffered: true })));
   await mark('intro idle (3 s)', () => page.waitForTimeout(3000));
   if (!phone) await mark('lamp over the clock', async () => { const c = await box('clock'); await page.mouse.move(c.x - 200, c.y + 150, { steps: 5 }); await page.mouse.move(c.x, c.y, { steps: 30 }); await page.waitForTimeout(1500); });
-  await mark('scroll: title card and iris', async () => { await scroll(1.0, 1600); await scroll(1.85, 1800); });
+  await mark('scroll: title card and iris', async () => { await scroll(1.25, 1600); await scroll(2.35, 1800); });
   await mark('scroll: panel in', () => scroll(phone ? 2.5 : 2.95, 1800));
   const click = async (name) => { const b = page.locator('#artc').getByRole('button', { name }); phone ? await b.tap() : await b.click(); };
-  if (phone) await scroll(2.62, 600);
+  if (phone) await scroll(3.12, 600);
   await mark('lamp/tap on counter A2', async () => { const c = await box('a2'); if (phone) await page.touchscreen.tap(c.x, Math.min(c.y, 380)); else { await page.mouse.move(c.x - 300, c.y - 150, { steps: 5 }); await page.mouse.move(c.x, c.y, { steps: 30 }); } await page.waitForTimeout(4000); });
   await mark('copies off: the pile grows', async () => { await click(/Turn copies (on|off)/); await page.waitForTimeout(6000); });
   await mark('copies on', async () => { await click(/Turn copies (on|off)/); await page.waitForTimeout(4000); });
@@ -40,14 +40,14 @@ for (const [w, vp] of Object.entries(VIEWPORTS)) {
   // InferScale: title card, iris, the policy toggle, Reveal all
   const top = (id) => page.evaluate((id) => document.getElementById(id).offsetTop / innerHeight, id);
   const isTop = await top('inferscale');
-  await mark('scroll: InferScale card and iris', () => scroll(isTop + (phone ? 1.25 : 1.3), 2400));
+  await mark('scroll: InferScale card and iris', () => scroll(isTop + (phone ? 1.75 : 1.8), 2400));
   await mark('lamp/tap on the teleprinter', async () => { const c = await box('press'); if (phone) await page.touchscreen.tap(c.x, Math.min(c.y, 380)); else { await page.mouse.move(c.x - 300, c.y - 100, { steps: 5 }); await page.mouse.move(c.x, c.y, { steps: 30 }); } await page.waitForTimeout(3000); });
   const isClick = async (name) => { const b = page.locator('#inferscale').getByRole('button', { name }); phone ? await b.tap() : await b.click(); };
   await mark('chat first', async () => { await isClick(/Chat first/); await page.waitForTimeout(5000); });
   await mark('InferScale reveal all', async () => { await isClick(/Reveal all|Cover all/); await page.waitForTimeout(2500); await isClick(/Reveal all|Cover all/); await page.waitForTimeout(800); });
   // FleetRight: title card, iris, the crowd, a bad plan, a closed floor, Reveal all
   const frTop = await top('fleetright');
-  await mark('scroll: FleetRight card and iris', () => scroll(frTop + (phone ? 1.25 : 1.3), 2400));
+  await mark('scroll: FleetRight card and iris', () => scroll(frTop + (phone ? 1.75 : 1.8), 2400));
   const frClick = async (name) => { const b = page.locator('#fleetright').getByRole('button', { name }); phone ? await b.tap() : await b.click(); };
   await mark('lamp/tap on the lodge', async () => { const c = await box('lodge'); if (phone) await page.touchscreen.tap(c.x, Math.min(c.y, 380)); else { await page.mouse.move(c.x - 300, c.y - 100, { steps: 5 }); await page.mouse.move(c.x, c.y, { steps: 30 }); } await page.waitForTimeout(3000); });
   await mark('crowd to 100%', async () => { await page.locator('#fleetright input[type=range]').fill('100'); await page.waitForTimeout(5000); });
@@ -56,7 +56,7 @@ for (const [w, vp] of Object.entries(VIEWPORTS)) {
   await mark('FleetRight reveal all', async () => { await frClick(/Reveal all|Cover all/); await page.waitForTimeout(2500); await frClick(/Reveal all|Cover all/); await page.waitForTimeout(800); });
   // KavachPay: title card, iris, a burst against the wall, the same burst checked-then-paid, a revocation, Reveal all
   const kpTop = await top('kavachpay');
-  await mark('scroll: KavachPay card and iris', () => scroll(kpTop + (phone ? 1.25 : 1.3), 2400));
+  await mark('scroll: KavachPay card and iris', () => scroll(kpTop + (phone ? 1.75 : 1.8), 2400));
   const kpClick = async (name) => { const b = page.locator('#kavachpay').getByRole('button', { name }); phone ? await b.tap() : await b.click(); };
   const kpReady = () => page.waitForFunction(() => document.querySelector('#kavachpay .once').getAttribute('aria-disabled') === 'false', null, { timeout: 15000 });
   await mark('lamp/tap on the strong room', async () => { const c = await box('vault'); if (phone) await page.touchscreen.tap(c.x, Math.min(c.y, 330)); else { await page.mouse.move(c.x - 300, c.y - 100, { steps: 5 }); await page.mouse.move(c.x, c.y, { steps: 30 }); } await page.waitForTimeout(2500); });
@@ -66,7 +66,7 @@ for (const [w, vp] of Object.entries(VIEWPORTS)) {
   await mark('KavachPay reveal all', async () => { await kpClick(/Reveal all|Cover all/); await page.waitForTimeout(2500); await kpClick(/Reveal all|Cover all/); await page.waitForTimeout(800); });
   // BharatTerminal: title card, iris, the lamp on the board, the feed cut until the board goes blank, a guess, a refused fetch, Reveal all
   const btTop = await top('bharatterminal');
-  await mark('scroll: BharatTerminal card and iris', () => scroll(btTop + (phone ? 1.25 : 1.3), 2400));
+  await mark('scroll: BharatTerminal card and iris', () => scroll(btTop + (phone ? 1.75 : 1.8), 2400));
   const btClick = async (name) => { const b = page.locator('#bharatterminal').getByRole('button', { name }); phone ? await b.tap() : await b.click(); };
   await mark('lamp/tap on the quote board', async () => { const c = await box('quotes'); if (phone) await page.touchscreen.tap(c.x, Math.min(c.y, 330)); else { await page.mouse.move(c.x - 300, c.y - 100, { steps: 5 }); await page.mouse.move(c.x, c.y, { steps: 30 }); } await page.waitForTimeout(2500); });
   await mark('cut the feed', async () => { await btClick(/Cut the feed/); await page.waitForTimeout(6500); });
@@ -75,7 +75,7 @@ for (const [w, vp] of Object.entries(VIEWPORTS)) {
   await mark('BharatTerminal reveal all', async () => { await btClick(/Reveal all|Cover all/); await page.waitForTimeout(2500); await btClick(/Reveal all|Cover all/); await page.waitForTimeout(800); });
   // NeuroFin: title card, iris, the lamp on the ledger, payday, a handed-in bill, one drawer, Reveal all
   const nfTop = await top('neurofin');
-  await mark('scroll: NeuroFin card and iris', () => scroll(nfTop + (phone ? 1.25 : 1.3), 2400));
+  await mark('scroll: NeuroFin card and iris', () => scroll(nfTop + (phone ? 1.75 : 1.8), 2400));
   const nfClick = async (name) => { const b = page.locator('#neurofin').getByRole('button', { name }); phone ? await b.tap() : await b.click(); };
   await mark('lamp/tap on the ledger', async () => { const c = await box('ledger'); if (phone) await page.touchscreen.tap(c.x, Math.min(c.y, 330)); else { await page.mouse.move(c.x - 300, c.y - 100, { steps: 5 }); await page.mouse.move(c.x, c.y, { steps: 3 }); } await page.waitForTimeout(2500); });
   await mark('payday', async () => { await nfClick(/^Payday$/); await page.waitForTimeout(4000); });
@@ -84,7 +84,7 @@ for (const [w, vp] of Object.entries(VIEWPORTS)) {
   await mark('NeuroFin reveal all', async () => { await nfClick(/Reveal all|Cover all/); await page.waitForTimeout(2500); await nfClick(/Reveal all|Cover all/); await page.waitForTimeout(800); });
   await mark('scroll to the end', () => scroll(nfTop + 8, 2400));
   const live = await page.locator('#artc [role=status]').innerText();
-  const report = { label, width: +w, tier: phases.at(-1).tier, requestedTier: tier, reducedMotion: !!rm, lcpMs: lcp, secs: Math.round((Date.now() - t0) / 1000), phases, bytes: Object.fromEntries(Object.entries(bytes).map(([k, v]) => [k + 'KB', Math.round(v / 102.4) / 10])), live, errors };
+  const report = { label, width: +w, tier: phases.at(-1).tier, requestedTier: tier, reducedMotion: !!rm, lcpMs: lcp, lcpCeilingMs: +w === 390 ? 600 : 500, lcpOver: lcp > (+w === 390 ? 600 : 500), secs: Math.round((Date.now() - t0) / 1000), phases, bytes: Object.fromEntries(Object.entries(bytes).map(([k, v]) => [k + 'KB', Math.round(v / 102.4) / 10])), live, errors };
   writeFileSync(`${dir}/report.json`, JSON.stringify(report, null, 1));
   await ctx.close(); summary[w] = report;
   console.log(`\n${w}  tier ${report.tier}  LCP ${lcp} ms  JS ${report.bytes.jsGzKB} KB gzip  images ${report.bytes.imgKB} KB  fonts ${report.bytes.fontKB} KB  errors ${errors.length}`);

@@ -6,6 +6,11 @@
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
 import { spring, step, type Spring } from './spring';
 import { type Tier, override, hints, fromHints, down, governor } from './tier';
+import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
+import { visit, listen } from './visit';
+
+/** Screens of scroll: the tram ride to a case's building, then the iris opening on its door (globals.css: .panel margin, scroll-margin). */
+const RIDE = 0.5, IRIS = 0.8;
 
 type Src = Record<string, string>;
 /** The forensic technique an object's reveal uses; the lamp modes (a later phase) key off it. */
@@ -23,10 +28,18 @@ const FRAG = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D tFar, tMid, tFront, tFore, tRev, tMask, tSprS, tSprR;
-uniform vec4 uMap, uE, uO01, uO23, uLamp; uniform vec2 uStage; uniform float uHasMid, uHasSpr, uHasFore;
+uniform vec4 uMap, uE, uO01, uO23, uLamp; uniform vec2 uStage; uniform float uHasMid, uHasSpr, uHasFore, uPaint;
 // camera per depth: xy = the image point at the stage's centre (0..1 of the stage), z = 1 / zoom
 uniform vec3 uCFar, uCMid, uCFront, uCFore;
 const vec3 MID = vec3(.498, .702, .761);
+// the room paints itself in as the iris opens: brush strokes (rows of dragged strokes at a slant, each with a ragged end) over a
+// plain two-tone underpainting; no textures. uPaint 0 = underpainting, 1 = finished.
+float painted(vec2 p) {
+  vec2 q = mat2(.89, -.45, .45, .89) * p, cell = vec2(230., 44.); q.x += floor(q.y / cell.y) * 97.;
+  vec2 id = floor(q / cell), f = fract(q / cell); float h = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
+  float t = clamp((uPaint * 1.35 - h * .9) * 2.6, 0., 1.), rag = .07 * sin(f.y * 23. + h * 40.) + .04 * sin(f.y * 61. + h * 9.);
+  return step(f.x + rag, t * 1.12);
+}
 vec2 org(int k) { return k == 0 ? uO01.xy : k == 1 ? uO01.zw : k == 2 ? uO23.xy : uO23.zw; }
 void main() {
   vec2 s0 = vec2(vUv.x, 1. - vUv.y), s = uCFront.xy + (s0 - .5) * uCFront.z, iu = uMap.xy + s * uMap.zw;
@@ -47,6 +60,7 @@ void main() {
   vec4 fo = texture(tFore, uMap.xy + (uCFore.xy + (s0 - .5) * uCFore.z) * uMap.zw); col = mix(col, fo.rgb, fo.a * uHasFore); // props nearest the camera
   vec2 d = (s0 - uLamp.xy) * uStage; float w = uLamp.w * exp(-dot(d, d) / (uLamp.z * uLamp.z));
   col = mix(col, col * vec3(1.1, 1.04, .9) + vec3(.035, .02, 0.), w * .55);       // empty areas only warm a little
+  if (uPaint < 1.) { float l = dot(col, vec3(.299, .587, .114)); vec3 under = mix(vec3(.086, .2, .216), vec3(.55, .6, .53), step(.42, l)); col = mix(under, col, painted(s0 * uStage)); }
   o = vec4(col, 1.);
 }`;
 
@@ -71,10 +85,13 @@ class Stage {
   objs: Obj[] = []; map: Mapper = { p: () => [0, 0], k: 1, w: 1, h: 1 }; uMap = [0, 0, 1, 1];
   spr?: { s: HTMLCanvasElement; r: HTMLCanvasElement; sx: CanvasRenderingContext2D; rx: CanvasRenderingContext2D; dpr: number };
   rect = new DOMRect(); revealAll = false; panel: HTMLElement | null; band = '';
+  /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
+  iris = -1; streetKey = ''; reached = '';
   constructor(el: HTMLElement, manifest: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = manifest.scene; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
 }
 
 class Engine {
+  street?: HTMLCanvasElement; streetX?: CanvasRenderingContext2D; painted = new Map<string, Painted>();
   stages: Stage[] = []; painters = new Map<string, Painter>(); revealAll = new Map<string, boolean>(); osRm = false;
   tier: Tier = 'lite'; rm = false; started = false;
   renderer?: Renderer; gl?: WebGL2RenderingContext; mesh?: Mesh; program?: Program; empty?: Texture;
@@ -94,7 +111,7 @@ class Engine {
   onTier(cb: (t: Tier) => void) { this.listeners.add(cb); cb(this.tier); return () => this.listeners.delete(cb); }
 
   start(canvas: HTMLCanvasElement, manifests: Manifest[]) {
-    if (this.started) return; this.started = true; this.canvas = canvas;
+    if (this.started) return; this.started = true; this.canvas = canvas; listen();
     const mq = matchMedia('(prefers-reduced-motion: reduce)'); this.osRm = mq.matches;
     mq.addEventListener('change', (e) => { this.osRm = e.matches; this.apply(); });
     for (const el of document.querySelectorAll<HTMLElement>('[data-stage]')) { const m = manifests.find((x) => x.scene === el.dataset.stage); if (m) this.stages.push(new Stage(el, m)); }
@@ -117,7 +134,7 @@ class Engine {
     this.tier = t; this.manual = manual; document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
     if (t !== 'lite' && !this.gl) this.initGL();
     // a load still in flight for the old tier is dropped (gen), and the old tier's textures are freed
-    this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; if (s.near) this.load(s); });
+    this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; delete s.el.dataset.loaded; if (s.near) this.load(s); });
     this.apply(); this.listeners.forEach((cb) => cb(t));
   }
 
@@ -132,14 +149,14 @@ class Engine {
       this.program = new Program(this.gl as never, { vertex: VERT, fragment: FRAG, uniforms: {
         tFar: { value: this.empty }, tMid: { value: this.empty }, tFront: { value: this.empty }, tFore: { value: this.empty }, tRev: { value: this.empty }, tMask: { value: this.empty }, tSprS: { value: this.empty }, tSprR: { value: this.empty },
         uMap: { value: [0, 0, 1, 1] }, uCFar: { value: [0.5, 0.5, 1] }, uCMid: { value: [0.5, 0.5, 1] }, uCFront: { value: [0.5, 0.5, 1] }, uCFore: { value: [0.5, 0.5, 1] }, uE: { value: [0, 0, 0, 0] }, uO01: { value: [0, 0, 0, 0] }, uO23: { value: [0, 0, 0, 0] }, uLamp: { value: [0, 0, 1, 0] },
-        uStage: { value: [1, 1] }, uHasMid: { value: 0 }, uHasSpr: { value: 0 }, uHasFore: { value: 0 } } });
+        uStage: { value: [1, 1] }, uHasMid: { value: 0 }, uHasSpr: { value: 0 }, uHasFore: { value: 0 }, uPaint: { value: 1 } } });
       this.mesh = new Mesh(this.gl as never, { geometry: new Triangle(this.gl as never), program: this.program });
       this.resize();
     } catch { this.gl = undefined; this.tier = 'lite'; document.documentElement.dataset.tier = 'lite'; }
   }
 
   dpr() { return this.tier === 'high' ? Math.min(devicePixelRatio, 2) : 1; }
-  resize() { if (this.renderer) { this.renderer.dpr = this.dpr(); this.renderer.setSize(innerWidth, innerHeight); } this.stages.forEach((s) => { s.spr = undefined; }); }
+  resize() { this.stages.forEach((s) => { s.streetKey = ''; }); if (this.renderer) { this.renderer.dpr = this.dpr(); this.renderer.setSize(innerWidth, innerHeight); } this.stages.forEach((s) => { s.spr = undefined; }); }
 
   obj(id: string) { for (const s of this.stages) for (const o of s.objs) if (o.id === id) return o; return null; }
 
@@ -167,7 +184,7 @@ class Engine {
       for (let y = 0; y < H; y += SH) { await idle(); if (!live()) return; const d = px.getImageData(0, y, W, Math.min(SH, H - y)).data, o = out.data, off = y * W * 4; for (let i = 0; i < d.length; i += 4) o[off + i + k] = d[i + 3]; }
     }
     s.hit = { data: out.data, w: W, h: H };
-    s.objs = vr.objects.slice(0, 4).map((o, k) => { const ob = this.obj(o.id); return ob ? { ...ob, k } : { id: o.id, k, e: spring(0, 90, 1), o: [0.5, 0.5] as [number, number], pinned: this.revealAll.get(s.scene) ?? false, was: false, on: false }; }); this.sync(s);
+    s.objs = vr.objects.slice(0, 4).map((o, k) => { const ob = this.obj(o.id); return ob ? { ...ob, k, pinned: this.revealAll.get(s.scene) ?? ob.pinned } : { id: o.id, k, e: spring(0, 90, 1), o: [0.5, 0.5] as [number, number], pinned: this.revealAll.get(s.scene) ?? false, was: false, on: false }; }); this.sync(s);
     if (gpu) {
       // surface layers, binned by depth into far / mid / front / fore (each bin composited once); each texture is uploaded in its own idle moment
       const gl = this.gl as never, made: Texture[] = [], drop = () => made.forEach((t) => this.gl!.deleteTexture(t.texture as unknown as WebGLTexture));
@@ -200,7 +217,7 @@ class Engine {
       s.tex = { far: far ?? front, mid, front: front ?? far, fore, rev, mask: tex(out) };
       s.el.dataset.gl = 'on';
     }
-    s.loaded = true; s.loading = false; this.layout(s);
+    s.loaded = true; s.loading = false; s.el.dataset.loaded = 'on'; this.layout(s);
   }
 
   /** Cover-fit the variant's crop into the stage; place DOM attachments (tags, ticker, object buttons). */
@@ -294,8 +311,8 @@ class Engine {
     for (const s of this.stages) {
       this.bandOf(s);
       const r = s.el.getBoundingClientRect(); if (r.width !== s.rect.width || r.height !== s.rect.height) { if (s.loaded) this.layout(s); } s.rect = r;
-      // iris for sections that open on a title card: 0 when the section top meets the viewport top, 1 after 80% of a screen
-      if (s.section.dataset.iris !== undefined) s.section.style.setProperty('--iris', String(this.rm ? 1 : Math.max(0, Math.min(1, -s.section.getBoundingClientRect().top / (innerHeight * 0.8)))));
+      // a case's stop: the tram ride (RIDE screens), then the iris over 80% of a screen
+      if (s.section.dataset.iris !== undefined) this.stop(s);
       const vis = r.bottom > 0 && r.top < innerHeight; if (!vis || !s.loaded) continue;
       this.camera(s, dt, gpu);
       const hit = this.lamp.on ? this.hitAt(s, this.lamp.x, this.lamp.y) : -1;
@@ -303,7 +320,7 @@ class Engine {
         const want = o.pinned || this.focus === o.id || hit === o.k;
         if (want && !o.was && o.e.x < 0.05) { const lx = this.lamp.on || this.lamp.touch ? this.lamp.x : r.left + r.width / 2, ly = this.lamp.on || this.lamp.touch ? this.lamp.y : r.top + r.height / 2; o.o = this.toImg(s, lx, ly); }
         o.was = want; o.e.target = want ? 1 : 0; if (this.rm) o.e.x = o.e.target; else step(o.e, dt);
-        const on = o.e.x > 0.6; if (on !== o.on) { o.on = on; s.el.querySelectorAll(`[data-for="${o.id}"]`).forEach((n) => { n.classList.toggle('on', on); if (on) n.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.src = i.dataset.src!; i.removeAttribute('data-src'); }); }); }
+        const on = o.e.x > 0.6; if (on !== o.on) { o.on = on; if (on) visit.revealed(o.id, (s.vr.objects.find((x) => x.id === o.id) as { lamp?: string } | undefined)?.lamp); s.el.querySelectorAll(`[data-for="${o.id}"]`).forEach((n) => { n.classList.toggle('on', on); if (on) n.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.src = i.dataset.src!; i.removeAttribute('data-src'); }); }); }
       }
       if (!gpu || !s.tex.front) continue;
       const p = this.painters.get(s.scene);
@@ -380,9 +397,41 @@ class Engine {
     u.tSprS.value = spr ? s.tex.sprS : this.empty; u.tSprR.value = spr ? s.tex.sprR : this.empty; u.uHasSpr.value = spr ? 1 : 0; u.uHasMid.value = s.tex.mid ? 1 : 0;
     u.uMap.value = s.uMap; u.uCFar.value = s.cam.c.far; u.uCMid.value = s.cam.c.mid; u.uCFront.value = s.cam.c.front; u.uCFore.value = s.cam.c.fore;
     u.uE.value = e; u.uO01.value = o.slice(0, 4); u.uO23.value = o.slice(4);
-    u.uLamp.value = [(this.lamp.x - r.left) / r.width, (this.lamp.y - r.top) / r.height, 170, this.lamp.on ? 1 : 0]; u.uStage.value = [r.width, r.height];
+    u.uPaint.value = this.rm || s.iris < 0 ? 1 : Math.min(1, s.iris * 1.25); u.uLamp.value = [(this.lamp.x - r.left) / r.width, (this.lamp.y - r.top) / r.height, 170, this.lamp.on ? 1 : 0]; u.uStage.value = [r.width, r.height];
     gl.viewport(Math.round(r.left * dpr), Math.round((innerHeight - r.bottom) * dpr), Math.round(r.width * dpr), Math.round(r.height * dpr));
     this.mesh!.draw();
+  }
+
+  /** A case's stop: the tram ride down Dalal Street to its building, the title card on the signboard, then the iris on the door.
+   *  Still tier: the building drawn once, then a cut. Reduced motion: building and sign still, then a crossfade (CSS .rm .iris). */
+  stop(s: Stage) {
+    const vh = innerHeight, sec = s.section.getBoundingClientRect(), top = sec.top, raw = (-top - vh * RIDE) / (vh * IRIS), still = this.tier === 'lite' && !this.rm;
+    const iris = still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
+    if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
+    if (iris >= 1 && sec.bottom > vh * 0.5 && s.scene !== s.reached) { s.reached = s.scene; visit.reached(s.scene); } // seen open, not skipped past
+    // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
+    // up finds it ready); drawn only while the ride is on screen
+    if (top >= vh * 2.5 || sec.bottom < 0 || (iris >= 1 && !s.loaded)) return; // in the room, its own loading comes first
+    const iEl = s.el.querySelector<HTMLElement>('.iris'), board = iEl?.querySelector<HTMLElement>('.tc-board'); if (!iEl || !board) return;
+    const W = s.rect.width || innerWidth, H = s.rect.height || vh, sr = s.el.getBoundingClientRect(), b = board.getBoundingClientRect(), tx = parseFloat(s.section.style.getPropertyValue('--tx')) || 0;
+    if (!b.width) return; // the board not laid out (hidden): nothing to measure the street by
+    const box = { l: b.left - sr.left - tx, r: b.right - sr.left - tx, t: b.top - sr.top, b: b.bottom - sr.top };
+    // the stop's panoramas are painted in idle slices from 2.5 screens away (two stops kept at most)
+    const pk = `${s.scene}|${W}|${H}|${Math.round(box.l)}|${Math.round(box.t)}`, busy = BUSY[s.scene] ?? true;
+    let P = this.painted.get(pk);
+    if (!P) { P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box); this.painted.set(pk, P); if (this.painted.size > 2) this.painted.delete(this.painted.keys().next().value!); }
+    if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
+    const ride = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : performance.now() / 1000;
+    // redrawn when the ride moves, while it paints in, and every frame while people walk
+    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && fading(P))) return; s.streetKey = key;
+    const dpr = Math.min(devicePixelRatio, this.tier === 'high' ? 1.5 : 1);
+    if (!this.street) { this.street = document.createElement('canvas'); this.streetX = this.street.getContext('2d')!; }
+    const c = this.street; if (c.parentElement !== iEl) { iEl.prepend(c); this.stages.forEach((x) => { if (x !== s) x.streetKey = ''; }); }
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    s.section.style.setProperty('--tx', `${slideOf(ride, W).toFixed(1)}px`);
+    const x = this.streetX!; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const [dx, dy] = drawStreet(x, P, ride, t, busy, fade);
+    s.section.style.setProperty('--ix', `${dx.toFixed(1)}px`); s.section.style.setProperty('--iy', `${dy.toFixed(1)}px`);
   }
 
   /** Frames per second over the last `ms` (for the recordings). */
