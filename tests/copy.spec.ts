@@ -62,3 +62,13 @@ test('limited lines fit their boxes at this width; case questions hold on their 
   });
   expect(bad, bad.join('\n')).toEqual([]);
 });
+
+test('the résumé page leaves out the lines without a source (no CHECK mark shown)', async ({ page }) => {
+  const { resume } = await import('../content/resume');
+  const flagged = resume.projects.flatMap((p) => p.items.filter((i) => i.flag).map((i) => i.text));
+  await page.goto('/resume');
+  const text = await page.locator('main').innerText();
+  expect(text).not.toMatch(/CHECK/);
+  for (const t of flagged) expect(text).not.toContain(t.slice(0, 60));
+  await expect(page.locator('.resume article li').first()).toBeVisible();
+});

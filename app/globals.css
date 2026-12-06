@@ -14,7 +14,6 @@ body { overflow-x: clip; }
 a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 :focus-visible { outline: 3px solid var(--uv); outline-offset: 3px; box-shadow: 0 0 0 6px var(--ink); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.check { font: 600 12px/1 var(--body); letter-spacing: .08em; color: var(--ink); background: var(--uv); padding: 3px 5px 2px; vertical-align: middle; white-space: nowrap; }
 
 /* WebGL draws behind the page; everything readable is DOM above it */
 canvas.gl { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; display: none; }
@@ -309,7 +308,7 @@ a.plate { text-decoration: none; }
 .r-back { margin-bottom: 20px; font-size: 15px; } .resume header .plate { display: inline-block; margin-top: 12px; text-decoration: none; }
 .r-stack { font-size: 15px; color: var(--teal); } .resume ul { padding-left: 1.2em; margin-top: 6px; } .resume li { margin-top: 4px; }
 .r-skills { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; } .r-skills div { display: contents; } .r-skills dt { font-weight: 600; } .r-skills dd { margin: 0; }
-@media print { .resume .check, .r-back, .resume header .plate { display: none; } }
+@media print { .r-back, .resume header .plate { display: none; } }
 /* layer 1 speaks plainly; the technical name rides on a smaller line */
 .tech { display: block; font: 400 15px/1.3 var(--body); color: var(--teal); margin-top: 4px; }
 .plate .two { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
