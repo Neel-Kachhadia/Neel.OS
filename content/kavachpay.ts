@@ -1,5 +1,5 @@
 // Scene copy for KavachPay. The README gives no measured figure: every card and tag is a design statement or a named
-// mechanism from the README, labelled so; nothing here is a result. Drafts are marked and must be rewritten by Neel.
+// mechanism from the README, labelled so; nothing here is a result.
 import { fig, part, PROJECTS } from './index';
 import type { Seg } from './artc';
 
@@ -11,26 +11,26 @@ export type KpState = 'steady' | 'naive' | 'burst-wall' | 'burst-naive' | 'burst
 
 export const kavachpay = {
   caseNo: 'Case No. 4',
-  question: ['The overspending', 'agent'], questionDraft: true,
-  headline: 'Spending only what was signed for', headlineDraft: true,
-  sentence: 'KavachPay lets AI agents spend only inside signed limits, and every decision comes with a signed receipt.', sentenceDraft: true,
+  question: ['The overspending', 'agent'],
+  headline: 'Spending only what was signed for',
+  sentence: 'KavachPay lets AI agents spend only inside signed limits, and every decision comes with a signed receipt.',
   // no measured results exist for KavachPay: the house line says what is below instead of "Real results below"
   sim: 'A simulation of how KavachPay works. What the README guarantees is below.',
   role: 'A team project', credits: PROJECTS.find((p) => p.slug === 'kavachpay')!.credits,
-  caption: ['Time on screen is compressed and the amounts are made up: here the limit rolls over a few seconds; KavachPay\'s limits roll per ', part('kp.velocity', 'TRANSACTION, DAILY, WEEKLY, or MONTHLY'), ' interval. "Check, then pay" shows the problem the README says KavachPay solves, the ', part('kp.doublespend', 'multi-agent double-spend vulnerability'), '. The README gives no load-test figure, so nothing here is measured.'] as Seg[], captionDraft: true,
+  caption: ['Time is compressed and the amounts are made up; real limits roll per ', part('kp.velocity', 'TRANSACTION, DAILY, WEEKLY, or MONTHLY'), ' interval. "Check, then pay" shows the ', part('kp.doublespend', 'multi-agent double-spend vulnerability'), ' KavachPay solves. The README gives no load-test figure, so nothing here is measured.'] as Seg[],
   controls: { check: 'Limit check', burst: 'Send a burst', revoke: 'Revoke the mandate', restore: 'Restore the mandate' },
   modes: { wall: 'Reserve first (KavachPay)', naive: 'Check, then pay' },
   live: {
     steady: ['Reserve first. Each chit holds its amount against the limit before it is paid, so the dial can reach the red line but never pass it. Every decision is sealed on a receipt.'] as Seg[],
     naive: ['Check, then pay. One chit at a time this looks the same: each checks what has been paid, then pays a moment later. Send a burst to see the gap.'] as Seg[],
     'burst-wall': ['A burst of chits arrived at once. Each held its amount in turn, and the ones that would pass the limit were refused at the limit. Nothing past the limit was paid.'] as Seg[],
-    'burst-naive': ['A burst of chits arrived at once. Every chit checked the same balance before any was paid, so all of them paid and the dial is past the limit. This is the double spend that reserving first prevents.'] as Seg[],
+    'burst-naive': ['A burst arrived at once. Every chit checked the same balance before any was paid, so all paid and the dial passed the limit: the double spend that reserving first prevents.'] as Seg[],
     'burst-full': ['A burst arrived while the limit was already used, so every chit was refused. The limit rolls over in a few seconds; then the burst is ready again.'] as Seg[],
     stepup: ['A chit over the automatic cap went to a person to confirm first; only then does the teller decide it.'] as Seg[],
     revoked: ['The mandate is revoked. Held reservations were released, and every chit after it is refused, from the agent and from both runners.'] as Seg[],
     restored: ['The mandate is signed again, and chits are decided against the limit as before.'] as Seg[],
   } satisfies Record<KpState, Seg[]>,
-  verdict: ['The agent could spend only what its mandate allowed: chits that arrive together are held one at a time, so none is paid past the limit.', 'And every decision, yes or no, is sealed on a receipt.'], verdictDraft: true,
+  verdict: ['Chits that arrived together were held one at a time, so none was paid past the limit.', 'And every decision, yes or no, is sealed on a receipt.'],
   tags: {
     wall: { anchor: 'tag.wall', for: 'vault', kind: 'tag' as const, show: 'calm', lines: [part('kp.nooverdraft.claim', 'zero overdrafts'), 'chits held one at a time', 'design statement'] as Seg[] },
     refused: { anchor: 'tag.wall', for: 'vault', kind: 'stamp' as const, show: 'refused', lines: [EXCEEDED, ZERO, 'the README\'s failure mode'] as Seg[] },

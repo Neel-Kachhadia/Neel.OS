@@ -1,7 +1,6 @@
-// The résumé as a web page, without the phone number; linked from the nav, hero and end card. Lines without a source stay marked CHECK until Neel fixes them.
+// The résumé as a web page, without the phone number; linked from the nav, hero and end card. Lines without a source (`flag`) are left out until Neel fixes them in the résumé (PROGRESS.md lists them).
 import type { Metadata } from 'next';
 import { resume as r } from '@/content/resume';
-import { Draft } from '@/components/Letter';
 import { links } from '@/content/site';
 
 export const metadata: Metadata = { title: 'Résumé · Neel Kachhadia', alternates: { canonical: '/resume' } };
@@ -24,7 +23,7 @@ export default function Resume() {
           <article key={p.name}>
             <h3>{p.name} {p.links.map((l) => <a key={l.href} href={l.href} {...ext}>{l.label}<span className="sr"> (opens in a new tab)</span></a>)}</h3>
             <p className="r-stack">{p.stack}</p>
-            <ul>{p.items.map((i) => <li key={i.text}>{i.text}{i.flag && <> <Draft>{`CHECK: ${i.flag}`}</Draft></>}</li>)}</ul>
+            <ul>{p.items.filter((i) => !i.flag).map((i) => <li key={i.text}>{i.text}</li>)}</ul>
           </article>
         ))}
       </section>

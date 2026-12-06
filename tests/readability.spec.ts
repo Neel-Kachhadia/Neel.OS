@@ -1,4 +1,4 @@
-// Readability on every view: rendered text is at least 15 px (the DRAFT badges, which never ship, aside), and contrast is 4.5:1 for body text (3:1 for large text, WCAG).
+// Readability on every view: rendered text is at least 15 px, and contrast is 4.5:1 for body text (3:1 for large text, WCAG).
 // Text on a solid backing is checked against that colour; text over a painting against the painting's own pixels
 // (a screenshot with all text hidden), taking the 10th-percentile pixel so a busy patch cannot hide behind an average.
 // Lettered display lines are checked face against their ink outline. Runs on the Still tier so the paintings are <img>s.
@@ -57,7 +57,7 @@ const collect = (p: Page) => p.evaluate(() => {
 const lum = ([r, g, b]: number[]) => { const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-test('every view: text at least 15 px (DRAFT badges aside), contrast 4.5:1 (3:1 large) on both layers', async ({ page }) => {
+test('every view: text at least 15 px, contrast 4.5:1 (3:1 large) on both layers', async ({ page }) => {
   test.setTimeout(120000);
   await page.goto('/?tier=lite');
   const fails: string[] = [];
@@ -67,7 +67,7 @@ test('every view: text at least 15 px (DRAFT badges aside), contrast 4.5:1 (3:1 
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || (a.effect?.getComputedTiming().iterations ?? 1) === Infinity), undefined, { timeout: 4000 }).catch(() => {});
     const items = await collect(page);
     // the painting behind, with every glyph hidden
-    await page.addStyleTag({ content: '*, *::before, *::after { color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; } .l-face { background: none !important; } .draft { background-color: inherit; }' }).then((h) => h.evaluate((s) => (s as Element).setAttribute('id', 'hide-text')));
+    await page.addStyleTag({ content: '*, *::before, *::after { color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; } .l-face { background: none !important; }' }).then((h) => h.evaluate((s) => (s as Element).setAttribute('id', 'hide-text')));
     const shot = (await page.screenshot()).toString('base64');
     await page.evaluate(() => document.getElementById('hide-text')?.remove());
     const samples = await page.evaluate(async ([b64, rects]) => {
@@ -76,7 +76,7 @@ test('every view: text at least 15 px (DRAFT badges aside), contrast 4.5:1 (3:1 
       return (rects as number[][]).map(([l, t, w, h]) => { const px: number[][] = []; for (let i = 0; i < 64; i++) { const sx = Math.round((l + w * ((i % 8) + 0.5) / 8) * k), sy = Math.round((t + h * (Math.floor(i / 8) + 0.5) / 8) * k); if (sx < 0 || sy < 0 || sx >= c.width || sy >= c.height) continue; const d = x.getImageData(sx, sy, 1, 1).data; px.push([d[0], d[1], d[2]]); } return px; });
     }, [shot, items.map((i) => i.rect)] as const);
     items.forEach((it, i) => {
-      if (it.px < 14.95 && !/^DRAFT/.test(it.text)) fails.push(`${view}: "${it.text}" is ${it.px.toFixed(1)} px`);
+      if (it.px < 14.95) fails.push(`${view}: "${it.text}" is ${it.px.toFixed(1)} px`);
       if (it.letter) { const [f1, f2, o] = it.letter; let r = Math.min(ratio(f1, o), ratio(f2, o));
         if (r < 1.2 && it.bg) r = Math.min(ratio(f1, it.bg), ratio(f2, it.bg)); // outline is the face colour: the ground carries the contrast
         if (r < 3) fails.push(`${view}: lettering "${it.text}" ${r.toFixed(2)}:1`); return; }

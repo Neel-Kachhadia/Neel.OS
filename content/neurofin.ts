@@ -1,5 +1,5 @@
 // Scene copy for NeuroFin. The README lists features and gives no measured figure: every card and tag is a feature as the README
-// lists it, labelled so. Every rupee, bill and split in the scene is invented and says so. Drafts are marked and must be rewritten by Neel.
+// lists it, labelled so. Every rupee, bill and split in the scene is invented and says so.
 import { fig, part } from './index';
 import type { Seg } from './artc';
 import { MONTH, type Kind } from '@/lib/neurofin-sim';
@@ -14,13 +14,13 @@ export const KINDS: Record<Kind, string> = { salary: 'salary', groceries: 'groce
 
 export const neurofin = {
   caseNo: 'Case No. 6',
-  question: ['Follow the', 'money'], questionDraft: true,
-  headline: 'Every rupee sorted first', headlineDraft: true,
-  sentence: 'NeuroFin sorts your spending, savings and goals and suggests what to do next.', sentenceDraft: true,
+  question: ['Follow the', 'money'],
+  headline: 'Every rupee sorted first',
+  sentence: 'NeuroFin sorts your spending, savings and goals and suggests what to do next.',
   // no measured results exist: the house line says the rupees are invented and what is below
   sim: 'A simulation of how NeuroFin works. Every rupee and bill is invented; what the README states is below.',
   role: 'Solo project',
-  caption: [`A month of the shop passes in ${MONTH} seconds. The bills, amounts, kinds and the split into tins are invented, and NeuroFin's own classifier is not run here. The README lists `, BUDGET, ' and ', CLASSIFY, '.'] as Seg[], captionDraft: true,
+  caption: [`A month of the shop passes in ${MONTH} seconds. The bills, amounts, kinds and the split into tins are invented, and NeuroFin's own classifier is not run here. The README lists `, BUDGET, ' and ', CLASSIFY, '.'] as Seg[],
   controls: { mode: 'How the money is kept', hand: 'Hand in a bill', payday: 'Payday' },
   modes: { sorted: 'Sorted by kind (NeuroFin)', drawer: 'One drawer' },
   picks: { groceries: 'Groceries', travel: 'Bus fare', rent: 'Rent', festival: 'Festival gifts' },
@@ -30,13 +30,12 @@ export const neurofin = {
     'sorted-low': ['The spending tin is running low before payday, and the merchant says so: the advice comes from the kinds.'] as Seg[],
     'sorted-festival': ['{festival} is near. Its gifts were set aside in the goals tin from payday on.'] as Seg[],
     'sorted-short': ['A bill was bigger than its tin; the rest came out of savings, and the advice says so.'] as Seg[],
-    drawer: ['One drawer: the same bills, written without a kind and paid from one pile. The tins are pushed aside; nobody can say where the money went.'] as Seg[],
+    drawer: ['One drawer: the same bills, written with no kind and paid from one pile. The tins sit aside; nobody can say where the money went.'] as Seg[],
     'drawer-payday': ['Payday. The salary goes into the one drawer, with nothing set aside.'] as Seg[],
     'drawer-short': ['The drawer ran short. With no kinds and no tins, nothing showed it coming.'] as Seg[],
   } satisfies Record<NfState, Seg[]>,
-  verdict: ['Every rupee was sorted into its kind before any advice was given.', 'Sorted money can be followed; one drawer can\'t.'], verdictDraft: true,
-  // written for this room; Neel rewrites them (COPY_REVIEW.md, Case No. 6)
-  tagsDraft: true, cardsDraft: true, howDraft: true, objectsDraft: true,
+  verdict: ['Every rupee was sorted into its kind before any advice was given.', 'Sorted money can be followed; one drawer can\'t.'],
+
   tags: {
     classify: { anchor: 'tag.ledger', for: 'ledger', kind: 'tag' as const, show: 'sorted', lines: [CLASSIFY, 'each entry gets its kind', 'and the tin it is paid from'] as Seg[] },
     unsorted: { anchor: 'tag.ledger', for: 'ledger', kind: 'stamp' as const, show: 'drawer', lines: ['Unsorted', 'no kind in the ledger', 'nothing to follow'] as Seg[] },

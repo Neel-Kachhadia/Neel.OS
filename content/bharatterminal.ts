@@ -1,5 +1,5 @@
 // Scene copy for BharatTerminal. The README gives no measured figure: every card and tag is a design statement, a typical
-// cache time, or a stated limit, labelled so. Every price on the board is invented and says so. Drafts are marked and must be rewritten by Neel.
+// cache time, or a stated limit, labelled so. Every price on the board is invented and says so.
 import { fig, part } from './index';
 import type { Seg } from './artc';
 import { seconds, SPEED } from '@/lib/bharatterminal-sim';
@@ -12,15 +12,15 @@ export type BtState = 'live' | 'live-guess' | 'cut-wait' | 'cut-blank' | 'cut-gu
 
 export const bharatterminal = {
   caseNo: 'Case No. 5',
-  question: ['The vanishing', 'data'], questionDraft: true,
-  headline: 'Missing data stays missing', headlineDraft: true,
-  sentence: 'BharatTerminal is a desktop research terminal for Indian markets that keeps your data and keys on your own machine.', sentenceDraft: true,
+  question: ['The vanishing', 'data'],
+  headline: 'Missing data stays missing',
+  sentence: 'BharatTerminal is a desktop research terminal for Indian markets that keeps your data and keys on your own machine.',
   // no measured results exist: the house line says the prices are invented and what is below
   sim: 'A simulation of how BharatTerminal works. Every price is invented, not market data; what the README states is below.',
   role: 'Solo project',
   // the sim reads both times from the README cells: a tick is kept for the longest of its range, the chain for its 15 s
   simInput: { tickTtl: seconds(fig('bt.tick.ttl').quote)[1], chainTtl: seconds(fig('bt.chain.ttl').quote)[0] },
-  caption: [`Time on screen runs ${SPEED} times faster, and every price on the board is invented. The README keeps the latest NIFTY tick for `, TICK, ' (here, the longest of that) and a fetched option chain for ', CHAIN, '. ', part('bt.scope', 'BharatTerminal does not place live broker orders and is not financial advice.'), ' ', part('bt.delayed', 'Market data may be delayed, incomplete, unavailable, or affected by upstream providers.')] as Seg[], captionDraft: true,
+  caption: [`Time runs ${SPEED} times faster and every price is invented. The README keeps the latest NIFTY tick for `, TICK, ' (here, the longest) and an option chain for ', CHAIN, '. ', part('bt.scope', 'BharatTerminal does not place live broker orders and is not financial advice.')] as Seg[],
   controls: { mode: 'When a price runs out', cut: 'Cut the feed', restore: 'Restore the feed', limit: 'Exchange rate-limits' },
   modes: { blank: 'Leave it blank (BharatTerminal)', guess: 'Guess a price' },
   live: {
@@ -34,9 +34,8 @@ export const bharatterminal = {
     back: ['The feed is back. Real prices fill the blanks.'] as Seg[],
     'back-guess': ['The feed is back. Real prices replace the guesses, which had drifted from them.'] as Seg[],
   } satisfies Record<BtState, Seg[]>,
-  verdict: ['When the feed went quiet, the board went blank: no price was guessed.', 'Missing data stayed missing, and the keys never left the machine.'], verdictDraft: true,
-  // written for this room; Neel rewrites them (COPY_REVIEW.md, Case No. 5)
-  tagsDraft: true, cardsDraft: true, howDraft: true, objectsDraft: true,
+  verdict: ['When the feed went quiet, the board went blank: no price was guessed.', 'Missing data stayed missing, and the keys never left the machine.'],
+
   tags: {
     rule: { anchor: 'tag.board', for: 'quotes', kind: 'tag' as const, show: 'calm', lines: [RULE, 'a price that has run out', 'is left blank'] as Seg[] },
     blank: { anchor: 'tag.board', for: 'quotes', kind: 'stamp' as const, show: 'blank', lines: ['Left blank', 'the price ran out', 'not guessed'] as Seg[] },

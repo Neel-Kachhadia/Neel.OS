@@ -18,15 +18,15 @@ test('direct jumps land in the opened room', async ({ page }) => {
 
 test('the ride: the sign on the building, the iris shut; then the door opens', async ({ page }) => {
   await page.goto('/?tier=mid');
-  await at(page, 'inferscale', 0.25); await page.waitForTimeout(400);
-  expect(await iris(page, 'inferscale')).toBe(0);
+  await at(page, 'inferscale', 0.25); // waits polled: a loaded machine can take more than a frame
+  await expect.poll(() => iris(page, 'inferscale')).toBe(0);
   await expect(page.locator('#inferscale .iris canvas')).toHaveCount(1);
-  const b = await page.locator('#inferscale .tc-board').boundingBox(), vw = page.viewportSize()!.width;
-  expect(Math.abs(b!.x + b!.width / 2 - vw / 2)).toBeLessThan(vw * 0.2); // nearly arrived
-  await at(page, 'inferscale', 0.9); await page.waitForTimeout(300);
-  const mid = await iris(page, 'inferscale'); expect(mid).toBeGreaterThan(0.3); expect(mid).toBeLessThan(0.7);
-  await at(page, 'inferscale', 1.35); await page.waitForTimeout(300);
-  expect(await iris(page, 'inferscale')).toBe(1);
+  const vw = page.viewportSize()!.width;
+  await expect.poll(async () => { const b = await page.locator('#inferscale .tc-board').boundingBox(); return Math.abs(b!.x + b!.width / 2 - vw / 2); }).toBeLessThan(vw * 0.2); // nearly arrived
+  await at(page, 'inferscale', 0.9);
+  await expect.poll(() => iris(page, 'inferscale')).toBeGreaterThan(0.3); expect(await iris(page, 'inferscale')).toBeLessThan(0.7);
+  await at(page, 'inferscale', 1.35);
+  await expect.poll(() => iris(page, 'inferscale')).toBe(1);
 });
 
 test('Still: the building drawn once, then a cut', async ({ page }) => {

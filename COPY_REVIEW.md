@@ -1,25 +1,18 @@
-# Copy review
+# Copy review: done (C4, 2026-12-06)
 
-These are all the strings on the site that still carry a DRAFT badge. Reply with each id and either **OK** or your new text. For example:
+Neel reviewed every string below: each is either OK as written or replaced with his text, and every DRAFT badge is gone from the site. tests/copy.spec.ts fails if a DRAFT badge or [DRAFT] marker is rendered, checks every string against its limit (every live state included), and checks at 390 and 1440 that limited lines stay inside their boxes and each case question line holds on one line.
 
-```
-artc.question: Who stalled / request #4,812?
-artc.headline: OK
-```
+Text in `{braces}` is a figure quoted verbatim from a README (the build checks it). Limits are what the layout holds at 390 px.
 
-Once you reply, I'll apply your edits and remove every badge.
-
-Text in `{braces}` is a figure quoted verbatim from a README; it can be moved or dropped but not reworded, and the build checks it. Limits are what the layout holds at 390 px without crowding.
-
-Layer 1 (headline, sentence, cards, controls, live line) now uses plain words. The technical label sits on a smaller line under it, for example "the slowest 1 in 100" with "p99 latency" below.
+Still open: the résumé PDF (hidden until Neel supplies a new one) and the three résumé lines marked CHECK on /resume, which Neel fixes in the résumé itself.
 
 ## Hero (the poster)
 
 | id | current text | limit |
 |---|---|---|
-| hero.summary | Neel Kachhadia, a B.Tech student in Mumbai (2024–2028), builds low-latency systems and payment software. Six projects below; every figure links to the line it came from. | 180 |
+| hero.summary | Neel Kachhadia, a B.Tech student in Mumbai (2024–2028), builds backends that stay correct under load: schedulers, payment limits, market data. Every figure links to its source. | 180 |
 | hero.tagline | Six cases where milliseconds and money matter | 48 |
-| links.confirm | Confirm: email neel1234kachhadia@gmail.com · résumé /resume (PDF from June 2026). LinkedIn is settled: /in/neelkachhadia everywhere (the PDF's /in/neel-kachhadia needs fixing in the PDF itself). | — |
+| links.confirm | Email neel1234kachhadia@gmail.com · résumé is the /resume web page; the PDF stays hidden until Neel supplies a new one · LinkedIn /in/neelkachhadia | — |
 
 ## Case No. 1 · ARTC
 
@@ -44,7 +37,7 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 | inferscale.question | The case of the / late first word | 2 lines × 16 |
 | inferscale.headline | First word sooner, at a cost | 36 |
 | inferscale.sentence | InferScale decides which AI request the GPU serves next; one policy starts answers sooner but finishes fewer of them. | 130 |
-| inferscale.caption | Time on screen is compressed. The queue follows each policy's rule and turns away that policy's measured share of requests; the machine prints at one speed in both, so the measured drop in output shows only in the figures. Measured on {TinyLlama-1.1B Chat Q4_K_M and an RTX 4060 Laptop GPU}. | 280 (now 289: please shorten) |
+| inferscale.caption | Time on screen is compressed. Each policy orders the queue by its own rule and turns away its measured share of requests. Print speed is the same in both, so the measured drop in output shows only in the figures. Measured on {TinyLlama-1.1B Chat Q4_K_M and an RTX 4060 Laptop GPU}. | 280 |
 | inferscale.live.fifo | In order. Every request waits its turn, so a chat request can sit behind a long batch job. | 180 |
 | inferscale.live.sawds | Chat first. Chat requests go ahead of batch jobs in the queue, and more requests are turned away. | 180 |
 | inferscale.verdict.1 | Putting chat first got the first word out sooner. | 90 |
@@ -57,7 +50,7 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 | fleetright.question | How many rooms / is just enough? | 2 lines × 16 |
 | fleetright.headline | Just enough servers, checked twice | 36 |
 | fleetright.sentence | FleetRight plans how many servers a service needs, and a separate checker refuses any plan that breaks the rules. | 130 |
-| fleetright.caption | Time on screen is compressed. Rooms take a while to open, as servers do: "{startup, readiness and node activation take tens of seconds}". Against reactive baselines the README finds FleetRight {often cheaper but frequently by taking more SLO-violation windows}. {It has never run in production and its cost figures are synthetic.} | 280 (now 324: please shorten) |
+| fleetright.caption | Rooms open slowly, as servers do: "{startup, readiness and node activation take tens of seconds}". Against reactive baselines it is {often cheaper but frequently by taking more SLO-violation windows}. {It has never run in production and its cost figures are synthetic.} | 280 |
 | fleetright.live.steady | The plan holds: enough rooms for the crowd, in both wings, with spare to lose any one floor. | 180 |
 | fleetright.live.more | The crowd grew, so the desk planned more rooms. New rooms take a while to open, so some guests wait outside until they do. | 180 |
 | fleetright.live.fewer | The crowd thinned, so the desk planned fewer rooms. Rooms it no longer needs close once their guests have left. | 180 |
@@ -78,16 +71,16 @@ The simulation line "What the README guarantees is below." is approved and not l
 | kavachpay.question | The overspending / agent | 2 lines × 16 |
 | kavachpay.headline | Spending only what was signed for | 36 |
 | kavachpay.sentence | KavachPay lets AI agents spend only inside signed limits, and every decision comes with a signed receipt. | 130 |
-| kavachpay.caption | Time on screen is compressed and the amounts are made up: here the limit rolls over a few seconds; KavachPay's limits roll per {TRANSACTION, DAILY, WEEKLY, or MONTHLY} interval. "Check, then pay" shows the problem the README says KavachPay solves, the {multi-agent double-spend vulnerability}. The README gives no load-test figure, so nothing here is measured. | 280 (now 356: please shorten) |
+| kavachpay.caption | Time is compressed and the amounts are made up; real limits roll per {TRANSACTION, DAILY, WEEKLY, or MONTHLY} interval. "Check, then pay" shows the {multi-agent double-spend vulnerability} KavachPay solves. The README gives no load-test figure, so nothing here is measured. | 280 |
 | kavachpay.live.steady | Reserve first. Each chit holds its amount against the limit before it is paid, so the dial can reach the red line but never pass it. Every decision is sealed on a receipt. | 180 |
 | kavachpay.live.naive | Check, then pay. One chit at a time this looks the same: each checks what has been paid, then pays a moment later. Send a burst to see the gap. | 180 |
 | kavachpay.live.burst-wall | A burst of chits arrived at once. Each held its amount in turn, and the ones that would pass the limit were refused at the limit. Nothing past the limit was paid. | 180 |
-| kavachpay.live.burst-naive | A burst of chits arrived at once. Every chit checked the same balance before any was paid, so all of them paid and the dial is past the limit. This is the double spend that reserving first prevents. | 180 (now 198) |
+| kavachpay.live.burst-naive | A burst arrived at once. Every chit checked the same balance before any was paid, so all paid and the dial passed the limit: the double spend that reserving first prevents. | 180 |
 | kavachpay.live.burst-full | A burst arrived while the limit was already used, so every chit was refused. The limit rolls over in a few seconds; then the burst is ready again. | 180 |
 | kavachpay.live.stepup | A chit over the automatic cap went to a person to confirm first; only then does the teller decide it. | 180 |
 | kavachpay.live.revoked | The mandate is revoked. Held reservations were released, and every chit after it is refused, from the agent and from both runners. | 180 |
 | kavachpay.live.restored | The mandate is signed again, and chits are decided against the limit as before. | 180 |
-| kavachpay.verdict.1 | The agent could spend only what its mandate allowed: chits that arrive together are held one at a time, so none is paid past the limit. | 90 (now 135) |
+| kavachpay.verdict.1 | Chits that arrived together were held one at a time, so none was paid past the limit. | 90 |
 | kavachpay.verdict.2 | And every decision, yes or no, is sealed on a receipt. | 90 |
 
 ## Case No. 5 · BharatTerminal
@@ -97,7 +90,7 @@ The simulation line "What the README guarantees is below." is approved and not l
 | bharatterminal.question | The vanishing / data | 2 lines × 16 |
 | bharatterminal.headline | Missing data stays missing | 36 (3–5 words) |
 | bharatterminal.sentence | BharatTerminal is a desktop research terminal for Indian markets that keeps your data and keys on your own machine. | 130 |
-| bharatterminal.caption | Time on screen runs 12 times faster, and every price on the board is invented. The README keeps the latest NIFTY tick for {15–60 s} (here, the longest of that) and a fetched option chain for {15 s}. {BharatTerminal does not place live broker orders and is not financial advice.} {Market data may be delayed, incomplete, unavailable, or affected by upstream providers.} | 280 (now 360: please shorten) |
+| bharatterminal.caption | Time runs 12 times faster and every price is invented. The README keeps the latest NIFTY tick for {15–60 s} (here, the longest) and an option chain for {15 s}. {BharatTerminal does not place live broker orders and is not financial advice.} | 280 |
 | bharatterminal.live.live | The feed is live. Each NIFTY price is chalked up as its tick arrives, and the option rows are fetched again as their time runs out. Every price here is invented. | 180 |
 | bharatterminal.live.live-guess | Guessing is on, but nothing has run out yet: every price on the board still came from a source. | 180 |
 | bharatterminal.live.cut-wait | The feed is cut. The last NIFTY prices stay up only until their time runs out; then they are wiped. | 180 |
@@ -160,7 +153,7 @@ The simulation line "What the README guarantees is below." is approved and not l
 
 ## Case No. 6 · NeuroFin
 
-Figures in {braces} are README words through `part()`, kept verbatim. All text below is [DRAFT] except the simulation line.
+Figures in {braces} are README words through `part()`, kept verbatim.
 
 | id | current text | limit |
 |---|---|---|
@@ -168,13 +161,13 @@ Figures in {braces} are README words through `part()`, kept verbatim. All text b
 | neurofin.headline | Every rupee sorted first | 36 (3–5 words) |
 | neurofin.sentence | NeuroFin sorts your spending, savings and goals and suggests what to do next. | 130 |
 | neurofin.sim (house line) | A simulation of how NeuroFin works. Every rupee and bill is invented; what the README states is below. | fixed |
-| neurofin.caption | A month of the shop passes in 48 seconds. The bills, amounts, kinds and the split into tins are invented, and NeuroFin's own classifier is not run here. The README lists {budgeting, saving, goals} and {expense classification}. | 280 (now 222) |
+| neurofin.caption | A month of the shop passes in 48 seconds. The bills, amounts, kinds and the split into tins are invented, and NeuroFin's own classifier is not run here. The README lists {budgeting, saving, goals} and {expense classification}. | 280 |
 | neurofin.live.sorted | Each bill is written in the ledger with its kind, and paid from its tin: spending, or goals for the festival. | 130 |
 | neurofin.live.sorted-payday | Payday. The salary is written in, then split three ways: savings, spending and goals. | 130 |
 | neurofin.live.sorted-low | The spending tin is running low before payday, and the merchant says so: the advice comes from the kinds. | 130 |
 | neurofin.live.sorted-festival | {festival} is near. Its gifts were set aside in the goals tin from payday on. ({festival} = next on the fixed list by the IST date) | 130 |
 | neurofin.live.sorted-short | A bill was bigger than its tin; the rest came out of savings, and the advice says so. | 130 |
-| neurofin.live.drawer | One drawer: the same bills, written without a kind and paid from one pile. The tins are pushed aside; nobody can say where the money went. | 130 (now 136: please shorten) |
+| neurofin.live.drawer | One drawer: the same bills, written with no kind and paid from one pile. The tins sit aside; nobody can say where the money went. | 130 |
 | neurofin.live.drawer-payday | Payday. The salary goes into the one drawer, with nothing set aside. | 130 |
 | neurofin.live.drawer-short | The drawer ran short. With no kinds and no tins, nothing showed it coming. | 130 |
 | neurofin.verdict | Every rupee was sorted into its kind before any advice was given. / Sorted money can be followed; one drawer can't. | 2 × 70 |
@@ -215,7 +208,3 @@ Figures in {braces} are README words through `part()`, kept verbatim. All text b
 | poster.footer (painted) | Made in your browser from this visit · nothing uploaded | 60 |
 | poster.invite (empty visit, painted and listed) | No case opened yet: open the cases on Dalal Street and this poster fills in | 80 |
 | poster.billing (painted) | starring · in <cases> · with <techniques> · and <controls> · special appearances by <eggs> | — |
-
-## Still open beyond copy
-- Positioning, role and bio in your words. The hero summary above is the only one on the site.
-- Three résumé lines have no source and stay marked CHECK on /resume. Please fix them in the résumé.

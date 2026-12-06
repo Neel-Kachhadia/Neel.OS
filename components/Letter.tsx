@@ -27,4 +27,3 @@ export function Letter({ text, tone = 'poster', className = '', lang, paint, by 
   );
 }
 
-export const Draft = ({ children = 'DRAFT' }: { children?: string }) => <span className="draft">{children}</span>;

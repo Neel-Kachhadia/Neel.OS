@@ -1,4 +1,4 @@
-// Site-wide copy and links. Drafts are marked and must be rewritten by Neel.
+// Site-wide copy and links.
 import { PROJECTS, fig } from './index';
 
 // carried over from Neel's earlier site (main branch, neel-os CommandTerminal) — confirm before launch
@@ -9,14 +9,13 @@ export const links = {
   resumePdf: '' as string,
   github: 'https://github.com/Neel-Kachhadia',
   linkedin: 'https://linkedin.com/in/neelkachhadia', // confirmed by Neel 2026-12-06 (the June 2026 résumé PDF links /in/neel-kachhadia)
-  confirm: true,
 };
 
 export const hero = {
-  summary: 'Neel Kachhadia, a B.Tech student in Mumbai (2024–2028), builds low-latency systems and payment software. Six projects below; every figure links to the line it came from.', summaryDraft: true,
+  summary: 'Neel Kachhadia, a B.Tech student in Mumbai (2024–2028), builds backends that stay correct under load: schedulers, payment limits, market data. Every figure links to its source.',
 };
 
-/** Case order and numbers; ARTC is Case No. 1. Questions and sentences are drafts for Neel to rewrite. */
+/** Case order and numbers; ARTC is Case No. 1. */
 // role is shown only where it differs from the billing ("Written, directed and built by Neel Kachhadia"), so it is never repeated
 // Solo project: GitHub's contributor list for the repo has only Neel (checked 2026-11-05); KavachPay has four contributors.
 // closed: the case's last line until its room is built. KavachPay, BharatTerminal and NeuroFin have no measured figures: they close on a design statement, labelled so.
@@ -29,9 +28,9 @@ export const CASES = [
   { slug: 'neurofin', no: 6, question: ['Follow the', 'money'], sentence: 'NeuroFin sorts your spending, savings and goals and suggests what to do next.', role: 'Solo project',
     // "Follow the money": the README's answer is the behaviour of classifying each expense; the plain sentence says what follows from it in its own terms (lines 8-9)
     closed: { f: fig('nf.tax'), cls: 'Mechanism, as the README lists it · no measured figures', say: 'NeuroFin follows the money by sorting each expense into its kind, and builds its budgeting, saving and goal advice on that.' } },
-].map((c) => ({ role: '', closed: undefined as { f: ReturnType<typeof fig>; cls: string; say?: string } | undefined, ...c, caseNo: `Case No. ${c.no}`, draft: true, project: PROJECTS.find((p) => p.slug === c.slug)! }));
+].map((c) => ({ role: '', closed: undefined as { f: ReturnType<typeof fig>; cls: string; say?: string } | undefined, ...c, caseNo: `Case No. ${c.no}`, project: PROJECTS.find((p) => p.slug === c.slug)! }));
 
-export const ending = { title: 'Case closed', deva: 'समाप्‍त' /* प्‍त with a zero-width joiner: Rozha One's own प्त ligature reads as ब at this size; the half form is the standard reading */, note: 'Thank you for investigating.', noteDraft: true };
+export const ending = { title: 'Case closed', deva: 'समाप्‍त' /* प्‍त with a zero-width joiner: Rozha One's own प्त ligature reads as ब at this size; the half form is the standard reading */, note: 'Thank you for investigating.' };
 // the end credits (C3): Neel on every case, KavachPay's team by part (git shortlog / GitHub contributors: only KavachPay has others)
 export const roll = {
   lines: [
