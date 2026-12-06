@@ -11,7 +11,7 @@ export const generateStaticParams = () => SECTIONS.map((s) => ({ section: s.slug
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { section } = await params;
-  const s = SECTIONS.find((x) => x.slug === section)!, title = `${s.name} · Neel Kachhadia in The Dalal Street Files`, images = [{ url: `/share/${s.slug}.png`, width: 1200, height: 630, alt: s.alt }];
+  const s = SECTIONS.find((x) => x.slug === section)!, title = `${s.name} · Neel Kachhadia in The Dalal Street Ledger`, images = [{ url: `/share/${s.slug}.png`, width: 1200, height: 630, alt: s.alt }];
   return { title, alternates: { canonical: '/' }, openGraph: { title, url: `/${s.slug}`, images }, twitter: { card: 'summary_large_image', title, images } };
 }
 

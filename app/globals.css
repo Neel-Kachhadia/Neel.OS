@@ -1,4 +1,4 @@
-/* The Dalal Street Files. Palette and contrast: PALETTE.md. Type: TYPE.md. */
+/* The Dalal Street Ledger. Palette and contrast: PALETTE.md. Type: TYPE.md. */
 :root {
   --celadon: #C3D1BC; --paper: #D5DFCE; --ink: #13231C; --oxblood: #7B1F24; --ticker: #175C39; --brass: #A9853F; --teal: #1F4B55; --rise: #6FC58C;
   --xray: #0B1521; --line: #D6F1F4; --mid: #7FB3C2; --uv: #C8EE3F;
@@ -92,6 +92,8 @@ html[data-tier=lite] .lite-reveal.on { opacity: 1; }
 .t-name { font-size: 3.6vw; }
 .t-in { color: var(--paper); font: 600 1.5vw/1 var(--body); margin: .7vw 0 1vw .3vw; }
 .t-big { font-size: 7.5vw; margin-top: .4vw; }
+/* the two title lines set to one width, as a poster's billing is (THE DALAL larger, STREET LEDGER smaller), clear of the clock tower */
+.t-big.t-1 { font-size: 8.7vw; } .t-big.t-2 { font-size: 6.05vw; }
 .t-deva { font-size: 3.2vw; margin-top: 1.4vw; }
 .billing { position: absolute; left: 3.5vw; width: 52vw; bottom: 30px; z-index: 2; color: var(--paper); text-align: center; background: var(--ink); padding: 14px 18px 16px; } /* a one-sheet's credit block, on its own ink */
 .billing .by { font: 400 15px/1.2 var(--body); }
@@ -266,7 +268,7 @@ a.plate { text-decoration: none; }
 @media (max-aspect-ratio: 1/1) {
   .intro-title { left: 18px; top: 4vh; right: 18px; }
   .t-name { font-size: 9.6vw; } .t-in { font-size: 4.4vw; margin: 2.5vw 0 0 .5vw; }
-  .intro-title .t-1 { margin-top: 46vh; margin-top: 46svh; } .t-big { font-size: 13.2vw; } .t-deva { font-size: 8.2vw; margin-top: 3vw; }
+  .intro-title .t-1 { margin-top: 44vh; margin-top: 44svh; } .t-big { font-size: 13.2vw; } .t-big.t-1 { font-size: 15.6vw; } .t-big.t-2 { font-size: 12.3vw; } .t-deva { font-size: 8.2vw; margin-top: 3vw; }
   .billing { left: 14px; right: 14px; width: auto; bottom: 18px; }
   .billing .by b { font-size: 22px; } .billing .cast { font-size: 15px; }
   .scene-room > .panel { width: auto; padding: 22px 20px 10vh; }

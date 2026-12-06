@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>loading</title>
-<!-- Style frames, The Dalal Street Files. ?scene=intro|artc &lamp=<objectId>|x,y &t=0..1 (reveal progress) &still=1 -->
+<!-- Style frames, The Dalal Street Ledger. ?scene=intro|artc &lamp=<objectId>|x,y &t=0..1 (reveal progress) &still=1 -->
 <style>
 @font-face { font-family: 'Rozha One'; src: url(fonts/RozhaOne-Regular.ttf); }
 @font-face { font-family: Mukta; src: url(fonts/Mukta-Regular.ttf); font-weight: 400; }
@@ -487,14 +487,14 @@ function intro() {
   ui.append(tk); onQuad(tk, fq(T.front, .04, 1 - 5.0 / 30, .96, 1 - 3.75 / 30));
 
   // titles
-  const t = el(`<div class="abs" style="left:${PORT ? 20 : W * .045}px;top:${PORT ? H * .04 : H * .075}px"><h1 class="sr">Neel Kachhadia in The Dalal Street Files</h1></div>`);
+  const t = el(`<div class="abs" style="left:${PORT ? 20 : W * .045}px;top:${PORT ? H * .04 : H * .075}px"><h1 class="sr">Neel Kachhadia in The Dalal Street Ledger</h1></div>`);
   ui.append(t);
   const name = letter('NEEL KACHHADIA', PORT ? 38 : 52, { depth: PORT ? 3 : 4, ext: K.ink, face2: K.paper, track: .04, maxW: W - 40 });
   const inn = el(`<div style="color:var(--paper);font:600 ${PORT ? 14 : 17}px/1 Mukta;letter-spacing:.32em;margin:${PORT ? 10 : 14}px 0 ${PORT ? 0 : 18}px ${PORT ? 2 : 4}px">IN</div>`);
   t.append(name, inn);
   const sz = PORT ? 64 : 108, maxW = PORT ? W - 36 : W * .5;
-  const l1 = letter('THE DALAL', sz, { maxW }), l2 = letter('STREET FILES', sz, { maxW });
-  const dev = letter('दलाल\u2002स्ट्रीट\u2002फ़ाइल्स', PORT ? 32 : 46, { ext: K.ink, depth: 3, face: mix(K.brass, K.paper, .55), face2: K.brass, lang: 'hi' });
+  const l1 = letter('THE DALAL', sz, { maxW }), l2 = letter('STREET LEDGER', sz, { maxW });
+  const dev = letter('दलाल स्ट्रीट का बही-खाता', PORT ? 32 : 46, { ext: K.ink, depth: 3, face: mix(K.brass, K.paper, .55), face2: K.brass, lang: 'hi' });
   l2.style.marginTop = PORT ? '8px' : '12px'; dev.style.marginTop = PORT ? '14px' : '22px';
   if (PORT) { const tb = el(`<div class="abs" style="left:18px;top:${H * .555}px"></div>`); tb.append(l1, l2, dev); ui.append(tb); } else t.append(l1, l2, dev);
   // billing block, credits-style, painted onto the poster's shadowed foreground
