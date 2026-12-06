@@ -20,7 +20,7 @@ export type RoomContent = {
   tagsDraft?: boolean; cardsDraft?: boolean; howDraft?: boolean; objectsDraft?: boolean;
   tags: Record<string, { anchor: string; for: string; kind: 'tag' | 'stamp'; show: string; lines: Line[] }>;
   cards: { big: Fig; from?: Fig; tally?: Fig[]; label: Seg[]; cls: string; tech?: string; say?: string }[]; pair?: [string, string]; note?: string;
-  how: { term: string; plain: string | Seg[]; f: { href: string; line: number; quote: string; repo: string } }[];
+  how: { term: string; plain: string | Seg[]; f?: { href: string; line: number; quote: string; repo: string }; link?: { href: string; text: string } }[]; // link: a page about the project itself (a demo), not evidence
   objects: Record<string, { label: string; text: string }>;
   role?: string; credits?: { name: string; part: string }[]; // a team project names everyone and their part
 };
@@ -97,7 +97,7 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [] }: { id
           </div>
           <details className="how" id={`${id}-how`}>
             <summary>How it works</summary>
-            <dl>{c.how.map((h) => <div key={h.term}><dt>{h.term}</dt><dd><Segs s={typeof h.plain === 'string' ? [h.plain] : h.plain} />{c.howDraft && <> <Draft /></>} <Source f={h.f} /></dd></div>)}</dl>
+            <dl>{c.how.map((h) => <div key={h.term}><dt>{h.term}</dt><dd><Segs s={typeof h.plain === 'string' ? [h.plain] : h.plain} />{c.howDraft && <> <Draft /></>} {h.f && <Source f={h.f} />}{h.link && <span className="source"><a href={h.link.href} target="_blank" rel="noopener noreferrer">{h.link.text}<span aria-hidden="true"> &#8599;</span><span className="sr"> (opens a video in a new tab)</span></a></span>}</dd></div>)}</dl>
           </details>
           <RmPair m={m} alt={alt} revealAlt={`Under the lamp: ${objects.map(([, o]) => o.text).join(' ')}`} />
         </div>

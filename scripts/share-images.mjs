@@ -17,6 +17,7 @@ const shots = {
   fleetright: async () => room('fleetright'),
   kavachpay: async () => room('kavachpay'),
   bharatterminal: async () => room('bharatterminal'),
+  neurofin: async () => room('neurofin'),
 };
 const all = ['intro', 'artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin', 'contact'];
 // optional: only the sections named on the command line

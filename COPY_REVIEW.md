@@ -158,13 +158,46 @@ The simulation line "What the README guarantees is below." is approved and not l
 | bharatterminal.lamp.wallclock | The clock's movement: a wheel that turns once for each option-chain fetch. When the exchange refuses a fetch, the wheel runs down and the option rows go blank. |
 | bharatterminal.lamp.almirah | The steel cupboard, X-rayed: three drawers for the three local stores (live prices, history, alerts) and a locked box for the broker keys. Nothing in it leaves the room. |
 
-## Case No. 6 · NeuroFin (case file; its scene comes next)
+## Case No. 6 · NeuroFin
+
+Figures in {braces} are README words through `part()`, kept verbatim. All text below is [DRAFT] except the simulation line.
 
 | id | current text | limit |
 |---|---|---|
 | neurofin.question | Follow the / money | 2 lines × 16 |
+| neurofin.headline | Every rupee sorted first | 36 (3–5 words) |
 | neurofin.sentence | NeuroFin sorts your spending, savings and goals and suggests what to do next. | 130 |
-| neurofin.closed | NeuroFin follows the money by sorting each expense into its kind, and builds its budgeting, saving and goal advice on that. | 130 |
+| neurofin.sim (house line) | A simulation of how NeuroFin works. Every rupee and bill is invented; what the README states is below. | fixed |
+| neurofin.caption | A month of the shop passes in 48 seconds. The bills, amounts, kinds and the split into tins are invented, and NeuroFin's own classifier is not run here. The README lists {budgeting, saving, goals} and {expense classification}. | 280 (now 222) |
+| neurofin.live.sorted | Each bill is written in the ledger with its kind, and paid from its tin: spending, or goals for the festival. | 130 |
+| neurofin.live.sorted-payday | Payday. The salary is written in, then split three ways: savings, spending and goals. | 130 |
+| neurofin.live.sorted-low | The spending tin is running low before payday, and the merchant says so: the advice comes from the kinds. | 130 |
+| neurofin.live.sorted-festival | {festival} is near. Its gifts were set aside in the goals tin from payday on. ({festival} = next on the fixed list by the IST date) | 130 |
+| neurofin.live.sorted-short | A bill was bigger than its tin; the rest came out of savings, and the advice says so. | 130 |
+| neurofin.live.drawer | One drawer: the same bills, written without a kind and paid from one pile. The tins are pushed aside; nobody can say where the money went. | 130 (now 136: please shorten) |
+| neurofin.live.drawer-payday | Payday. The salary goes into the one drawer, with nothing set aside. | 130 |
+| neurofin.live.drawer-short | The drawer ran short. With no kinds and no tins, nothing showed it coming. | 130 |
+| neurofin.verdict | Every rupee was sorted into its kind before any advice was given. / Sorted money can be followed; one drawer can't. | 2 × 70 |
+| neurofin.tag.classify | {expense classification} / each entry gets its kind / and the tin it is paid from | 3 lines × 28 |
+| neurofin.tag.unsorted (One drawer) | Unsorted / no kind in the ledger / nothing to follow | 3 lines × 28 |
+| neurofin.tag.budget | {budgeting, saving, goals} / one till, / three chutes to three tins | 3 lines × 28 |
+| neurofin.tag.drawer (One drawer) | One drawer / every rupee in one pile | 2 lines × 28 |
+| neurofin.tag.festive | {festive financial planning} / the goals tin is filled / before the festival | 3 lines × 28 |
+| neurofin.tag.empty (One drawer) | Empty tins / nothing set aside | 2 lines × 28 |
+| neurofin.tag.roles | {role-based intelligence} / a clerk, a cashier, / a merchant: one role each | 3 lines × 28 |
+| neurofin.card.1 | Every expense sorted into its kind · {expense classification} · each expense is given its kind, and the budgeting and the advice are built on the kinds | 90 |
+| neurofin.card.2 | {budgeting, saving, goals} · money kept apart for spending, saving and goals, with advice on each | 90 |
+| neurofin.card.3 | {festive financial planning} · the next festival is planned for ahead of time, alongside forecasting | 90 |
+| neurofin.card.4 | {role-based intelligence} · the work is split between AI agents, each with its own role | 90 |
+| neurofin.card.cls | Feature, as the README lists it · no measured figures | fixed |
+| neurofin.how | What it is · Agents with roles · Expense classification ("the clerk writes the kind in the ledger's first column") · Budgeting, saving, goals · Insights ("the merchant's card on the spike") · Tax optimisation · Forecasting ("not shown in this scene") · Festive planning · Watch it run (youtu.be/e44duKUrC7k) | 1 line each |
+| neurofin.lamp.ledger | The ledger, X-rayed: under each inked entry, the clerk's pencil note of its kind and the tin it was paid from; under one drawer, a question mark where the kind should be. | 200 |
+| neurofin.lamp.register | The cash register, opened: a wheel turns to the right chute for each rupee, and three chutes run up the wall to the savings, spending and goals tins on the ledge. | 200 |
+| neurofin.lamp.tins | The three tins under ultraviolet: each note carries a mark for what it is set aside for, such as the next festival. | 200 |
+| neurofin.lamp.edition | The evening paper under infrared: the print fades and the line from NeuroFin's README shows through. | 200 |
+| neurofin.sign (painted) | ACCOUNTS & ADVICE, with હિસાબ પેઢી ("accounts house") small beneath; tins SAVINGS / SPENDING / GOALS | set dressing |
+| neurofin.ledger (painted live) | columns Kind · Particulars · Rupees · Paid from; paid from: "spending tin", "goals tin", "savings (short)", "split 3 ways" (salary), "drawer", "into the drawer" (salary, one drawer) | 16 |
+| neurofin.advice card (painted live) | Advice: "Salary split three ways" · "Most spent on {kind}" · "Spending low: {n} days to payday" · "{festival}: the goals tin is ready" · "Short: the rest paid from savings"; under one drawer the card is stamped UNSORTED | 36 |
 
 ## Ending
 

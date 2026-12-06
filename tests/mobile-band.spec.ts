@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 test('phone rooms: scene band above the controls, nothing pinned over the copy', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile-390', 'phone layout');
   await page.goto('/');
-  for (const id of ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal']) {
+  for (const id of ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin']) {
     await page.locator(`#${id} .bench`).evaluate((b) => scrollTo(0, scrollY + b.getBoundingClientRect().top - innerHeight * 0.42)); // controls just under the band
     await expect.poll(() => page.locator(`#${id} > .panel`).evaluate((p) => p.style.clipPath)).toMatch(/^inset\(\d/);
     const m = await page.evaluate((id) => {

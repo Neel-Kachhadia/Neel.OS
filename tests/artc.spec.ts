@@ -155,3 +155,27 @@ test('BharatTerminal room: a cut feed leaves the board blank, a guess is always 
   await expect(room.locator('.card .cls', { hasText: /^\s*measured/i })).toHaveCount(0);
   await expect(room.locator('.sim')).not.toContainText('Real results');
 });
+
+test('NeuroFin room: sorted by kind fills the tins and pays each bill from its tin; one drawer leaves them empty; a handed-in bill and payday; no measured card', async ({ page }) => {
+  await page.goto('/#neurofin');
+  const room = page.locator('#neurofin'), live = room.locator('[role=status]');
+  await expect(room.locator('.caseno')).toHaveText('Case No. 6');
+  await expect(room.locator('.sim')).toContainText('Every rupee and bill is invented');
+  await expect(live).toContainText(/kind|split|tin|festival|savings/);
+  await room.getByRole('button', { name: 'Payday' }).click();
+  await expect(live).toContainText('Payday. The salary is written in, then split three ways');
+  await expect(room.locator('.states')).toContainText(/Day: [12] of 30/);
+  await room.getByRole('button', { name: 'Festival gifts' }).click();
+  await room.getByRole('button', { name: 'One drawer' }).click();
+  await expect(room.getByRole('button', { name: 'One drawer' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(live).toContainText(/One drawer|drawer/);
+  await room.getByRole('button', { name: 'Payday' }).click();
+  await expect(live).toContainText('The salary goes into the one drawer');
+  await room.getByRole('button', { name: 'Reveal all' }).click();
+  for (const id of ['ledger', 'register', 'tins', 'edition']) await expect(page.locator(`[data-object=${id}]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(room).toContainText('Solo project');
+  await expect(room.locator('.how a', { hasText: 'Watch it run' })).toHaveAttribute('href', 'https://youtu.be/e44duKUrC7k');
+  // features as the README lists them: no card is classed as a measurement
+  await expect(room.locator('.card .cls', { hasText: /^\s*measured/i })).toHaveCount(0);
+  await expect(room.locator('.sim')).not.toContainText('Real results');
+});

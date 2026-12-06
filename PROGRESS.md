@@ -77,7 +77,7 @@ Part 1, complete the portfolio:
 - [ ] C1. Audit of everything unfinished + BharatTerminal, Case No. 5 (branch `complete-1-bharatterminal`)
   - [x] Audit (Step 0), Neel's answers 2026-12-05: board = NIFTY spot + option strikes, prices invented and labelled so; "Guess a price" as the contrast, stamped GUESSED every time it shows; evidence for README lines 146-152, 160, 355-363 (class design); drop "Drag through the day"
   - [x] Scripts run on Windows: Chrome path and display from `CHROME_PATH` / `DISPLAY` (Linux defaults), scripts/browser.mjs
-  - [x] Evidence: 9 new `bt.*` entries merged by hand (scripts/evidence-gen.py is out of date: regenerating would drop `fr.planner.scale`, `fr.scenarios` and the ARTC column entries); 150 figures verified
+  - [x] Evidence: 9 new `bt.*` entries; 150 figures verified
   - [x] Simulation (lib/bharatterminal-sim.ts, 12x time, tick kept for the README's longest 60 s, chain 15 s, refused fetches, blank vs guessed) + tests/bharatterminal-sim.spec.ts
   - [x] Placeholder painting: quote hall with a 30-tile board (NIFTY row + 4 strikes), brass plate "PRICES INVENTED · NOT MARKET DATA", wall clock, steel cupboard, ticker on a pedestal, chalk boy on a rolling ladder, clerks' desk, fore desk; 4 objects with `lamp` (ticker mechanism, quotes xray, wallclock mechanism, almirah xray); Still 98 KB at 1440 / 34 KB at 390 (1x)
   - [x] Room (components/BharatTerminalRoom.tsx): prices chalked on, wiped with a smear when they run out, guessed tiles in oxblood stamped GUESSED; the boy's ladder rolls to the wiped column; feed lever on a spring, ticker wheel and tape; a REFUSED card swings under the clock; camera pushes on cut, first blank, refusal and mode change. Reveal: slips with time left (UV bars), NO DATA slots, GUESSED slips, the fetch wheel running down with a cross per refused fetch, the cupboard's drawers filling
@@ -91,12 +91,24 @@ Part 1, complete the portfolio:
     5. Reframe: board ~11% wider; a street view in the window (clipped to the window), a second clerks' desk and a broker reading by the window fill the left third. Still at 1440: 93.5 KB (was 97.9 KB): lighter wall/floor dabs, cast and scene encoded a little harder, cast prices without grain
     6. Tags, card labels, How it works entries and lamp texts marked DRAFT; all BharatTerminal drafts listed in COPY_REVIEW.md
     LinkedIn: /in/neelkachhadia everywhere (site, web résumé). Long tasks: the 59 ms one is gone (it was the board's first frame lettering everything at once); 0 at both widths, cold and warm
-  - [ ] GATE: Neel reviews C1 on the Vercel preview
-- [ ] C2. NeuroFin, Case No. 6
+  - [x] GATE: Neel approved C1 (2026-12-06); merged into main, production deploy Ready, branch deleted
+- [ ] C2. NeuroFin, Case No. 6 (branch `complete-2-neurofin`)
+  - [x] Before NeuroFin: revealed tags never overlap each other or the nav (engine `declutter`: tags pushed apart from their anchors only as needed, below the nav, inside the phone band; a crowded phone band shows each tag's big and last line); tests/tags.spec.ts on every room at 390 and 1440 (it caught ARTC, InferScale, FleetRight, KavachPay and BharatTerminal)
+  - [x] scripts/evidence-gen.py holds every hand-added entry (`fr.planner.scale`, `fr.scenarios`, ARTC `cols`, the `bt.*` entries) and reproduces content/evidence.json byte for byte; `--check` compares, tests/evidence-gen.spec.ts fails on any diff
+  - [x] Step 0: plan (read only); Neel approved 2026-12-06 with answers: README-only (no new NeuroFin README commit exists; still pinned at `1bbc81c`), festival = next on a fixed list by the IST date (lib/festivals.ts, dated table 2026 to Jan 2028 from the DoPT 2027 holiday list, officeholidays.com and hindu-blog.com; Eid dates depend on the moon sighting), Gujarati in Mukta Vaani for the shop board and the ledger's margin kinds, layer-1 link GitHub, demo video as "Watch it run" in How it works
+  - [x] Step 1: the room. A Kalbadevi accounts shop: clerk's ledger (X-ray: pencilled kind under each entry, a forecast line), cash register (mechanism: wheel and three chutes), three tins (UV: each note marked for what it is set aside for), evening paper (infrared: README line). Sim (lib/neurofin-sim.ts, all invented): a month in 48 s, two errand boys bring slips, payday splits the salary 20/70/10 into tins; "Sorted by kind (NeuroFin)" vs "One drawer"; hand in a bill; Payday. Ledger in Kalam (subset 8,100 B), Gujarati margin kinds and board in Mukta Vaani Bold (subset 8,416 B), loaded only near the room. Cards and tags: features as the README lists them (`nf.tax`, `nf.budget`, `nf.festive`, `nf.agents`, new `nf.insights`, `nf.guidance`), no measured figure anywhere. Engine: `push` ignores an anchor that is not a point (a list anchor blanked the camera). Tests: NeuroFin room flow, sim (6), tags and phone band on neurofin, readability on the room and cards; site test now checks all six rooms are built. Still: 91 KiB at 1440 / 84 at 390; scroll profile 0 long tasks; recordings below
+  - [x] Fix round (Neel's review, 2026-12-06): the camera brought down to a seated customer's height and in close, so the counter fills about 60% of the frame; the ledger in the middle, large (rows about 30 px at 1440, 18 px at 390 on a taller page), four columns in Kalam Bold, all English (kind in oxblood, particulars, rupees, paid from); tins moved to a ledge behind; a push into the book as entries are written (every handed-in bill); One drawer on the surface: kinds struck through in oxblood, "drawer" in the paid-from column, the tins shoved aside and leaning, the register's drawer open on a heap of coins, the advice card stamped UNSORTED; Sorted springs it all back. Errand boys come in from the street door at the right along the counter's front, below its top edge in the frame, never over an object; two distinct boys (shirt and satchel, shorter; kurta, taller, hands the slip up). Language: English labels everywhere, Gujarati only as the sign's small second line, painted in (Mukta Vaani no longer served; phones leave the sign unlettered because the nav covers it). New test: the ledger's painted rows measured in a screenshot of the live room (lettering ≥ 20 px at 1440, ≥ 13 px at 390, ink and kind 4.5:1 on the page, both modes)
+  - [ ] Neel: review on the preview, rewrite the [DRAFT] copy (COPY_REVIEW.md, Case No. 6), gate
 - [ ] C3. Film language: per-case transitions, poster title sequence, credits ending, the visit poster
 - [ ] C4. Content pass: Neel replaces all [DRAFT] copy; résumé PDF without phone number
 
-Part 2, effects (later): lamp modes + movement, shared hover objects, per-case eggs, site-wide eggs, market-hours/night states.
+Part 2, effects (later; not built):
+1. Lamp modes + movement
+2. Shared hover objects
+3. Per-case eggs
+4. Site-wide eggs
+5. Market-hours/night states
+   - No real market data anywhere on the site. Public display of NSE prices (spot, options, even delayed index values) needs a paid NSE display licence, and broker APIs (Upstox, Kite) forbid showing their data to third parties. Phase 5 instead: market-hours states following the real IST clock and NSE holidays; the board's simulated prices made realistic (NIFTY range, call/put pricing that moves sensibly with strike, plausible IV); a brass plate linking to NSE's live option chain; and a line that the real BharatTerminal runs on live data on Neel's own machine. Prices stay labelled invented. (Neel, 2026-12-06; replaces the real-NIFTY note.)
 
 - [x] GATE: Neel reviewed P0 + P1, checked on his phone (2026-12-06)
 - [ ] Not built yet: sound; tags in reduced motion (hidden; text covers them)
@@ -147,9 +159,11 @@ Still budget (tests/budget.spec.ts): whole visit 1.34 MB at 1440, 1.27 MB at 390
 | main before C1 | 390 | mid | 150 | 239 | 15/20885 | 692 | 476 | 189.4 |
 | C1 | 1440 | high | 167 | 234.5 | 22/26982 | 824 | 380 | 197.7 |
 | C1 | 390 | mid | 155 | 235 | 14/26317 | 839 | 484 | 197.7 |
+| C2 step 1 | 1440 | high | 158 | 234 | 41/31994 | 932 | 400 | 208.2 |
+| C2 step 1 | 390 | mid | 152 | 234 | 30/31098 | 931 | 484 | 208.2 |
 
 Long tasks while scrolling (scripts/profile-scroll.mjs, cold / warm): main 1440 2 (116, 114 ms) / 1 (126 ms), 390 0 / 0; C1 1440 1 (59 ms, BharatTerminal's first painted frame: first upload of its painter canvas and first glyph rasterising) / 0, 390 0 / 0. Neel asked to leave it for C3; the C1 fix round removed it anyway (chalk sprites made at most 8 per frame): C1 fix 1440 0 / 0, 390 0 / 0 (two runs). If it returns, it belongs to C3.
-Still budget (tests/budget.spec.ts): 1607 KB now, 1997 KB projected for eight scenes (limit 2048 KB); after the C1 fix round ~1611 KB now, 1935 KB projected (BharatTerminal 92 KiB at 1440 / 86 at 390). NeuroFin must stay at or under KavachPay's 127 KB, or the projection passes 2 MB.
+Still budget (tests/budget.spec.ts): 1607 KB now, 1997 KB projected for eight scenes (limit 2048 KB); after the C1 fix round ~1611 KB now, 1935 KB projected (BharatTerminal 92 KiB at 1440 / 86 at 390). NeuroFin must stay at or under KavachPay's 127 KB, or the projection passes 2 MB. C2 step 1: 1741 KB now, 1984 KB projected; NeuroFin 91 KiB at 1440 / 84 at 390. Scroll profile C2 step 1: 1440 0 / 0, 390 0 / 0.
 
 ## Open inputs needed from Neel
 - LinkedIn settled 2026-12-06: /in/neelkachhadia (the June 2026 résumé PDF still links /in/neel-kachhadia: fix it in the PDF)

@@ -241,7 +241,7 @@ a.plate { text-decoration: none; }
   .case-body { grid-template-columns: 1fr; padding: 32px 20px 56px; } .case-role { margin: 8px 0 0; display: table; }
   .tc-q { font-size: 11vw; } .tc-no { margin-bottom: 3vw; }
   /* phone tags: the figure, its first label line and its class or source; the cards carry the full labels */
-  .tag > span:nth-child(n+3):not(:last-child) { display: none; } .tag-stamp { padding: 6px 9px; } .tag-tag { padding: 5px 9px 5px 16px; }
+  .tag > span:nth-child(n+3):not(:last-child) { display: none; } .tag .big { font-size: 18px; } .tag { max-width: calc(100vw - 20px); } .tag-stamp { padding: 6px 9px; } .tag-tag { padding: 5px 9px 5px 16px; }
   .case-q { font-size: 40px; } .h3 { font-size: 25px; margin-top: 24px; } .lede { font-size: 16px; }
   .results { grid-template-columns: 1fr; } .card .tally { font-size: 21px; } .tally span { padding-right: 8px; } .tally span + span { padding-left: 8px; }
   .seg { display: flex; width: 100%; } .seg-l { display: none; } .seg .plate { flex: 1; }
@@ -252,6 +252,8 @@ a.plate { text-decoration: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .rm .tag { display: none; }
+/* engine.declutter: a phone band too small for every tag at full length keeps each tag's big line and its last line */
+.tags-compact .tag > span:not(:first-child):not(:last-child) { display: none; }
 
 /* web résumé option (/resume): plain, printable, on the celadon ground */
 .resume { max-width: 52em; margin: 0 auto; padding: 48px 24px 72px; }
