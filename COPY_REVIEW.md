@@ -168,7 +168,7 @@ Figures in {braces} are README words through `part()`, kept verbatim. All text b
 | neurofin.headline | Every rupee sorted first | 36 (3–5 words) |
 | neurofin.sentence | NeuroFin sorts your spending, savings and goals and suggests what to do next. | 130 |
 | neurofin.sim (house line) | A simulation of how NeuroFin works. Every rupee and bill is invented; what the README states is below. | fixed |
-| neurofin.caption | A month of the shop passes in 48 seconds. The bills, amounts, kinds and the split into tins are invented, and NeuroFin's own classifier is not run here. The README lists {budgeting, saving, goals} and {expense classification}. | 280 (now 221) |
+| neurofin.caption | A month of the shop passes in 48 seconds. The bills, amounts, kinds and the split into tins are invented, and NeuroFin's own classifier is not run here. The README lists {budgeting, saving, goals} and {expense classification}. | 280 (now 222) |
 | neurofin.live.sorted | Each bill is written in the ledger with its kind in the margin, and paid from its tin: spending, or goals for the festival. | 130 |
 | neurofin.live.sorted-payday | Payday. The salary is written in, then split three ways: savings, spending and goals. | 130 |
 | neurofin.live.sorted-low | The spending tin is running low before payday, and the merchant says so: the advice comes from the kinds. | 130 |
