@@ -117,7 +117,7 @@ class Engine {
     this.tier = t; this.manual = manual; document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
     if (t !== 'lite' && !this.gl) this.initGL();
     // a load still in flight for the old tier is dropped (gen), and the old tier's textures are freed
-    this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; if (s.near) this.load(s); });
+    this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; delete s.el.dataset.loaded; if (s.near) this.load(s); });
     this.apply(); this.listeners.forEach((cb) => cb(t));
   }
 
@@ -200,7 +200,7 @@ class Engine {
       s.tex = { far: far ?? front, mid, front: front ?? far, fore, rev, mask: tex(out) };
       s.el.dataset.gl = 'on';
     }
-    s.loaded = true; s.loading = false; this.layout(s);
+    s.loaded = true; s.loading = false; s.el.dataset.loaded = 'on'; this.layout(s);
   }
 
   /** Cover-fit the variant's crop into the stage; place DOM attachments (tags, ticker, object buttons). */

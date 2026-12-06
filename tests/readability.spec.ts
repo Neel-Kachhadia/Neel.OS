@@ -61,6 +61,8 @@ test('every view: text at least 15 px (DRAFT badges aside), contrast 4.5:1 (3:1 
   const fails: string[] = [];
   for (const [view, go] of VIEWS) {
     await go(page); await page.waitForTimeout(400);
+    // colours caught mid-transition are not what the visitor reads (a control fading from stamped to ready measured 3.18:1 once): wait for finite transitions and animations to end
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || (a.effect?.getComputedTiming().iterations ?? 1) === Infinity), undefined, { timeout: 4000 }).catch(() => {});
     const items = await collect(page);
     // the painting behind, with every glyph hidden
     await page.addStyleTag({ content: '*, *::before, *::after { color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; } .l-face { background: none !important; } .draft { background-color: inherit; }' }).then((h) => h.evaluate((s) => (s as Element).setAttribute('id', 'hide-text')));
@@ -88,14 +90,19 @@ test('every view: text at least 15 px (DRAFT badges aside), contrast 4.5:1 (3:1 
 // each row (data-ledger on the stage). Each row must be lettered large enough to read, and its ink and the margin kind must hold
 // 4.5:1 against the page, measured in a screenshot of the live room.
 test('NeuroFin ledger: the rendered rows are large enough to read and hold 4.5:1 on the page, sorted and one drawer', async ({ page }, info) => {
-  test.setTimeout(90000);
+  test.setTimeout(120000);
   const phone = info.project.name.includes('390'), minPx = phone ? 13 : 20;
   await page.goto('/?tier=mid#neurofin'); // the live painter (a WebGL tier)
   await page.evaluate(() => scrollTo(0, document.getElementById('neurofin')!.offsetTop + innerHeight * 1.4));
+  // the live painter must be running: under parallel workers the room can take a while to load (a fixed wait was flaky)
+  const state = () => page.evaluate(() => { const st = document.querySelector('[data-stage="neurofin"]') as HTMLElement; return { tier: document.documentElement.dataset.tier, gl: st.dataset.gl ?? null, rows: (JSON.parse(st.dataset.ledger ?? 'null')?.rows ?? []).length as number }; });
+  await expect.poll(async () => { const s = await state(); return s.tier === 'lite' ? 'no WebGL: the page fell back to the Still tier' : s.gl === 'on' && s.rows >= 3 ? 'ok' : JSON.stringify(s); }, { timeout: 20000, message: 'the live painter reports the ledger' }).toBe('ok');
   const fails: string[] = [];
   for (const mode of ['Sorted by kind (NeuroFin)', 'One drawer']) {
     await page.locator('#neurofin').getByRole('button', { name: mode }).click();
-    await page.waitForTimeout(5000); // a few entries written in this mode, the camera settled
+    // a few entries written in this mode (under parallel workers the month runs slower than real time: wait on the ledger, not the clock)
+    if (mode === 'One drawer') await expect.poll(() => page.evaluate(() => { const L = JSON.parse((document.querySelector('[data-stage="neurofin"]') as HTMLElement).dataset.ledger ?? 'null'); return !!L && L.rows.length >= 3 && L.rows.slice(-2).every((r: { kind: string }) => r.kind === ''); }), { timeout: 30000, message: 'two entries written in One drawer' }).toBe(true);
+    await page.waitForTimeout(mode === 'One drawer' ? 1500 : 5000); // the camera settled
     // the camera pushes into the book as entries are written: a frame caught mid-push is measured again (best of three)
     let best: string[] | null = null, res: { text: string; kind: string; h: number; ink: number; margin: number | null }[] = [];
     for (let attempt = 0; attempt < 3 && (best === null || best.length); attempt++) {
