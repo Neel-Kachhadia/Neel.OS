@@ -6,7 +6,7 @@
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
 import { spring, step, type Spring } from './spring';
 import { type Tier, override, hints, fromHints, down, governor } from './tier';
-import { drawStreet, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
+import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
 import { visit, listen } from './visit';
 
 /** Screens of scroll: the tram ride to a case's building, then the iris opening on its door (globals.css: .panel margin, scroll-margin). */
@@ -184,7 +184,7 @@ class Engine {
       for (let y = 0; y < H; y += SH) { await idle(); if (!live()) return; const d = px.getImageData(0, y, W, Math.min(SH, H - y)).data, o = out.data, off = y * W * 4; for (let i = 0; i < d.length; i += 4) o[off + i + k] = d[i + 3]; }
     }
     s.hit = { data: out.data, w: W, h: H };
-    s.objs = vr.objects.slice(0, 4).map((o, k) => { const ob = this.obj(o.id); return ob ? { ...ob, k } : { id: o.id, k, e: spring(0, 90, 1), o: [0.5, 0.5] as [number, number], pinned: this.revealAll.get(s.scene) ?? false, was: false, on: false }; }); this.sync(s);
+    s.objs = vr.objects.slice(0, 4).map((o, k) => { const ob = this.obj(o.id); return ob ? { ...ob, k, pinned: this.revealAll.get(s.scene) ?? ob.pinned } : { id: o.id, k, e: spring(0, 90, 1), o: [0.5, 0.5] as [number, number], pinned: this.revealAll.get(s.scene) ?? false, was: false, on: false }; }); this.sync(s);
     if (gpu) {
       // surface layers, binned by depth into far / mid / front / fore (each bin composited once); each texture is uploaded in its own idle moment
       const gl = this.gl as never, made: Texture[] = [], drop = () => made.forEach((t) => this.gl!.deleteTexture(t.texture as unknown as WebGLTexture));
@@ -409,25 +409,28 @@ class Engine {
     const iris = still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
     if (iris >= 1 && sec.bottom > vh * 0.5 && s.scene !== s.reached) { s.reached = s.scene; visit.reached(s.scene); } // seen open, not skipped past
-    if (iris >= 1 || top >= vh * 2.5) return;
+    // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
+    // up finds it ready); drawn only while the ride is on screen
+    if (top >= vh * 2.5 || sec.bottom < 0 || (iris >= 1 && !s.loaded)) return; // in the room, its own loading comes first
     const iEl = s.el.querySelector<HTMLElement>('.iris'), board = iEl?.querySelector<HTMLElement>('.tc-board'); if (!iEl || !board) return;
     const W = s.rect.width || innerWidth, H = s.rect.height || vh, sr = s.el.getBoundingClientRect(), b = board.getBoundingClientRect(), tx = parseFloat(s.section.style.getPropertyValue('--tx')) || 0;
+    if (!b.width) return; // the board not laid out (hidden): nothing to measure the street by
     const box = { l: b.left - sr.left - tx, r: b.right - sr.left - tx, t: b.top - sr.top, b: b.bottom - sr.top };
     // the stop's panoramas are painted in idle slices from 2.5 screens away (two stops kept at most)
     const pk = `${s.scene}|${W}|${H}|${Math.round(box.l)}|${Math.round(box.t)}`, busy = BUSY[s.scene] ?? true;
     let P = this.painted.get(pk);
     if (!P) { P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box); this.painted.set(pk, P); if (this.painted.size > 2) this.painted.delete(this.painted.keys().next().value!); }
-    if (top >= vh) return; // drawn only while the stop is on screen
+    if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
     const ride = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : performance.now() / 1000;
     // redrawn when the ride moves, while it paints in, and every frame while people walk
-    const key = `${ride.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t)) return; s.streetKey = key;
+    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && fading(P))) return; s.streetKey = key;
     const dpr = Math.min(devicePixelRatio, this.tier === 'high' ? 1.5 : 1);
     if (!this.street) { this.street = document.createElement('canvas'); this.streetX = this.street.getContext('2d')!; }
     const c = this.street; if (c.parentElement !== iEl) { iEl.prepend(c); this.stages.forEach((x) => { if (x !== s) x.streetKey = ''; }); }
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     s.section.style.setProperty('--tx', `${slideOf(ride, W).toFixed(1)}px`);
     const x = this.streetX!; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [dx, dy] = drawStreet(x, P, ride, t, busy);
+    const [dx, dy] = drawStreet(x, P, ride, t, busy, fade);
     s.section.style.setProperty('--ix', `${dx.toFixed(1)}px`); s.section.style.setProperty('--iy', `${dy.toFixed(1)}px`);
   }
 

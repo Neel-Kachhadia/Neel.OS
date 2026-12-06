@@ -84,20 +84,28 @@ const ease = (t: number) => 1 - (1 - t) ** 2.2; // the tram slows into the stop
 /** How far the destination still is to the right (CSS px): the signboard rides the same offset. */
 export const slideOf = (ride: number, W: number) => (1 - ease(ride)) * W * 1.6;
 
-export type Painted = { W: number; H: number; s: number; X0: number; F0: number; bg: HTMLCanvasElement; far: HTMLCanvasElement; near: HTMLCanvasElement; tram: HTMLCanvasElement; door: number[]; ready: boolean; U: number; g: number };
+export type Painted = { W: number; H: number; s: number; X0: number; F0: number; bg: HTMLCanvasElement; farC: HTMLCanvasElement; near: HTMLCanvasElement; tram: HTMLCanvasElement; door: number[]; ready: boolean; readyAt: number; U: number; g: number; row: Bld[]; dest: Bld; far: number[][] };
 const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
 const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 120 }) : setTimeout(f, 16));
 
 /** Start painting one stop's panoramas in idle slices (never a long task); `ready` turns true when done. */
 export function prepare(W: number, H: number, kind: Kind, busy: boolean, stop: number, board: Box): Painted {
-  const U = Math.min(H, W * 0.9), X0 = -W * 1.75, F0 = -W * 0.8, s = Math.min(devicePixelRatio || 1, 2, 4096 / (W * 2.85)), g = H * 0.84;
-  const P: Painted = { W, H, s, X0, F0, U, g, bg: cv(W * s, H * s), far: cv(W * 1.85 * s, H * s), near: cv(W * 2.85 * s, H * s), tram: cv(Math.min(W * 0.34, U * 0.58) * s, U * 0.36 * s), door: [W / 2, g - U * 0.11], ready: false };
-  const gen = paint(P, kind, busy, stop, board);
-  const step = () => { const end = performance.now() + 9; try { while (performance.now() < end) if (gen.next().done) { P.ready = true; return; } } catch (e) { P.ready = true; console.error('[street]', e); return; } ric(step); };
+  const U = Math.min(H, W * 0.9), X0 = -W * 1.75, F0 = -W * 0.8, s = Math.min(devicePixelRatio || 1, 2, 4096 / (W * 2.85)), g = H * 0.84, vp = [W / 2, H * 0.5];
+  // the layout is decided at once (cheap), so the quick sketch and the painting agree and the crossfade does not jump
+  const far: number[][] = [];
+  for (let i = 0, bx = F0; bx < W * 1.05; i++) { const r = rnd(7 + stop * 13 + i * 173), bw = U * (0.16 + r() * 0.16), bh = H * (0.3 + r() * 0.24); far.push([bx, bw, bh, 7 + stop * 13 + i * 173]); bx += bw; }
+  const pad = Math.max(U * 0.06, 16), fl = board.l - pad, fr = board.r + pad, lit = busy ? 0.34 : 0.1, row: Bld[] = [];
+  for (let i = 0, bx = fl; bx > X0 && i < 60; i++) { const sd = 31 + stop * 997 + i * 131, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx - bw, r: bx, t: g - H * (0.42 + r() * 0.3), g, u: U, seed: sd, lit, vp }); bx -= bw; }
+  for (let i = 0, bx = fr; bx < W * 1.1 && i < 40; i++) { const sd = 77 + stop * 991 + i * 137, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx, r: bx + bw, t: g - H * (0.42 + r() * 0.3), g, u: U, seed: sd, lit, vp }); bx += bw; }
+  const dest: Bld = { l: fl, r: fr, t: Math.max(H * 0.06, board.t - H * 0.09), g, u: U, seed: 5 + stop, lit: busy ? 0.4 : 0.15, kind, vp, wall: kind === 'bank' || kind === 'exchange' ? K.paper : undefined };
+  const P: Painted = { W, H, s, X0, F0, U, g, row, dest, far, bg: cv(W * s, H * s), farC: cv(W * 1.85 * s, H * s), near: cv(W * 2.85 * s, H * s), tram: cv(Math.min(W * 0.34, U * 0.58) * s, U * 0.36 * s), door: [(fl + fr) / 2, g - U * 0.11], ready: false, readyAt: 0 };
+  const gen = paint(P, busy, stop);
+  const done = () => { P.ready = true; P.readyAt = performance.now(); };
+  const step = () => { const end = performance.now() + 9; try { while (performance.now() < end) if (gen.next().done) return done(); } catch (e) { console.error('[street]', e); return done(); } ric(step); };
   ric(step); return P;
 }
 
-function* paint(P: Painted, kind: Kind, busy: boolean, stop: number, board: Box) {
+function* paint(P: Painted, busy: boolean, stop: number) {
   const { W, H, s, X0, F0, U, g } = P, vp = [W / 2, H * 0.5], dk = 1 - stop * 0.05;
   // sky: dusk, deepening a little at each stop; warm low near the vanishing point
   let x = P.bg.getContext('2d')!; x.setTransform(s, 0, 0, s, 0, 0); R = rnd(3 + stop);
@@ -112,21 +120,18 @@ function* paint(P: Painted, kind: Kind, busy: boolean, stop: number, board: Box)
   for (const ry of [0.1, 0.15]) { edge(x, [0, g + U * ry], [W, g + U * ry], mix(K.brass, K.ink, 0.35), 3); edge(x, [0, g + U * ry - 1.5], [W, g + U * ry - 1.5], RIM, 1); }
   grain(x); yield;
   // far row: buildings in the dusk haze, a few windows lit
-  x = P.far.getContext('2d')!; x.setTransform(s, 0, 0, s, -F0 * s, 0);
-  for (let i = 0, bx = F0; bx < W * 1.05; i++) {
-    R = rnd(7 + stop * 13 + i * 173); const bw = U * (0.16 + R() * 0.16), bh = H * (0.3 + R() * 0.24), t = g - bh;
+  x = P.farC.getContext('2d')!; x.setTransform(s, 0, 0, s, -F0 * s, 0);
+  for (let i = 0; i < P.far.length; i++) {
+    const [bx, bw, bh, sd] = P.far[i]; R = rnd(sd); R(); R(); const t = g - bh;
     dabs(x, rect(bx, t, bx + bw - 2, g), mix(K.teal, K.sky, 0.15), mix(K.sky, RIM, 0.3), (_, py) => 0.55 - ((py - t) / bh) * 0.45, Math.PI / 2, 5, 8, 3);
     edge(x, [bx, t], [bx + bw - 2, t], mix(RIM, K.sky, 0.3), 1.6);
     for (let wy = t + U * 0.04; wy < g - U * 0.08; wy += U * 0.06) for (let wx = bx + U * 0.025; wx < bx + bw - U * 0.04; wx += U * 0.05) if (R() < (busy ? 0.22 : 0.08)) { x.fillStyle = css(mix(LIT, K.sky, 0.25)); x.fillRect(wx, wy, U * 0.016, U * 0.024); }
-    bx += bw; if (i % 3 === 2) yield;
+    if (i % 3 === 2) yield;
   }
   grain(x); yield;
   // near row: fillers either side of the case's building, which stands centred at arrival under its signboard
   x = P.near.getContext('2d')!; x.setTransform(s, 0, 0, s, -X0 * s, 0);
-  const pad = Math.max(U * 0.06, 16), fl = board.l - pad, fr = board.r + pad, lit = busy ? 0.34 : 0.1, row: Bld[] = [];
-  for (let i = 0, bx = fl; bx > X0 && i < 60; i++) { const sd = 31 + stop * 997 + i * 131, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx - bw, r: bx, t: g - H * (0.42 + r() * 0.3), g, u: U, seed: sd, lit, vp }); bx -= bw; }
-  for (let i = 0, bx = fr; bx < W * 1.1 && i < 40; i++) { const sd = 77 + stop * 991 + i * 137, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx, r: bx + bw, t: g - H * (0.42 + r() * 0.3), g, u: U, seed: sd, lit, vp }); bx += bw; }
-  const dest: Bld = { l: fl, r: fr, t: Math.max(H * 0.06, board.t - H * 0.09), g, u: U, seed: 5 + stop, lit: busy ? 0.4 : 0.15, kind, vp, wall: kind === 'bank' || kind === 'exchange' ? K.paper : undefined };
+  const { row, dest } = P;
   for (const b of [...row, dest]) yield* side(x, b);
   for (const b of row) yield* front(x, b);
   P.door = [yield* front(x, dest), g - U * 0.11];
@@ -146,24 +151,56 @@ function* paint(P: Painted, kind: Kind, busy: boolean, stop: number, board: Box)
 const KINDS: Who['kind'][] = ['kurta', 'shirt', 'sari', 'jacket', 'boy', 'shirt', 'kurta'];
 const CLOTH = ['#D5DFCE', '#1F4B55', '#7B1F24', '#C9B78A', '#175C39'];
 /** One frame of the ride: ride 0 = far up the street, 1 = arrived; t in seconds walks the figures. Returns the doorway's centre. */
-export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number, t: number, busy: boolean): number[] {
+export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number, t: number, busy: boolean, fade = true): number[] {
   const { W, H, s, X0, F0, U, g } = P, slide = slideOf(ride, W);
-  if (!P.ready) { x.fillStyle = css(mix(K.teal, K.ink, 0.3)); x.fillRect(0, 0, W, H); x.fillStyle = css(DARK); x.fillRect(0, g, W, H - g); return [P.door[0] + slide, P.door[1]]; }
-  x.drawImage(P.bg, 0, 0, W, H);
-  x.drawImage(P.far, F0 + slide * 0.45, 0, P.far.width / s, H);
-  x.drawImage(P.near, X0 + slide, 0, P.near.width / s, H);
-  // people on the pavement, walking a little faster than the street slides (busy streets only)
-  if (busy) for (let i = 0; i < 7; i++) {
-    const dir = i % 3 ? 1 : -1, wx = (((((i * 0.37 + 0.11) * W * 2.2 + slide + dir * t * U * 0.05) % (W * 1.4)) + W * 1.4) % (W * 1.4)) - W * 0.2;
-    person(x, wx, g + U * 0.035, U * (0.15 + (i % 3) * 0.01), { kind: KINDS[i], pose: 'walk', face: dir, phase: (t * 0.9 + i * 0.3) % 1, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t });
+  // never a blank frame: until the painting is ready (a fast scroll can outrun the idle slices) a quick flat sketch of the same
+  // street stands in, and the painting crossfades over it (a cut when motion is reduced or on the Still tier)
+  const k = !P.ready ? 0 : fade ? Math.min(1, (performance.now() - P.readyAt) / 400) : 1;
+  if (k < 1) sketch(x, P, slide, ride);
+  if (k > 0) {
+    x.globalAlpha = k;
+    x.drawImage(P.bg, 0, 0, W, H);
+    x.drawImage(P.farC, F0 + slide * 0.45, 0, P.farC.width / s, H);
+    x.drawImage(P.near, X0 + slide, 0, P.near.width / s, H);
+    // people on the pavement, walking a little faster than the street slides (busy streets only)
+    if (busy) for (let i = 0; i < 7; i++) {
+      const dir = i % 3 ? 1 : -1, wx = (((((i * 0.37 + 0.11) * W * 2.2 + slide + dir * t * U * 0.05) % (W * 1.4)) + W * 1.4) % (W * 1.4)) - W * 0.2;
+      person(x, wx, g + U * 0.035, U * (0.15 + (i % 3) * 0.01), { kind: KINDS[i], pose: 'walk', face: dir, phase: (t * 0.9 + i * 0.3) % 1, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t });
+    }
+    // the tram holds at the left (the camera rides it); its wheels turn with the distance run
+    const tw = P.tram.width / s, th = P.tram.height / s, tl = W * 0.03, tt = g + U * 0.14 - th;
+    edge(x, [tl + tw * 0.55, tt + th * 0.08], [tl + tw * 0.3, H * 0.09], K.ink, 2); edge(x, [0, H * 0.09], [W, H * 0.09], mix(K.ink, K.teal, 0.3), 1.5);
+    x.drawImage(P.tram, tl, tt, tw, th);
+    const r = th * 0.1, a = ((1 - ride) * W * 1.6) / r;
+    for (const wx of [tl + tw * 0.16, tl + tw * 0.7]) { x.fillStyle = css(K.ink); x.beginPath(); x.arc(wx, tt + th * 0.93, r, 0, 7); x.fill(); x.strokeStyle = css(mix(K.brass, K.ink, 0.2)); x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i < 3; i++) { const b = a + (i * Math.PI) / 3; x.moveTo(wx - Math.cos(b) * r * 0.8, tt + th * 0.93 - Math.sin(b) * r * 0.8); x.lineTo(wx + Math.cos(b) * r * 0.8, tt + th * 0.93 + Math.sin(b) * r * 0.8); } x.stroke(); }
+    x.globalAlpha = 1;
   }
-  // the tram holds at the left (the camera rides it); its wheels turn with the distance run
-  const tw = P.tram.width / s, th = P.tram.height / s, tl = W * 0.03, tt = g + U * 0.14 - th;
-  edge(x, [tl + tw * 0.55, tt + th * 0.08], [tl + tw * 0.3, H * 0.09], K.ink, 2); edge(x, [0, H * 0.09], [W, H * 0.09], mix(K.ink, K.teal, 0.3), 1.5);
-  x.drawImage(P.tram, tl, tt, tw, th);
-  const r = th * 0.1, a = ((1 - ride) * W * 1.6) / r;
-  for (const wx of [tl + tw * 0.16, tl + tw * 0.7]) { x.fillStyle = css(K.ink); x.beginPath(); x.arc(wx, tt + th * 0.93, r, 0, 7); x.fill(); x.strokeStyle = css(mix(K.brass, K.ink, 0.2)); x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i < 3; i++) { const b = a + (i * Math.PI) / 3; x.moveTo(wx - Math.cos(b) * r * 0.8, tt + th * 0.93 - Math.sin(b) * r * 0.8); x.lineTo(wx + Math.cos(b) * r * 0.8, tt + th * 0.93 + Math.sin(b) * r * 0.8); } x.stroke(); }
   return [P.door[0] + slide, P.door[1]];
+}
+/** Is the painting still crossfading over the sketch (redraw every frame until it is not)? */
+export const fading = (P: Painted) => !P.ready || performance.now() - P.readyAt < 420;
+
+/** The quick stand-in: the same street in flat inks (the Still tier's language), cheap enough for any frame. */
+function sketch(x: CanvasRenderingContext2D, P: Painted, slide: number, ride: number) {
+  const { W, H, U, g } = P;
+  x.fillStyle = css(mix(K.teal, K.ink, 0.3)); x.fillRect(0, 0, W, g * 0.5); x.fillStyle = css(mix(K.teal, K.sky, 0.45)); x.fillRect(0, g * 0.5, W, g * 0.5 + 1);
+  x.fillStyle = css(mix(K.teal, K.sky, 0.2));
+  for (const [bx, bw, bh] of P.far) { const l = bx + slide * 0.45; if (l < W && l + bw > 0) x.fillRect(l, g - bh, bw - 2, bh); }
+  const win = new Path2D(), lit = new Path2D();
+  for (const b of [...P.row, P.dest]) {
+    const l = b.l + slide, r = b.r + slide; if (r < 0 || l > W) continue;
+    const wall = b.wall ?? WALLS[Math.abs(b.seed) % WALLS.length]; x.fillStyle = css(mix(wall, SHADE, 0.45)); x.fillRect(l, b.t, r - l, g - b.t);
+    x.fillStyle = css(RIM); x.fillRect(l - U * 0.008, b.t, r - l + U * 0.016, 2.5);
+    const rr = rnd(b.seed);
+    for (let y = b.t + U * 0.05; y < g - U * 0.2; y += U * 0.1) for (let wx = l + U * 0.04; wx < r - U * 0.06; wx += U * 0.085) (rr() < b.lit ? lit : win).rect(wx, y, U * 0.04, U * 0.058);
+  }
+  x.fillStyle = css(DARK); x.fill(win); x.fillStyle = css(LIT); x.fill(lit);
+  const d = P.door[0] + slide, dw = Math.max(U * 0.1, 34), dh = U * 0.22; x.fillStyle = css(mix(LIT, K.ox, 0.25)); x.fillRect(d - dw / 2, g - dh, dw, dh);
+  x.fillStyle = css(mix(SHADE, K.paper, 0.3)); x.fillRect(0, g, W, U * 0.05); x.fillStyle = css(mix(K.ink, K.teal, 0.4)); x.fillRect(0, g + U * 0.05, W, H - g);
+  const tw = Math.min(W * 0.34, U * 0.58), th = U * 0.36, tl = W * 0.03, tt = g + U * 0.14 - th;
+  x.fillStyle = css(mix(K.paper, K.ink, 0.15)); x.fillRect(tl, tt + th * 0.16, tw * 0.86, th * 0.34); x.fillStyle = css(K.ox); x.fillRect(tl, tt + th * 0.5, tw * 0.86, th * 0.42);
+  x.fillStyle = css(K.ink); for (const wx of [tl + tw * 0.16, tl + tw * 0.7]) { x.beginPath(); x.arc(wx, tt + th * 0.93, th * 0.1, 0, 7); x.fill(); }
+  void ride;
 }
 
 /** Paint a whole generator at once (the poster draws on request, not during scrolling). */

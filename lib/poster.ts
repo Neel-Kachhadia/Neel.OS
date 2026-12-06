@@ -1,5 +1,5 @@
 // "The poster your visit made" (C3): a 1080×1350 one-sheet drawn in the browser from this visit (lib/visit.ts), composed like the
-// intro poster: the painted dusk street (the intro's own painting), the six case buildings painted in the street's dabs with their
+// intro poster: the painted dusk street (the intro's own painting, cropped around the clock tower), the six case buildings painted in the street's dabs with their
 // windows lit for the cases opened, the title lettered like the site, a film poster's billing block. Loaded only near the credits;
 // drawn only when the visitor asks. Nothing leaves the browser.
 import { front, run, grain, STOPS } from './street';
@@ -47,12 +47,16 @@ function letter(x: CanvasRenderingContext2D, text: string, y: number, px: number
 
 export async function draw(c: HTMLCanvasElement, f: Facts, name: string) {
   const css = getComputedStyle(document.documentElement), display = css.getPropertyValue('--f-display').trim() || 'serif', body = css.getPropertyValue('--f-body').trim() || 'sans-serif';
-  const [sky, scene, cast] = await Promise.all(['sky', 'scene', 'cast'].map((l) => img(`/scenes/intro/phone/${l}@2x.webp`)));
+  const [sky, scene, cast] = await Promise.all(['sky', 'scene', 'cast'].map((l) => img(`/scenes/intro/desktop/${l}@2x.webp`)));
   await Promise.all([document.fonts.load(`120px ${display}`), document.fonts.load(`600 40px ${body}`), document.fonts.load(`400 24px ${body}`)]).catch(() => {});
   c.width = W; c.height = H; const x = c.getContext('2d')!;
   // the intro's painted street at dusk, as on the site's phone poster
   x.fillStyle = '#1F4B55'; x.fillRect(0, 0, W, H);
-  for (const i of [sky, scene, cast]) if (i) { const k = W / i.width; x.drawImage(i, 0, -i.height * k * 0.04, W, i.height * k); }
+  // the intro's desktop painting (sharp at this size), cropped tight around the clock tower: the arcade on the left and the block
+  // on the right stay outside the frame (their corners would fall behind the case buildings), so no sliver of a building shows at
+  // either edge; the clock sits just under the title, the case buildings stand in front of the tower's foot
+  // (the street layers sit 145 px lower than the sky, so the clock clears the title; their top is open sky)
+  [sky, scene, cast].forEach((i, n) => { if (!i) return; const k = i.width / 1440, sx = 545 * k, sw = 440 * k; x.drawImage(i, sx, 0, sw, (sw * H) / W, 0, n ? 145 : 0, W, H); });
   x.fillStyle = TINT[f.bucket]; x.fillRect(0, 0, W, H);
   // title, high on the sky
   x.textAlign = 'center'; x.fillStyle = C.paper; x.font = `600 36px ${body}`; x.fillText('NEEL KACHHADIA', W / 2, 92); x.font = `600 26px ${body}`; x.fillText('in', W / 2, 132);
@@ -70,7 +74,7 @@ export async function draw(c: HTMLCanvasElement, f: Facts, name: string) {
   grain(x);
   // the stamp, once a case is opened
   if (f.closed) { const st = `CASES CLOSED ${f.closed} OF 6`; x.font = `600 36px ${body}`; const sw = x.measureText(st).width / 2 + 30;
-    x.save(); x.translate(W - 70 - sw, 520); x.rotate(-0.1); x.fillStyle = C.paper; x.fillRect(-sw, -46, sw * 2, 92); x.strokeStyle = C.oxblood; x.lineWidth = 6; x.strokeRect(-sw + 9, -37, sw * 2 - 18, 74);
+    x.save(); x.translate(60 + sw, 600); x.rotate(-0.08); x.fillStyle = C.paper; x.fillRect(-sw, -46, sw * 2, 92); x.strokeStyle = C.oxblood; x.lineWidth = 6; x.strokeRect(-sw + 9, -37, sw * 2 - 18, 74);
     x.fillStyle = C.oxblood; x.textAlign = 'center'; x.fillText(st, 0, 13); x.restore(); }
   // the billing block: a one-sheet's credits, set tight under the buildings
   x.textAlign = 'center'; let y = 1066;
