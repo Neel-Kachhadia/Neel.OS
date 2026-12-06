@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 const out = `${root}public/share`; mkdirSync(out, { recursive: true });
 const browser = await launch();
 const page = await (await browser.newContext({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' })).newPage();
-const HIDE = '.topnav, .skip, .draft, .scene-room > .panel { display: none !important; } html { scrollbar-width: none; }';
+const HIDE = '.topnav, .skip, .scene-room > .panel { display: none !important; } html { scrollbar-width: none; }';
 // the panel is hidden, so the room is one screen tall: its top, with the iris forced open
 const room = async (id) => { await page.evaluate((id) => { const s = document.getElementById(id); scrollTo(0, s.offsetTop); delete s.dataset.iris; s.style.setProperty('--iris', '1'); }, id); await page.evaluate((id) => window.__engine.setRevealAll(id, true), id); };
 const shots = {

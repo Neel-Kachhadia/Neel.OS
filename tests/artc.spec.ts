@@ -111,7 +111,7 @@ test('KavachPay room: a burst against the wall, the same burst checked-then-paid
   await room.getByRole('button', { name: 'Check, then pay' }).click();
   await expect(burst).toHaveAttribute('aria-disabled', 'false', { timeout: 12000 }); // the limit rolls over first
   await burst.click();
-  await expect(live).toContainText('the dial is past the limit');
+  await expect(live).toContainText('the dial passed the limit');
   await room.getByRole('button', { name: 'Reserve first (KavachPay)' }).click();
   await room.getByRole('button', { name: 'Revoke the mandate' }).click();
   await expect(live).toContainText('The mandate is revoked');

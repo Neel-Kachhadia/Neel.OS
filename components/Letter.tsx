@@ -27,4 +27,5 @@ export function Letter({ text, tone = 'poster', className = '', lang, paint, by 
   );
 }
 
-export const Draft = ({ children = 'DRAFT' }: { children?: string }) => <span className="draft">{children}</span>;
+// a résumé line with no source yet, marked until Neel fixes it in the résumé itself
+export const Check = ({ children }: { children: string }) => <span className="check">{children}</span>;

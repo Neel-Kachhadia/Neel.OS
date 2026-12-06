@@ -1,6 +1,6 @@
 import type { Manifest } from '@/lib/engine';
 import { intro } from '@/content/artc';
-import { Letter, Draft } from './Letter';
+import { Letter } from './Letter';
 import { Painting, RmPair } from './Painting';
 import { Segs } from './Segs';
 import { IntroLife } from './IntroLife';
@@ -33,7 +33,7 @@ export function Intro({ m }: { m: Manifest }) {
           </h1>
           <Letter text={'दलाल स्ट्रीट फ़ाइल्स'} tone="deva" className="t-deva" lang="hi" paint={[2.2, 2.7]} by="word" />
           <div className="hero-card">
-            <p className="summary">{hero.summary} {hero.summaryDraft && <Draft />}</p>
+            <p className="summary">{hero.summary}</p>
             <HeroLinks />
           </div>
         </div>
@@ -41,7 +41,7 @@ export function Intro({ m }: { m: Manifest }) {
           <p className="by">{b.by}<b>{b.name}</b></p>
           <p className="cast">{b.cast.map((c, i) => <span key={c}>{i ? <i aria-hidden="true"> · </i> : null}{c}</span>)}</p>
           <p className="with">{b.with}</p>
-          <p className="tagline">{b.tag} {b.tagDraft && <Draft />}</p>
+          <p className="tagline">{b.tag}</p>
         </div>
       </div>
       <p id="clock-text" className="sr">{intro.objects.clock.text}</p>

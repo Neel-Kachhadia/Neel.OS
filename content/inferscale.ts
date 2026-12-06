@@ -1,4 +1,4 @@
-// Scene copy for InferScale. Every figure goes through part()/fig(); drafts are marked and must be rewritten by Neel.
+// Scene copy for InferScale. Every figure goes through part()/fig().
 // The README presents this as a trade-off on small-sample development evidence, and FIFO stays the recommended default.
 import { fig, part } from './index';
 import type { Seg } from './artc';
@@ -18,11 +18,11 @@ export const isSimInput = {
 
 export const inferscale = {
   caseNo: 'Case No. 2',
-  question: ['The case of the', 'late first word'], questionDraft: true,
-  headline: 'First word sooner, at a cost', headlineDraft: true,
-  sentence: 'InferScale decides which AI request the GPU serves next; one policy starts answers sooner but finishes fewer of them.', sentenceDraft: true,
+  question: ['The case of the', 'late first word'],
+  headline: 'First word sooner, at a cost',
+  sentence: 'InferScale decides which AI request the GPU serves next; one policy starts answers sooner but finishes fewer of them.',
   sim: 'A simulation of how InferScale works. Real results below.',
-  caption: ['Time on screen is compressed. The queue follows each policy\'s rule and turns away that policy\'s measured share of requests; the machine prints at one speed in both, so the measured drop in output shows only in the figures. Measured on ', setup, '.'] as Seg[], captionDraft: true,
+  caption: ['Time on screen is compressed. Each policy orders the queue by its own rule and turns away its measured share of requests. Print speed is the same in both, so the measured drop in output shows only in the figures. Measured on ', setup, '.'] as Seg[],
   // the two policies, as the segmented control names them, and SA-WDS in plain words beside it
   policies: { fifo: ['In order', 'FIFO'] as [string, string], sawds: ['Chat first', 'SA-WDS scheduler'] as [string, string] },
   note: 'Chat first gives chat requests more turns at the teleprinter than long batch jobs. A batch job that has waited long enough moves up, so it is never stuck forever, and a request close to its deadline is hurried along.',
@@ -30,7 +30,7 @@ export const inferscale = {
     fifo: ['In order. Every request waits its turn, so a chat request can sit behind a long batch job.'] as Seg[],
     sawds: ['Chat first. Chat requests go ahead of batch jobs in the queue, and more requests are turned away.'] as Seg[],
   },
-  verdict: ['Putting chat first got the first word out sooner.', 'The price: less printed, more turned away. Serving in order stays the default.'], verdictDraft: true,
+  verdict: ['Putting chat first got the first word out sooner.', 'The price: less printed, more turned away. Serving in order stays the default.'],
   // tags in the X-ray, by policy; `for` is the object that reveals them
   tags: {
     ttftF: { anchor: 'tag.ttft', for: 'rack', kind: 'stamp' as const, show: 'fifo', lines: [ttftF, 'slowest 1 in 100 chat requests', 'wait for the first word', 'development, small sample'] as Seg[] },

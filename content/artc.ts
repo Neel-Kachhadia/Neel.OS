@@ -1,4 +1,4 @@
-// Scene copy for the intro and ARTC. Every figure goes through part()/fig(); drafts are marked and must be rewritten by Neel.
+// Scene copy for the intro and ARTC. Every figure goes through part()/fig().
 import { fig, part } from './index';
 
 export type Seg = string | ReturnType<typeof part>;
@@ -15,7 +15,7 @@ export const intro = {
     by: 'Written, directed and built by', name: 'Neel Kachhadia',
     cast: ['ARTC', 'InferScale', 'FleetRight', 'KavachPay', 'BharatTerminal', 'NeuroFin'],
     with: 'KavachPay with Arnav Bhandari, NASHG80 and Kalp Rambhia',
-    tag: 'Six cases where milliseconds and money matter', tagDraft: true,
+    tag: 'Six cases where milliseconds and money matter',
   },
   objects: { clock: { label: 'Exchange clock', text: 'Inside the clock: a gear train turns the hands, regulated by a pendulum.' } },
 };
@@ -26,11 +26,11 @@ const attempts = part('artc.attempts', 'at most two active attempts and three to
 
 export const artc = {
   caseNo: 'Case No. 1',
-  question: ['Who held up', 'request #4,812?'], questionDraft: true,
-  headline: 'Traffic that routes around trouble', headlineDraft: true,
-  sentence: 'When one server stalls, ARTC sends a backup request to another and keeps whichever answer arrives first.', sentenceDraft: true,
+  question: ['Who held up', 'request #4,812?'],
+  headline: 'Traffic that routes around trouble',
+  sentence: 'When one server stalls, ARTC sends a backup request to another and keeps whichever answer arrives first.',
   sim: 'A simulation of how ARTC works. Real results below.',
-  caption: ['Time on screen is compressed so that 1 ms and 154 ms both fit. Healthy counters answer on the timing of the one-hour run; the stalled counter replays the one exploratory trial.'] as Seg[], captionDraft: true,
+  caption: ['Time on screen is compressed so that 1 ms and 154 ms both fit. Healthy counters answer on the timing of the one-hour run; the stalled counter replays the one exploratory trial.'] as Seg[],
   // live region, by state: what the simulation is doing (the figures live once, on the cards)
   live: {
     stalledCopies: ['A2 stalled. A slip that waits too long is copied down the tube to another counter; the first answer back is used.'] as Seg[],
@@ -38,7 +38,7 @@ export const artc = {
     healthy: ['All three counters healthy. Slips are answered as they arrive.'] as Seg[],
   },
   // the case, closed: the final beat after the interaction
-  verdict: ['Counter A2 held up request #4,812.', 'A copy sent to A3 answered first.'], verdictDraft: true,
+  verdict: ['Counter A2 held up request #4,812.', 'A copy sent to A3 answered first.'],
   // hand-lettered tags in the X-ray, placed at the painting's attachment points; `for` is the object that reveals them
   tags: {
     pile: { anchor: 'tag.pile', for: 'a2', kind: 'tag' as const, show: 'stalled', lines: [unhedged, 'without copies', 'slowest 1 in 100', 'one exploratory trial'] as Seg[] },

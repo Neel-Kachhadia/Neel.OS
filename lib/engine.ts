@@ -270,8 +270,9 @@ class Engine {
       for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) {
         const a = G[i], b = G[j], ox = (a.w + b.w) / 2 + M - Math.abs(a.x - b.x), oy = (a.h + b.h) / 2 + M - Math.abs(a.y - b.y);
         if (ox <= 0 || oy <= 0) continue; moved = true;
-        // apart along the shorter way out (up and down preferred: tags read in a column)
-        if (oy <= ox * 1.5) { const d = a.y <= b.y ? -oy / 2 - 0.5 : oy / 2 + 0.5; a.y += d; b.y -= d; }
+        // apart along the shorter way out (up and down preferred: tags read in a column); always up and down when the two cannot
+        // stand side by side within the stage (the edges would only push them back together)
+        if (oy <= ox * 1.5 || a.w + b.w + M * 3 > r.width) { const d = a.y <= b.y ? -oy / 2 - 0.5 : oy / 2 + 0.5; a.y += d; b.y -= d; }
         else { const d = a.x <= b.x ? -ox / 2 - 0.5 : ox / 2 + 0.5; a.x += d; b.x -= d; }
       }
       G.forEach(clamp); if (!moved) break;

@@ -1,4 +1,4 @@
-// Scene copy for FleetRight. Every figure goes through part()/fig(); drafts are marked and must be rewritten by Neel.
+// Scene copy for FleetRight. Every figure goes through part()/fig().
 // One measured figure (the planner's time); the cost results are simulated with synthetic costs and say so beside them.
 import { fig, part } from './index';
 import type { Seg } from './artc';
@@ -11,11 +11,11 @@ const refused = (why: string) => ['Plan refused', why] as Seg[];
 
 export const fleetright = {
   caseNo: 'Case No. 3',
-  question: ['How many rooms', 'is just enough?'], questionDraft: true,
-  headline: 'Just enough servers, checked twice', headlineDraft: true,
-  sentence: 'FleetRight plans how many servers a service needs, and a separate checker refuses any plan that breaks the rules.', sentenceDraft: true,
+  question: ['How many rooms', 'is just enough?'],
+  headline: 'Just enough servers, checked twice',
+  sentence: 'FleetRight plans how many servers a service needs, and a separate checker refuses any plan that breaks the rules.',
   sim: 'A simulation of how FleetRight works. Real results below.',
-  caption: ['Time on screen is compressed. Rooms take a while to open, as servers do: "', part('fr.hpa', 'startup, readiness and node activation take tens of seconds'), '". Against reactive baselines the README finds FleetRight ', part('fr.honest', 'often cheaper but frequently by taking more SLO-violation windows'), '. ', part('fr.synthetic', 'It has never run in production and its cost figures are synthetic.')] as Seg[], captionDraft: true,
+  caption: ['Rooms open slowly, as servers do: "', part('fr.hpa', 'startup, readiness and node activation take tens of seconds'), '". Against reactive baselines it is ', part('fr.honest', 'often cheaper but frequently by taking more SLO-violation windows'), '. ', part('fr.synthetic', 'It has never run in production and its cost figures are synthetic.')] as Seg[],
   controls: { crowd: 'Crowd', floor: 'Close floor 3', reopen: 'Reopen floor 3', spoil: 'Slip in a bad plan' },
   live: {
     steady: ['The plan holds: enough rooms for the crowd, in both wings, with spare to lose any one floor.'] as Seg[],
@@ -27,7 +27,7 @@ export const fleetright = {
     'refused-n1': ['A bad plan was slipped in: no spare, so closing any floor would leave guests without beds. The inspector refused it, and the lodge keeps the last plan that passed.'] as Seg[],
     'refused-wings': ['A bad plan was slipped in: every room in one wing. The inspector refused it, and the lodge keeps the last plan that passed.'] as Seg[],
   },
-  verdict: ['Just enough: the crowd, plus the spare to lose any one floor.', 'And the inspector checks every plan before a room opens.'], verdictDraft: true,
+  verdict: ['Just enough: the crowd, plus the spare to lose any one floor.', 'And the inspector checks every plan before a room opens.'],
   tags: {
     plan: { anchor: 'tag.plan', for: 'reception', kind: 'stamp' as const, show: 'any', lines: [p95, ['to plan ', scale] as Seg[], 'slowest 1 in 20', 'measured, Release build'] as (Seg | Seg[])[] },
     passed: { anchor: 'tag.verdict', for: 'booth', kind: 'stamp' as const, show: 'passed', lines: ['Plan passed', 'enough beds', 'any one floor can close', 'both wings in use'] as Seg[] },
