@@ -133,7 +133,7 @@ Part 1, complete the portfolio: **done** (C1–C4 merged into main 2026-12-06; b
 2026-12-06: Site renamed to The Dalal Street Ledger by Neel's decision.
 
 Part 1.5 (Neel, 2026-12-06): three parts, each on its own branch from main, in this order. Rules as Part 1: authored by Neel Kachhadia <kachhadianeel155@gmail.com>, no AI attribution, no force-push, main only through merges Neel approves, every figure from evidence.json via fig(id), no invented copy ([DRAFT] and listed).
-- [ ] A. Rename to "The Dalal Street Ledger" (branch `rename-ledger`). Case vocabulary stays (Case No., Case closed, the Investigator, the lamp).
+- [x] A. Rename to "The Dalal Street Ledger" (branch `rename-ledger`, merged a3155d1, production confirmed, branch deleted; title lines set to one width, share images regenerated without the hero card; suite 146 passed). Case vocabulary stays (Case No., Case closed, the Investigator, the lamp).
   - Intro lettering THE DALAL / STREET LEDGER, balanced at 1440 and 390; title-painting sequence re-timed for the new letters.
   - Devanagari subtitle दलाल स्ट्रीट का बही-खाता (painted or subset font, every glyph and conjunct correct); in tests/devanagari.spec.ts, old string removed.
   - Page titles, meta, Open Graph/Twitter, all share images regenerated; visit poster title; credits; end card; alt and SR text.
