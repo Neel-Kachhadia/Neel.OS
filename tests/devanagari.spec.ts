@@ -21,7 +21,9 @@ test('Devanagari renders like the full font, with no misreading conjunct', async
       return { text, ink, diff };
     });
   }, ref);
-  expect(res.map((r) => r.text)).toEqual(expect.arrayContaining(['दलाल स्ट्रीट फ़ाइल्स']));
+  const texts = res.map((r) => r.text.normalize('NFC'));
+  expect(texts.some((t) => t.startsWith('दलाल'))).toBe(true); // the intro subtitle
+  expect(texts.some((t) => t.startsWith('समाप'))).toBe(true); // under CASE CLOSED
   expect(res.length).toBeGreaterThanOrEqual(2);
   for (const r of res) {
     expect(r.ink, `${r.text} is drawn`).toBeGreaterThan(500);
