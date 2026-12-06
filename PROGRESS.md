@@ -105,7 +105,7 @@ Part 2, effects (later; not built):
 3. Per-case eggs
 4. Site-wide eggs
 5. Market-hours/night states
-   - Real NIFTY data. NIFTY 50 index values on the BharatTerminal board and the street state come from a real delayed feed via a cached server route (API key server-side, cache 1–15 min), labelled with source, "delayed" and as-of time. Option strikes stay simulated and labelled invented. If the feed fails, tiles go blank (fail closed), never guessed. Step 0 of that phase compares providers' free tiers and display terms, and proposes the CLAUDE.md carve-out for live market data. (Added by Neel 2026-12-06.)
+   - No real market data anywhere on the site. Public display of NSE prices (spot, options, even delayed index values) needs a paid NSE display licence, and broker APIs (Upstox, Kite) forbid showing their data to third parties. Phase 5 instead: market-hours states following the real IST clock and NSE holidays; the board's simulated prices made realistic (NIFTY range, call/put pricing that moves sensibly with strike, plausible IV); a brass plate linking to NSE's live option chain; and a line that the real BharatTerminal runs on live data on Neel's own machine. Prices stay labelled invented. (Neel, 2026-12-06; replaces the real-NIFTY note.)
 
 - [x] GATE: Neel reviewed P0 + P1, checked on his phone (2026-12-06)
 - [ ] Not built yet: sound; tags in reduced motion (hidden; text covers them)
