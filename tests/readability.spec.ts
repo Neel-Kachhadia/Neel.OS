@@ -5,7 +5,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const VIEWS: [string, (p: Page) => Promise<void>][] = [
-  ['hero', async (p) => { await p.waitForTimeout(2400); }],
+  ['hero', async (p) => { await p.waitForTimeout(3800); }], // the title painted (to 2.7 s) and the billing printed (to 3.5 s)
   ['artc title card', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop)); }],
   ['artc room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.4)); await p.locator('#artc').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
   ['inferscale room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('inferscale')!.offsetTop + innerHeight * 1.4)); await p.locator('#inferscale').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
@@ -32,7 +32,7 @@ const collect = (p: Page) => p.evaluate(() => {
   const seen = new Set<Element>();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement!; if (!n.textContent!.trim() || seen.has(el)) continue; seen.add(el);
-    if (el.closest('.sr, .tier-l, [aria-hidden="true"]:not(.ticker):not(.tag):not(.titlecard), .l-ext, .l-out, script, style, option, .srcline')) continue;
+    if (el.closest('.sr, .tier-l, [aria-hidden="true"]:not(.ticker):not(.tag):not(.titlecard):not(.l-face), .l-ext, .l-out, script, style, option, .srcline')) continue;
     const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
     let vis = true; for (let a: Element | null = el; a; a = a.parentElement) { const s = getComputedStyle(a); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.5) { vis = false; break; } } if (!vis) continue;
     // topmost at its centre? (text covered by the nav or a panel is not what the visitor reads)
@@ -105,12 +105,18 @@ test('NeuroFin ledger: the rendered rows are large enough to read and hold 4.5:1
     await page.waitForTimeout(mode === 'One drawer' ? 1500 : 5000); // the camera settled
     // the camera pushes into the book as entries are written: a frame caught mid-push is measured again (best of three)
     let best: string[] | null = null, res: { text: string; kind: string; h: number; ink: number; margin: number | null }[] = [];
-    for (let attempt = 0; attempt < 3 && (best === null || best.length); attempt++) {
-      if (attempt) await page.waitForTimeout(1200);
-      const L = await page.evaluate(() => JSON.parse((document.querySelector('[data-stage="neurofin"]') as HTMLElement).dataset.ledger ?? 'null'));
+    const read = () => page.evaluate(() => JSON.parse((document.querySelector('[data-stage="neurofin"]') as HTMLElement).dataset.ledger ?? 'null'));
+    for (let attempt = 0, steady = 0; steady < 3 && attempt < 12 && (best === null || best.length); attempt++) {
+      if (attempt) await page.waitForTimeout(600);
+      // measure only a frame in which the book did not move: the rows reported before and after the screenshot must agree
+      // (under load a screenshot can take long enough for the camera's push to shift the page under stale boxes)
+      const L = await read();
       expect(L, 'the painter reports the ledger').not.toBeNull();
       expect(L.rows.length).toBeGreaterThanOrEqual(3);
       const shot = (await page.screenshot()).toString('base64');
+      const L2 = await read(), boxes = (x: { rows: { rect: number[]; kindRect: number[] }[] }) => JSON.stringify(x.rows.map((r) => [r.rect, r.kindRect].map((b) => b.map(Math.round))));
+      if (boxes(L) !== boxes(L2)) continue;
+      steady++;
       res = await page.evaluate(async ([b64, rows]) => {
         const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
         const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d')!; x.drawImage(img, 0, 0); const k = img.width / innerWidth;
@@ -129,6 +135,7 @@ test('NeuroFin ledger: the rendered rows are large enough to read and hold 4.5:1
       }
       if (best === null || f.length < best.length) best = f;
     }
+    expect(best, `${mode}: a frame in which the ledger held still`).not.toBeNull();
     fails.push(...best!);
     if (mode === 'One drawer') expect(res.every((r) => r.kind === '' || res.indexOf(r) < res.length - 2)).toBe(true); // the newest entries carry no kind
   }
