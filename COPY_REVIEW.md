@@ -204,6 +204,15 @@ Figures in {braces} are README words through `part()`, kept verbatim. All text b
 | id | current text | limit |
 |---|---|---|
 | ending.note | Thank you for investigating. | 40 |
+| ending.title | Case closed (with समाप्त beneath; your decision 2026-12-06) | fixed |
+| roll.heading | The cases | 20 |
+| roll.lines | Every figure quoted from the projects' READMEs at pinned commits · Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta and Mukta Vaani (Ek Type), all SIL Open Font License 1.1 · Paintings: placeholders drawn in code; no AI imagery · Built with Next.js · WebGL · TypeScript | factual |
+| roll.kavachpay | NASHG80 (Razorpay payments layer): GitHub handle until the teammate agrees to a real name | your call |
+| roll.thanks | none (add names if you want a thank-you line) | your call |
+| poster.heading | The poster your visit made | 32 |
+| poster.note | Drawn in your browser from what you did on this visit. Nothing is uploaded, and it is forgotten when this tab closes. | 140 |
+| poster.default | The Investigator (shown when no name is typed after "Starring") | 24 |
+| poster.footer (painted) | Made in your browser from this visit · nothing uploaded | 60 |
 
 ## Still open beyond copy
 - Positioning, role and bio in your words. The hero summary above is the only one on the site.
