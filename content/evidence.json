@@ -2014,6 +2014,812 @@
       },
       "label": "forecasting",
       "scope": "feature statement"
+    },
+    {
+      "id": "st.cpp.artc",
+      "repo": "ARTC",
+      "line": 3,
+      "quote": "ARTC is a C++23 unary gRPC traffic layer",
+      "class": "stack",
+      "basis": {
+        "line": 3,
+        "quote": "ARTC is a C++23 unary gRPC traffic layer"
+      },
+      "label": "C++",
+      "scope": "stack"
+    },
+    {
+      "id": "st.cpp.is",
+      "repo": "InferScale",
+      "line": 3,
+      "quote": "InferScale is a C++20 single-GPU inference runtime",
+      "class": "stack",
+      "basis": {
+        "line": 3,
+        "quote": "InferScale is a C++20 single-GPU inference runtime"
+      },
+      "label": "C++",
+      "scope": "stack"
+    },
+    {
+      "id": "st.cpp.fr",
+      "repo": "FleetRight",
+      "line": 59,
+      "quote": "a C++20 compiler",
+      "class": "stack",
+      "basis": {
+        "line": 59,
+        "quote": "a C++20 compiler"
+      },
+      "label": "C++",
+      "scope": "stack"
+    },
+    {
+      "id": "st.py.fr",
+      "repo": "FleetRight",
+      "file": "pyproject.toml",
+      "line": 4,
+      "quote": "requires-python = \">=3.11\"",
+      "class": "stack",
+      "basis": {
+        "line": 4,
+        "quote": "requires-python = \">=3.11\""
+      },
+      "label": "Python",
+      "scope": "stack"
+    },
+    {
+      "id": "st.py.bt",
+      "repo": "BharatTerminal",
+      "line": 5,
+      "quote": "**Python/FastAPI analytics service**",
+      "class": "stack",
+      "basis": {
+        "line": 5,
+        "quote": "**Python/FastAPI analytics service**"
+      },
+      "label": "Python",
+      "scope": "stack"
+    },
+    {
+      "id": "st.py.nf",
+      "repo": "NeuroFin",
+      "file": "backend/neurofin_backend/agent/requirements.txt",
+      "line": 6,
+      "quote": "langgraph>=1.0.3",
+      "class": "stack",
+      "basis": {
+        "line": 6,
+        "quote": "langgraph>=1.0.3"
+      },
+      "label": "Python",
+      "scope": "stack"
+    },
+    {
+      "id": "st.ts.kp",
+      "repo": "KavachPay",
+      "file": "package.json",
+      "line": 84,
+      "quote": "\"typescript\": \"^5\"",
+      "class": "stack",
+      "basis": {
+        "line": 84,
+        "quote": "\"typescript\": \"^5\""
+      },
+      "label": "TypeScript",
+      "scope": "stack"
+    },
+    {
+      "id": "st.ts.bt",
+      "repo": "BharatTerminal",
+      "line": 85,
+      "quote": "React 18, TypeScript, Vite",
+      "class": "stack",
+      "basis": {
+        "line": 85,
+        "quote": "React 18, TypeScript, Vite"
+      },
+      "label": "TypeScript",
+      "scope": "stack"
+    },
+    {
+      "id": "st.rust.bt",
+      "repo": "BharatTerminal",
+      "line": 5,
+      "quote": "**Rust runtime**",
+      "class": "stack",
+      "basis": {
+        "line": 5,
+        "quote": "**Rust runtime**"
+      },
+      "label": "Rust",
+      "scope": "stack"
+    },
+    {
+      "id": "st.grpc.artc",
+      "repo": "ARTC",
+      "line": 3,
+      "quote": "unary gRPC traffic layer",
+      "class": "stack",
+      "basis": {
+        "line": 3,
+        "quote": "unary gRPC traffic layer"
+      },
+      "label": "gRPC",
+      "scope": "stack"
+    },
+    {
+      "id": "st.proto.fr",
+      "repo": "FleetRight",
+      "line": 59,
+      "quote": "Protobuf compiler and runtime",
+      "class": "stack",
+      "basis": {
+        "line": 59,
+        "quote": "Protobuf compiler and runtime"
+      },
+      "label": "Protobuf",
+      "scope": "stack"
+    },
+    {
+      "id": "st.fastapi.fr",
+      "repo": "FleetRight",
+      "file": "pyproject.toml",
+      "line": 6,
+      "quote": "\"fastapi>=0.115,<1\"",
+      "class": "stack",
+      "basis": {
+        "line": 6,
+        "quote": "\"fastapi>=0.115,<1\""
+      },
+      "label": "FastAPI",
+      "scope": "stack"
+    },
+    {
+      "id": "st.fastapi.bt",
+      "repo": "BharatTerminal",
+      "file": "compute/pyproject.toml",
+      "line": 11,
+      "quote": "\"fastapi==0.141.1\"",
+      "class": "stack",
+      "basis": {
+        "line": 11,
+        "quote": "\"fastapi==0.141.1\""
+      },
+      "label": "FastAPI",
+      "scope": "stack"
+    },
+    {
+      "id": "st.pg.fr",
+      "repo": "FleetRight",
+      "line": 27,
+      "quote": "C++ verifier -> PostgreSQL plan + journal",
+      "class": "stack",
+      "basis": {
+        "line": 27,
+        "quote": "C++ verifier -> PostgreSQL plan + journal"
+      },
+      "label": "PostgreSQL",
+      "scope": "stack"
+    },
+    {
+      "id": "st.redis.bt",
+      "repo": "BharatTerminal",
+      "line": 24,
+      "quote": "Short-lived live cache with **Redis**",
+      "class": "stack",
+      "basis": {
+        "line": 24,
+        "quote": "Short-lived live cache with **Redis**"
+      },
+      "label": "Redis",
+      "scope": "stack"
+    },
+    {
+      "id": "st.redis.nf",
+      "repo": "NeuroFin",
+      "file": "backend/neurofin_backend/kalman/requirements.txt",
+      "line": 1,
+      "quote": "redis>=4.5.0",
+      "class": "stack",
+      "basis": {
+        "line": 1,
+        "quote": "redis>=4.5.0"
+      },
+      "label": "Redis",
+      "scope": "stack"
+    },
+    {
+      "id": "st.react.kp",
+      "repo": "KavachPay",
+      "line": 14,
+      "quote": "React 19",
+      "class": "stack",
+      "basis": {
+        "line": 14,
+        "quote": "React 19"
+      },
+      "label": "React",
+      "scope": "stack"
+    },
+    {
+      "id": "st.react.bt",
+      "repo": "BharatTerminal",
+      "line": 85,
+      "quote": "| Frontend | React 18, TypeScript, Vite |",
+      "class": "stack",
+      "basis": {
+        "line": 85,
+        "quote": "| Frontend | React 18, TypeScript, Vite |"
+      },
+      "label": "React",
+      "scope": "stack"
+    },
+    {
+      "id": "st.react.nf",
+      "repo": "NeuroFin",
+      "file": "package.json",
+      "line": 19,
+      "quote": "\"react\": \"^19.2.0\"",
+      "class": "stack",
+      "basis": {
+        "line": 19,
+        "quote": "\"react\": \"^19.2.0\""
+      },
+      "label": "React",
+      "scope": "stack"
+    },
+    {
+      "id": "st.next.kp",
+      "repo": "KavachPay",
+      "line": 14,
+      "quote": "Next.js 15 (App Router)",
+      "class": "stack",
+      "basis": {
+        "line": 14,
+        "quote": "Next.js 15 (App Router)"
+      },
+      "label": "Next.js",
+      "scope": "stack"
+    },
+    {
+      "id": "st.docker.artc",
+      "repo": "ARTC",
+      "line": 174,
+      "quote": "CMake/Ninja, Docker Compose",
+      "class": "stack",
+      "basis": {
+        "line": 174,
+        "quote": "CMake/Ninja, Docker Compose"
+      },
+      "label": "Docker",
+      "scope": "stack"
+    },
+    {
+      "id": "st.docker.fr",
+      "repo": "FleetRight",
+      "line": 60,
+      "quote": "Docker (PostgreSQL",
+      "class": "stack",
+      "basis": {
+        "line": 60,
+        "quote": "Docker (PostgreSQL"
+      },
+      "label": "Docker",
+      "scope": "stack"
+    },
+    {
+      "id": "st.k8s.fr",
+      "repo": "FleetRight",
+      "line": 6,
+      "quote": "applied to Kubernetes through",
+      "class": "stack",
+      "basis": {
+        "line": 6,
+        "quote": "applied to Kubernetes through"
+      },
+      "label": "Kubernetes",
+      "scope": "stack"
+    },
+    {
+      "id": "st.langgraph.nf",
+      "repo": "NeuroFin",
+      "file": "backend/neurofin_backend/agent/requirements.txt",
+      "line": 6,
+      "quote": "langgraph>=1.0.3",
+      "class": "stack",
+      "basis": {
+        "line": 6,
+        "quote": "langgraph>=1.0.3"
+      },
+      "label": "LangGraph",
+      "scope": "stack"
+    },
+    {
+      "id": "st.llama.is",
+      "repo": "InferScale",
+      "line": 3,
+      "quote": "The pinned llama.cpp library loads the model",
+      "class": "stack",
+      "basis": {
+        "line": 3,
+        "quote": "The pinned llama.cpp library loads the model"
+      },
+      "label": "llama.cpp",
+      "scope": "stack"
+    },
+    {
+      "id": "st.cuda.is",
+      "repo": "InferScale",
+      "line": 40,
+      "quote": "C++20, CMake, Ninja, CUDA 13",
+      "class": "stack",
+      "basis": {
+        "line": 40,
+        "quote": "C++20, CMake, Ninja, CUDA 13"
+      },
+      "label": "CUDA",
+      "scope": "stack"
+    },
+    {
+      "id": "st.js.nf",
+      "repo": "NeuroFin",
+      "file": "backend/package.json",
+      "line": 9,
+      "quote": "\"start\": \"node server.js\"",
+      "class": "stack",
+      "basis": {
+        "line": 9,
+        "quote": "\"start\": \"node server.js\""
+      },
+      "label": "JavaScript",
+      "scope": "stack"
+    },
+    {
+      "id": "st.express.nf",
+      "repo": "NeuroFin",
+      "file": "backend/package.json",
+      "line": 17,
+      "quote": "\"express\": \"^4.21.2\"",
+      "class": "stack",
+      "basis": {
+        "line": 17,
+        "quote": "\"express\": \"^4.21.2\""
+      },
+      "label": "Node.js and Express",
+      "scope": "stack"
+    },
+    {
+      "id": "st.flask.nf",
+      "repo": "NeuroFin",
+      "file": "backend/neurofin_backend/api/requirements.txt",
+      "line": 1,
+      "quote": "flask",
+      "class": "stack",
+      "basis": {
+        "line": 1,
+        "quote": "flask"
+      },
+      "label": "Flask",
+      "scope": "stack"
+    },
+    {
+      "id": "st.duckdb.bt",
+      "repo": "BharatTerminal",
+      "line": 23,
+      "quote": "Historical storage with **DuckDB**",
+      "class": "stack",
+      "basis": {
+        "line": 23,
+        "quote": "Historical storage with **DuckDB**"
+      },
+      "label": "DuckDB",
+      "scope": "stack"
+    },
+    {
+      "id": "st.sqlite.bt",
+      "repo": "BharatTerminal",
+      "line": 25,
+      "quote": "Alert/config persistence with **SQLite**",
+      "class": "stack",
+      "basis": {
+        "line": 25,
+        "quote": "Alert/config persistence with **SQLite**"
+      },
+      "label": "SQLite",
+      "scope": "stack"
+    },
+    {
+      "id": "st.ws.bt",
+      "repo": "BharatTerminal",
+      "line": 36,
+      "quote": "Angel One SmartAPI / WebSocket",
+      "class": "stack",
+      "basis": {
+        "line": 36,
+        "quote": "Angel One SmartAPI / WebSocket"
+      },
+      "label": "WebSocket",
+      "scope": "stack"
+    },
+    {
+      "id": "st.boost.is",
+      "repo": "InferScale",
+      "file": "CMakeLists.txt",
+      "line": 5,
+      "quote": "find_package(Boost",
+      "class": "stack",
+      "basis": {
+        "line": 5,
+        "quote": "find_package(Boost"
+      },
+      "label": "Boost",
+      "scope": "stack"
+    },
+    {
+      "id": "st.voice.kp",
+      "repo": "KavachPay",
+      "line": 63,
+      "quote": "Google Gemini and Groq Whisper",
+      "class": "stack",
+      "basis": {
+        "line": 63,
+        "quote": "Google Gemini and Groq Whisper"
+      },
+      "label": "Gemini and Groq Whisper",
+      "scope": "stack"
+    },
+    {
+      "id": "st.openai.nf",
+      "repo": "NeuroFin",
+      "file": "backend/neurofin_backend/agent/requirements.txt",
+      "line": 3,
+      "quote": "openai==1.0.0",
+      "class": "stack",
+      "basis": {
+        "line": 3,
+        "quote": "openai==1.0.0"
+      },
+      "label": "OpenAI API",
+      "scope": "stack"
+    },
+    {
+      "id": "st.sklearn.bt",
+      "repo": "BharatTerminal",
+      "file": "compute/pyproject.toml",
+      "line": 30,
+      "quote": "\"scikit-learn==1.5.2\"",
+      "class": "stack",
+      "basis": {
+        "line": 30,
+        "quote": "\"scikit-learn==1.5.2\""
+      },
+      "label": "scikit-learn",
+      "scope": "stack"
+    },
+    {
+      "id": "st.xgboost.bt",
+      "repo": "BharatTerminal",
+      "file": "compute/pyproject.toml",
+      "line": 38,
+      "quote": "\"xgboost==2.1.4\"",
+      "class": "stack",
+      "basis": {
+        "line": 38,
+        "quote": "\"xgboost==2.1.4\""
+      },
+      "label": "XGBoost",
+      "scope": "stack"
+    },
+    {
+      "id": "st.lightgbm.bt",
+      "repo": "BharatTerminal",
+      "file": "compute/pyproject.toml",
+      "line": 16,
+      "quote": "\"lightgbm==4.6.0\"",
+      "class": "stack",
+      "basis": {
+        "line": 16,
+        "quote": "\"lightgbm==4.6.0\""
+      },
+      "label": "LightGBM",
+      "scope": "stack"
+    },
+    {
+      "id": "st.three.kp",
+      "repo": "KavachPay",
+      "file": "package.json",
+      "line": 67,
+      "quote": "\"three\": \"^0.186.0\"",
+      "class": "stack",
+      "basis": {
+        "line": 67,
+        "quote": "\"three\": \"^0.186.0\""
+      },
+      "label": "Three.js",
+      "scope": "stack"
+    },
+    {
+      "id": "st.r3f.kp",
+      "repo": "KavachPay",
+      "file": "package.json",
+      "line": 44,
+      "quote": "\"@react-three/fiber\": \"^9.7.0\"",
+      "class": "stack",
+      "basis": {
+        "line": 44,
+        "quote": "\"@react-three/fiber\": \"^9.7.0\""
+      },
+      "label": "React Three Fiber",
+      "scope": "stack"
+    },
+    {
+      "id": "st.gsap.kp",
+      "repo": "KavachPay",
+      "file": "package.json",
+      "line": 52,
+      "quote": "\"gsap\": \"^3.15.0\"",
+      "class": "stack",
+      "basis": {
+        "line": 52,
+        "quote": "\"gsap\": \"^3.15.0\""
+      },
+      "label": "GSAP",
+      "scope": "stack"
+    },
+    {
+      "id": "st.gsap.nf",
+      "repo": "NeuroFin",
+      "file": "package.json",
+      "line": 17,
+      "quote": "\"gsap\": \"^3.13.0\"",
+      "class": "stack",
+      "basis": {
+        "line": 17,
+        "quote": "\"gsap\": \"^3.13.0\""
+      },
+      "label": "GSAP",
+      "scope": "stack"
+    },
+    {
+      "id": "st.tw.kp",
+      "repo": "KavachPay",
+      "file": "package.json",
+      "line": 66,
+      "quote": "\"tailwindcss\": \"^4.2.1\"",
+      "class": "stack",
+      "basis": {
+        "line": 66,
+        "quote": "\"tailwindcss\": \"^4.2.1\""
+      },
+      "label": "Tailwind CSS",
+      "scope": "stack"
+    },
+    {
+      "id": "st.tw.nf",
+      "repo": "NeuroFin",
+      "file": "package.json",
+      "line": 41,
+      "quote": "\"tailwindcss\": \"^4.1.17\"",
+      "class": "stack",
+      "basis": {
+        "line": 41,
+        "quote": "\"tailwindcss\": \"^4.1.17\""
+      },
+      "label": "Tailwind CSS",
+      "scope": "stack"
+    },
+    {
+      "id": "st.vite.bt",
+      "repo": "BharatTerminal",
+      "line": 85,
+      "quote": "| Frontend | React 18, TypeScript, Vite |",
+      "class": "stack",
+      "basis": {
+        "line": 85,
+        "quote": "| Frontend | React 18, TypeScript, Vite |"
+      },
+      "label": "Vite",
+      "scope": "stack"
+    },
+    {
+      "id": "st.vite.nf",
+      "repo": "NeuroFin",
+      "file": "package.json",
+      "line": 7,
+      "quote": "\"dev\": \"vite\"",
+      "class": "stack",
+      "basis": {
+        "line": 7,
+        "quote": "\"dev\": \"vite\""
+      },
+      "label": "Vite",
+      "scope": "stack"
+    },
+    {
+      "id": "st.tauri.bt",
+      "repo": "BharatTerminal",
+      "line": 5,
+      "quote": "**Tauri desktop shell**",
+      "class": "stack",
+      "basis": {
+        "line": 5,
+        "quote": "**Tauri desktop shell**"
+      },
+      "label": "Tauri",
+      "scope": "stack"
+    },
+    {
+      "id": "st.recharts.nf",
+      "repo": "NeuroFin",
+      "file": "package.json",
+      "line": 24,
+      "quote": "\"recharts\": \"^3.4.1\"",
+      "class": "stack",
+      "basis": {
+        "line": 24,
+        "quote": "\"recharts\": \"^3.4.1\""
+      },
+      "label": "Recharts",
+      "scope": "stack"
+    },
+    {
+      "id": "st.plotly.bt",
+      "repo": "BharatTerminal",
+      "file": "package.json",
+      "line": 19,
+      "quote": "\"plotly.js-dist-min\": \"^3.6.0\"",
+      "class": "stack",
+      "basis": {
+        "line": 19,
+        "quote": "\"plotly.js-dist-min\": \"^3.6.0\""
+      },
+      "label": "Plotly",
+      "scope": "stack"
+    },
+    {
+      "id": "st.cmake.artc",
+      "repo": "ARTC",
+      "line": 146,
+      "quote": "cmake -S . -B build/debug",
+      "class": "stack",
+      "basis": {
+        "line": 146,
+        "quote": "cmake -S . -B build/debug"
+      },
+      "label": "CMake",
+      "scope": "stack"
+    },
+    {
+      "id": "st.cmake.is",
+      "repo": "InferScale",
+      "line": 40,
+      "quote": "C++20, CMake, Ninja, CUDA 13",
+      "class": "stack",
+      "basis": {
+        "line": 40,
+        "quote": "C++20, CMake, Ninja, CUDA 13"
+      },
+      "label": "CMake",
+      "scope": "stack"
+    },
+    {
+      "id": "st.cmake.fr",
+      "repo": "FleetRight",
+      "line": 59,
+      "quote": "CMake >= 3.20",
+      "class": "stack",
+      "basis": {
+        "line": 59,
+        "quote": "CMake >= 3.20"
+      },
+      "label": "CMake",
+      "scope": "stack"
+    },
+    {
+      "id": "st.linux.artc",
+      "repo": "ARTC",
+      "line": 174,
+      "quote": "The validation scripts require Linux",
+      "class": "stack",
+      "basis": {
+        "line": 174,
+        "quote": "The validation scripts require Linux"
+      },
+      "label": "Linux",
+      "scope": "stack"
+    },
+    {
+      "id": "st.gtest.fr",
+      "repo": "FleetRight",
+      "line": 60,
+      "quote": "GoogleTest, Python >= 3.11",
+      "class": "stack",
+      "basis": {
+        "line": 60,
+        "quote": "GoogleTest, Python >= 3.11"
+      },
+      "label": "GoogleTest",
+      "scope": "stack"
+    },
+    {
+      "id": "st.gtest.is",
+      "repo": "InferScale",
+      "file": "CMakeLists.txt",
+      "line": 6,
+      "quote": "find_package(GTest",
+      "class": "stack",
+      "basis": {
+        "line": 6,
+        "quote": "find_package(GTest"
+      },
+      "label": "GoogleTest",
+      "scope": "stack"
+    },
+    {
+      "id": "st.pytest.fr",
+      "repo": "FleetRight",
+      "line": 67,
+      "quote": "python -m pytest -q python/tests",
+      "class": "stack",
+      "basis": {
+        "line": 67,
+        "quote": "python -m pytest -q python/tests"
+      },
+      "label": "pytest",
+      "scope": "stack"
+    },
+    {
+      "id": "st.pytest.bt",
+      "repo": "BharatTerminal",
+      "line": 414,
+      "quote": "uv run --frozen pytest -q",
+      "class": "stack",
+      "basis": {
+        "line": 414,
+        "quote": "uv run --frozen pytest -q"
+      },
+      "label": "pytest",
+      "scope": "stack"
+    },
+    {
+      "id": "st.aws.kp",
+      "repo": "KavachPay",
+      "line": 105,
+      "quote": "DynamoDB (Single-Table), Cognito, KMS & Lambda definitions",
+      "class": "stack",
+      "basis": {
+        "line": 105,
+        "quote": "DynamoDB (Single-Table), Cognito, KMS & Lambda definitions"
+      },
+      "label": "AWS (Lambda, KMS, Cognito, CDK)",
+      "scope": "stack"
+    },
+    {
+      "id": "st.dynamo.kp",
+      "repo": "KavachPay",
+      "line": 105,
+      "quote": "DynamoDB (Single-Table)",
+      "class": "stack",
+      "basis": {
+        "line": 105,
+        "quote": "DynamoDB (Single-Table)"
+      },
+      "label": "DynamoDB",
+      "scope": "stack"
+    },
+    {
+      "id": "st.razorpay.kp",
+      "repo": "KavachPay",
+      "line": 32,
+      "quote": "Razorpay",
+      "class": "stack",
+      "basis": {
+        "line": 32,
+        "quote": "Razorpay"
+      },
+      "label": "Razorpay",
+      "scope": "stack"
     }
   ]
 }

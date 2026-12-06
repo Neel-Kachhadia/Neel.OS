@@ -225,6 +225,89 @@ f('nf.budget', N, 'Personalized budgeting, saving, goals and investment insights
 f('nf.tax', N, 'Tax optimization and expense classification', 'design', 'nf.feat', 'classification', 'feature statement')
 f('nf.festive', N, 'Forecasting tools and festive financial planning', 'design', 'nf.feat', 'forecasting', 'feature statement')
 
+# stack (Part 1.5 B): the tools, each proved by a README line or a dependency manifest at the pinned commit (copies of the
+# manifests in research/manifests/<repo>/<path>, refreshed with `npm run readmes`). The proof line is its own basis: the class
+# is "stack" (the project's code uses it), never a result. KavachPay: only Neel's layer, plus the team's tools marked as such.
+mlines = {}
+def mfind(repo, file, q, near=None):
+    key = (repo, file)
+    if key not in mlines: mlines[key] = open(f'{ROOT}research/manifests/{repo}/{file}', encoding='utf-8').read().split('\n')
+    hits = [i + 1 for i, l in enumerate(mlines[key]) if q in l]
+    if not hits: sys.exit(f'NOT FOUND {repo}/{file}: {q}')
+    if len(hits) > 1:
+        if near is None: sys.exit(f'AMBIGUOUS {repo}/{file}: {q} {hits}')
+        return min(hits, key=lambda h: abs(h - near))
+    return hits[0]
+def st(id, repo, quote, label, file=None, near=None):
+    ln = mfind(repo, file, quote, near) if file else find(repo, quote, near)
+    F.append(dict(id=id, repo=repo, **({'file': file} if file else {}), line=ln, quote=quote, **{'class': 'stack'}, basis=dict(line=ln, quote=quote), label=label, scope='stack'))
+KP, NF, NFB = 'package.json', 'package.json', 'backend/package.json'
+NFA, NFAPI, NFK = 'backend/neurofin_backend/agent/requirements.txt', 'backend/neurofin_backend/api/requirements.txt', 'backend/neurofin_backend/kalman/requirements.txt'
+BTP, BTJ, FRP = 'compute/pyproject.toml', 'package.json', 'pyproject.toml'
+# core
+st('st.cpp.artc', A, 'ARTC is a C++23 unary gRPC traffic layer', 'C++')
+st('st.cpp.is', I, 'InferScale is a C++20 single-GPU inference runtime', 'C++')
+st('st.cpp.fr', R, 'a C++20 compiler', 'C++')
+st('st.py.fr', R, 'requires-python = ">=3.11"', 'Python', FRP)
+st('st.py.bt', T, '**Python/FastAPI analytics service**', 'Python')
+st('st.py.nf', N, 'langgraph>=1.0.3', 'Python', NFA)
+st('st.ts.kp', K, '"typescript": "^5"', 'TypeScript', KP)
+st('st.ts.bt', T, 'React 18, TypeScript, Vite', 'TypeScript')
+st('st.rust.bt', T, '**Rust runtime**', 'Rust')
+st('st.grpc.artc', A, 'unary gRPC traffic layer', 'gRPC')
+st('st.proto.fr', R, 'Protobuf compiler and runtime', 'Protobuf')
+st('st.fastapi.fr', R, '"fastapi>=0.115,<1"', 'FastAPI', FRP)
+st('st.fastapi.bt', T, '"fastapi==0.141.1"', 'FastAPI', BTP)
+st('st.pg.fr', R, 'C++ verifier -> PostgreSQL plan + journal', 'PostgreSQL')
+st('st.redis.bt', T, 'Short-lived live cache with **Redis**', 'Redis')
+st('st.redis.nf', N, 'redis>=4.5.0', 'Redis', NFK)
+st('st.react.kp', K, 'React 19', 'React')
+st('st.react.bt', T, '| Frontend | React 18, TypeScript, Vite |', 'React')
+st('st.react.nf', N, '"react": "^19.2.0"', 'React', NF)
+st('st.next.kp', K, 'Next.js 15 (App Router)', 'Next.js')
+st('st.docker.artc', A, 'CMake/Ninja, Docker Compose', 'Docker')
+st('st.docker.fr', R, 'Docker (PostgreSQL', 'Docker')
+st('st.k8s.fr', R, 'applied to Kubernetes through', 'Kubernetes')
+st('st.langgraph.nf', N, 'langgraph>=1.0.3', 'LangGraph', NFA)
+st('st.llama.is', I, 'The pinned llama.cpp library loads the model', 'llama.cpp')
+st('st.cuda.is', I, 'C++20, CMake, Ninja, CUDA 13', 'CUDA')
+# also used
+st('st.js.nf', N, '"start": "node server.js"', 'JavaScript', NFB)
+st('st.express.nf', N, '"express": "^4.21.2"', 'Node.js and Express', NFB)
+st('st.flask.nf', N, 'flask', 'Flask', NFAPI, near=1)
+st('st.duckdb.bt', T, 'Historical storage with **DuckDB**', 'DuckDB')
+st('st.sqlite.bt', T, 'Alert/config persistence with **SQLite**', 'SQLite')
+st('st.ws.bt', T, 'Angel One SmartAPI / WebSocket', 'WebSocket')
+st('st.boost.is', I, 'find_package(Boost', 'Boost', 'CMakeLists.txt')
+st('st.voice.kp', K, 'Google Gemini and Groq Whisper', 'Gemini and Groq Whisper')
+st('st.openai.nf', N, 'openai==1.0.0', 'OpenAI API', NFA)
+st('st.sklearn.bt', T, '"scikit-learn==1.5.2"', 'scikit-learn', BTP)
+st('st.xgboost.bt', T, '"xgboost==2.1.4"', 'XGBoost', BTP)
+st('st.lightgbm.bt', T, '"lightgbm==4.6.0"', 'LightGBM', BTP)
+st('st.three.kp', K, '"three": "^0.186.0"', 'Three.js', KP)
+st('st.r3f.kp', K, '"@react-three/fiber": "^9.7.0"', 'React Three Fiber', KP)
+st('st.gsap.kp', K, '"gsap": "^3.15.0"', 'GSAP', KP)
+st('st.gsap.nf', N, '"gsap": "^3.13.0"', 'GSAP', NF)
+st('st.tw.kp', K, '"tailwindcss": "^4.2.1"', 'Tailwind CSS', KP)
+st('st.tw.nf', N, '"tailwindcss": "^4.1.17"', 'Tailwind CSS', NF)
+st('st.vite.bt', T, '| Frontend | React 18, TypeScript, Vite |', 'Vite')
+st('st.vite.nf', N, '"dev": "vite"', 'Vite', NF)
+st('st.tauri.bt', T, '**Tauri desktop shell**', 'Tauri')
+st('st.recharts.nf', N, '"recharts": "^3.4.1"', 'Recharts', NF)
+st('st.plotly.bt', T, '"plotly.js-dist-min": "^3.6.0"', 'Plotly', BTJ)
+st('st.cmake.artc', A, 'cmake -S . -B build/debug', 'CMake')
+st('st.cmake.is', I, 'C++20, CMake, Ninja, CUDA 13', 'CMake')
+st('st.cmake.fr', R, 'CMake >= 3.20', 'CMake')
+st('st.linux.artc', A, 'The validation scripts require Linux', 'Linux')
+st('st.gtest.fr', R, 'GoogleTest, Python >= 3.11', 'GoogleTest')
+st('st.gtest.is', I, 'find_package(GTest', 'GoogleTest', 'CMakeLists.txt')
+st('st.pytest.fr', R, 'python -m pytest -q python/tests', 'pytest')
+st('st.pytest.bt', T, 'uv run --frozen pytest -q', 'pytest')
+# the KavachPay team's (credited in the room): shown as the team's, not Neel's
+st('st.aws.kp', K, 'DynamoDB (Single-Table), Cognito, KMS & Lambda definitions', 'AWS (Lambda, KMS, Cognito, CDK)')
+st('st.dynamo.kp', K, 'DynamoDB (Single-Table)', 'DynamoDB')
+st('st.razorpay.kp', K, 'Razorpay', 'Razorpay', near=32)
+
 ids = [x['id'] for x in F]; assert len(ids) == len(set(ids))
 ev['figures'] = F
 text = json.dumps(ev, indent=2, ensure_ascii=False) + '\n'
