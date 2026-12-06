@@ -38,11 +38,11 @@ test('reduced motion: Auto resolves to Reduced and shows surface and reveal side
   await expect(page.locator('#artc .rm-pair')).toBeVisible();
 });
 
-test('unbuilt cases: title cards are 50-60% of the screen; solo projects say so', async ({ page }) => {
+test('every case is a painted room now; solo projects say so, the team project credits its team', async ({ page }) => {
   await page.goto('/');
-  const cards = page.locator('.case-file .case-card');
-  expect(await cards.count()).toBeGreaterThan(0);
-  for (const r of await cards.evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().height / innerHeight))) { expect(r).toBeGreaterThanOrEqual(0.5); expect(r).toBeLessThanOrEqual(0.6); }
-  await expect(page.locator('#neurofin .case-role')).toHaveText('Solo project');
-  await expect(page.locator('#neurofin .case-closed .say')).toBeVisible();
+  // the readable case file stood in for a case until its scene was built; all six are built
+  await expect(page.locator('.case-file')).toHaveCount(0);
+  for (const id of ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin']) await expect(page.locator(`#${id}.scene-room`)).toHaveCount(1);
+  for (const id of ['bharatterminal', 'neurofin']) await expect(page.locator(`#${id} .case-role`)).toHaveText('Solo project');
+  await expect(page.locator('#kavachpay .credits dt')).toHaveCount(4);
 });

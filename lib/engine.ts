@@ -345,7 +345,7 @@ class Engine {
    */
   push(scene: string, at: number[] | string, amt = 0.15, hold = 0.6) {
     const s = this.stages.find((x) => x.scene === scene); if (!s || !s.loaded || this.rm) return;
-    const pt = typeof at === 'string' ? (s.vr.anchors[at] as number[] | undefined) : at; if (!pt) return;
+    const pt = typeof at === 'string' ? (s.vr.anchors[at] as number[] | undefined) : at; if (!pt || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) return; // an anchor that is not a point is ignored
     const [X, Y] = s.map.p(pt), c = s.cam; c.ev = [Math.max(0, Math.min(1, X / s.map.w)), Math.max(0, Math.min(1, Y / s.map.h))];
     Object.assign(c.push, { target: amt, k: 160, c: 2 * 0.75 * Math.sqrt(160) }); c.until = performance.now() + hold * 1000;
   }

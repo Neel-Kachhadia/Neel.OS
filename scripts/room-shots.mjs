@@ -8,6 +8,14 @@ import { root, launch } from './browser.mjs';
 const [room = 'bharatterminal', outDir = 'review/rooms'] = process.argv.slice(2), out = `${root}${outDir}`; mkdirSync(out, { recursive: true });
 // each step: what to do, then how long the scene plays before the shot
 const STEPS = {
+  neurofin: [
+    ['sorted', async () => {}, 4000],
+    ['reveal', async (r) => r.getByRole('button', { name: 'Reveal all' }).click(), 1800],
+    ['payday', async (r) => { await r.getByRole('button', { name: 'Cover all' }).click(); await r.getByRole('button', { name: 'Payday' }).click(); }, 1800],
+    ['bill', async (r) => r.getByRole('button', { name: 'Festival gifts' }).click(), 4200],
+    ['drawer', async (r) => r.getByRole('button', { name: 'One drawer' }).click(), 6000],
+    ['drawer-reveal', async (r) => r.getByRole('button', { name: 'Reveal all' }).click(), 1800],
+  ],
   bharatterminal: [
     ['open', async () => {}, 2500],
     ['reveal', async (r) => r.getByRole('button', { name: 'Reveal all' }).click(), 1500],

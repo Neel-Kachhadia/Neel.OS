@@ -218,6 +218,8 @@ f('bt.sqlite', T, 'Used for lightweight local state such as alerts and supportin
 
 N='NeuroFin'
 f('nf.what', N, 'NeuroFin is an AI-powered financial planning platform', 'design', 'nf.what', 'what it is', 'README description')
+f('nf.insights', N, 'personalized insights for budgeting, investments, tax optimization, and financial goal tracking', 'design', 'nf.what', 'what it gives', 'README description')
+f('nf.guidance', N, 'intelligent agent-based guidance, real-time analytics', 'design', 'nf.what', 'how it guides', 'README description')
 f('nf.agents', N, 'Agentic AI system with role-based intelligence', 'design', 'nf.feat', 'architecture', 'feature statement; no measured figure in README')
 f('nf.budget', N, 'Personalized budgeting, saving, goals and investment insights', 'design', 'nf.feat', 'budgeting', 'feature statement')
 f('nf.tax', N, 'Tax optimization and expense classification', 'design', 'nf.feat', 'classification', 'feature statement')

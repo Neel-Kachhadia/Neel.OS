@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 // Under "Reveal all" every room shows its tags and stamps at once. None may overlap another, or sit under the site's nav.
 // Tags are tilted, so each is tested as its real rotated rectangle (separating axes), not its axis-aligned box.
 // Phone: only what shows in the scene band counts (the panel covers the rest of the stage).
-const ROOMS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal'];
+const ROOMS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin'];
 
 async function open(page: Page, id: string, phone: boolean) {
   if (phone) await page.locator(`#${id} .bench`).evaluate((b) => scrollTo(0, scrollY + b.getBoundingClientRect().top - innerHeight * 0.42));

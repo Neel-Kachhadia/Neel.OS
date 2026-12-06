@@ -15,7 +15,7 @@ Classes: **measured** (the README reports a measured run) · **development** (th
 | FleetRight | 7 | 0 | 5 | 6 | 4 |
 | KavachPay | 0 | 0 | 0 | 17 | 0 |
 | BharatTerminal | 0 | 0 | 0 | 20 | 3 |
-| NeuroFin | 0 | 0 | 0 | 5 | 0 |
+| NeuroFin | 0 | 0 | 0 | 7 | 0 |
 
 - **ARTC, FleetRight, InferScale** have measured figures. ARTC's headline is the one-hour soak; its hedging result is one exploratory trial. InferScale's scheduler comparison is development evidence and a trade-off. FleetRight's cost results are simulated with synthetic costs.
 - **KavachPay, BharatTerminal, NeuroFin** have no measured figures. Their rooms show mechanisms only, labelled as simulations.
@@ -204,6 +204,8 @@ Classes: **measured** (the README reports a measured run) · **development** (th
 | id | quote (verbatim) | label | class, in the README's own words | scope / caveat shown beside it | line |
 |---|---|---|---|---|---|
 | `nf.what` | NeuroFin is an AI-powered financial planning platform | what it is | **design** — "NeuroFin is an AI-powered financial planning platform" ([L3](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L3)) | README description | [L3](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L3) |
+| `nf.insights` | personalized insights for budgeting, investments, tax optimization, and financial goal tracking | what it gives | **design** — "NeuroFin is an AI-powered financial planning platform" ([L3](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L3)) | README description | [L3](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L3) |
+| `nf.guidance` | intelligent agent-based guidance, real-time analytics | how it guides | **design** — "NeuroFin is an AI-powered financial planning platform" ([L3](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L3)) | README description | [L3](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L3) |
 | `nf.agents` | Agentic AI system with role-based intelligence | architecture | **design** — " # Features" ([L5](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L5)) | feature statement; no measured figure in README | [L7](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L7) |
 | `nf.budget` | Personalized budgeting, saving, goals and investment insights | budgeting | **design** — " # Features" ([L5](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L5)) | feature statement | [L8](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L8) |
 | `nf.tax` | Tax optimization and expense classification | classification | **design** — " # Features" ([L5](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L5)) | feature statement | [L9](https://github.com/Neel-Kachhadia/NeuroFin/blob/1bbc81c0269074fba891b271dccde7d738f8baba/README.md?plain=1#L9) |

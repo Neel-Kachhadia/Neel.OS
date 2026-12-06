@@ -73,7 +73,16 @@ for (const [w, vp] of Object.entries(VIEWPORTS)) {
   await mark('guess a price', async () => { await btClick(/Guess a price/); await page.waitForTimeout(3000); await btClick(/Leave it blank/); await btClick(/Restore the feed/); await page.waitForTimeout(2000); });
   await mark('exchange rate-limits', async () => { await btClick(/Exchange rate-limits/); await page.waitForTimeout(4000); });
   await mark('BharatTerminal reveal all', async () => { await btClick(/Reveal all|Cover all/); await page.waitForTimeout(2500); await btClick(/Reveal all|Cover all/); await page.waitForTimeout(800); });
-  await mark('scroll to the end', () => scroll(btTop + 8, 2400));
+  // NeuroFin: title card, iris, the lamp on the ledger, payday, a handed-in bill, one drawer, Reveal all
+  const nfTop = await top('neurofin');
+  await mark('scroll: NeuroFin card and iris', () => scroll(nfTop + (phone ? 1.25 : 1.3), 2400));
+  const nfClick = async (name) => { const b = page.locator('#neurofin').getByRole('button', { name }); phone ? await b.tap() : await b.click(); };
+  await mark('lamp/tap on the ledger', async () => { const c = await box('ledger'); if (phone) await page.touchscreen.tap(c.x, Math.min(c.y, 330)); else { await page.mouse.move(c.x - 300, c.y - 100, { steps: 5 }); await page.mouse.move(c.x, c.y, { steps: 3 }); } await page.waitForTimeout(2500); });
+  await mark('payday', async () => { await nfClick(/^Payday$/); await page.waitForTimeout(4000); });
+  await mark('hand in a bill', async () => { await nfClick(/Festival gifts/); await page.waitForTimeout(4500); });
+  await mark('one drawer', async () => { await nfClick(/One drawer/); await page.waitForTimeout(4500); await nfClick(/Sorted by kind/); await page.waitForTimeout(1500); });
+  await mark('NeuroFin reveal all', async () => { await nfClick(/Reveal all|Cover all/); await page.waitForTimeout(2500); await nfClick(/Reveal all|Cover all/); await page.waitForTimeout(800); });
+  await mark('scroll to the end', () => scroll(nfTop + 8, 2400));
   const live = await page.locator('#artc [role=status]').innerText();
   const report = { label, width: +w, tier: phases.at(-1).tier, requestedTier: tier, reducedMotion: !!rm, lcpMs: lcp, secs: Math.round((Date.now() - t0) / 1000), phases, bytes: Object.fromEntries(Object.entries(bytes).map(([k, v]) => [k + 'KB', Math.round(v / 102.4) / 10])), live, errors };
   writeFileSync(`${dir}/report.json`, JSON.stringify(report, null, 1));

@@ -1938,6 +1938,32 @@
       "scope": "README description"
     },
     {
+      "id": "nf.insights",
+      "repo": "NeuroFin",
+      "line": 3,
+      "quote": "personalized insights for budgeting, investments, tax optimization, and financial goal tracking",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "NeuroFin is an AI-powered financial planning platform"
+      },
+      "label": "what it gives",
+      "scope": "README description"
+    },
+    {
+      "id": "nf.guidance",
+      "repo": "NeuroFin",
+      "line": 3,
+      "quote": "intelligent agent-based guidance, real-time analytics",
+      "class": "design",
+      "basis": {
+        "line": 3,
+        "quote": "NeuroFin is an AI-powered financial planning platform"
+      },
+      "label": "how it guides",
+      "scope": "README description"
+    },
+    {
       "id": "nf.agents",
       "repo": "NeuroFin",
       "line": 7,

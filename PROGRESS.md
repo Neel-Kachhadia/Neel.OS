@@ -95,7 +95,9 @@ Part 1, complete the portfolio:
 - [ ] C2. NeuroFin, Case No. 6 (branch `complete-2-neurofin`)
   - [x] Before NeuroFin: revealed tags never overlap each other or the nav (engine `declutter`: tags pushed apart from their anchors only as needed, below the nav, inside the phone band; a crowded phone band shows each tag's big and last line); tests/tags.spec.ts on every room at 390 and 1440 (it caught ARTC, InferScale, FleetRight, KavachPay and BharatTerminal)
   - [x] scripts/evidence-gen.py holds every hand-added entry (`fr.planner.scale`, `fr.scenarios`, ARTC `cols`, the `bt.*` entries) and reproduces content/evidence.json byte for byte; `--check` compares, tests/evidence-gen.spec.ts fails on any diff
-  - [ ] Step 0: plan (read only), then Neel's approval
+  - [x] Step 0: plan (read only); Neel approved 2026-12-06 with answers: README-only (no new NeuroFin README commit exists; still pinned at `1bbc81c`), festival = next on a fixed list by the IST date (lib/festivals.ts, dated table 2026 to Jan 2028 from the DoPT 2027 holiday list, officeholidays.com and hindu-blog.com; Eid dates depend on the moon sighting), Gujarati in Mukta Vaani for the shop board and the ledger's margin kinds, layer-1 link GitHub, demo video as "Watch it run" in How it works
+  - [x] Step 1: the room. A Kalbadevi accounts shop: clerk's ledger (X-ray: pencilled kind under each entry, a forecast line), cash register (mechanism: wheel and three chutes), three tins (UV: each note marked for what it is set aside for), evening paper (infrared: README line). Sim (lib/neurofin-sim.ts, all invented): a month in 48 s, two errand boys bring slips, payday splits the salary 20/70/10 into tins; "Sorted by kind (NeuroFin)" vs "One drawer"; hand in a bill; Payday. Ledger in Kalam (subset 8,100 B), Gujarati margin kinds and board in Mukta Vaani Bold (subset 8,416 B), loaded only near the room. Cards and tags: features as the README lists them (`nf.tax`, `nf.budget`, `nf.festive`, `nf.agents`, new `nf.insights`, `nf.guidance`), no measured figure anywhere. Engine: `push` ignores an anchor that is not a point (a list anchor blanked the camera). Tests: NeuroFin room flow, sim (6), tags and phone band on neurofin, readability on the room and cards; site test now checks all six rooms are built. Still: 91 KiB at 1440 / 84 at 390; scroll profile 0 long tasks; recordings below
+  - [ ] Neel: review on the preview, rewrite the [DRAFT] copy (COPY_REVIEW.md, Case No. 6), gate
 - [ ] C3. Film language: per-case transitions, poster title sequence, credits ending, the visit poster
 - [ ] C4. Content pass: Neel replaces all [DRAFT] copy; résumé PDF without phone number
 
@@ -156,9 +158,11 @@ Still budget (tests/budget.spec.ts): whole visit 1.34 MB at 1440, 1.27 MB at 390
 | main before C1 | 390 | mid | 150 | 239 | 15/20885 | 692 | 476 | 189.4 |
 | C1 | 1440 | high | 167 | 234.5 | 22/26982 | 824 | 380 | 197.7 |
 | C1 | 390 | mid | 155 | 235 | 14/26317 | 839 | 484 | 197.7 |
+| C2 step 1 | 1440 | high | 158 | 234 | 41/31994 | 932 | 400 | 208.2 |
+| C2 step 1 | 390 | mid | 152 | 234 | 30/31098 | 931 | 484 | 208.2 |
 
 Long tasks while scrolling (scripts/profile-scroll.mjs, cold / warm): main 1440 2 (116, 114 ms) / 1 (126 ms), 390 0 / 0; C1 1440 1 (59 ms, BharatTerminal's first painted frame: first upload of its painter canvas and first glyph rasterising) / 0, 390 0 / 0. Neel asked to leave it for C3; the C1 fix round removed it anyway (chalk sprites made at most 8 per frame): C1 fix 1440 0 / 0, 390 0 / 0 (two runs). If it returns, it belongs to C3.
-Still budget (tests/budget.spec.ts): 1607 KB now, 1997 KB projected for eight scenes (limit 2048 KB); after the C1 fix round ~1611 KB now, 1935 KB projected (BharatTerminal 92 KiB at 1440 / 86 at 390). NeuroFin must stay at or under KavachPay's 127 KB, or the projection passes 2 MB.
+Still budget (tests/budget.spec.ts): 1607 KB now, 1997 KB projected for eight scenes (limit 2048 KB); after the C1 fix round ~1611 KB now, 1935 KB projected (BharatTerminal 92 KiB at 1440 / 86 at 390). NeuroFin must stay at or under KavachPay's 127 KB, or the projection passes 2 MB. C2 step 1: 1741 KB now, 1984 KB projected; NeuroFin 91 KiB at 1440 / 84 at 390. Scroll profile C2 step 1: 1440 0 / 0, 390 0 / 0.
 
 ## Open inputs needed from Neel
 - LinkedIn settled 2026-12-06: /in/neelkachhadia (the June 2026 résumé PDF still links /in/neel-kachhadia: fix it in the PDF)
