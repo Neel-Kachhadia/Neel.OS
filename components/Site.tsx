@@ -1,5 +1,5 @@
 // Site furniture: persistent nav, case files for cases not yet painted, and the end card. Server-rendered.
-import { CASES, links, ending } from '@/content/site';
+import { CASES, links, ending, roll } from '@/content/site';
 import { plain } from '@/content/index';
 import { TierControl, NavNow } from './Engine';
 import { Letter, Draft } from './Letter';
@@ -57,6 +57,29 @@ export function CaseFile({ slug }: { slug: string }) {
   );
 }
 
+/** End credits after the last case: server-rendered, readable with JS off; the visitor's own scroll is the roll (nothing auto-scrolls). */
+export function Credits() {
+  return (
+    <section id="credits" className="roll" aria-labelledby="credits-h">
+      <h2 id="credits-h" className="roll-h">The cases</h2>
+      <ol className="roll-cases">
+        {CASES.map((c) => (
+          <li key={c.slug}>
+            <span className="roll-no">{c.caseNo}</span>
+            <span className="roll-q">{c.question.join(' ')}{c.draft && <> <Draft /></>}</span>
+            <span className="roll-p">{c.project.repo}</span>
+            <dl className="roll-who">
+              {(c.project.credits.length ? c.project.credits : [{ name: 'Neel Kachhadia', part: '' }]).map((k) => <div key={k.name}><dt>{k.name}</dt>{k.part && <dd>{k.part}</dd>}</div>)}
+            </dl>
+          </li>
+        ))}
+      </ol>
+      <ul className="roll-lines">{roll.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+      <p className="roll-by">{roll.by}</p>
+    </section>
+  );
+}
+
 export function EndCard() {
   return (
     <section id="contact" className="endcard" aria-labelledby="contact-h" data-share="contact">
@@ -70,7 +93,6 @@ export function EndCard() {
         <li><a className="plate" href={links.linkedin} {...ext}>LinkedIn<span className="sr"> (opens in a new tab)</span></a></li>
       </ul>
       {links.confirm && <Draft>DRAFT links: confirm email and résumé</Draft>}
-      <p className="end-credit">Written, directed and built by Neel Kachhadia</p>
     </section>
   );
 }

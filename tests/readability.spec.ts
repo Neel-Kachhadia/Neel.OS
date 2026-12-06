@@ -20,6 +20,8 @@ const VIEWS: [string, (p: Page) => Promise<void>][] = [
   ['artc verdict', async (p) => { await p.locator('#artc .verdict').scrollIntoViewIfNeeded(); }],
   ['neurofin room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('neurofin')!.offsetTop + innerHeight * 1.9)); await p.locator('#neurofin').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
   ['neurofin cards', async (p) => { await p.locator('#neurofin .card').first().scrollIntoViewIfNeeded(); }],
+  ['credits', async (p) => { await p.locator('#credits .roll-cases li').nth(3).scrollIntoViewIfNeeded(); }],
+  ['credits end', async (p) => { await p.locator('#credits .roll-by').scrollIntoViewIfNeeded(); }],
   ['end card', async (p) => { await p.locator('#contact').scrollIntoViewIfNeeded(); }],
 ];
 
