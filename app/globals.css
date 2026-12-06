@@ -38,10 +38,26 @@ main, .foot { position: relative; z-index: 1; }
 .letter-case { --face: var(--ink); --face2: var(--ink); --ext: var(--oxblood); --shadow: var(--oxblood); --stroke: .01em; }
 .letter-case .l-ext { text-shadow: .015em .015em 0 var(--ext), .03em .03em 0 var(--ext), .045em .045em 0 var(--ext), .06em .06em 0 var(--ext); }
 .letter-card { --face: var(--paper); --face2: #C9B78A; --ext: var(--oxblood); --shadow: #000; }
-/* lettered in, line by line, like a sign painter's stroke (not a fade) */
-.js .intro-title .letter, .js .intro-title .t-in { animation: ink .67s var(--ink-in) both; }
-.intro-title .t-in { animation-delay: .15s; } .intro-title .t-1 { animation-delay: .3s; } .intro-title .t-2 { animation-delay: .55s; } .intro-title .t-deva { animation-delay: .9s; }
+/* the poster title, painted letter by letter like a sign painter (Letter paint): outline, a brush-edged sweep of the face, then the drop
+   shadow slides into place. Only with JS on; reduced motion turns every animation off, so the finished poster shows at once. */
+.painted .pt { display: inline-block; }
+.painted .l-face .pt { background: linear-gradient(var(--face) 58%, var(--face2) 0); -webkit-background-clip: text; background-clip: text; }
+.painted .l-face { background: none; }
+.js .painted .l-out .pt { animation: pt-out .16s var(--d) linear both; }
+.js .painted .l-face .pt { animation: pt-face .22s calc(var(--d) + .08s) var(--ink-in) both; }
+.js .painted .l-ext .pt { animation: pt-ext .18s calc(var(--d) + .2s) var(--ink-in) both; }
+@keyframes pt-out { from { clip-path: inset(-20% 100% -20% -20%); } to { clip-path: inset(-20% -20% -20% -20%); } }
+/* the brush's leading edge is ragged; same vertex count both ends so it sweeps rather than morphs */
+@keyframes pt-face { from { clip-path: polygon(-30% -20%, -20% -20%, -25% 12%, -18% 34%, -24% 58%, -17% 82%, -22% 120%, -30% 120%); } to { clip-path: polygon(-30% -20%, 135% -20%, 130% 12%, 137% 34%, 131% 58%, 138% 82%, 133% 120%, -30% 120%); } }
+@keyframes pt-ext { from { opacity: 0; transform: translate(-.09em, -.09em); } to { opacity: 1; transform: none; } }
+.js .intro-title .t-in { animation: ink .3s .75s var(--ink-in) both; }
 @keyframes ink { from { clip-path: inset(-20% 100% -20% -5%); animation-timing-function: var(--ink-in); } to { clip-path: inset(-20% -12% -20% -5%); } }
+/* billing block: printed line by line, like letterpress (each line lands at once with the plate's small give, no fade) */
+.js .billing { animation: press-line .2s 2.72s steps(1, jump-start) both; } /* the plate goes down just before its first line */
+.js .billing > p { animation: press-line .24s steps(1, jump-start) both, press-give .24s var(--stamp) both; }
+.js .billing > .by { animation-delay: 2.8s; } .js .billing > .cast { animation-delay: 2.95s; } .js .billing > .with { animation-delay: 3.1s; } .js .billing > .tagline { animation-delay: 3.25s; }
+@keyframes press-line { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes press-give { from { transform: translateY(1.5px) scale(.992); } to { transform: none; } }
 
 /* ---------- scenes ---------- */
 .scene { position: relative; }
@@ -175,7 +191,7 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 
 /* hero: one plain line for a recruiter, and the contact links, on a solid plate */
 .hero-card { width: min(30vw, 440px); margin-top: 1.8vw; background: var(--ink); color: var(--paper); padding: 14px 16px; }
-.js .hero-card { animation: ink .67s 1.1s var(--ink-in) both; }
+.js .hero-card { animation: ink .67s 1.6s var(--ink-in) both; }
 .summary { font-size: 16px; line-height: 1.4; }
 .hero-links { display: flex; gap: 10px; margin-top: 12px; }
 a.plate { text-decoration: none; }
