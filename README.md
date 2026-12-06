@@ -1,4 +1,4 @@
-# The Dalal Street Files
+# The Dalal Street Ledger
 
 Neel Kachhadia's portfolio, staged as a 1950s–60s Bombay detective film painted like a hand-painted cinema poster. Each project is a case on Dalal Street: the painted scene is the surface, and a forensic lamp (cursor, tap or keyboard focus) reveals the real mechanism underneath. Every figure on the site links to the README line it comes from.
 

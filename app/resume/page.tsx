@@ -9,7 +9,7 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 export default function Resume() {
   return (
     <main className="resume">
-      <p className="r-back"><a href="/">&larr; The Dalal Street Files</a></p>
+      <p className="r-back"><a href="/">&larr; The Dalal Street Ledger</a></p>
       <header>
         <h1>{r.name}</h1>
         <p className="r-contact">{r.contact.map((c) => <a key={c.href} href={c.href} {...(c.href.startsWith('http') ? ext : {})}>{c.label}</a>)}<span>{r.place}</span></p>

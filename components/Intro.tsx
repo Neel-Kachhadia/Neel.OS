@@ -29,9 +29,9 @@ export function Intro({ m }: { m: Manifest }) {
             <Letter text="NEEL KACHHADIA" tone="name" className="t-name" paint={[0, 0.7]} />
             <span className="t-in">in</span>
             <Letter text="THE DALAL" className="t-big t-1" paint={[0.8, 1.4]} />
-            <Letter text="STREET FILES" className="t-big t-2" paint={[1.3, 1.95]} />
+            <Letter text="STREET LEDGER" className="t-big t-2" paint={[1.3, 2.0]} />
           </h1>
-          <Letter text={'दलाल स्ट्रीट फ़ाइल्स'} tone="deva" className="t-deva" lang="hi" paint={[2.2, 2.7]} by="word" />
+          <Letter text={'दलाल स्ट्रीट का बही-खाता'} tone="deva" className="t-deva" lang="hi" paint={[2.15, 2.75]} by="word" />
           <div className="hero-card">
             <p className="summary">{hero.summary}</p>
             <HeroLinks />

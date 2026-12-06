@@ -60,7 +60,9 @@ export async function draw(c: HTMLCanvasElement, f: Facts, name: string) {
   x.fillStyle = TINT[f.bucket]; x.fillRect(0, 0, W, H);
   // title, high on the sky
   x.textAlign = 'center'; x.fillStyle = C.paper; x.font = `600 36px ${body}`; x.fillText('NEEL KACHHADIA', W / 2, 92); x.font = `600 26px ${body}`; x.fillText('in', W / 2, 132);
-  letter(x, 'THE DALAL', 258, 136, display); letter(x, 'STREET FILES', 398, 136, display);
+  // both lines lettered to one width, as on the site
+  const fit = (t: string) => { x.font = `100px ${display}`; return Math.min(170, (100 * 880) / x.measureText(t).width); };
+  letter(x, 'THE DALAL', 262, fit('THE DALAL'), display); letter(x, 'STREET LEDGER', 392, fit('STREET LEDGER'), display);
   // the six case buildings along the foot of the street: windows lit where the case was opened
   const g = 1018, slot = W / 6, opened = new Set(f.cases);
   x.fillStyle = C.ink; x.fillRect(0, g, W, H - g);

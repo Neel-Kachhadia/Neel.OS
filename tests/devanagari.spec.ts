@@ -13,7 +13,7 @@ test('Devanagari renders like the full font, with no misreading conjunct', async
   const res = await page.evaluate(async (b64) => {
     const face = new FontFace('RefRozha', Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer); await face.load(); document.fonts.add(face);
     const strings = [...document.querySelectorAll<HTMLElement>('.letter[lang="hi"]')].map((el) => ({ text: (el.querySelector('.sr') ?? el.querySelector('.l-face'))!.textContent!, family: getComputedStyle(el).fontFamily }));
-    const draw = (s: string, family: string) => { const c = document.createElement('canvas'); c.width = 1400; c.height = 160; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000'; x.font = `96px ${family}`; x.fillText(s, 10, 120); return x.getImageData(0, 0, c.width, c.height).data; };
+    const draw = (s: string, family: string) => { const c = document.createElement('canvas'); c.width = 2000; c.height = 160; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000'; x.font = `96px ${family}`; x.fillText(s, 10, 120); return x.getImageData(0, 0, c.width, c.height).data; };
     return strings.map(({ text, family }) => {
       for (const f of family.split(',')) document.fonts.check(`96px ${f}`, text);
       const a = draw(text, family), b = draw(text, 'RefRozha'); let diff = 0, ink = 0;
@@ -22,7 +22,8 @@ test('Devanagari renders like the full font, with no misreading conjunct', async
     });
   }, ref);
   const texts = res.map((r) => r.text.normalize('NFC'));
-  expect(texts.some((t) => t.startsWith('दलाल'))).toBe(true); // the intro subtitle
+  expect(texts).toContain('दलाल स्ट्रीट का बही-खाता'.normalize('NFC')); // the intro subtitle (renamed: The Dalal Street Ledger)
+  expect(texts.join(' ')).not.toMatch(/फ़?ाइल|फ़ाइल/u); // the old subtitle (फ़ाइल्स) is gone
   expect(texts.some((t) => t.startsWith('समाप'))).toBe(true); // under CASE CLOSED
   expect(res.length).toBeGreaterThanOrEqual(2);
   for (const r of res) {

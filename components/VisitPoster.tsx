@@ -27,11 +27,11 @@ export function VisitPoster() {
       const m = await load(), f = m.facts(read()), who = getName() || DEFAULT, c = document.createElement('canvas');
       await m.draw(c, f, who); setFacts(m.lines(f, who));
       const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png')); if (!blob) return;
-      const fl = new File([blob], 'dalal-street-files-poster.png', { type: 'image/png' });
+      const fl = new File([blob], 'dalal-street-ledger-poster.png', { type: 'image/png' });
       setFile(fl); setUrl(URL.createObjectURL(blob)); setCanShare(!!navigator.canShare?.({ files: [fl] }));
     } finally { setBusy(false); }
   };
-  const share = async () => { if (file) await navigator.share({ files: [file], title: 'The Dalal Street Files' }).catch(() => {}); };
+  const share = async () => { if (file) await navigator.share({ files: [file], title: 'The Dalal Street Ledger' }).catch(() => {}); };
 
   return (
     <div className="poster">
@@ -46,9 +46,9 @@ export function VisitPoster() {
       {facts.length > 0 && <ul className="poster-facts" aria-live="polite">{facts.map((l) => <li key={l}>{l}</li>)}</ul>}
       {url && (
         <figure className="poster-out">
-          <img src={url} width={1080} height={1350} alt={`Your visit's poster: The Dalal Street Files. ${facts.join('. ')}.`} />
+          <img src={url} width={1080} height={1350} alt={`Your visit's poster: The Dalal Street Ledger. ${facts.join('. ')}.`} />
           <figcaption className="poster-actions">
-            <a className="plate" href={url} download="dalal-street-files-poster.png">Download PNG</a>
+            <a className="plate" href={url} download="dalal-street-ledger-poster.png">Download PNG</a>
             {canShare && <button className="plate" onClick={share}>Share</button>}
           </figcaption>
         </figure>

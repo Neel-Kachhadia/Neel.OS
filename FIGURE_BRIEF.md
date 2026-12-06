@@ -1,4 +1,4 @@
-# Figure brief: painted cut-outs for The Dalal Street Files
+# Figure brief: painted cut-outs for The Dalal Street Ledger
 
 This brief asks for about 18 painted figures, 1950s–60s Bombay, delivered as separate transparent cut-outs. The site places them in the scenes and animates them: breathing, walking, joining a queue. It goes alongside ILLUSTRATOR_BRIEF.md and uses the same palette (PALETTE.md) and the same hand.
 

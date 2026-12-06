@@ -12,7 +12,7 @@ test('the visit poster: drawn from this visit, plain-text name, this tab only', 
   await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('dsf.visit') ?? '{}').techniques ?? [])).toContain('X-ray');
   await page.locator('#contact').scrollIntoViewIfNeeded();
   const input = page.getByLabel('Starring');
-  await input.fill('<b>Ada</b> Lovelace of the Dalal Street Files');
+  await input.fill('<b>Ada</b> Lovelace of the Dalal Street Ledger');
   expect((await input.inputValue()).length).toBeLessThanOrEqual(24);
   expect(await input.inputValue()).not.toContain('<');
   await page.getByRole('button', { name: 'Make the poster' }).click();
@@ -22,7 +22,7 @@ test('the visit poster: drawn from this visit, plain-text name, this tab only', 
   await expect(page.locator('.poster-facts')).toContainText('Cases opened: ARTC');
   await expect(page.locator('.poster-facts')).toContainText('Starring bAda/b Lovelace');
   await expect(page.locator('.poster b')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Download PNG' })).toHaveAttribute('download', 'dalal-street-files-poster.png');
+  await expect(page.getByRole('link', { name: 'Download PNG' })).toHaveAttribute('download', 'dalal-street-ledger-poster.png');
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('dsf')))).toEqual([]);
   expect(sent).toEqual([]);
 });

@@ -1,4 +1,4 @@
-# Neel Kachhadia portfolio — The Dalal Street Files
+# Neel Kachhadia portfolio — The Dalal Street Ledger
 
 Branch `main` (fresh history, 2026-12-05). Earlier directions are kept only as tags in the private Neel.OS-archive repo: terminal desktop (`archive/rice`), paint/indigo waterworks (`archive/paint`). Do not revive them.
 Task list and current status: **PROGRESS.md** (read it first in a new session, update it as you go).
@@ -13,12 +13,12 @@ Task list and current status: **PROGRESS.md** (read it first in a new session, u
 ## Goal
 Awwwards Site of the Day minimum, aiming for Site of the Month; Neel's targets: design 8.5, dev animation 9+. Benchmark: Shopify "The Renaissance Edition" (SOTM Feb 2026: design 8.03, usability 7.51, creativity 8.24, content 8.09, dev animation 9.4, dev accessibility 7.0). Weights: design 40%, usability 30%, creativity 20%, content 10%. Winners are weakest on usability and accessibility; win clearly there.
 
-## Locked direction: "The Dalal Street Files" (approved by Neel 2026-11-04; improve within it, never replace it)
+## Locked direction: "The Dalal Street Ledger" (approved by Neel 2026-11-04 as "The Dalal Street Files"; renamed by Neel 2026-12-06; improve within it, never replace it)
 1950s–60s Bombay's financial district, painted like hand-painted Bombay cinema posters, with the mood of the era's detective films. Each project is a case. Tone: playful whodunit; the "victims" are requests and rupees. No violence, blood, weapons or bodies.
 Rejected by Neel (never drift back): Linux terminal desktop, observatory, glossy paint/dye looks (cartoonish, plastic), luxury marble and gold, white or indigo palettes.
 
 One scroll, eight scenes (case questions are [DRAFT] for Neel to rewrite):
-1. Intro: painted film poster "NEEL KACHHADIA in THE DALAL STREET FILES", Dalal Street at dusk.
+1. Intro: painted film poster "NEEL KACHHADIA in THE DALAL STREET LEDGER" (Devanagari: दलाल स्ट्रीट का बही-खाता), Dalal Street at dusk.
 2. ARTC, "Who held up request #4,812?": telegraph exchange routes messages between three counters; one stalls; messages reroute (hedging). Timing from the one-hour soak and the single exploratory hedging trial, labelled as such.
 3. InferScale, "The case of the late first word": newsroom teleprinters racing to print the first line; scheduler toggle shows the honest trade-off.
 4. FleetRight, "How many rooms is just enough?": building whose floors fill; new floors open on overflow; drag the load.
