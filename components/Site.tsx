@@ -1,33 +1,27 @@
 // Site furniture: persistent nav, case files for cases not yet painted, and the end card. Server-rendered.
-import { CASES, links, ending, roll } from '@/content/site';
+import { CASES, tickets, links, ending, roll } from '@/content/site';
+import { NavBar } from './Nav';
 import { plain } from '@/content/index';
 import { TierControl, NavNow } from './Engine';
 import { Letter } from './Letter';
 import { Source } from './Segs';
 import { VisitPoster } from './VisitPoster';
+import { TOOLKIT, TEAM, proofs, short, type Tool } from '@/content/ledger';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
+/** The film's navbar: the case on screen beside Cases, and Effects. */
 export function Nav() {
-  return (
-    <nav className="topnav" aria-label="Site">
-      <details className="menu">
-        <summary>Cases<NavNow names={Object.fromEntries(CASES.map((c) => [c.slug, c.project.repo]))} /></summary>
-        <ul>{CASES.map((c) => <li key={c.slug}><a href={`/#${c.slug}`}>{c.project.repo}</a></li>)}</ul>
-      </details>
-      <a href={links.resume}>Résumé</a>
-      <a href="/#contact">Contact</a>
-      <TierControl />
-    </nav>
-  );
+  return <NavBar now={<NavNow names={Object.fromEntries(CASES.map((c) => [c.slug, c.project.repo]))} />} tier={[<TierControl key="w" />, <TierControl key="m" />]} />;
 }
 
-/** Hero contact line: always visible on the poster. */
-export function HeroLinks() {
+/** The poster's two tickets: ride the tram through the cases, or open the ledger for the quick read. */
+export function HeroTickets() {
   return (
-    <p className="hero-links">
-      <a className="plate" href={links.resume}>Résumé</a>
-      <a className="plate" href="/#contact">Contact</a>
+    <p className="tickets">
+      {[tickets.ride, tickets.ledger].map((k, i) => (
+        <a key={k.href} className={`ticket ${i ? 'ticket-ledger' : 'ticket-ride'}`} href={k.href}><b>{k.big}</b>{' '}<span>{k.small}</span></a>
+      ))}
     </p>
   );
 }
@@ -52,6 +46,38 @@ export function CaseFile({ slug }: { slug: string }) {
         {c.closed && (
           <div className="case-closed"><b>Case closed</b> <q data-fig={c.closed.f.id}>{plain(c.closed.f.quote)}</q>{c.closed.say && <p className="say">{c.closed.say}</p>}<i>{c.closed.cls}</i> <Source f={c.closed.f} /></div>
         )}
+      </div>
+    </section>
+  );
+}
+
+/** The Stock Register: after Case No. 6, the clerk's handwritten page of every tool the cases used, each with its case and the line
+ * that proves it (a README line or a dependency manifest at the pinned commit). Core first, then Also used, then the KavachPay team's. */
+export function StockRegister() {
+  const rows = (tools: Tool[], cls?: string) => tools.map((tool) => {
+    const ps = proofs(tool);
+    return (
+      <tr key={tool.name} className={cls}>
+        <th scope="row">{tool.name}</th>
+        <td>{ps.map((p) => (
+          <span key={p.repo} className="pair"><a href={`#${p.slug}`}>{p.repo}</a> <a className="src" href={p.href} {...ext}>{short(p)}<span aria-hidden="true">&nbsp;&#8599;</span><span className="sr"> ({p.repo}, opens in a new tab)</span></a></span>
+        ))}</td>
+      </tr>
+    );
+  });
+  const part = (name: string, tools: Tool[], cls?: string) => (
+    <tbody key={name}><tr className="reg-sub"><th scope="rowgroup" colSpan={2}>{name}</th></tr>{rows(tools, cls)}</tbody>
+  );
+  return (
+    <section id="register" className="register" aria-labelledby="register-h">
+      <div className="reg-page">
+        <h2 id="register-h" className="reg-h"><Letter text="Stock Register" tone="case" /></h2>
+        <table className="reg">
+          <thead><tr><th scope="col">Tool</th><th scope="col">Case and source</th></tr></thead>
+          {part('Core', TOOLKIT.flatMap((g) => g.core), 'core')}
+          {part('Also used', TOOLKIT.flatMap((g) => g.also))}
+          {part("The KavachPay team's", TEAM)}
+        </table>
       </div>
     </section>
   );

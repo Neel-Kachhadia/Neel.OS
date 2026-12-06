@@ -14,7 +14,7 @@ import { FleetRightRoom } from '@/components/FleetRightRoom';
 import { KavachPayRoom } from '@/components/KavachPayRoom';
 import { BharatTerminalRoom } from '@/components/BharatTerminalRoom';
 import { NeuroFinRoom } from '@/components/NeuroFinRoom';
-import { Nav, CaseFile, Credits, EndCard } from '@/components/Site';
+import { Nav, CaseFile, StockRegister, Credits, EndCard } from '@/components/Site';
 import { CASES } from '@/content/site';
 
 const intro = introM as unknown as Manifest, artc = artcM as unknown as Manifest, is = isM as unknown as Manifest, fr = frM as unknown as Manifest, kp = kpM as unknown as Manifest, bt = btM as unknown as Manifest, nf = nfM as unknown as Manifest;
@@ -36,6 +36,7 @@ export default function Home() {
         <NeuroFinRoom m={nf} />
         {/* cases not yet painted: a title card and a readable case file each, until their scene is built */}
         {CASES.filter((c) => !BUILT.includes(c.slug)).map((c) => <CaseFile key={c.slug} slug={c.slug} />)}
+        <StockRegister />
         <Credits />
         <EndCard />
       </main>

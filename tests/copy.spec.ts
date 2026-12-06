@@ -31,7 +31,7 @@ test('every string within its limit (COPY_REVIEW.md)', () => {
   expect(over, over.join('\n')).toEqual([]);
 });
 
-for (const path of ['/', '/resume', '/contact', '/artc', '/neurofin']) {
+for (const path of ['/', '/resume', '/contact', '/artc', '/neurofin', '/ledger']) {
   test(`no DRAFT badge or [DRAFT] marker rendered: ${path}`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator('.draft')).toHaveCount(0);

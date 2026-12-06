@@ -4,7 +4,12 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const frames = (p: Page) => p.evaluate(() => (window as unknown as { __engine: { frames: number[] } }).__engine.frames.length);
-const pick = (p: Page, v: string) => p.getByRole('navigation', { name: 'Site' }).getByRole('combobox').selectOption(v);
+// under 600 px Effects sits in the ☰ menu
+const pick = async (p: Page, v: string) => {
+  const more = p.locator('.more');
+  if (await more.locator('> summary').isVisible() && !(await more.evaluate((d) => (d as HTMLDetailsElement).open))) await more.locator('> summary').click();
+  await p.getByRole('navigation', { name: 'Site' }).getByRole('combobox').selectOption(v);
+};
 
 async function healthy(p: Page, tier: string) {
   await expect(p.locator('html')).toHaveAttribute('data-tier', tier);

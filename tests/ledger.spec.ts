@@ -1,0 +1,129 @@
+// Part 1.5 B: the poster's two tickets, /ledger (the quick read, static HTML), the navbar on every screen, and the Stock Register.
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import evidence from '../content/evidence.json';
+import { TOOLKIT, TEAM } from '../content/ledger';
+import { resume } from '../content/resume';
+
+const DROPPED = ['FAISS', 'Weaviate', 'TensorFlow', 'MongoDB', 'Firebase', 'GCP', 'Prisma', 'Framer Motion'];
+const phone = (name: string) => name === 'mobile-390';
+
+test('the tickets: ride the tram glides to the start of Case No. 1; open the ledger goes to /ledger', async ({ page }) => {
+  await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' }); // before hydration the link opens the room (/#artc)
+  const ride = page.locator('.ticket-ride'), ledger = page.locator('.ticket-ledger');
+  await expect(ride).toHaveText(/Ride the tram\s*six cases/); await expect(ledger).toHaveText(/Open the ledger\s*the quick read/);
+  for (const t of [ride, ledger]) expect((await t.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator('.hero-card .plate')).toHaveCount(0); // the tickets replace the Résumé and Contact buttons
+  await ride.click();
+  const target = await page.evaluate(() => document.getElementById('artc')!.offsetTop);
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 8000 }).toBeGreaterThan(target - 3);
+  expect(await page.evaluate(() => scrollY)).toBeLessThan(target + 3);
+  expect(new URL(page.url()).pathname).toBe('/');
+  await page.evaluate(() => scrollTo(0, 0));
+  await ledger.click(); await page.waitForURL('**/ledger');
+  await expect(page.locator('h1')).toContainText('Neel Kachhadia');
+});
+
+test('reduced motion: the ride ticket jumps', async ({ browser }) => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' }); await page.locator('.ticket-ride').click();
+  const [y, target] = await page.evaluate(() => [scrollY, document.getElementById('artc')!.offsetTop]);
+  expect(Math.abs(y - target)).toBeLessThan(3);
+  await page.close();
+});
+
+test('/ledger reads without JS: every section, the chosen content only, no framework script', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  const res = await page.goto('/ledger'); const html = await res!.text();
+  expect(html).not.toMatch(/<script[^>]+src=/);
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  expect(inline.length).toBe(1); expect(Buffer.byteLength(inline[0])).toBeLessThan(1024);
+  const heads = await page.locator('main h2').allInnerTexts();
+  expect(heads).toEqual(['About', 'Toolkit', 'Projects', 'Achievements', 'Education', 'Contact']);
+  const text = await page.locator('main').innerText();
+  expect(text).toContain('Mumbai, India');
+  expect(text).not.toMatch(/bExperienceb|Mumbai Hacks|Odoo|bavailab(le|ility)b|relocat|bremoteb|looking for/i);
+  expect(await page.locator('.ach li').allInnerTexts()).toEqual([resume.achievements[0]]);
+  for (const d of DROPPED) expect(text).not.toContain(d);
+  for (const g of TOOLKIT) for (const t of [...g.core, ...g.also]) expect(text).toContain(t.name);
+  await expect(page.locator('.card')).toHaveCount(6);
+  await expect(page.locator('.copy')).toBeHidden(); // Copy needs JS; the address is still a mailto link
+  await expect(page.locator('.contact a[href^="mailto:"]')).toBeVisible();
+  // every figure on a card is its README quote, linked at its pinned line
+  for (const q of await page.locator('[data-fig]').all()) {
+    const id = (await q.getAttribute('data-fig'))!, fig = evidence.figures.find((x) => x.id === id)!;
+    expect(fig.quote.replace(/\*\*/g, '')).toContain(await q.innerText());
+    const href = await q.locator('xpath=..').locator('a').first().getAttribute('href');
+    expect(href).toBe(`https://github.com/${evidence.owner}/${fig.repo}/blob/${evidence.repos[fig.repo as keyof typeof evidence.repos].sha}/README.md?plain=1#L${fig.line}`);
+  }
+  // the share image and meta
+  expect(html).toContain('/share/ledger.png'); expect(html).toMatch(/<link rel="canonical" href="[^"]+\/ledger">/);
+  await page.close();
+});
+
+test('/ledger with JS: Copy appears, nothing overflows', async ({ page }) => {
+  await page.goto('/ledger');
+  await expect(page.locator('.copy')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.locator('.topnav a[aria-current="page"]')).toHaveText('Ledger');
+});
+
+for (const path of ['/', '/ledger', '/resume']) {
+  test(`the navbar on ${path}: Cases · Ledger · Résumé · Contact; under 600 px the last two fold into ☰`, async ({ page }, info) => {
+    await page.goto(path);
+    const nav = page.locator('.topnav');
+    await expect(nav.locator('.menu > summary')).toBeVisible();
+    await expect(nav.locator('> a[href="/ledger"]')).toBeVisible();
+    const wide = nav.locator('> a.nav-wide'), more = nav.locator('.more > summary');
+    for (const el of [nav.locator('.menu > summary'), nav.locator('> a[href="/ledger"]')]) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if (phone(info.project.name)) {
+      await expect(wide.first()).toBeHidden(); await expect(more).toBeVisible();
+      const box = (await more.boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44); expect(box.width).toBeGreaterThanOrEqual(44);
+      await more.click();
+      await expect(nav.locator('.more a[href="/resume"]')).toBeVisible(); await expect(nav.locator('.more a[href="/#contact"]')).toBeVisible();
+      if (path === '/') await expect(nav.locator('.more select')).toBeVisible(); // Effects, in the film only
+      expect(await page.evaluate(() => document.querySelector('.topnav')!.getBoundingClientRect().right <= innerWidth)).toBe(true);
+    } else {
+      await expect(more).toBeHidden();
+      await expect(nav.locator('> a[href="/resume"]')).toBeVisible(); await expect(nav.locator('> a[href="/#contact"]')).toBeVisible();
+    }
+    if (path !== '/') await expect(nav.locator('select')).toHaveCount(0);
+    const cur = path === '/ledger' ? 'Ledger' : path === '/resume' ? 'Résumé' : null;
+    if (cur) expect(await nav.locator('[aria-current="page"]').first().textContent()).toBe(cur);
+  });
+}
+
+test('the ☰ menu works without JS', async ({ browser }, info) => {
+  test.skip(!phone(info.project.name), 'phone only');
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  await page.goto('/ledger'); await page.locator('.more > summary').click();
+  await expect(page.locator('.more a[href="/resume"]')).toBeVisible();
+  await page.close();
+});
+
+test('the Stock Register: every tool, after Case No. 6, each source link on its pinned line', async ({ page }) => {
+  await page.goto('/?tier=lite');
+  const order = await page.evaluate(() => [...document.querySelectorAll('main > section')].map((s) => s.id));
+  expect(order.indexOf('register')).toBe(order.indexOf('neurofin') + 1);
+  expect(order.indexOf('credits')).toBe(order.indexOf('register') + 1);
+  const rows = await page.locator('.reg tbody th[scope=row]').allTextContents();
+  expect(rows).toEqual([...TOOLKIT.flatMap((g) => g.core), ...TOOLKIT.flatMap((g) => g.also), ...TEAM].map((t) => t.name));
+  const text = await page.locator('#register').innerText();
+  for (const d of DROPPED) expect(text).not.toContain(d);
+  const links = await page.locator('.reg a.src').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href')!, target: a.getAttribute('target'), name: a.textContent })));
+  expect(links.length).toBeGreaterThan(40);
+  for (const l of links) {
+    expect(l.target).toBe('_blank');
+    const m = l.href.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([0-9a-f]{40})\/(.+)\?plain=1#L(\d+)$/)!;
+    expect(m, l.href).toBeTruthy();
+    const [, owner, repo, sha, file, line] = m;
+    expect(owner).toBe(evidence.owner); expect(sha).toBe(evidence.repos[repo as keyof typeof evidence.repos].sha);
+    const f = evidence.figures.find((x) => x.class === 'stack' && x.repo === repo && x.line === +line && ((x as { file?: string }).file ?? 'README.md') === file)!;
+    expect(f, l.href).toBeTruthy();
+    const local = file === 'README.md' ? `research/readmes/${repo}.md` : `research/manifests/${repo}/${file}`;
+    expect(readFileSync(local, 'utf8').split('\n')[+line - 1]).toContain(f.quote);
+  }
+  // KavachPay: only Neel's layer outside the team's group
+  const kpOutside = await page.locator('.reg tbody:not(:last-of-type) th[scope=row]').evaluateAll((ths) => ths.filter((th) => th.parentElement!.textContent!.includes('KavachPay')).map((th) => th.textContent));
+  expect(kpOutside.sort()).toEqual(['Gemini and Groq Whisper (voice-to-mandate)', 'GSAP', 'Next.js', 'React', 'Tailwind CSS', 'Three.js / React Three Fiber', 'TypeScript'].sort());
+});

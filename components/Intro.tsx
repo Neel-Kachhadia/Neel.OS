@@ -4,7 +4,7 @@ import { Letter } from './Letter';
 import { Painting, RmPair } from './Painting';
 import { Segs } from './Segs';
 import { IntroLife } from './IntroLife';
-import { HeroLinks } from './Site';
+import { HeroTickets } from './Site';
 import { hero } from '@/content/site';
 
 const ALT = 'Painted film poster: Dalal Street at dusk, an Art Deco exchange tower with a clock, a tram and people heading home.';
@@ -34,7 +34,7 @@ export function Intro({ m }: { m: Manifest }) {
           <Letter text={'दलाल स्ट्रीट का बही-खाता'} tone="deva" className="t-deva" lang="hi" paint={[2.15, 2.75]} by="word" />
           <div className="hero-card">
             <p className="summary">{hero.summary}</p>
-            <HeroLinks />
+            <HeroTickets />
           </div>
         </div>
         <div className="billing">

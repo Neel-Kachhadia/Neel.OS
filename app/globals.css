@@ -194,6 +194,18 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 /* the case on screen: its name in the nav, and marked in the list */
 .nav-now { color: var(--rise); } .nav-now:not(:empty)::before { content: "·"; color: var(--paper); margin: 0 .35em; }
 .menu li a[aria-current] { color: var(--rise); box-shadow: inset 4px 0 var(--brass); }
+.topnav > a[aria-current] { color: var(--rise); box-shadow: inset 0 -3px var(--brass); }
+.nav-tier { display: flex; }
+/* under 600 px: Cases ▾ · Ledger · ☰ (Résumé, Contact, Effects) */
+.more { display: none; position: relative; } .more > summary { list-style: none; color: var(--paper); min-height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.more > summary::-webkit-details-marker { display: none; }
+.bars { display: block; width: 18px; height: 2px; background: currentColor; box-shadow: 0 -6px currentColor, 0 6px currentColor; }
+.more[open] > summary, .more > summary:hover { color: var(--rise); }
+.more ul { position: absolute; right: 0; top: 100%; list-style: none; padding: 6px 0; margin: 0; background: var(--ink); min-width: 12em; border-top: 2px solid var(--brass); }
+.more li a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--paper); text-decoration: none; } .more li a:hover { color: var(--rise); }
+.more li a[aria-current] { color: var(--rise); box-shadow: inset 4px 0 var(--brass); }
+.more-tier { padding: 4px 14px 8px; } .more .tier { border-left: 0; margin: 0; padding: 0; color: var(--paper); }
+@media (max-width: 599px) { .nav-wide { display: none !important; } .more { display: block; } }
 .tier { display: flex; align-items: center; gap: 6px; padding-left: 8px; border-left: 1px solid var(--teal); margin-left: 4px; }
 .tier select { font: 600 15px/1 var(--body); min-height: 44px; background: var(--ink); color: var(--paper); border: 1.5px solid var(--teal); padding: 6px 4px; border-radius: 2px; }
 
@@ -201,7 +213,15 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .hero-card { width: min(30vw, 440px); margin-top: 1.8vw; background: var(--ink); color: var(--paper); padding: 14px 16px; }
 .js .hero-card { animation: ink .67s 1.6s var(--ink-in) both; }
 .summary { font-size: 16px; line-height: 1.4; }
-.hero-links { display: flex; gap: 10px; margin-top: 12px; }
+.tickets { display: flex; gap: 10px; margin-top: 12px; }
+/* the poster's two tickets: tram tickets with punched sides and a perforated stub; the ride in oxblood, the ledger on paper */
+.ticket { --n: 6px; position: relative; flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; min-height: 52px; padding: 8px 12px 7px 22px; background: var(--paper); color: var(--ink); text-decoration: none; transition: transform .3s var(--stamp);
+  mask: radial-gradient(circle at 0 50%, #0000 var(--n), #000 calc(var(--n) + .5px)) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 var(--n), #000 calc(var(--n) + .5px)) right / 51% 100% no-repeat; }
+.ticket::before { content: ''; position: absolute; left: 12px; top: 7px; bottom: 7px; border-left: 1.5px dashed currentColor; opacity: .55; }
+.ticket b { font: 600 17px/1.15 var(--body); } .ticket span { font: 400 15px/1.25 var(--body); }
+.ticket-ride { background: var(--oxblood); color: var(--paper); }
+.ticket:hover b { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
+.ticket:active { transform: translateY(1px) scale(.98); } /* punched */
 a.plate { text-decoration: none; }
 .hero-card .plate { background: var(--paper); border-color: var(--paper); padding: 9px 14px 8px; }
 
@@ -278,7 +298,7 @@ a.plate { text-decoration: none; }
   .scene-room .bench .controls { margin: 4px 0 6px; gap: 8px; } .scene-room .bench .plate { padding: 10px 11px 9px; }
   .scene-room .bench .live { margin-top: 4px; font-size: 15px; }
   .intro-title { top: 58px; }
-  .hero-card { width: auto; margin-top: 12px; padding: 10px 12px; } .summary { font-size: 15px; } .hero-links { margin-top: 8px; }
+  .hero-card { width: auto; margin-top: 12px; padding: 10px 12px; } .summary { font-size: 15px; } .tickets { margin-top: 8px; gap: 8px; } .ticket { padding: 7px 8px 6px 19px; } .ticket::before { left: 10px; } .ticket b { font-size: 16px; }
   /* phone poster: the name is already at the top; the cast is in the nav and each case file credits its team */
   .billing { display: none; }
   .topnav { left: 0; justify-content: flex-end; padding: 0 4px; font-size: 15px; } .topnav > a, .menu > summary { padding: 0 7px; }
@@ -315,3 +335,31 @@ a.plate { text-decoration: none; }
 .tech { display: block; font: 400 15px/1.3 var(--body); color: var(--teal); margin-top: 4px; }
 .plate .two { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .plate .two .tech { margin-top: 2px; color: inherit; }
+
+/* the Stock Register (after Case No. 6): the clerk's page of every tool the cases used, in Kalam, each ruled row with its case and
+   the line that proves it. Laid out only as it nears the screen (content-visibility), so its hand (13 KB) loads then. */
+@font-face { font-family: 'Kalam Ledger'; src: url(/fonts/kalam-ledger.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+.register { position: relative; z-index: 1; background: var(--ink); padding: 14vh 4vw 16vh; content-visibility: auto; contain-intrinsic-size: auto 2200px; }
+.reg-page { position: relative; max-width: 980px; margin: 0 auto; background: var(--paper); color: var(--ink); padding: 44px 40px 56px 92px; }
+.reg-page::before { content: ''; position: absolute; top: 0; bottom: 0; left: 58px; width: 5px; border-left: 2px solid var(--oxblood); border-right: 2px solid var(--oxblood); }
+.reg-h { font-size: clamp(40px, 5vw, 64px); margin-bottom: 18px; }
+.reg { width: 100%; border-collapse: collapse; font: 700 20px/34px 'Kalam Ledger', var(--body); }
+.reg th[scope=row] { padding-top: 6px; }
+.reg tr > * { border-bottom: 1px solid #8FA9A6; text-align: left; vertical-align: top; padding: 2px 12px 1px 0; }
+.reg tr > * + * { border-left: 1px solid #B07A78; padding-left: 12px; }
+.reg thead th { font: 600 15px/30px var(--body); border-bottom: 2px solid var(--ink); }
+.reg-sub th { font: 400 28px/1.2 var(--display); color: var(--oxblood); padding: 26px 0 6px; border-left: 0; }
+.reg tr.core th[scope=row] { font-size: 24px; }
+.reg th[scope=row] { width: 28%; }
+.reg td { display: flex; flex-wrap: wrap; gap: 0 26px; }
+.reg .pair { white-space: nowrap; display: inline-flex; align-items: center; } .reg .pair a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--ink); text-decoration-color: #7B1F2499; } .reg .pair .src { color: var(--ticker); font-size: .85em; margin-left: 6px; }
+@media (max-width: 599px) {
+  .register { padding: 10vh 10px 12vh; }
+  .reg-page { padding: 28px 12px 36px 34px; } .reg-page::before { left: 16px; width: 4px; }
+  .reg { font-size: 18px; line-height: 30px; }
+  .reg thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .reg tr { display: block; border-bottom: 1px solid #8FA9A6; padding: 4px 0; }
+  .reg tr > * { display: block; width: auto !important; border: 0; padding: 0; } .reg tr > * + * { border-left: 0; padding-left: 0; }
+  .reg td { display: flex; flex-direction: column; } .reg tr.core th[scope=row] { font-size: 21px; }
+  .reg-sub { border-bottom: 0 !important; } .reg-sub th { font-size: 24px; padding: 20px 0 2px; }
+}
