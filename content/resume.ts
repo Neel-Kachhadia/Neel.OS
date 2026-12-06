@@ -5,7 +5,7 @@ export const resume = {
   name: 'Neel Kachhadia',
   contact: [
     { label: 'neel1234kachhadia@gmail.com', href: 'mailto:neel1234kachhadia@gmail.com' },
-    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/neel-kachhadia' },
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/neelkachhadia' },
     { label: 'GitHub', href: 'https://github.com/neel-kachhadia' },
   ],
   place: 'Mumbai, India',

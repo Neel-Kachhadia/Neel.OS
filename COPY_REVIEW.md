@@ -19,7 +19,7 @@ Layer 1 (headline, sentence, cards, controls, live line) now uses plain words. T
 |---|---|---|
 | hero.summary | Neel Kachhadia, a B.Tech student in Mumbai (2024–2028), builds low-latency systems and payment software. Six projects below; every figure links to the line it came from. | 180 |
 | hero.tagline | Six cases where milliseconds and money matter | 48 |
-| links.confirm | Confirm: email neel1234kachhadia@gmail.com · résumé /resume (PDF from June 2026) · LinkedIn: the résumé has /in/neel-kachhadia, the site /in/neelkachhadia; which is right? | — |
+| links.confirm | Confirm: email neel1234kachhadia@gmail.com · résumé /resume (PDF from June 2026). LinkedIn is settled: /in/neelkachhadia everywhere (the PDF's /in/neel-kachhadia needs fixing in the PDF itself). | — |
 
 ## Case No. 1 · ARTC
 
@@ -90,12 +90,73 @@ The simulation line "What the README guarantees is below." is approved and not l
 | kavachpay.verdict.1 | The agent could spend only what its mandate allowed: chits that arrive together are held one at a time, so none is paid past the limit. | 90 (now 135) |
 | kavachpay.verdict.2 | And every decision, yes or no, is sealed on a receipt. | 90 |
 
-## Case No. 5 · BharatTerminal (case file; its scene comes next)
+## Case No. 5 · BharatTerminal
 
 | id | current text | limit |
 |---|---|---|
 | bharatterminal.question | The vanishing / data | 2 lines × 16 |
+| bharatterminal.headline | Missing data stays missing | 36 (3–5 words) |
 | bharatterminal.sentence | BharatTerminal is a desktop research terminal for Indian markets that keeps your data and keys on your own machine. | 130 |
+| bharatterminal.caption | Time on screen runs 12 times faster, and every price on the board is invented. The README keeps the latest NIFTY tick for {15–60 s} (here, the longest of that) and a fetched option chain for {15 s}. {BharatTerminal does not place live broker orders and is not financial advice.} {Market data may be delayed, incomplete, unavailable, or affected by upstream providers.} | 280 (now 360: please shorten) |
+| bharatterminal.live.live | The feed is live. Each NIFTY price is chalked up as its tick arrives, and the option rows are fetched again as their time runs out. Every price here is invented. | 180 |
+| bharatterminal.live.live-guess | Guessing is on, but nothing has run out yet: every price on the board still came from a source. | 180 |
+| bharatterminal.live.cut-wait | The feed is cut. The last NIFTY prices stay up only until their time runs out; then they are wiped. | 180 |
+| bharatterminal.live.cut-blank | The feed is cut and its last prices have run out, so the NIFTY row is blank. Nothing is guessed in their place. | 180 |
+| bharatterminal.live.cut-guess | The feed is cut and its last prices have run out. The board now shows guesses that look like prices, each stamped GUESSED. This is what BharatTerminal's rule forbids. | 180 |
+| bharatterminal.live.limited-blank | The exchange is refusing option-chain requests. The option rows ran out and stay blank until a request succeeds. | 180 |
+| bharatterminal.live.limited-guess | The exchange is refusing option-chain requests. The option rows ran out, and the board fills them with guesses, each stamped GUESSED. | 180 |
+| bharatterminal.live.back | The feed is back. Real prices fill the blanks. | 180 |
+| bharatterminal.live.back-guess | The feed is back. Real prices replace the guesses, which had drifted from them. | 180 |
+| bharatterminal.verdict.1 | When the feed went quiet, the board went blank: no price was guessed. | 90 |
+| bharatterminal.verdict.2 | Missing data stayed missing, and the keys never left the machine. | 90 |
+
+**Tags in the scene** (shown under the lamp; the first line is the big one, `/` separates lines; 3 lines, ~32 characters each):
+
+| id | current text |
+|---|---|
+| bharatterminal.tag.rule | {must not become plausible-looking values} / a price that has run out / is left blank |
+| bharatterminal.tag.blank | Left blank / the price ran out / not guessed |
+| bharatterminal.tag.guessed | Guessed / plausible-looking values / what the rule forbids |
+| bharatterminal.tag.tick | {15–60 s} / each NIFTY tick is kept, / then dropped, not reprinted |
+| bharatterminal.tag.cut | Feed cut / no new ticks / {15–60 s}, then gone |
+| bharatterminal.tag.chain | {15 s} / the option chain is kept, / then fetched again |
+| bharatterminal.tag.limited | Refused / the exchange {may rate-limit} / rows run out |
+| bharatterminal.tag.keys | {remain on the user's machine} / keys locked in / {Windows Credential Manager / DPAPI} |
+
+**Cards** (the big line is a README figure or a short heading; the label is one plain sentence, ~110 characters):
+
+| id | current text |
+|---|---|
+| bharatterminal.card.1.heading | Left blank, not guessed |
+| bharatterminal.card.1.label | when a price runs out and no new one comes, the board shows nothing rather than a price that looks right |
+| bharatterminal.card.2.label | how long the latest NIFTY tick is kept before it is dropped |
+| bharatterminal.card.3.label | how long a fetched option chain is kept before it is fetched again |
+| bharatterminal.card.4.heading | Keys stay on your machine |
+| bharatterminal.card.4.label | broker and API keys are kept in the operating system's own store, {not intended to be} passed through the interface |
+
+**How it works** (term, then one or two plain sentences; each links its README line):
+
+| id | current text |
+|---|---|
+| bharatterminal.how.feed | The feed: Live NIFTY prices arrive over one connection into a short-lived local cache. Here, the ticker machine. |
+| bharatterminal.how.tick | Tick cache: The latest NIFTY tick is kept for {15–60 s}, then dropped; it is never shown again as if it were new. |
+| bharatterminal.how.chain | Option chain: The option chain is fetched from the exchange and kept for {15 s}. If the next fetch fails, the rows run out and go blank. Here, the clock. |
+| bharatterminal.how.failclosed | Fail closed: Missing or unverified data is shown as missing, never filled with a value that looks right. Here, the quote board. |
+| bharatterminal.how.ratelimit | Rate limits: The exchange may refuse requests for a while; the rows then run out instead of showing old prices. |
+| bharatterminal.how.localfirst | Local-first: Market data, analysis, credentials and saved state stay on your own machine. Here, the steel cupboard. |
+| bharatterminal.how.creds | Credentials: Broker keys go into the operating system's credential store, not into files, the interface or messages between the parts. |
+| bharatterminal.how.loopback | Loopback only: The terminal's own services listen only on the machine itself. |
+| bharatterminal.how.history | History and alerts: A history database keeps past prices; a small local store keeps alerts. |
+| bharatterminal.how.scope | Scope: A research terminal: it does not place orders and is not financial advice. |
+
+**Lamp texts** (what each object shows under the lamp; also read out by screen readers and printed under "What the lamp shows"):
+
+| id | current text |
+|---|---|
+| bharatterminal.lamp.quotes | The quote board, X-rayed: the back office behind it. One slot per price, each slip marked with how long it may be kept. When a slip runs out and no new one comes, its slot stays empty and the board shows nothing. Under "Guess a price", empty slots get a made-up slip, stamped GUESSED. |
+| bharatterminal.lamp.ticker | The ticker machine, opened: its type wheel prints each NIFTY tick onto the tape, and each tick is marked with how long it may be kept. A tick past its time is torn off, never printed again. |
+| bharatterminal.lamp.wallclock | The clock's movement: a wheel that turns once for each option-chain fetch. When the exchange refuses a fetch, the wheel runs down and the option rows go blank. |
+| bharatterminal.lamp.almirah | The steel cupboard, X-rayed: three drawers for the three local stores (live prices, history, alerts) and a locked box for the broker keys. Nothing in it leaves the room. |
 
 ## Case No. 6 · NeuroFin (case file; its scene comes next)
 

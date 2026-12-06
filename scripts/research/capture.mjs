@@ -5,7 +5,7 @@ import { chromium, devices } from '@playwright/test';
 import { readFileSync, mkdirSync, renameSync, readdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-const root = new URL('../../', import.meta.url).pathname;
+import { root, launch } from '../browser.mjs';
 const sites = JSON.parse(readFileSync(new URL('sites.json', import.meta.url), 'utf8'));
 const wanted = process.argv.slice(2);
 const list = wanted.includes('all') ? sites : sites.filter((s) => wanted.includes(s.slug));
@@ -130,6 +130,6 @@ async function captureOne(browser, site, width) {
   void rows;
 }
 
-const browser = await chromium.launch({ headless: false, executablePath: '/usr/bin/google-chrome', args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await launch(['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--autoplay-policy=no-user-gesture-required']);
 for (const site of list) for (const w of [1440, 390]) await captureOne(browser, site, w);
 await browser.close();

@@ -1808,6 +1808,123 @@
       "scope": "README limit"
     },
     {
+      "id": "bt.creds",
+      "repo": "BharatTerminal",
+      "line": 146,
+      "quote": "Broker and API credentials are provisioned through the operator CLI and stored using the platform credential backend.",
+      "class": "design",
+      "basis": {
+        "line": 142,
+        "quote": "BharatTerminal is designed around explicit local trust boundaries."
+      },
+      "label": "credentials",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.dpapi",
+      "repo": "BharatTerminal",
+      "line": 146,
+      "quote": "On Windows this is backed by **Windows Credential Manager / DPAPI**.",
+      "class": "design",
+      "basis": {
+        "line": 142,
+        "quote": "BharatTerminal is designed around explicit local trust boundaries."
+      },
+      "label": "credential store",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.creds.not",
+      "repo": "BharatTerminal",
+      "line": 148,
+      "quote": "Credentials are not intended to be:",
+      "class": "design",
+      "basis": {
+        "line": 142,
+        "quote": "BharatTerminal is designed around explicit local trust boundaries."
+      },
+      "label": "credentials stay out of",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.creds.frontend",
+      "repo": "BharatTerminal",
+      "line": 151,
+      "quote": "passed through frontend state,",
+      "class": "design",
+      "basis": {
+        "line": 142,
+        "quote": "BharatTerminal is designed around explicit local trust boundaries."
+      },
+      "label": "not in the interface",
+      "scope": "design statement (list item under line 148)"
+    },
+    {
+      "id": "bt.creds.ipc",
+      "repo": "BharatTerminal",
+      "line": 152,
+      "quote": "embedded in Tauri IPC messages,",
+      "class": "design",
+      "basis": {
+        "line": 142,
+        "quote": "BharatTerminal is designed around explicit local trust boundaries."
+      },
+      "label": "not in messages",
+      "scope": "design statement (list item under line 148)"
+    },
+    {
+      "id": "bt.loopback",
+      "repo": "BharatTerminal",
+      "line": 160,
+      "quote": "loopback-only internal services,",
+      "class": "design",
+      "basis": {
+        "line": 142,
+        "quote": "BharatTerminal is designed around explicit local trust boundaries."
+      },
+      "label": "loopback only",
+      "scope": "design statement (runtime protection)"
+    },
+    {
+      "id": "bt.pcr.ttl",
+      "repo": "BharatTerminal",
+      "line": 355,
+      "quote": "| `pcr:NIFTY:{expiry}` | Put-call ratio | 15 s |",
+      "class": "design",
+      "basis": {
+        "line": 349,
+        "quote": "Representative short-lived keys:"
+      },
+      "label": "put-call ratio cache TTL",
+      "scope": "typical TTL, design statement"
+    },
+    {
+      "id": "bt.duckdb",
+      "repo": "BharatTerminal",
+      "line": 359,
+      "quote": "Used for historical market data and analytical state, including OHLCV, F&O EOD history, and IV-related history.",
+      "class": "design",
+      "basis": {
+        "line": 345,
+        "quote": "## Local Storage"
+      },
+      "label": "DuckDB history",
+      "scope": "design statement"
+    },
+    {
+      "id": "bt.sqlite",
+      "repo": "BharatTerminal",
+      "line": 363,
+      "quote": "Used for lightweight local state such as alerts and supporting runtime coordination.",
+      "class": "design",
+      "basis": {
+        "line": 345,
+        "quote": "## Local Storage"
+      },
+      "label": "SQLite local state",
+      "scope": "design statement"
+    },
+    {
       "id": "nf.what",
       "repo": "NeuroFin",
       "line": 3,

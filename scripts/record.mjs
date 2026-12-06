@@ -1,14 +1,15 @@
 // Scripted visit in headed Chrome on the real GPU: video, fps per phase, JS (gzip) and image bytes.
 // Needs the production server: `npm run build && npx next start -p 3100`.
-// usage: DISPLAY=:1 node scripts/record.mjs <label> [tier=auto|high|mid|lite] [rm]   -> review/phase2/<label>/<width>/{*.webm, report.json}
-import { chromium, devices } from '@playwright/test';
+// usage: [CHROME_PATH=…] [DISPLAY=…] node scripts/record.mjs <label> [tier=auto|high|mid|lite] [rm]   -> review/phase2/<label>/<width>/{*.webm, report.json}
+import { devices } from '@playwright/test';
+import { root, launch } from './browser.mjs';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const [label = 'run', tier = 'auto', rm] = process.argv.slice(2);
-const root = new URL('../', import.meta.url).pathname, base = 'http://localhost:3100/';
+const base = 'http://localhost:3100/';
 const VIEWPORTS = { 1440: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 390: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2.625 } };
-const browser = await chromium.launch({ headless: false, executablePath: '/usr/bin/google-chrome', args: ['--ignore-gpu-blocklist'] });
+const browser = await launch(['--ignore-gpu-blocklist']);
 const summary = {};
 
 for (const [w, vp] of Object.entries(VIEWPORTS)) {
@@ -63,7 +64,16 @@ for (const [w, vp] of Object.entries(VIEWPORTS)) {
   await mark('check, then pay: burst', async () => { await kpClick(/Check, then pay/); await kpReady(); await kpClick(/Send a burst/); await page.waitForTimeout(3500); });
   await mark('revoke', async () => { await kpClick(/Reserve first/); await kpClick(/Revoke the mandate/); await page.waitForTimeout(3000); await kpClick(/Restore the mandate/); await page.waitForTimeout(1500); });
   await mark('KavachPay reveal all', async () => { await kpClick(/Reveal all|Cover all/); await page.waitForTimeout(2500); await kpClick(/Reveal all|Cover all/); await page.waitForTimeout(800); });
-  await mark('scroll to the end', () => scroll(kpTop + 8, 2400));
+  // BharatTerminal: title card, iris, the lamp on the board, the feed cut until the board goes blank, a guess, a refused fetch, Reveal all
+  const btTop = await top('bharatterminal');
+  await mark('scroll: BharatTerminal card and iris', () => scroll(btTop + (phone ? 1.25 : 1.3), 2400));
+  const btClick = async (name) => { const b = page.locator('#bharatterminal').getByRole('button', { name }); phone ? await b.tap() : await b.click(); };
+  await mark('lamp/tap on the quote board', async () => { const c = await box('quotes'); if (phone) await page.touchscreen.tap(c.x, Math.min(c.y, 330)); else { await page.mouse.move(c.x - 300, c.y - 100, { steps: 5 }); await page.mouse.move(c.x, c.y, { steps: 30 }); } await page.waitForTimeout(2500); });
+  await mark('cut the feed', async () => { await btClick(/Cut the feed/); await page.waitForTimeout(6500); });
+  await mark('guess a price', async () => { await btClick(/Guess a price/); await page.waitForTimeout(3000); await btClick(/Leave it blank/); await btClick(/Restore the feed/); await page.waitForTimeout(2000); });
+  await mark('exchange rate-limits', async () => { await btClick(/Exchange rate-limits/); await page.waitForTimeout(4000); });
+  await mark('BharatTerminal reveal all', async () => { await btClick(/Reveal all|Cover all/); await page.waitForTimeout(2500); await btClick(/Reveal all|Cover all/); await page.waitForTimeout(800); });
+  await mark('scroll to the end', () => scroll(btTop + 8, 2400));
   const live = await page.locator('#artc [role=status]').innerText();
   const report = { label, width: +w, tier: phases.at(-1).tier, requestedTier: tier, reducedMotion: !!rm, lcpMs: lcp, secs: Math.round((Date.now() - t0) / 1000), phases, bytes: Object.fromEntries(Object.entries(bytes).map(([k, v]) => [k + 'KB', Math.round(v / 102.4) / 10])), live, errors };
   writeFileSync(`${dir}/report.json`, JSON.stringify(report, null, 1));

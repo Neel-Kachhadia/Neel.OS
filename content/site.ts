@@ -8,7 +8,7 @@ export const links = {
   // the PDF is withheld until Neel supplies one without the phone number; set the path (e.g. '/resume.pdf') to show the Download PDF button
   resumePdf: '' as string,
   github: 'https://github.com/Neel-Kachhadia',
-  linkedin: 'https://linkedin.com/in/neelkachhadia',
+  linkedin: 'https://linkedin.com/in/neelkachhadia', // confirmed by Neel 2026-12-06 (the June 2026 résumé PDF links /in/neel-kachhadia)
   confirm: true,
 };
 
