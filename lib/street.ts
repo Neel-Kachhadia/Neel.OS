@@ -7,6 +7,10 @@ const C = { ink: '#13231C', sky: [0x2b, 0x5c, 0x66], far: '#173B43', farLit: '#C
 export type Kind = 'telegraph' | 'newspaper' | 'hotel' | 'bank' | 'exchange' | 'shop';
 export const STOPS: Record<string, Kind> = { artc: 'telegraph', inferscale: 'newspaper', fleetright: 'hotel', kavachpay: 'bank', bharatterminal: 'exchange', neurofin: 'shop' };
 
+// rhythm (C3 item 5): the street before a peak is busy (lit windows, people on the pavement, level 2); the street after InferScale
+// and after KavachPay is quiet (shutters down, nobody about, level 1), so the peaks either side never run back to back
+export const BUSY: Record<string, boolean> = { artc: true, inferscale: true, fleetright: false, kavachpay: true, bharatterminal: false, neurofin: true };
+
 const rnd = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 type Box = { l: number; r: number; t: number; b: number };
 
@@ -14,27 +18,29 @@ type Box = { l: number; r: number; t: number; b: number };
  * Draw one frame of the ride. ride: 0 = far up the street, 1 = arrived. stop: index of the stop (the sky darkens a little at each).
  * board: the signboard's box on the stage at arrival (CSS px). Returns the doorway's centre (CSS px), for the iris.
  */
-export function drawStreet(x: CanvasRenderingContext2D, W: number, H: number, ride: number, stop: number, kind: Kind, board: Box): [number, number] {
+export function drawStreet(x: CanvasRenderingContext2D, W: number, H: number, ride: number, stop: number, kind: Kind, board: Box, busy = true): [number, number] {
   const ground = H * 0.86, travel = W * 1.6, slide = slideOf(ride, W), U = Math.min(H, W * 0.9); // U: the unit for widths, windows, doors (a phone is tall and narrow) // the destination comes in from the right
   // sky: flat bands, a little darker at each stop (dusk into evening)
   const k = 1 - stop * 0.07, sky = C.sky.map((v) => Math.round(v * k));
   x.fillStyle = `rgb(${sky})`; x.fillRect(0, 0, W, H);
   x.fillStyle = `rgb(${sky.map((v) => Math.round(v * 0.86))})`; x.fillRect(0, 0, W, H * 0.18);
   // far row: teal silhouettes with a few lit windows, at 45% of the near row's speed
-  const R = rnd(7 + stop * 13), farOff = slide * 0.45;
-  for (let bx = -(farOff % (U * 0.5)) - U; bx < W + U; ) {
-    const bw = U * (0.22 + R() * 0.2), bh = H * (0.38 + R() * 0.25);
+  // fixed slots in the far row's own world, each with its own seed (no reshuffle as it slides)
+  const farOff = slide * 0.45, slot = U * 0.4;
+  for (let k = Math.floor(-farOff / slot) - 1; k * slot + farOff < W + slot; k++) {
+    const R = rnd(7 + stop * 13 + (k + 1000) * 173), bx = k * slot + farOff, bw = slot * (0.75 + R() * 0.35), bh = H * (0.38 + R() * 0.25);
     x.fillStyle = C.far; x.fillRect(bx, ground - bh, bw - 2, bh);
     x.fillStyle = C.farLit; for (let wy = ground - bh + U * 0.05; wy < ground - U * 0.1; wy += U * 0.07) for (let wx = bx + U * 0.03; wx < bx + bw - U * 0.05; wx += U * 0.06) if (R() < 0.18) x.fillRect(wx, wy, U * 0.018, U * 0.026);
-    bx += bw;
   }
   // near row: filler facades, then the destination centred at arrival
   const pad = Math.max(U * 0.06, 16), fl = board.l - pad + slide, fr = board.r + pad + slide, top = Math.max(H * 0.04, board.t - H * 0.1);
-  const N = rnd(31 + stop * 7);
-  // left of the destination
-  for (let bx = fl; bx > -W * 2; ) { const bw = U * (0.3 + N() * 0.25); bx -= bw; if (bx + bw > -10 && bx < W + 10) filler(x, bx, bw, ground - H * (0.42 + N() * 0.3), ground, U, N); else N(); }
-  for (let bx = fr; bx < W + 10; ) { const bw = U * (0.3 + N() * 0.25); filler(x, bx, bw, ground - H * (0.42 + N() * 0.3), ground, U, N); bx += bw; }
+  // each filler has its own seed (side, index), so a building never changes as others come on or off screen
+  const seed = (side: number, i: number) => rnd(31 + stop * 997 + side * 7919 + i * 131);
+  for (let i = 0, bx = fl; bx > -10 && i < 40; i++) { const N = seed(0, i), bw = U * (0.3 + N() * 0.25), bh = H * (0.42 + N() * 0.3); bx -= bw; if (bx < W + 10) filler(x, bx, bw, ground - bh, ground, U, N, busy); }
+  for (let i = 0, bx = fr; bx < W + 10 && i < 40; i++) { const N = seed(1, i), bw = U * (0.3 + N() * 0.25), bh = H * (0.42 + N() * 0.3); if (bx + bw > -10) filler(x, bx, bw, ground - bh, ground, U, N, busy); bx += bw; }
   const door = building(x, kind, fl, fr, top, ground, board, U);
+  // people on the pavement, walking a little faster than the street slides (busy streets only)
+  if (busy) { const P = rnd(5 + stop); for (let i = 0; i < 7; i++) { const px = ((P() * W * 3 - slide * 1.15) % (W * 1.5) + W * 1.5) % (W * 1.5) - W * 0.2, h = U * (0.1 + P() * 0.02); person(x, px, ground, h, P() < 0.5 ? C.oxblood : C.paper, (slide * 0.05 + i) % 2 < 1); } }
   // the road and the tram lines
   x.fillStyle = C.road; x.fillRect(0, ground, W, H - ground);
   x.fillStyle = C.brass; x.fillRect(0, ground + H * 0.05, W, 2); x.fillRect(0, ground + H * 0.1, W, 2);
@@ -49,18 +55,24 @@ const ease = (t: number) => 1 - (1 - t) ** 2.2; // the tram slows into the stop
 /** How far the destination still is to the right (CSS px): the signboard rides the same offset. */
 export const slideOf = (ride: number, W: number) => (1 - ease(ride)) * W * 1.6;
 
-function filler(x: CanvasRenderingContext2D, l: number, w: number, t: number, g: number, H: number, R: () => number) {
+function person(x: CanvasRenderingContext2D, px: number, g: number, h: number, cloth: string, step: boolean) {
+  x.fillStyle = C.ink; x.beginPath(); x.arc(px, g - h * 0.9, h * 0.09, 0, 7); x.fill(); // head
+  x.fillRect(px - h * 0.11, g - h * 0.8, h * 0.22, h * 0.48); x.fillStyle = cloth; x.fillRect(px - h * 0.08, g - h * 0.77, h * 0.16, h * 0.42); // body
+  x.fillStyle = C.ink; x.fillRect(px - h * 0.08 - (step ? h * 0.04 : 0), g - h * 0.33, h * 0.06, h * 0.33); x.fillRect(px + h * 0.02 + (step ? h * 0.04 : 0), g - h * 0.33, h * 0.06, h * 0.33); // legs
+}
+
+function filler(x: CanvasRenderingContext2D, l: number, w: number, t: number, g: number, H: number, R: () => number, busy = true) {
   const wall = C.wall[Math.floor(R() * C.wall.length)];
   x.fillStyle = C.ink; x.fillRect(l, t - 3, w, g - t + 3);
   x.fillStyle = wall; x.fillRect(l + 2, t, w - 4, g - t);
   x.fillStyle = C.ink; x.fillRect(l - 4, t - 8, w + 8, 6); // cornice
   const shut = R() < 0.5 ? C.green : C.oxblood;
   for (let y = t + H * 0.05; y < g - H * 0.16; y += H * 0.1) for (let wx = l + H * 0.04; wx < l + w - H * 0.07; wx += H * 0.085) {
-    x.fillStyle = C.ink; x.fillRect(wx, y, H * 0.04, H * 0.055); x.fillStyle = shut; x.fillRect(wx - H * 0.012, y, H * 0.01, H * 0.055); x.fillRect(wx + H * 0.042, y, H * 0.01, H * 0.055);
+    x.fillStyle = busy && R() < 0.3 ? C.farLit : C.ink; x.fillRect(wx, y, H * 0.04, H * 0.055); x.fillStyle = shut; x.fillRect(wx - H * 0.012, y, H * 0.01, H * 0.055); x.fillRect(wx + H * 0.042, y, H * 0.01, H * 0.055);
   }
   // shopfront with a shutter half down
   x.fillStyle = C.ink; x.fillRect(l + H * 0.03, g - H * 0.12, w - H * 0.06, H * 0.12);
-  x.fillStyle = '#5B5A52'; x.fillRect(l + H * 0.035, g - H * 0.115, w - H * 0.07, H * 0.05);
+  x.fillStyle = '#5B5A52'; x.fillRect(l + H * 0.035, g - H * 0.115, w - H * 0.07, busy ? H * 0.05 : H * 0.11); // quiet streets: shutters right down
 }
 
 /** The case's building: its facade around the signboard; returns the doorway's centre x. */

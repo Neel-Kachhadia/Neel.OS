@@ -6,7 +6,7 @@
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
 import { spring, step, type Spring } from './spring';
 import { type Tier, override, hints, fromHints, down, governor } from './tier';
-import { drawStreet, slideOf, STOPS } from './street';
+import { drawStreet, slideOf, STOPS, BUSY } from './street';
 import { visit, listen } from './visit';
 
 /** Screens of scroll: the tram ride to a case's building, then the iris opening on its door (globals.css: .panel margin, scroll-margin). */
@@ -422,7 +422,7 @@ class Engine {
     const box = { l: b.left - sr.left - tx, r: b.right - sr.left - tx, t: b.top - sr.top, b: b.bottom - sr.top };
     s.section.style.setProperty('--tx', `${slide.toFixed(1)}px`);
     const x = this.streetX!; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [dx, dy] = drawStreet(x, W, H, ride, Math.max(0, idx), STOPS[s.scene] ?? 'shop', box);
+    const [dx, dy] = drawStreet(x, W, H, ride, Math.max(0, idx), STOPS[s.scene] ?? 'shop', box, BUSY[s.scene] ?? true);
     s.section.style.setProperty('--ix', `${dx.toFixed(1)}px`); s.section.style.setProperty('--iy', `${dy.toFixed(1)}px`);
   }
 
