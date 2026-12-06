@@ -33,7 +33,7 @@ One scroll, eight scenes (case questions are [DRAFT] for Neel to rewrite):
 **Palette** (exact values and contrast in PALETTE.md): surface "Bombay Technicolor" (banknote celadon ground, ledger ink, oxblood, ticker green, aged brass, dusk teal) against "Forensic" (X-ray blue-black, X-ray cyan-white, UV yellow-green). Flat crisp inks; no glow or bloom. Body text 4.5:1 on both layers.
 **Type** (locked, TYPE.md): Rozha One (display, Latin + Devanagari, ITF) + Mukta (body, Ek Type), both OFL. Display lines are lettered: hard offset extrusion, ink outline, two-tone face.
 **Film language:** iris wipes, title cards between cases ("Case No. 2: …"), scenes repaint like a poster being painted. Continuous, interruptible; never hijack native scroll.
-**Sound** (opt-in, persistent mute): retro score, typewriters/teleprinters, cash register, exchange murmur, projector whir at title cards.
+**Sound:** none. Out of scope by Neel's decision (2026-12-06); not planned.
 
 ## Content rules
 - content/evidence.json is the only source of figures: verbatim quote + README line at a pinned commit + class + the README's own words for the class. Use figures through `fig(id)` in content/index.ts. Never invent or round a figure.
