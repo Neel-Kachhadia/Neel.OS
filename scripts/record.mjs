@@ -84,7 +84,7 @@ for (const [w, vp] of Object.entries(VIEWPORTS)) {
   await mark('NeuroFin reveal all', async () => { await nfClick(/Reveal all|Cover all/); await page.waitForTimeout(2500); await nfClick(/Reveal all|Cover all/); await page.waitForTimeout(800); });
   await mark('scroll to the end', () => scroll(nfTop + 8, 2400));
   const live = await page.locator('#artc [role=status]').innerText();
-  const report = { label, width: +w, tier: phases.at(-1).tier, requestedTier: tier, reducedMotion: !!rm, lcpMs: lcp, secs: Math.round((Date.now() - t0) / 1000), phases, bytes: Object.fromEntries(Object.entries(bytes).map(([k, v]) => [k + 'KB', Math.round(v / 102.4) / 10])), live, errors };
+  const report = { label, width: +w, tier: phases.at(-1).tier, requestedTier: tier, reducedMotion: !!rm, lcpMs: lcp, lcpCeilingMs: +w === 390 ? 600 : 500, lcpOver: lcp > (+w === 390 ? 600 : 500), secs: Math.round((Date.now() - t0) / 1000), phases, bytes: Object.fromEntries(Object.entries(bytes).map(([k, v]) => [k + 'KB', Math.round(v / 102.4) / 10])), live, errors };
   writeFileSync(`${dir}/report.json`, JSON.stringify(report, null, 1));
   await ctx.close(); summary[w] = report;
   console.log(`\n${w}  tier ${report.tier}  LCP ${lcp} ms  JS ${report.bytes.jsGzKB} KB gzip  images ${report.bytes.imgKB} KB  fonts ${report.bytes.fontKB} KB  errors ${errors.length}`);

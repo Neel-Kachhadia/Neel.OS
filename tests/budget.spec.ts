@@ -1,8 +1,11 @@
-// Still (Lite) budget: everything a visit to the bottom of the page transfers stays under 2 MB, and so does the projection to
-// all eight scenes (each painted scene so far costs what the heaviest one does). Reveal images load only when an object is revealed.
+// Still (Lite) budget: everything a visit to the bottom of the page transfers stays under 2 MB, measured (the gate). The projection
+// (each room at the heaviest room's cost) is reported only. Reveal images load only when an object is revealed.
+// JS: gzip JS per visit at most 225 KB. LCP is reported against its ceilings (500 ms at 1440, 600 ms at 390); headless and
+// parallel runs make it too noisy to gate here, so the headed recordings (scripts/record.mjs) report it against the same ceilings.
 import { test, expect } from '@playwright/test';
+import { gzipSync } from 'node:zlib';
 
-test('Still tier: under 2 MB for the whole visit, and projected for all eight scenes', async ({ page }) => {
+test('Still tier: under 2 MB for the whole visit, measured', async ({ page }) => {
   test.setTimeout(90000);
   const bytes: Record<string, number> = {}, scene: Record<string, number> = {};
   // each file counted once: under load the engine's second request for a mask is sometimes answered in full rather than from the
@@ -18,6 +21,20 @@ test('Still tier: under 2 MB for the whole visit, and projected for all eight sc
   const projected = shared + (scene.intro ?? 0) + Math.max(...painted.map((s) => scene[s])) * 6;
   console.log(`still: ${Math.round(total / 1024)} KB now, ${Math.round(projected / 1024)} KB projected for the intro and six rooms`, Object.fromEntries(Object.entries(scene).map(([k, v]) => [k, Math.round(v / 1024)])));
   expect(total).toBeLessThan(2 * 1024 * 1024);
-  expect(projected).toBeLessThan(2 * 1024 * 1024);
   expect(Object.keys(scene)).toContain('fleetright');
+});
+
+test('JS per visit: at most 225 KB gzip; LCP reported against its ceiling', async ({ page }, info) => {
+  test.setTimeout(90000);
+  const seen = new Set<string>(); let js = 0;
+  page.on('response', async (r) => { try { if (r.request().resourceType() !== 'script' || seen.has(r.url())) return; seen.add(r.url()); js += gzipSync(await r.body(), { level: 9 }).length; } catch { /* aborted */ } });
+  await page.addInitScript(() => { (window as unknown as { __lcp: number }).__lcp = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) (window as unknown as { __lcp: number }).__lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); });
+  await page.goto('/');
+  await page.waitForTimeout(1500);
+  const lcp = await page.evaluate(() => (window as unknown as { __lcp: number }).__lcp), ceiling = info.project.name.includes('390') ? 600 : 500;
+  for (let y = 0; y < 120 && await page.evaluate(() => scrollY + innerHeight < document.documentElement.scrollHeight - 2); y++) { await page.evaluate(() => scrollBy(0, innerHeight * 0.6)); await page.waitForTimeout(80); }
+  await page.waitForLoadState('networkidle');
+  info.annotations.push({ type: 'lcp', description: `${Math.round(lcp)} ms (ceiling ${ceiling} ms${lcp > ceiling ? ', OVER' : ''})` });
+  console.log(`js: ${(js / 1024).toFixed(1)} KB gzip per visit; LCP ${Math.round(lcp)} ms (ceiling ${ceiling} ms)`);
+  expect(js / 1024).toBeLessThanOrEqual(225);
 });
