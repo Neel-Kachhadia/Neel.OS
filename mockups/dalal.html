@@ -11,7 +11,7 @@
 @font-face { font-family: Mukta; src: url(fonts/Mukta-SemiBold.ttf); font-weight: 600; }
 @font-face { font-family: Mukta; src: url(fonts/Mukta-ExtraBold.ttf); font-weight: 800; }
 @font-face { font-family: BoardChalk; src: url(fonts/Kalam-Bold-board.ttf); font-weight: 700; }
-@font-face { font-family: LedgerInk; src: url(fonts/kalam-ledger.ttf); font-weight: 400; }
+@font-face { font-family: LedgerInk; src: url(fonts/kalam-ledger.ttf); font-weight: 700; }
 @font-face { font-family: LedgerGuj; src: url(fonts/muktavaani-ledger.ttf); font-weight: 700; }
 :root { --celadon:#C3D1BC; --paper:#D5DFCE; --ink:#13231C; --oxblood:#7B1F24; --ticker:#175C39; --brass:#A9853F; --teal:#1F4B55; --rise:#6FC58C; --xray:#0B1521; --line:#D6F1F4; --mid:#7FB3C2; --uv:#C8EE3F; }
 * { box-sizing: border-box; margin: 0; }
@@ -1225,159 +1225,147 @@ function bharatterminal() {
 // NEUROFIN: a merchant's ledger desk at dusk; the cash box, three tins (savings, spending, goals), the ledger open
 // =====================================================================================
 function neurofin() {
-  // a merchant's account shop on a market lane, evening. Four objects on the counter: the ledger (on the clerk's sloped desk), the
-  // cash register, three tins (savings, spending, goals) and the evening paper. The entries, coins, tins' levels and notes are the code's.
-  cam = camera(PORT ? { pos: [6.3, 1.7, .9], yaw: 0, pitch: -4, f: 255, cx: W * .5, cy: H * .3 } : { pos: [6.0, 1.75, 1.0], yaw: 0, pitch: -3, f: 595, cx: W * .69, cy: H * .47 });
+  // a merchant's account shop, evening, seen across the counter at a seated customer's height: the clerk's ledger large in the middle,
+  // the cash register beside it, the merchant's spike between them, three tins on a ledge behind (savings, spending, goals) and the
+  // evening paper folded over the shelf rail. The entries, the tins, coins and notes are the code's (cast: baked for the still views).
+  cam = camera(PORT ? { pos: [6.3, 1.55, 2.35], yaw: 0, pitch: -2, f: 340, cx: W * .5, cy: H * .315 } : { pos: [6.4, 1.55, 2.35], yaw: 0, pitch: -2, f: 600, cx: W * .7, cy: H * .45 });
   S = norm([-.55, .6, .5]); FOG = null;
-  const ZB = 6.2, CH = 4.9, wood = mix(K.brass, K.ink, .45), woodHi = mix(K.brass, K.paper, .2), brassHi = mix(K.brass, K.paper, .35), D = (z) => cam.f / Math.max(.5, z - cam.pos[2]);
-  const P3 = (X, Z, hm = 1.7) => { const [a, b2, z] = cam.P([X, 0, Z]); return [Math.round(a * 10) / 10, Math.round(b2 * 10) / 10, Math.round(cam.f * hm / z * 10) / 10]; };
-  const DOOR = [-.4, 1.9, 0, 3.2]; // X0, X1, Y0, Y1 in the back wall: the lane through the shop's door
+  const ZB = 6.2, CH = 4.4, wood = mix(K.brass, K.ink, .45), woodHi = mix(K.brass, K.paper, .2), brassHi = mix(K.brass, K.paper, .35), D = (z) => cam.f / Math.max(.5, z - cam.pos[2]);
+  const P3 = (X, Z, hm) => { const [a, b2, z] = cam.P([X, 0, Z]); return [Math.round(a * 10) / 10, Math.round(b2 * 10) / 10, Math.round(cam.f * hm / z * 10) / 10]; };
+  const DOOR = [9.3, 11.4, 0, 3.0]; // the street door, at the right (the errand boys come in through it)
   let x = surf.x;
-  // the lane at dusk, seen only through the door (clipped to it, so the far layer stays small)
   { const back0 = { c: [[DOOR[0], DOOR[3], ZB], [DOOR[1], DOOR[3], ZB], [DOOR[1], DOOR[2], ZB], [DOOR[0], DOOR[2], ZB]] }, dq = [fw(back0, 0, 0), fw(back0, 1, 0), fw(back0, 1, 1), fw(back0, 0, 1)].map(cam.P), b = bbox(dq);
-    x.save(); x.beginPath(); x.rect(b.x - 40, b.y - 40, b.w + 80, b.h + 80); x.clip();
-    paint(x, [[b.x - 40, b.y - 40], [b.x + b.w + 40, b.y - 40], [b.x + b.w + 40, b.y + b.h + 40], [b.x - 40, b.y + b.h + 40]], (px, py) => mix(mix(K.brass, K.oxblood, .25), mix(K.sky, K.teal, .4), cl((py - b.y) / b.h * 1.6)), { dir: 0, len: 18, w: 4, dens: 30, spread: .06 });
-    // the shops across the lane: an awning, a lit doorway, a hawker's cart
-    paint(x, wp([[-3, 3.6, 13], [4, 3.6, 13], [4, 0, 13], [-3, 0, 13]]), flat(mix(K.teal, K.ink, .35)), { dens: 20, dir: Math.PI / 2 });
-    paint(x, wp([[-3, 2.6, 12.6], [4, 2.6, 12.6], [4, 2.1, 12.0], [-3, 2.1, 12.0]]), flat(K.oxblood), { dens: 12, cell: 2 });
-    paint(x, wp([[.3, 2.0, 12.9], [1.3, 2.0, 12.9], [1.3, 0, 12.9], [.3, 0, 12.9]]), flat(mix(K.brass, K.paper, .45)), { dens: 10, cell: 2 });
-    paint(x, wp([[-3, 0, 9], [4, 0, 9], [4, 0, 13], [-3, 0, 13]]), flat(mix(K.celadon, K.brass, .3)), { dens: 12, dir: 0 });
+    x.save(); x.beginPath(); x.rect(b.x - 30, b.y - 30, b.w + 60, b.h + 60); x.clip();
+    paint(x, [[b.x - 30, b.y - 30], [b.x + b.w + 30, b.y - 30], [b.x + b.w + 30, b.y + b.h + 30], [b.x - 30, b.y + b.h + 30]], (px, py) => mix(mix(K.brass, K.oxblood, .25), mix(K.sky, K.teal, .4), cl((py - b.y) / b.h * 1.6)), { dir: 0, len: 18, w: 4, dens: 30, spread: .06 });
     x.restore(); }
   x = nextLayer();
-  // the shop: back wall with the door cut out, a dado, the ceiling and a stone floor (few dabs: a light file)
-  const back = hall(x, { ZB, CH, X0: -8, X1: 16, wall: mix(K.celadon, K.ticker, .25), wins: [[DOOR[0], DOOR[1], DOOR[2], DOOR[3]]], lamps: [], sparse: 5 });
-  // the door's leaves folded back, and its threshold
-  [[DOOR[0] - .55, DOOR[0]], [DOOR[1], DOOR[1] + .55]].forEach(([a, b]) => paint(x, wp([[a, DOOR[3], ZB - .03], [b, DOOR[3], ZB - .03], [b, 0, ZB - .03], [a, 0, ZB - .03]]), flat(mix(K.oxblood, K.ink, .35)), { dens: 8, cell: 2, dir: Math.PI / 2 }));
-  // shelves behind the counter: account books in bundles, cloth, jars
-  const SH = { c: [[2.6, 3.3, ZB - .3], [9.8, 3.3, ZB - .3], [9.8, .3, ZB - .3], [2.6, .3, ZB - .3]], n: [0, 0, -1], w: 7.2, h: 3.0 };
+  const back = hall(x, { ZB, CH, X0: -2, X1: 16, wall: mix(K.celadon, K.ticker, .25), wins: [[DOOR[0], DOOR[1], DOOR[2], DOOR[3]]], lamps: [], sparse: 5 });
+  // shelves behind the counter: account books in bundles
+  const SH = { c: [[2.2, 2.82, ZB - .3], [9.2, 2.82, ZB - .3], [9.2, .3, ZB - .3], [2.2, .3, ZB - .3]], n: [0, 0, -1], w: 7.0, h: 2.52 };
   paint(x, fq(SH), flat(mix(wood, K.ink, .35)), { dens: 10, cell: 3 });
-  for (let s = 0; s < 4; s++) { const v = .24 + s * .25; edge(x, fs(SH, 0, v), fs(SH, 1, v), woodHi, 3);
-    for (let u = .02; u < .96; u += R(.035, .06)) { const w2 = R(.02, .045), hh = R(.1, .2), col = [K.oxblood, K.teal, K.ticker, mix(K.paper, K.brass, .3), K.brass, mix(K.oxblood, K.ink, .3)][Math.floor(R(0, 6))]; paint(x, fq(SH, u, v - hh, u + w2, v - .01), flat(col), { dens: 4, cell: 2 }); } }
-  // the shop's sign over the shelves (the case title is lettered on it), and the firm's name in Gujarati on a board by the door
-  signBoard(x, { c: [[3.4, 4.6, ZB - .05], [9.6, 4.6, ZB - .05], [9.6, 3.5, ZB - .05], [3.4, 3.5, ZB - .05]], n: [0, 0, -1], w: 6.2, h: 1.1 }, { face: mix(K.ticker, K.ink, .4) });
-  { const SG = { c: [[3.4, 4.6, ZB - .06], [9.6, 4.6, ZB - .06], [9.6, 3.5, ZB - .06], [3.4, 3.5, ZB - .06]], n: [0, 0, -1], w: 6.2, h: 1.1 }; faceText(x, SG, .08, .12, .92, .62, 'ACCOUNTS & ADVICE', css(mix(K.paper, K.brass, .3)), DISP, .78); faceText(x, SG, .2, .6, .8, .9, 'EST. 1951 · KALBADEVI ROAD', css(brassHi), BODY, .7); }
-  { const G = { c: [[DOOR[0] + .05, 4.0, ZB - .04], [DOOR[1] - .05, 4.0, ZB - .04], [DOOR[1] - .05, 3.4, ZB - .04], [DOOR[0] + .05, 3.4, ZB - .04]], n: [0, 0, -1], w: DOOR[1] - DOOR[0] - .1, h: .6 };
-    paint(x, fq(G), flat(K.oxblood), { dens: 6, cell: 2 }); fq(G).forEach((p, i, q) => edge(x, p, q[(i + 1) % 4], brassHi, 2.4));
-    faceText(x, G, .06, .08, .94, .92, 'હિસાબ પેઢી', css(mix(K.paper, K.brass, .25)), "'LedgerGuj'", .72); }
-  // the wall calendar (the festival is the code's: the next on the list by today's date) and a framed photograph
-  const CAL = { c: [[10.0, 2.95, ZB - .04], [10.8, 2.95, ZB - .04], [10.8, 1.45, ZB - .04], [10.0, 1.45, ZB - .04]], n: [0, 0, -1], w: .8, h: 1.5 };
+  for (let s = 0; s < 3; s++) { const v = .3 + s * .33; edge(x, fs(SH, 0, v), fs(SH, 1, v), woodHi, 3);
+    for (let u = .02; u < .96; u += R(.035, .06)) { const w2 = R(.02, .045), hh = R(.12, .24), col = [K.oxblood, K.teal, K.ticker, mix(K.paper, K.brass, .3), K.brass, mix(K.oxblood, K.ink, .3)][Math.floor(R(0, 6))]; paint(x, fq(SH, u, v - hh, u + w2, v - .01), flat(col), { dens: 4, cell: 2 }); } }
+  // the sign over the shelves: English first, the firm's name in Gujarati small beneath (lettered into the painting)
+  const SGc = [[3.6, 3.75, ZB - .05], [9.0, 3.75, ZB - .05], [9.0, 2.9, ZB - .05], [3.6, 2.9, ZB - .05]];
+  signBoard(x, { c: SGc, n: [0, 0, -1], w: 5.4, h: .85 }, { face: mix(K.ticker, K.ink, .4) });
+  { const SG = { c: SGc.map(([a, b2, c]) => [a, b2, c - .01]), n: [0, 0, -1], w: 5.4, h: .85 }; // (phone: the nav covers the sign, so it is left unlettered there)
+    if (!PORT) { faceText(x, SG, .08, .1, .92, .64, 'ACCOUNTS & ADVICE', css(mix(K.paper, K.brass, .3)), DISP, .8); faceText(x, SG, .3, .62, .7, .92, 'હિસાબ પેઢી', css(brassHi), "'LedgerGuj'", .8); } }
+  // the wall calendar (the festival is the code's: the next on the list by today's date)
+  const CAL = { c: [[7.95, 2.75, ZB - .35], [8.5, 2.75, ZB - .35], [8.5, 1.98, ZB - .35], [7.95, 1.98, ZB - .35]], n: [0, 0, -1], w: .55, h: .77 };
   paint(x, fq(CAL), flat(mix(K.paper, K.celadon, .1)), { dens: 5, cell: 2 }); paint(x, fq(CAL, 0, 0, 1, .3), flat(K.oxblood), { dens: 5, cell: 2 });
-  for (let r2 = 0; r2 < 5; r2++) for (let c = 0; c < 6; c++) paint(x, fq(CAL, .08 + c * .145, .48 + r2 * .1, .17 + c * .145, .53 + r2 * .1), flat(mix(K.ink, K.paper, .3)), { dens: 3, cell: 1 });
+  for (let r2 = 0; r2 < 4; r2++) for (let c = 0; c < 6; c++) paint(x, fq(CAL, .08 + c * .145, .42 + r2 * .14, .17 + c * .145, .5 + r2 * .14), flat(mix(K.ink, K.paper, .3)), { dens: 3, cell: 1 });
   ANCH.calendar = fq(CAL).map(pt); ANCH.calHead = fq(CAL, .05, .03, .95, .27).map(pt);
-  { const F = { c: [[11.2, 3.1, ZB - .04], [11.9, 3.1, ZB - .04], [11.9, 2.3, ZB - .04], [11.2, 2.3, ZB - .04]], n: [0, 0, -1], w: .7, h: .8 }; paint(x, fq(F), flat(woodHi), { dens: 4, cell: 2 }); paint(x, fq(F, .15, .15, .85, .85), flat(mix(K.teal, K.paper, .3)), { dens: 4, cell: 2 }); }
   const sh = { c: mix(K.brass, K.ink, .5), a: .24 };
-  // two hanging lamps over the counter, in front of the sign
-  [[4.5, 5.4], [7.6, 5.5]].forEach(([X, Z]) => { const Y = 2.95; edge(x, cam.P([X, CH, Z]), cam.P([X, Y, Z]), K.ink, 1.4); paint(x, wp([[X - .22, Y, Z], [X + .22, Y, Z], [X + .38, Y - .26, Z], [X - .38, Y - .26, Z]]), flat(K.ticker), { dens: 6, cell: 2 });
-    const [bx, by] = cam.P([X, Y - .27, Z]); paint(x, ellipsePts(bx, by, D(Z) * .12, D(Z) * .04, 10), flat(mix(K.paper, K.brass, .3)), { dens: 3, cell: 1 }); });
+  // the tin ledge on brackets in front of the shelves, behind the clerk
+  const LGX0 = 4.95, LGX1 = 6.55, LGY = 2.12, LGZ0 = 5.55, LGZ1 = 5.85;
+  { const LB = box(LGX0, LGX1, LGY - .06, LGY, LGZ0, LGZ1); ['front'].forEach((k) => face(x, LB[k], mix(wood, K.ink, .2), woodHi, { ax: 'u' }));
+    paint(x, wp([[LGX0, LGY, LGZ0], [LGX1, LGY, LGZ0], [LGX1, LGY, LGZ1], [LGX0, LGY, LGZ1]]), flat(mix(wood, K.paper, .25)), { dens: 5, cell: 2 });
+    [LGX0 + .15, LGX1 - .15].forEach((X) => edge(x, cam.P([X, LGY - .06, LGZ0 + .1]), cam.P([X, LGY - .4, ZB - .3]), mix(wood, K.ink, .4), 3)); }
+  // the evening paper folded over the shelf rail, above the register
+  const E = { c: [[7.05, 2.62, ZB - .34], [7.75, 2.62, ZB - .34], [7.75, 2.12, ZB - .34], [7.05, 2.12, ZB - .34]], n: [0, 0, -1], w: .7, h: .5 }, eq = fq(E);
+  paint(x, eq, flat(mix(K.paper, K.celadon, .08)), { dens: 4, cell: 2 });
+  { const L = (u0, v, u1, w2 = 1, col = mix(K.ink, K.paper, .45)) => edge(x, bil4(eq, u0, v), bil4(eq, u1, v), col, w2, .8);
+    paint(x, [bil4(eq, .06, .08), bil4(eq, .94, .08), bil4(eq, .94, .28), bil4(eq, .06, .28)], flat(K.ink), { dens: 3, cell: 1 }); for (let i = 0; i < 6; i++) { L(.06, .38 + i * .1, .47); L(.53, .38 + i * .1, .94); } }
+  ANCH.edition = eq.map(pt);
+  // two hanging lamps
+  [[5.6, 4.9], [7.6, 5.0]].forEach(([X, Z]) => { const Y = 2.75; edge(x, cam.P([X, CH, Z]), cam.P([X, Y, Z]), K.ink, 1.4); paint(x, wp([[X - .2, Y, Z], [X + .2, Y, Z], [X + .34, Y - .24, Z], [X - .34, Y - .24, Z]]), flat(K.ticker), { dens: 6, cell: 2 });
+    const [bx, by] = cam.P([X, Y - .25, Z]); paint(x, ellipsePts(bx, by, D(Z) * .11, D(Z) * .035, 10), flat(mix(K.paper, K.brass, .3)), { dens: 3, cell: 1 }); });
 
-  // ---- behind the counter: the clerk at the sloped desk, the cashier at the register, the merchant on his cushion by the spike
-  const CZ0 = 4.4, CZ1 = 5.15, CT = .92, CX0 = 2.6, CX1 = 9.5;
+  // ---- behind the counter: the clerk at the ledger, the cashier at the register, the merchant at the end
+  const CZ0 = 4.4, CZ1 = 5.15, CT = .92, CX0 = 3.0, CX1 = 9.6;
   const behindClip = cam.P([7, CT, CZ0])[1];
-  placeFig(x, 7.5, 5.5, 1.5, { kind: 'kurta', pose: 'sit', legs: false, face: 1, skin: SKIN[1], cloth: mix(K.paper, K.celadon, .25), light: 'side', clip: Math.min(cam.P([7.5, CT + .5, 4.92])[1], behindClip), role: 'clerk' });
-  placeFig(x, 5.75, 5.45, 1.6, { kind: 'shirt', pose: 'stand', face: -1, skin: SKIN[2], cloth: mix(K.paper, K.celadon, .15), cloth2: K.teal, clip: cam.P([5.75, CT + .62, 4.55])[1], role: 'cashier' });
-  { const gx = 9.2, gz = 5.55, G = box(gx - .5, gx + .5, 0, .35, gz - .3, gz + .3); ['left', 'front'].forEach((k) => seen(G[k]) && face(x, G[k], mix(K.oxblood, K.ink, .2), mix(K.oxblood, K.paper, .15), { ax: 'u' })); }
-  placeFig(x, 9.2, 5.6, 1.3, { kind: 'jacket', pose: 'sit', seat: false, legs: false, face: -1, skin: SKIN[0], cloth2: mix(K.ticker, K.ink, .35), clip: behindClip, role: 'merchant' });
-
-  { const BX0 = -3.4, BX1 = -1.2, BZ = 5.6, BB = box(BX0, BX1, 0, .46, BZ, BZ + .4); ['right', 'front'].forEach((k) => seen(BB[k]) && face(x, BB[k], mix(wood, K.ink, .3), mix(wood, K.paper, .15), { ax: 'u' }));
-    paint(x, wp([[BX0, .46, BZ], [BX1, .46, BZ], [BX1, .46, BZ + .4], [BX0, .46, BZ + .4]]), flat(mix(wood, K.paper, .25)), { dir: 0, dens: 6, cell: 2 }); }
-  placeFig(x, -2.6, 5.75, .78, { kind: 'kurta', pose: 'sit', seat: false, face: 1, skin: SKIN[0], cloth: mix(K.paper, K.brass, .2), role: 'waiting' }, sh);
+  const LX0 = 5.1, LX1 = 6.6, LY0 = CT + .05, LY1 = CT + (PORT ? .9 : .74), LZ0 = 4.46, LZ1 = 4.78;
+  placeFig(x, 5.6, 5.3, 1.42, { kind: 'kurta', pose: 'stand', face: 1, skin: SKIN[1], cloth: mix(K.paper, K.celadon, .25), light: 'side', clip: cam.P([5.6, LY1 + .03, LZ1 + .02])[1], role: 'clerk' });
+  placeFig(x, 7.4, 5.4, 1.35, { kind: 'shirt', pose: 'stand', face: -1, skin: SKIN[2], cloth: mix(K.paper, K.celadon, .15), cloth2: K.teal, clip: cam.P([7.4, CT + .6, 4.6])[1], role: 'cashier' });
+  placeFig(x, 5.02, 5.6, 1.44, { kind: 'jacket', pose: 'stand', face: 1, skin: SKIN[0], cloth2: mix(K.ticker, K.ink, .35), clip: cam.P([5.02, LY1 + .03, LZ1 + .02])[1], role: 'merchant' });
   // ---- the counter
   const CB = box(CX0, CX1, 0, CT, CZ0, CZ1), counter = [];
   ['left', 'front'].forEach((k) => { if (seen(CB[k])) counter.push(face(x, CB[k], mix(wood, K.ink, .3), mix(wood, K.paper, .18), { ax: 'u' })); });
   for (let i = 0; i < 6; i++) paint(x, fq(CB.front, .02 + i * .163, .2, .15 + i * .163, .82), flat(mix(wood, K.ink, .38)), { dens: 6, cell: 2 });
+  edge(x, cam.P([CX0, .18, CZ0 - .12]), cam.P([CX1, .18, CZ0 - .12]), brassHi, 4); [[CX0 + .3, .18], [CX1 - .3, .18]].forEach(([X]) => edge(x, cam.P([X, .18, CZ0 - .12]), cam.P([X, 0, CZ0 - .02]), K.brass, 3));
   const ctop = wp([[CX0 - .05, CT, CZ0 - .06], [CX1 + .05, CT, CZ0 - .06], [CX1 + .05, CT, CZ1], [CX0 - .05, CT, CZ1]]); paint(x, ctop, flat(mix(wood, K.paper, .28)), { dir: 0, dens: 10 }); counter.push(ctop);
   edge(x, cam.P([CX0 - .05, CT, CZ0 - .06]), cam.P([CX1 + .05, CT, CZ0 - .06]), brassHi, 2.4);
   ANCH.counter = [...pt(cam.P([7, CT, CZ0 - .06])), Math.round(behindClip)];
-  // the edition: the evening paper folded at the counter's left end (Case 5's paper lands here)
-  const EX = PORT ? 8.5 : 2.95, E = { c: [[EX, CT + .005, 4.55], [EX + .5, CT + .005, 4.5], [EX + .55, CT + .005, 5.05], [EX + .05, CT + .005, 5.1]] }, eq = [fw(E, 0, 1), fw(E, 1, 1), fw(E, 1, 0), fw(E, 0, 0)].map(cam.P);
-  paint(x, eq, flat(mix(K.paper, K.celadon, .08)), { dens: 4, cell: 2 });
-  { const L = (u0, v, u1, w2 = 1, col = mix(K.ink, K.paper, .45)) => edge(x, bil4(eq, u0, v), bil4(eq, u1, v), col, w2, .8);
-    paint(x, [bil4(eq, .08, .08), bil4(eq, .92, .08), bil4(eq, .92, .26), bil4(eq, .08, .26)], flat(K.ink), { dens: 3, cell: 1 }); for (let i = 0; i < 6; i++) { L(.08, .36 + i * .1, .46); L(.54, .36 + i * .1, .92); } }
-  ANCH.edition = eq.map(pt);
-  // the clerk's sloped desk on the counter, the ledger open on it (the entries are the code's)
-  const LX0 = 6.55, LX1 = 8.45, LY0 = CT + .06, LY1 = CT + .5, LZ0 = 4.5, LZ1 = 4.92;
-  const SD = { c: [[LX0 - .1, LY1 + .03, LZ1 + .02], [LX1 + .1, LY1 + .03, LZ1 + .02], [LX1 + .1, LY0 - .03, LZ0 - .02], [LX0 - .1, LY0 - .03, LZ0 - .02]] };
+  // the clerk's sloped desk, the ledger open on it, large: the room's key object (the entries are the code's)
+  const SD = { c: [[LX0 - .08, LY1 + .03, LZ1 + .02], [LX1 + .08, LY1 + .03, LZ1 + .02], [LX1 + .08, LY0 - .03, LZ0 - .02], [LX0 - .08, LY0 - .03, LZ0 - .02]] };
   const sdq = [0, 1, 2, 3].map((i) => cam.P(SD.c[i])); paint(x, sdq, flat(wood), { dens: 6, cell: 2 });
-  [[LX0 - .1, 1], [LX1 + .1, -1]].forEach(([X]) => paint(x, wp([[X, CT, LZ0 - .02], [X, LY0 - .03, LZ0 - .02], [X, LY1 + .03, LZ1 + .02], [X, CT, LZ1 + .02]]), flat(mix(wood, K.ink, .35)), { dens: 4, cell: 2 }));
   const LG = { c: [[LX0, LY1, LZ1], [LX1, LY1, LZ1], [LX1, LY0, LZ0], [LX0, LY0, LZ0]] }, lq = [0, 1, 2, 3].map((i) => cam.P(LG.c[i]));
-  paint(x, wp([[LX0 - .04, LY1 + .015, LZ1 + .01], [LX1 + .04, LY1 + .015, LZ1 + .01], [LX1 + .04, LY0 - .015, LZ0 - .01], [LX0 - .04, LY0 - .015, LZ0 - .01]]), flat(K.oxblood), { dens: 5, cell: 2 }); // the red cloth binding
+  paint(x, wp([[LX0 - .04, LY1 + .015, LZ1 + .01], [LX1 + .04, LY1 + .015, LZ1 + .01], [LX1 + .04, LY0 - .015, LZ0 - .01], [LX0 - .04, LY0 - .015, LZ0 - .01]]), flat(K.oxblood), { dens: 5, cell: 2 });
   const page = (u0, u1) => [bil4(lq, u0, 0), bil4(lq, u1, 0), bil4(lq, u1, 1), bil4(lq, u0, 1)];
-  const lp = page(0, .495), rp = page(.505, 1);
-  [lp, rp].forEach((q) => paint(x, q, flat(mix(K.paper, K.brass, .12)), { dens: 5, cell: 2 }));
+  const lp = page(0, .495), rp = page(.505, 1), SLOTS = 6;
+  [lp, rp].forEach((q) => paint(x, q, flat(mix(K.paper, K.brass, .1)), { dens: 5, cell: 2 }));
   edge(x, bil4(lq, .5, 0), bil4(lq, .5, 1), mix(K.ink, K.paper, .4), 1.6);
-  // ruled for the clerk's hand: a margin for the kind, the particulars, the rupees; the right page keeps the balances
-  for (let i = 1; i < 9; i++) [lp, rp].forEach((q) => edge(x, bil4(q, .03, i / 9), bil4(q, .97, i / 9), mix(K.teal, K.paper, .45), 1, .55));
-  [[lp, .2], [lp, .74], [rp, .6]].forEach(([q, u]) => edge(x, bil4(q, u, .02), bil4(q, u, .98), K.oxblood, 1.2, .75));
-  ANCH.ledger = lq.map(pt); ANCH.lpage = lp.map(pt); ANCH.rpage = rp.map(pt);
+  // ruled: a wide margin for the kind and the particulars on the left page; the rupees and where they were paid from on the right
+  for (let i = 1; i < SLOTS; i++) [lp, rp].forEach((q) => edge(x, bil4(q, .02, i / SLOTS), bil4(q, .98, i / SLOTS), mix(K.teal, K.paper, .5), 1, .5));
+  [[lp, .4], [rp, .4]].forEach(([q, u]) => edge(x, bil4(q, u, .02), bil4(q, u, .98), K.oxblood, 1.2, .7));
+  ANCH.ledger = lq.map(pt); ANCH.lpage = lp.map(pt); ANCH.rpage = rp.map(pt); ANCH.slots = SLOTS;
+  ANCH.atLedger = pt(bil4(lq, .3, .45));
   const ledgerPolys = [sdq, lq];
-  // the cash register: a brass-cornered box, a sloped keyboard of rupee keys, the flag window on top, and the drawer
-  const RX0 = 5.3, RX1 = 6.25, RZ0 = 4.55, RZ1 = 5.05, RY = CT + .62, RB = box(RX0, RX1, CT, RY, RZ0, RZ1), regPolys = [];
+  // the merchant's spike, between the ledger and the register
+  { const SX = 6.82, sb = cam.P([SX, CT, 4.7]), st = cam.P([SX, CT + .4, 4.7]); edge(x, sb, st, K.ink, 1.8); paint(x, ellipsePts(sb[0], sb[1], D(4.7) * .06, D(4.7) * .022, 10), flat(K.ink), { dens: 4, cell: 1 }); ANCH.spike = [...pt(sb), Math.round(sb[1] - st[1]), Math.round(D(4.7) * .13 * 10) / 10]; }
+  // the cash register: a brass-cornered box, rupee keys, the flag window on top, and the drawer
+  const RX0 = 7.02, RX1 = 7.78, RZ0 = 4.55, RZ1 = 5.0, RY = CT + .56, RB = box(RX0, RX1, CT, RY, RZ0, RZ1), regPolys = [];
   ['left', 'front'].forEach((k) => { if (seen(RB[k])) regPolys.push(face(x, RB[k], mix(K.ink, K.teal, .35), mix(K.teal, K.paper, .2), { ax: 'u' })); });
   const rtop = wp([[RX0, RY, RZ0], [RX1, RY, RZ0], [RX1, RY, RZ1], [RX0, RY, RZ1]]); paint(x, rtop, flat(mix(K.teal, K.paper, .3)), { dens: 5, cell: 2 }); regPolys.push(rtop);
-  const FLW = { c: [[RX0 + .25, RY + .3, RZ0 + .2], [RX1 - .25, RY + .3, RZ0 + .2], [RX1 - .25, RY, RZ0 + .2], [RX0 + .25, RY, RZ0 + .2]], n: [0, 0, -1], w: RX1 - RX0 - .5, h: .3 };
+  const FLW = { c: [[RX0 + .16, RY + .26, RZ0 + .2], [RX1 - .16, RY + .26, RZ0 + .2], [RX1 - .16, RY, RZ0 + .2], [RX0 + .16, RY, RZ0 + .2]], n: [0, 0, -1], w: RX1 - RX0 - .32, h: .26 };
   paint(x, fq(FLW), flat(mix(K.brass, K.ink, .2)), { dens: 5, cell: 2 }); paint(x, fq(FLW, .08, .15, .92, .85), flat(mix(K.paper, K.brass, .2)), { dens: 4, cell: 2 }); regPolys.push(fq(FLW));
   ANCH.flag = fq(FLW, .08, .15, .92, .85).map(pt);
-  for (let r2 = 0; r2 < 3; r2++) for (let c = 0; c < 6; c++) paint(x, ellipsePts(...fs(RB.front, .1 + c * .16, .14 + r2 * .17).slice(0, 2), D(RZ0) * .04, D(RZ0) * .035, 8), flat(r2 === 0 ? brassHi : K.brass), { dens: 3, cell: 1 });
+  for (let r2 = 0; r2 < 3; r2++) for (let c = 0; c < 5; c++) paint(x, ellipsePts(...fs(RB.front, .12 + c * .19, .14 + r2 * .17).slice(0, 2), D(RZ0) * .036, D(RZ0) * .03, 8), flat(r2 === 0 ? brassHi : K.brass), { dens: 3, cell: 1 });
   ANCH.keys = fq(RB.front, .05, .05, .95, .52).map(pt);
   const DRW = fq(RB.front, .04, .66, .96, .94); paint(x, DRW, flat(mix(K.brass, K.ink, .3)), { dens: 4, cell: 2 }); ANCH.drawer = DRW.map(pt);
   edge(x, fs(RB.front, .45, .8), fs(RB.front, .55, .8), brassHi, 3);
-  { const hb = cam.P([RX1 + .02, CT + .35, RZ0 + .25]), he = cam.P([RX1 + .2, CT + .5, RZ0 + .25]); edge(x, hb, he, K.brass, 3); ANCH.crank = [...pt(hb), Math.round(D(RZ0) * .2)]; } // the crank
-  // three tins: savings, spending, goals (lettered in Devanagari, as the merchant's painter did)
-  ANCH.tins = [['बचत', K.ticker], ['खर्च', K.oxblood], ['लक्ष्य', K.teal]].map(([lab, col], i) => { const X = 3.8 + i * .44, T = box(X, X + .32, CT, CT + .62, 4.62, 4.98);
-    face(x, T.front, mix(col, K.ink, .2), mix(col, K.paper, .25), { ax: 'u' }); if (seen(T.left)) face(x, T.left, mix(col, K.ink, .4), col, { ax: 'u' });
-    const m = cam.P([X + .16, CT + .62, 4.8]); paint(x, ellipsePts(m[0], m[1], D(4.8) * .16, D(4.8) * .055, 14), flat(mix(K.ink, col, .3)), { dens: 3, cell: 1 });
-    edge(x, fs(T.front, 0, .08), fs(T.front, 1, .08), brassHi, 2); faceText(x, T.front, .1, .32, .9, .58, lab, css(K.paper), DISP, .55);
-    return { front: fq(T.front).map(pt), mouth: [...pt(m), Math.round(D(4.8) * .16 * 10) / 10, Math.round(D(4.8) * .055 * 10) / 10], left: seen(T.left) ? fq(T.left).map(pt) : null }; });
-  ANCH.atTins = pt(fs({ c: [[3.8, CT + .62, 4.62], [5.12, CT + .62, 4.62], [5.12, CT, 4.62], [3.8, CT, 4.62]] }, .5, .5)); ANCH.atTill = pt(cam.P([(RX0 + RX1) / 2, CT + .35, RZ0]));
-  const tinPolys = ANCH.tins.map((t) => [...t.front, ...(t.left ?? [])]).map((p) => { const b = bbox(p); return [[b.x, b.y - b.h * .15], [b.x + b.w, b.y - b.h * .15], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]]; });
-  // the merchant's spike for advice notes, at his end of the counter
-  { const SX = PORT ? 9.2 : 8.8, sb = cam.P([SX, CT, 4.75]), st = cam.P([SX, CT + .42, 4.75]); edge(x, sb, st, K.ink, 1.8); paint(x, ellipsePts(sb[0], sb[1], D(4.75) * .07, D(4.75) * .025, 10), flat(K.ink), { dens: 4, cell: 1 }); ANCH.spike = [...pt(sb), Math.round(sb[1] - st[1]), Math.round(D(4.75) * .14 * 10) / 10]; }
+  { const hb = cam.P([RX1 + .02, CT + .3, RZ0 + .22]), he = cam.P([RX1 + .17, CT + .44, RZ0 + .22]); edge(x, hb, he, K.brass, 3); ANCH.crank = [...pt(hb), Math.round(D(RZ0) * .2)]; }
+  ANCH.atTill = pt(cam.P([(RX0 + RX1) / 2, CT + .3, RZ0]));
+  // the three tins on the ledge: drawn by the code (they are pushed aside under one drawer); baked in the cast for the still views.
+  // For each: its front and side as screen quads, its mouth, and where it stands when pushed aside (dx, dy, lean)
+  const TIN = [['SAVINGS', K.ticker], ['SPENDING', K.oxblood], ['GOALS', K.teal]], TW = .42, TH = .46, TD = .26;
+  const tinAt = (X) => { const T = box(X, X + TW, LGY, LGY + TH, LGZ0 + .02, LGZ0 + .02 + TD), m = cam.P([X + TW / 2, LGY + TH, LGZ0 + .02 + TD / 2]);
+    return { T, front: fq(T.front).map(pt), left: seen(T.left) ? fq(T.left).map(pt) : null, right: seen(T.right) ? fq(T.right).map(pt) : null, mouth: [...pt(m), Math.round(D(LGZ0 + .15) * TW * .5 * 10) / 10, Math.round(D(LGZ0 + .15) * .045 * 10) / 10] }; };
+  ANCH.tins = TIN.map(([lab, col], i) => { const a = tinAt(5.03 + i * .5), b = tinAt(4.98 + i * .1), [x0, y0] = cam.P([5.03 + i * .5, LGY, LGZ0]), [x1, y1] = cam.P([4.98 + i * .1, LGY, LGZ0]);
+    return { label: lab, col: css(col), dark: css(mix(col, K.ink, .3)), light: css(mix(col, K.paper, .2)), front: a.front, left: a.left, right: a.right, mouth: a.mouth, aside: [Math.round((x1 - x0) * 10) / 10, Math.round((y1 - y0) * 10) / 10, [-.16, -.05, .1][i]] }; });
+  ANCH.atTins = pt(cam.P([5.8, LGY + .25, LGZ0]));
+  const tinPolys = [ANCH.tins.map((t) => t.front).flat(), ...ANCH.tins.map((t) => [[t.front[0][0] + t.aside[0], t.front[0][1] - 30], [t.front[1][0], t.front[1][1] - 30], t.front[2], [t.front[3][0] + t.aside[0], t.front[3][1]]])].map((p) => { const b = bbox(p); return [[b.x - 6, b.y - b.h * .2], [b.x + b.w + 6, b.y - b.h * .2], [b.x + b.w + 6, b.y + b.h + 4], [b.x - 6, b.y + b.h + 4]]; });
 
-  // ---- in front of the counter: a customer waiting at the register; the errand boys' path from the door (the code walks them)
-  placeFig(x, 2.2, 5.85, 1.5, { scale: 1.2, kind: 'sari', pose: 'stand', face: 1, cloth: mix(K.teal, K.ink, .15), cloth2: mix(K.brass, K.paper, .35), skin: SKIN[3], clip: behindClip, role: 'customer' });
-  placeFig(x, 6.3, 3.9, 1.45, { scale: 1.12, kind: 'boy', pose: 'walk', face: 1, skin: SKIN[1], cloth: mix(K.paper, K.celadon, .2), role: 'boy' }, sh);
-  ANCH.walk = [P3(.75, 6.0, 1.45 * 1.12), P3(1.7, 5.2, 1.45 * 1.12), P3(3.4, 4.0, 1.45 * 1.12), P3(6.3, 3.9, 1.45 * 1.12)];
-  ANCH.dust = [[4.5, 5.6], [7.6, 5.8]].map(([X, Z]) => [...pt(cam.P([X, 2.0, Z])), Math.round(D(Z) * .5), Math.round(D(Z) * 1.2)]);
+  // ---- the errand boys walk in from the street door at the right, along the front of the counter, to stand before the ledger.
+  // Their path runs near the camera and below the counter's top edge in the frame, so they never cross the objects.
+  const BZ = 4.0, BH = [.94, 1.02];
+  ANCH.walk = [[11.2, BZ + .5], [9.4, BZ + .1], [7.6, BZ], [6.05, BZ]].map(([X, Z]) => P3(X, Z, 1));
+  ANCH.boys = BH.map((h, i) => ({ h, kind: i ? 'kurta' : 'boy', cloth: css(i ? mix(K.teal, K.paper, .3) : mix(K.paper, K.celadon, .2)), cloth2: css(i ? mix(K.brass, K.ink, .35) : mix(K.teal, K.ink, .1)), skin: SKIN[i ? 3 : 1], dz: i ? .18 : 0 }));
+  placeFig(x, 6.05, BZ, BH[0], { scale: 1, kind: 'boy', pose: 'walk', face: -1, skin: SKIN[1], cloth: mix(K.paper, K.celadon, .2), role: 'boy' }, sh);
+  ANCH.dust = [[5.6, 5.2], [7.6, 5.3]].map(([X, Z]) => [...pt(cam.P([X, 1.8, Z])), Math.round(D(Z) * .5), Math.round(D(Z) * 1.0)]);
 
-  // ---- nearest the camera: a sack of grain and a brass lota on a low stool
-  x = nextLayer();
-  { const X = PORT ? 3.9 : 2.4, Z = cam.pos[2] + (PORT ? 1.5 : 1.7), B = box(X - .35, X + .35, 0, .45, Z, Z + .5); ['right', 'front'].forEach((k) => seen(B[k]) && face(x, B[k], mix(wood, K.ink, .3), wood, { ax: 'u' }));
-    paint(x, wp([[X - .35, .45, Z], [X + .35, .45, Z], [X + .35, .45, Z + .5], [X - .35, .45, Z + .5]]), flat(mix(wood, K.paper, .2)), { dens: 6, cell: 2 });
-    const sk = cam.P([X - .05, .45, Z + .25]), sr = D(Z) * .26; paint(x, [[sk[0] - sr, sk[1]], [sk[0] + sr, sk[1]], [sk[0] + sr * .8, sk[1] - sr * 1.5], [sk[0] - sr * .8, sk[1] - sr * 1.6]], flat(mix(K.brass, K.paper, .35)), { dens: 5, cell: 2 });
-    const lb = cam.P([X + .24, .45, Z + .2]), lr = D(Z) * .09; paint(x, ellipsePts(lb[0], lb[1] - lr, lr, lr, 14), flat(K.brass), { dens: 3, cell: 1 }); }
-
-  // ---- cast (baked for the still views): a page of entries in the clerk's hand, the margin kinds in Gujarati, coins in the tins
-  { const c = cast.x, rows = [['પગાર', 'Salary', '+30,000'], ['ઘરભાડું', 'Rent', '7,000'], ['કરિયાણું', 'Groceries', '840'], ['ભાડું', 'Bus pass', '300'], ['બિલ', 'Electricity', '920'], ['કરિયાણું', 'Vegetables', '460']];
-    rows.forEach(([g, p, a], i) => { const v0 = (i + 1) / 9 + .01, v1 = (i + 2) / 9 - .01, q = (u0, u1) => [bil4(lp, u0, v0), bil4(lp, u1, v0), bil4(lp, u1, v1), bil4(lp, u0, v1)];
-      inkQ(c, q(.03, .19), g, css(K.oxblood), "'LedgerGuj'", 700); inkQ(c, q(.22, .72), p, css(K.ink), "'LedgerInk'", 400, 'left'); inkQ(c, q(.76, .97), a, css(K.ink), "'LedgerInk'", 400, 'right'); });
-    ANCH.tins.forEach((t, i) => { const [mx, my, rx2, ry2] = t.mouth; for (let j = 0; j < 5 - i; j++) paint(c, ellipsePts(mx + (j - 2) * rx2 * .3, my - ry2 * .2, rx2 * .2, ry2 * .45, 8), flat(j % 2 ? brassHi : K.brass), { dens: 3, cell: 1 }); }); }
+  // ---- cast (baked for the still views): a page of entries in the clerk's hand, kinds in the margin, the tins with coins
+  { const c = cast.x, rows = [['salary', 'Salary', '+30,000', 'split 3 ways'], ['rent', 'Rent', '7,000', 'spending tin'], ['groceries', 'Groceries', '840', 'spending tin'], ['travel', 'Bus pass', '300', 'spending tin'], ['bills', 'Electricity', '920', 'spending tin']];
+    const head = (q, u0, u1, s) => inkQ(c, [bil4(q, u0, .02), bil4(q, u1, .02), bil4(q, u1, 1 / SLOTS - .02), bil4(q, u0, 1 / SLOTS - .02)], s, css(mix(K.ink, K.paper, .3)), "'LedgerInk'", 700, 'left');
+    head(lp, .04, .38, 'Kind'); head(lp, .44, .97, 'Particulars'); head(rp, .04, .38, 'Rupees'); head(rp, .44, .97, 'Paid from');
+    rows.forEach(([k2, p, a, f], i) => { const v0 = (i + 1) / SLOTS + .01, v1 = (i + 2) / SLOTS - .01, q = (P0, u0, u1) => [bil4(P0, u0, v0), bil4(P0, u1, v0), bil4(P0, u1, v1), bil4(P0, u0, v1)];
+      inkQ(c, q(lp, .03, .38), k2, css(K.oxblood), "'LedgerInk'", 700, 'left'); inkQ(c, q(lp, .44, .97), p, css(K.ink), "'LedgerInk'", 700, 'left');
+      inkQ(c, q(rp, .03, .37), a, css(K.ink), "'LedgerInk'", 700, 'right'); inkQ(c, q(rp, .44, .97), f, css(mix(K.ink, K.teal, .3)), "'LedgerInk'", 700, 'left'); });
+    ANCH.tins.forEach((t, i) => { const col = TIN[i][1]; paint(c, t.front, flat(mix(col, K.ink, .1)), { dens: 4, cell: 2 }); if (t.left) paint(c, t.left, flat(mix(col, K.ink, .4)), { dens: 3, cell: 2 }); if (t.right) paint(c, t.right, flat(mix(col, K.ink, .4)), { dens: 3, cell: 2 });
+      const [mx, my, rx2, ry2] = t.mouth; paint(c, ellipsePts(mx, my, rx2, ry2, 14), flat(mix(K.ink, col, .3)), { dens: 3, cell: 1 });
+      const F = { c: t.front.map(([a, b2]) => [a, b2]) }; inkQ(c, [bil4(t.front, .06, .3), bil4(t.front, .94, .3), bil4(t.front, .94, .62), bil4(t.front, .06, .62)], TIN[i][0], css(K.paper), DISP, 400, 'center');
+      for (let j = 0; j < 5 - i; j++) paint(c, ellipsePts(mx + (j - 2) * rx2 * .3, my - ry2 * .5, rx2 * .2, ry2 * 1.1, 8), flat(j % 2 ? brassHi : K.brass), { dens: 3, cell: 1 }); }); }
 
   // ---------------- reveal: the ledger X-rayed (the pencil under the ink), the register opened, the tins under UV, the paper under infrared
   const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);
   const outline = (q, col = K.line, w = 2, al = .8) => q.forEach((p, i) => edge(r, p, q[(i + 1) % q.length], col, w, al));
   outline(fq(back), K.mid, 1.2, .4); counter.forEach((q) => outline(q, K.mid, 1.3, .6));
-  // the objects' bodies, faint in the film
   const xr = (pts, col, ga) => paint(r, pts, flat(col), { dens: 6, len: 8, w: 2.4, cell: 3, ga, jit: 2 });
-  [lp, rp].forEach((q) => xr(q, K.line, .1)); regPolys.forEach((q) => xr(q, K.mid, .12)); ANCH.tins.forEach((t) => xr(t.front, K.mid, .12)); xr(eq, K.line, .1);
-  // the ledger: the ruling, the margin, and a pencilled forecast of next month across the right page (the code pencils the kinds)
-  outline(lq, K.line, 2); [lp, rp].forEach((q) => { for (let i = 1; i < 9; i++) edge(r, bil4(q, .03, i / 9), bil4(q, .97, i / 9), K.mid, 1, .5); });
-  [[lp, .2], [lp, .74], [rp, .6]].forEach(([q, u]) => edge(r, bil4(q, u, .02), bil4(q, u, .98), K.line, 1.2, .7));
-  { const pts = []; for (let i = 0; i <= 16; i++) pts.push(bil4(rp, .08 + i / 16 * .84, .86 - .5 * (1 - Math.exp(-i / 6)) + Math.sin(i * 1.7) * .03)); r.setLineDash([4, 4]); for (let i = 1; i < pts.length; i++) edge(r, pts[i - 1], pts[i], K.uv, 1.6, .9); r.setLineDash([]); }
-  // the register: its movement (a key lever, the wheel that picks the chute), and three chutes running to the tins
+  [lp, rp].forEach((q) => xr(q, K.line, .1)); regPolys.forEach((q) => xr(q, K.mid, .12)); xr(eq, K.line, .1);
+  outline(lq, K.line, 2); [lp, rp].forEach((q) => { for (let i = 1; i < SLOTS; i++) edge(r, bil4(q, .02, i / SLOTS), bil4(q, .98, i / SLOTS), K.mid, 1, .5); });
+  [[lp, .4], [rp, .4]].forEach(([q, u]) => edge(r, bil4(q, u, .02), bil4(q, u, .98), K.line, 1.2, .7));
+  { const pts = []; for (let i = 0; i <= 16; i++) pts.push(bil4(rp, .44 + i / 16 * .52, .9 - .35 * (1 - Math.exp(-i / 6)) + Math.sin(i * 1.7) * .02)); r.setLineDash([4, 4]); for (let i = 1; i < pts.length; i++) edge(r, pts[i - 1], pts[i], K.uv, 1.6, .5); r.setLineDash([]); }
   regPolys.forEach((q) => outline(q, K.line, 1.6, .85));
-  const wc = fs(RB.front, .45, .45), wR = D(RZ0) * .16; r.strokeStyle = css(K.line, .9); r.lineWidth = 1.6; r.beginPath(); r.arc(wc[0], wc[1], wR, 0, 7); r.stroke();
+  const wc = fs(RB.front, .5, .45), wR = D(RZ0) * .13; r.strokeStyle = css(K.line, .9); r.lineWidth = 1.6; r.beginPath(); r.arc(wc[0], wc[1], wR, 0, 7); r.stroke();
   for (let t = 0; t < 12; t++) { const an = t / 12 * 6.283; edge(r, [wc[0] + Math.cos(an) * wR, wc[1] + Math.sin(an) * wR], [wc[0] + Math.cos(an) * wR * 1.18, wc[1] + Math.sin(an) * wR * 1.18], K.line, 1.4, .8); }
   ANCH.wheel = [...pt(wc), Math.round(wR * 10) / 10];
-  ANCH.chutes = [0, 1, 2].map((i) => { const Xc = 3.96 + i * .44, Y = CT - .1 - i * .07, path = [[RX0 + .1, CT + .18, 4.8], [RX0 - .05, Y, 4.8], [Xc, Y, 4.8], [Xc, CT + .08, 4.8]].map(cam.P); for (let j = 1; j < path.length; j++) edge(r, path[j - 1], path[j], K.mid, 3, .75); return path.map(pt); });
-  for (let c2 = 0; c2 < 6; c2++) edge(r, fs(RB.front, .1 + c2 * .16, .14), fs(RB.front, .1 + c2 * .16, .5), K.mid, 1.2, .6);
-  // the tins under UV: each note marked with what it is set aside for (the code writes the marks); the level lines
-  ANCH.tins.forEach((t) => { outline(t.front, K.line, 1.6); if (t.left) outline(t.left, K.mid, 1.2, .6); for (let k2 = 1; k2 < 4; k2++) edge(r, bil4(t.front, .05, k2 / 4), bil4(t.front, .3, k2 / 4), K.mid, 1.2, .7); });
-  // the paper under infrared: the print fades, the column the code prints the README's line into
-  outline(eq, K.line, 1.6); ANCH.print = [bil4(eq, .08, .3), bil4(eq, .92, .3), bil4(eq, .92, .92), bil4(eq, .08, .92)].map(pt);
-  // the people as X-ray silhouettes
-  // tag anchors: desktop beside each object, clear of the panel's side; phone stacked up the band
-  if (PORT) { ANCH['tag.ledger'] = pt(cam.P([7.4, 2.3, 5])); ANCH['tag.register'] = pt(cam.P([5.6, 2.8, 5])); ANCH['tag.tins'] = pt(cam.P([4.3, -.3, 4.6])); ANCH['tag.edition'] = pt(cam.P([8.2, -.3, 4.5])); }
-  else { ANCH['tag.ledger'] = pt(cam.P([7.6, 2.2, 5])); ANCH['tag.register'] = pt(cam.P([5.8, 2.75, 5])); ANCH['tag.tins'] = pt(cam.P([4.4, 2.3, 4.8])); ANCH['tag.edition'] = pt(cam.P([3.2, .25, 4.0])); }
+  // three chutes: out of the register's back, up the wall behind the shelves, along under the ledge to each tin
+  ANCH.chutes = [0, 1, 2].map((i) => { const Xc = 5.03 + i * .5 + TW / 2, Yr = LGY - .12 - i * .07, path = [[RX0 + .2, CT + .3, RZ1], [RX0 + .2 - i * .06, Yr, LGZ0], [Xc, Yr, LGZ0], [Xc, LGY, LGZ0 + .1]].map(cam.P); for (let j = 1; j < path.length; j++) edge(r, path[j - 1], path[j], K.mid, 3, .75); return path.map(pt); });
+  for (let c2 = 0; c2 < 5; c2++) edge(r, fs(RB.front, .12 + c2 * .19, .14), fs(RB.front, .12 + c2 * .19, .5), K.mid, 1.2, .6);
+  outline(eq, K.line, 1.6); ANCH.print = [bil4(eq, .06, .3), bil4(eq, .94, .3), bil4(eq, .94, .94), bil4(eq, .06, .94)].map(pt);
+  // tag anchors: desktop over the counter's front and the wall, clear of the ledger's page; phone stacked in the band
+  if (PORT) { ANCH['tag.ledger'] = pt(cam.P([5.5, .3, 4.2])); ANCH['tag.register'] = pt(cam.P([7.4, .3, 4.2])); ANCH['tag.tins'] = pt(cam.P([5.5, 3.2, 5.6])); ANCH['tag.edition'] = pt(cam.P([7.5, 3.2, 5.6])); }
+  else { ANCH['tag.ledger'] = pt(cam.P([5.6, .35, 4.3])); ANCH['tag.register'] = pt(cam.P([7.7, .35, 4.3])); ANCH['tag.tins'] = pt(cam.P([5.4, 3.3, 5.6])); ANCH['tag.edition'] = pt(cam.P([7.9, 3.3, 5.6])); }
   [['ledger', ledgerPolys, 'xray'], ['register', regPolys, 'mechanism'], ['tins', tinPolys, 'uv'], ['edition', [eq], 'infrared']]
     .forEach(([id, polys, lampMode]) => objects.push({ id, label: id, text: '', lamp: lampMode, path: union(polys), box: bbox(polys.flat()) }));
   return [];

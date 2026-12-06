@@ -33,3 +33,9 @@ for (const s of scenes) for (const v of ['desktop', 'phone']) {
   c0 += src.length; c1 += Math.min(out.length, src.length);
 }
 if (c0) console.log(`cast@1x: ${Math.round(c0 / 1024)} KB -> ${Math.round(c1 / 1024)} KB`);
+// NeuroFin's cast carries a full page of ledger rows and the three tins: its 2x file (what phones load) gets lossy alpha too
+for (const s of scenes.filter((x) => x.endsWith('neurofin'))) for (const v of ['desktop', 'phone']) {
+  const two = `${root}${s}/${v}/cast@2x.webp`; let src; try { src = readFileSync(two); } catch { continue; }
+  const out = await sharp(src).webp({ quality: 60, alphaQuality: 50, effort: 6 }).toBuffer();
+  if (out.length < src.length) { writeFileSync(two, out); console.log(`${v} cast@2x: ${Math.round(src.length / 1024)} KB -> ${Math.round(out.length / 1024)} KB`); }
+}

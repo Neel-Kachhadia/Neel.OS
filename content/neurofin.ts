@@ -9,11 +9,8 @@ const ROLES = part('nf.agents', 'role-based intelligence'), FEATURE = 'Feature, 
 
 export type NfState = 'sorted' | 'sorted-payday' | 'sorted-low' | 'sorted-festival' | 'sorted-short' | 'drawer' | 'drawer-payday' | 'drawer-short';
 
-/** The kinds as the scene names them (the sim's own set, not NeuroFin's), and as the clerk writes them in the margin, in Gujarati. */
-export const KINDS: Record<Kind, { en: string; gu: string }> = {
-  salary: { en: 'salary', gu: 'પગાર' }, groceries: { en: 'groceries', gu: 'કરિયાણું' }, travel: { en: 'travel', gu: 'ભાડું' },
-  rent: { en: 'rent', gu: 'ઘરભાડું' }, bills: { en: 'bills', gu: 'બિલ' }, festival: { en: 'festival', gu: 'તહેવાર' },
-};
+/** The kinds as the scene names them (the sim's own set, not NeuroFin's), as the clerk writes them in the ledger's margin. */
+export const KINDS: Record<Kind, string> = { salary: 'salary', groceries: 'groceries', travel: 'travel', rent: 'rent', bills: 'bills', festival: 'festival' };
 
 export const neurofin = {
   caseNo: 'Case No. 6',
@@ -28,12 +25,12 @@ export const neurofin = {
   modes: { sorted: 'Sorted by kind (NeuroFin)', drawer: 'One drawer' },
   picks: { groceries: 'Groceries', travel: 'Bus fare', rent: 'Rent', festival: 'Festival gifts' },
   live: {
-    sorted: ['Each bill is written in the ledger with its kind in the margin, and paid from its tin: spending, or goals for the festival.'] as Seg[],
+    sorted: ['Each bill is written in the ledger with its kind, and paid from its tin: spending, or goals for the festival.'] as Seg[],
     'sorted-payday': ['Payday. The salary is written in, then split three ways: savings, spending and goals.'] as Seg[],
     'sorted-low': ['The spending tin is running low before payday, and the merchant says so: the advice comes from the kinds.'] as Seg[],
     'sorted-festival': ['{festival} is near. Its gifts were set aside in the goals tin from payday on.'] as Seg[],
     'sorted-short': ['A bill was bigger than its tin; the rest came out of savings, and the advice says so.'] as Seg[],
-    drawer: ['One drawer: the same bills, written without a kind and paid from one pile. Nobody can say where the money went.'] as Seg[],
+    drawer: ['One drawer: the same bills, written without a kind and paid from one pile. The tins are pushed aside; nobody can say where the money went.'] as Seg[],
     'drawer-payday': ['Payday. The salary goes into the one drawer, with nothing set aside.'] as Seg[],
     'drawer-short': ['The drawer ran short. With no kinds and no tins, nothing showed it coming.'] as Seg[],
   } satisfies Record<NfState, Seg[]>,
@@ -41,9 +38,9 @@ export const neurofin = {
   // written for this room; Neel rewrites them (COPY_REVIEW.md, Case No. 6)
   tagsDraft: true, cardsDraft: true, howDraft: true, objectsDraft: true,
   tags: {
-    classify: { anchor: 'tag.ledger', for: 'ledger', kind: 'tag' as const, show: 'sorted', lines: [CLASSIFY, 'each entry gets its kind,', 'pencilled under the ink'] as Seg[] },
-    unsorted: { anchor: 'tag.ledger', for: 'ledger', kind: 'stamp' as const, show: 'drawer', lines: ['Unsorted', 'no kind in the margin', 'nothing to follow'] as Seg[] },
-    budget: { anchor: 'tag.register', for: 'register', kind: 'tag' as const, show: 'sorted', lines: [BUDGET, 'one till,', 'three chutes'] as Seg[] },
+    classify: { anchor: 'tag.ledger', for: 'ledger', kind: 'tag' as const, show: 'sorted', lines: [CLASSIFY, 'each entry gets its kind', 'and the tin it is paid from'] as Seg[] },
+    unsorted: { anchor: 'tag.ledger', for: 'ledger', kind: 'stamp' as const, show: 'drawer', lines: ['Unsorted', 'no kind in the ledger', 'nothing to follow'] as Seg[] },
+    budget: { anchor: 'tag.register', for: 'register', kind: 'tag' as const, show: 'sorted', lines: [BUDGET, 'one till,', 'three chutes to three tins'] as Seg[] },
     drawer: { anchor: 'tag.register', for: 'register', kind: 'stamp' as const, show: 'drawer', lines: ['One drawer', 'every rupee in one pile'] as Seg[] },
     festive: { anchor: 'tag.tins', for: 'tins', kind: 'tag' as const, show: 'sorted', lines: [FESTIVE, 'the goals tin is filled', 'before the festival'] as Seg[] },
     empty: { anchor: 'tag.tins', for: 'tins', kind: 'stamp' as const, show: 'drawer', lines: ['Empty tins', 'nothing set aside'] as Seg[] },
@@ -69,7 +66,7 @@ export const neurofin = {
   ],
   objects: {
     ledger: { label: 'Ledger', text: 'The ledger, X-rayed: under each inked entry, the clerk\'s pencil note of its kind, and across the right page a pencilled line of next month\'s spending.' },
-    register: { label: 'Cash register', text: 'The cash register, opened: a wheel turns to the right chute for each rupee, and three chutes run under the counter to the savings, spending and goals tins.' },
+    register: { label: 'Cash register', text: 'The cash register, opened: a wheel turns to the right chute for each rupee, and three chutes run up the wall to the savings, spending and goals tins on the ledge.' },
     tins: { label: 'Three tins', text: 'The three tins under ultraviolet: each note carries a mark for what it is set aside for, such as the next festival.' },
     edition: { label: 'Evening paper', text: 'The evening paper under infrared: the print fades and the line from NeuroFin\'s README shows through.' },
   },

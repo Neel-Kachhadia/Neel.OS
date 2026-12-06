@@ -5,7 +5,10 @@ import { test, expect } from '@playwright/test';
 test('Still tier: under 2 MB for the whole visit, and projected for all eight scenes', async ({ page }) => {
   test.setTimeout(90000);
   const bytes: Record<string, number> = {}, scene: Record<string, number> = {};
-  page.on('response', async (r) => { try { const n = (await r.body()).length, u = new URL(r.url()).pathname, t = r.request().resourceType(); bytes[t] = (bytes[t] ?? 0) + n; const m = u.match(/^\/scenes\/([^/]+)\//); if (m) scene[m[1]] = (scene[m[1]] ?? 0) + n; } catch {} });
+  // each file counted once: under load the engine's second request for a mask is sometimes answered in full rather than from the
+  // cache, and that is the same file, not more of the visit
+  const once = new Set<string>();
+  page.on('response', async (r) => { try { const n = (await r.body()).length, u = new URL(r.url()).pathname, t = r.request().resourceType(); if (once.has(r.url())) return; once.add(r.url()); bytes[t] = (bytes[t] ?? 0) + n; const m = u.match(/^\/scenes\/([^/]+)\//); if (m) scene[m[1]] = (scene[m[1]] ?? 0) + n; } catch {} });
   await page.goto('/?tier=lite');
   for (let y = 0; y < 60; y++) { await page.evaluate(() => scrollBy(0, innerHeight * 0.6)); await page.waitForTimeout(120); }
   await page.waitForLoadState('networkidle');

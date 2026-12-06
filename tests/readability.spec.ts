@@ -83,3 +83,47 @@ test('every view: text at least 15 px (DRAFT badges aside), contrast 4.5:1 (3:1 
   }
   expect(fails, fails.join('\n')).toEqual([]);
 });
+
+// The ledger is NeuroFin's key object and its entries are painted on the canvas, not in the DOM: the painter reports where it writes
+// each row (data-ledger on the stage). Each row must be lettered large enough to read, and its ink and the margin kind must hold
+// 4.5:1 against the page, measured in a screenshot of the live room.
+test('NeuroFin ledger: the rendered rows are large enough to read and hold 4.5:1 on the page, sorted and one drawer', async ({ page }, info) => {
+  test.setTimeout(90000);
+  const phone = info.project.name.includes('390'), minPx = phone ? 13 : 20;
+  await page.goto('/?tier=mid#neurofin'); // the live painter (a WebGL tier)
+  await page.evaluate(() => scrollTo(0, document.getElementById('neurofin')!.offsetTop + innerHeight * 1.4));
+  const fails: string[] = [];
+  for (const mode of ['Sorted by kind (NeuroFin)', 'One drawer']) {
+    await page.locator('#neurofin').getByRole('button', { name: mode }).click();
+    await page.waitForTimeout(5000); // a few entries written in this mode, the camera settled
+    // the camera pushes into the book as entries are written: a frame caught mid-push is measured again (best of three)
+    let best: string[] | null = null, res: { text: string; kind: string; h: number; ink: number; margin: number | null }[] = [];
+    for (let attempt = 0; attempt < 3 && (best === null || best.length); attempt++) {
+      if (attempt) await page.waitForTimeout(1200);
+      const L = await page.evaluate(() => JSON.parse((document.querySelector('[data-stage="neurofin"]') as HTMLElement).dataset.ledger ?? 'null'));
+      expect(L, 'the painter reports the ledger').not.toBeNull();
+      expect(L.rows.length).toBeGreaterThanOrEqual(3);
+      const shot = (await page.screenshot()).toString('base64');
+      res = await page.evaluate(async ([b64, rows]) => {
+        const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d')!; x.drawImage(img, 0, 0); const k = img.width / innerWidth;
+        const lum = (p: number[]) => { const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(p[0]) + 0.7152 * f(p[1]) + 0.0722 * f(p[2]); };
+        // ink = the 1st-percentile pixel by luminance in the cell, page = the median: a stroke's darkest pixels against its paper
+        const measure = ([l, t, w, h]: number[]) => { const d = x.getImageData(Math.round(l * k), Math.round(t * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))).data, L: number[] = [];
+          for (let i = 0; i < d.length; i += 4) L.push(lum([d[i], d[i + 1], d[i + 2]])); L.sort((a, b) => a - b); const ink = L[Math.floor(L.length * 0.01)], pg = L[Math.floor(L.length * 0.5)]; return (pg + 0.05) / (ink + 0.05); };
+        return (rows as { text: string; kind: string; rect: number[]; kindRect: number[] }[]).map((r) => ({ text: r.text, kind: r.kind, h: r.rect[3], ink: measure(r.rect), margin: r.kind ? measure(r.kindRect) : null }));
+      }, [shot, L.rows] as const);
+      const f: string[] = [];
+      for (const r of res) {
+        // the lettering fills 78% of a row's height
+        if (r.h * 0.78 < minPx) f.push(`${mode}: "${r.text}" lettered at ${(r.h * 0.78).toFixed(1)} px (needs ${minPx})`);
+        if (r.ink < 4.5) f.push(`${mode}: "${r.text}" ink ${r.ink.toFixed(2)}:1 on the page`);
+        if (r.margin !== null && r.margin < 4.5) f.push(`${mode}: kind "${r.kind}" ${r.margin.toFixed(2)}:1 on the page`);
+      }
+      if (best === null || f.length < best.length) best = f;
+    }
+    fails.push(...best!);
+    if (mode === 'One drawer') expect(res.every((r) => r.kind === '' || res.indexOf(r) < res.length - 2)).toBe(true); // the newest entries carry no kind
+  }
+  expect(fails, fails.join('\n')).toEqual([]);
+});
