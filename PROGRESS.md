@@ -96,7 +96,13 @@ Part 1, complete the portfolio:
 - [ ] C3. Film language: per-case transitions, poster title sequence, credits ending, the visit poster
 - [ ] C4. Content pass: Neel replaces all [DRAFT] copy; résumé PDF without phone number
 
-Part 2, effects (later): lamp modes + movement, shared hover objects, per-case eggs, site-wide eggs, market-hours/night states.
+Part 2, effects (later; not built):
+1. Lamp modes + movement
+2. Shared hover objects
+3. Per-case eggs
+4. Site-wide eggs
+5. Market-hours/night states
+   - Real NIFTY data. NIFTY 50 index values on the BharatTerminal board and the street state come from a real delayed feed via a cached server route (API key server-side, cache 1–15 min), labelled with source, "delayed" and as-of time. Option strikes stay simulated and labelled invented. If the feed fails, tiles go blank (fail closed), never guessed. Step 0 of that phase compares providers' free tiers and display terms, and proposes the CLAUDE.md carve-out for live market data. (Added by Neel 2026-12-06.)
 
 - [x] GATE: Neel reviewed P0 + P1, checked on his phone (2026-12-06)
 - [ ] Not built yet: sound; tags in reduced motion (hidden; text covers them)

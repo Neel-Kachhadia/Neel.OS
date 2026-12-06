@@ -213,11 +213,56 @@ class Engine {
     for (const a of s.el.querySelectorAll<HTMLElement>('[data-anchor]')) { const pt = s.vr.anchors[a.dataset.anchor!] as number[] | undefined; if (!pt) continue; const [x, y] = s.map.p(pt); a.hidden = false; if (pt.length > 2) a.style.setProperty('--ar', `${pt[2] * k}px`);
       // keep a tag inside the stage, so a phone crop never cuts its lettering
       const hw = a.offsetWidth / 2 + 8, hh = a.offsetHeight / 2 + 8; a.style.left = `${hw * 2 < r.width ? Math.max(hw, Math.min(r.width - hw, x)) : x}px`; a.style.top = `${hh * 2 < r.height ? Math.max(hh, Math.min(r.height - hh, y)) : y}px`; }
+    this.declutter(s, r);
     for (const a of s.el.querySelectorAll<HTMLElement>('[data-anchor-quad]')) { const q = s.vr.anchors[a.dataset.anchorQuad!] as number[][] | undefined; if (q) quad(a, q.map((p) => s.map.p(p))); }
     for (const b of s.el.querySelectorAll<HTMLElement>('[data-object]')) { const o = s.vr.objects.find((x) => x.id === b.dataset.object); if (!o) continue; const [x, y] = s.map.p(o.box), [x2, y2] = s.map.p([o.box[0] + o.box[2], o.box[1] + o.box[3]]);
       // the button is the tap target: at least 44 x 44 px (WCAG 2.5.5), centred on the painted object; --ow/--oh keep the focus ring at the object's own size
       const w = x2 - x, h = y2 - y, W = Math.max(44, w), H = Math.max(44, h); Object.assign(b.style, { left: `${x - (W - w) / 2}px`, top: `${y - (H - h) / 2}px`, width: `${W}px`, height: `${H}px` }); b.style.setProperty('--ow', `${w}px`); b.style.setProperty('--oh', `${h}px`); }
     s.rect = r;
+  }
+
+  /**
+   * Tags never cover each other or the site's nav, even under "Reveal all": the tags on one anchor (alternatives for one place,
+   * sized by the largest, with room for their tilt) are pushed apart from their painted anchors only as far as needed, kept below
+   * the nav and, on a phone, inside the scene band above the panel. Works on any painting (placeholders and commissioned art).
+   */
+  declutter(s: Stage, r: DOMRect, compact = false): void {
+    s.el.classList.toggle('tags-compact', compact);
+    const groups = new Map<string, { x: number; y: number; w: number; h: number; els: HTMLElement[] }>(), T = 0.08, M = 8;
+    for (const a of s.el.querySelectorAll<HTMLElement>('.tag[data-anchor]')) {
+      if (a.hidden) continue; const id = a.dataset.anchor!, g = groups.get(id) ?? { x: parseFloat(a.style.left), y: parseFloat(a.style.top), w: 0, h: 0, els: [] };
+      g.w = Math.max(g.w, a.offsetWidth + a.offsetHeight * T); g.h = Math.max(g.h, a.offsetHeight + a.offsetWidth * T); g.els.push(a); groups.set(id, g);
+    }
+    const G = [...groups.values()]; if (!G.length) return;
+    const nav = document.querySelector('.topnav')?.getBoundingClientRect(), navH = nav ? nav.height : 0;
+    // the part of the stage that is seen: all of it on a desktop (the nav over its top right), the band on a phone (the nav over its top)
+    let top = 0, bottom = r.height, nx0 = nav ? nav.left - r.left : 0, nx1 = nav ? nav.right - r.left : 0;
+    if (this.phone?.matches && s.panel && s.vr.objects.length) {
+      const vh = innerHeight, B = Math.round(vh * 0.4); let y0 = Infinity, y1 = -Infinity;
+      for (const o of s.vr.objects) { y0 = Math.min(y0, s.map.p(o.box)[1]); y1 = Math.max(y1, s.map.p([0, o.box[1] + o.box[3]])[1]); }
+      top = Math.max(0, Math.min(vh - B, (y0 + y1) / 2 - B / 2)); bottom = top + B; nx0 = -1e4; nx1 = 1e4;
+    }
+    const clamp = (g: (typeof G)[number]) => {
+      g.x = Math.max(g.w / 2 + M, Math.min(r.width - g.w / 2 - M, g.x));
+      const under = g.x + g.w / 2 > nx0 && g.x - g.w / 2 < nx1 ? navH : 0;
+      g.y = Math.max(top + under + g.h / 2 + M, Math.min(bottom - g.h / 2 - M, g.y));
+    };
+    G.forEach(clamp);
+    for (let it = 0; it < 60; it++) {
+      let moved = false;
+      for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) {
+        const a = G[i], b = G[j], ox = (a.w + b.w) / 2 + M - Math.abs(a.x - b.x), oy = (a.h + b.h) / 2 + M - Math.abs(a.y - b.y);
+        if (ox <= 0 || oy <= 0) continue; moved = true;
+        // apart along the shorter way out (up and down preferred: tags read in a column)
+        if (oy <= ox * 1.5) { const d = a.y <= b.y ? -oy / 2 - 0.5 : oy / 2 + 0.5; a.y += d; b.y -= d; }
+        else { const d = a.x <= b.x ? -ox / 2 - 0.5 : ox / 2 + 0.5; a.x += d; b.x -= d; }
+      }
+      G.forEach(clamp); if (!moved) break;
+    }
+    // a phone band too small for every tag at full length: each keeps its big line and its last line, and they are laid out again
+    const clash = G.some((a, i) => G.some((b, j) => j > i && (a.w + b.w) / 2 + M - 1 > Math.abs(a.x - b.x) && (a.h + b.h) / 2 + M - 1 > Math.abs(a.y - b.y)));
+    if (clash && !compact && this.phone?.matches) { for (const g of G) for (const a of g.els) { const [x, y] = s.map.p(s.vr.anchors[a.dataset.anchor!] as number[]); a.style.left = `${x}px`; a.style.top = `${y}px`; } return this.declutter(s, r, true); }
+    for (const g of G) for (const a of g.els) { a.style.left = `${g.x}px`; a.style.top = `${g.y}px`; }
   }
 
   /** A screen point to the image (0..1), through the front layer's camera. */
