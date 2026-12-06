@@ -6,7 +6,7 @@
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
 import { spring, step, type Spring } from './spring';
 import { type Tier, override, hints, fromHints, down, governor } from './tier';
-import { drawStreet, slideOf, STOPS, BUSY } from './street';
+import { drawStreet, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
 import { visit, listen } from './visit';
 
 /** Screens of scroll: the tram ride to a case's building, then the iris opening on its door (globals.css: .panel margin, scroll-margin). */
@@ -91,7 +91,7 @@ class Stage {
 }
 
 class Engine {
-  street?: HTMLCanvasElement; streetX?: CanvasRenderingContext2D;
+  street?: HTMLCanvasElement; streetX?: CanvasRenderingContext2D; painted = new Map<string, Painted>();
   stages: Stage[] = []; painters = new Map<string, Painter>(); revealAll = new Map<string, boolean>(); osRm = false;
   tier: Tier = 'lite'; rm = false; started = false;
   renderer?: Renderer; gl?: WebGL2RenderingContext; mesh?: Mesh; program?: Program; empty?: Texture;
@@ -409,20 +409,25 @@ class Engine {
     const iris = still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
     if (iris >= 1 && sec.bottom > vh * 0.5 && s.scene !== s.reached) { s.reached = s.scene; visit.reached(s.scene); } // seen open, not skipped past
-    if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
-    const W = s.rect.width || innerWidth, H = s.rect.height || vh, ride = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE))));
-    const idx = this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s), key = `${ride.toFixed(4)}|${W}|${H}`;
-    if (key === s.streetKey) return; s.streetKey = key;
+    if (iris >= 1 || top >= vh * 2.5) return;
     const iEl = s.el.querySelector<HTMLElement>('.iris'), board = iEl?.querySelector<HTMLElement>('.tc-board'); if (!iEl || !board) return;
+    const W = s.rect.width || innerWidth, H = s.rect.height || vh, sr = s.el.getBoundingClientRect(), b = board.getBoundingClientRect(), tx = parseFloat(s.section.style.getPropertyValue('--tx')) || 0;
+    const box = { l: b.left - sr.left - tx, r: b.right - sr.left - tx, t: b.top - sr.top, b: b.bottom - sr.top };
+    // the stop's panoramas are painted in idle slices from 2.5 screens away (two stops kept at most)
+    const pk = `${s.scene}|${W}|${H}|${Math.round(box.l)}|${Math.round(box.t)}`, busy = BUSY[s.scene] ?? true;
+    let P = this.painted.get(pk);
+    if (!P) { P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box); this.painted.set(pk, P); if (this.painted.size > 2) this.painted.delete(this.painted.keys().next().value!); }
+    if (top >= vh) return; // drawn only while the stop is on screen
+    const ride = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : performance.now() / 1000;
+    // redrawn when the ride moves, while it paints in, and every frame while people walk
+    const key = `${ride.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t)) return; s.streetKey = key;
     const dpr = Math.min(devicePixelRatio, this.tier === 'high' ? 1.5 : 1);
     if (!this.street) { this.street = document.createElement('canvas'); this.streetX = this.street.getContext('2d')!; }
     const c = this.street; if (c.parentElement !== iEl) { iEl.prepend(c); this.stages.forEach((x) => { if (x !== s) x.streetKey = ''; }); }
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-    const slide = slideOf(ride, W), sr = s.el.getBoundingClientRect(), b = board.getBoundingClientRect(), tx = parseFloat(s.section.style.getPropertyValue('--tx')) || 0;
-    const box = { l: b.left - sr.left - tx, r: b.right - sr.left - tx, t: b.top - sr.top, b: b.bottom - sr.top };
-    s.section.style.setProperty('--tx', `${slide.toFixed(1)}px`);
+    s.section.style.setProperty('--tx', `${slideOf(ride, W).toFixed(1)}px`);
     const x = this.streetX!; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [dx, dy] = drawStreet(x, W, H, ride, Math.max(0, idx), STOPS[s.scene] ?? 'shop', box, BUSY[s.scene] ?? true);
+    const [dx, dy] = drawStreet(x, P, ride, t, busy);
     s.section.style.setProperty('--ix', `${dx.toFixed(1)}px`); s.section.style.setProperty('--iy', `${dy.toFixed(1)}px`);
   }
 

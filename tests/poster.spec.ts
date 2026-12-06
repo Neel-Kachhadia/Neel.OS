@@ -35,3 +35,14 @@ test('a case skipped past by a jump is not counted as opened', async ({ page }) 
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('dsf.visit')!).cases)).toEqual(['artc', 'neurofin']);
 });
+
+test('an empty visit: no stamp, an invitation to open the cases', async ({ page }) => {
+  await page.goto('/?tier=lite');
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto('/?tier=lite#credits');
+  await page.locator('#contact').scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Make the poster' }).click();
+  await expect(page.locator('.poster-out img')).toBeVisible();
+  await expect(page.locator('.poster-facts')).toContainText('No case opened yet');
+  await expect(page.locator('.poster-facts')).not.toContainText('Cases closed');
+});

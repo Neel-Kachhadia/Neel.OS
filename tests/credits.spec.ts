@@ -12,6 +12,6 @@ for (const js of [true, false]) test(`credits and Case closed (${js ? 'JS on' : 
   await expect(roll).toContainText('Built with Next.js · WebGL · TypeScript');
   await expect(roll).toContainText('Written, directed and built by Neel Kachhadia');
   await expect(page.getByRole('heading', { name: 'CASE CLOSED' })).toBeVisible();
-  await expect(page.locator('#contact .end-deva')).toContainText('समाप्त');
+  await expect(page.locator('#contact .end-deva')).toContainText('समाप्‍त') // प्‍त with a joiner (tests/devanagari.spec.ts);
   await page.close();
 });
