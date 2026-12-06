@@ -77,7 +77,7 @@ Part 1, complete the portfolio:
 - [ ] C1. Audit of everything unfinished + BharatTerminal, Case No. 5 (branch `complete-1-bharatterminal`)
   - [x] Audit (Step 0), Neel's answers 2026-12-05: board = NIFTY spot + option strikes, prices invented and labelled so; "Guess a price" as the contrast, stamped GUESSED every time it shows; evidence for README lines 146-152, 160, 355-363 (class design); drop "Drag through the day"
   - [x] Scripts run on Windows: Chrome path and display from `CHROME_PATH` / `DISPLAY` (Linux defaults), scripts/browser.mjs
-  - [x] Evidence: 9 new `bt.*` entries merged by hand (scripts/evidence-gen.py is out of date: regenerating would drop `fr.planner.scale`, `fr.scenarios` and the ARTC column entries); 150 figures verified
+  - [x] Evidence: 9 new `bt.*` entries; 150 figures verified
   - [x] Simulation (lib/bharatterminal-sim.ts, 12x time, tick kept for the README's longest 60 s, chain 15 s, refused fetches, blank vs guessed) + tests/bharatterminal-sim.spec.ts
   - [x] Placeholder painting: quote hall with a 30-tile board (NIFTY row + 4 strikes), brass plate "PRICES INVENTED · NOT MARKET DATA", wall clock, steel cupboard, ticker on a pedestal, chalk boy on a rolling ladder, clerks' desk, fore desk; 4 objects with `lamp` (ticker mechanism, quotes xray, wallclock mechanism, almirah xray); Still 98 KB at 1440 / 34 KB at 390 (1x)
   - [x] Room (components/BharatTerminalRoom.tsx): prices chalked on, wiped with a smear when they run out, guessed tiles in oxblood stamped GUESSED; the boy's ladder rolls to the wiped column; feed lever on a spring, ticker wheel and tape; a REFUSED card swings under the clock; camera pushes on cut, first blank, refusal and mode change. Reveal: slips with time left (UV bars), NO DATA slots, GUESSED slips, the fetch wheel running down with a cross per refused fetch, the cupboard's drawers filling
@@ -91,8 +91,11 @@ Part 1, complete the portfolio:
     5. Reframe: board ~11% wider; a street view in the window (clipped to the window), a second clerks' desk and a broker reading by the window fill the left third. Still at 1440: 93.5 KB (was 97.9 KB): lighter wall/floor dabs, cast and scene encoded a little harder, cast prices without grain
     6. Tags, card labels, How it works entries and lamp texts marked DRAFT; all BharatTerminal drafts listed in COPY_REVIEW.md
     LinkedIn: /in/neelkachhadia everywhere (site, web résumé). Long tasks: the 59 ms one is gone (it was the board's first frame lettering everything at once); 0 at both widths, cold and warm
-  - [ ] GATE: Neel reviews C1 on the Vercel preview
-- [ ] C2. NeuroFin, Case No. 6
+  - [x] GATE: Neel approved C1 (2026-12-06); merged into main, production deploy Ready, branch deleted
+- [ ] C2. NeuroFin, Case No. 6 (branch `complete-2-neurofin`)
+  - [x] Before NeuroFin: revealed tags never overlap each other or the nav (engine `declutter`: tags pushed apart from their anchors only as needed, below the nav, inside the phone band; a crowded phone band shows each tag's big and last line); tests/tags.spec.ts on every room at 390 and 1440 (it caught ARTC, InferScale, FleetRight, KavachPay and BharatTerminal)
+  - [x] scripts/evidence-gen.py holds every hand-added entry (`fr.planner.scale`, `fr.scenarios`, ARTC `cols`, the `bt.*` entries) and reproduces content/evidence.json byte for byte; `--check` compares, tests/evidence-gen.spec.ts fails on any diff
+  - [ ] Step 0: plan (read only), then Neel's approval
 - [ ] C3. Film language: per-case transitions, poster title sequence, credits ending, the visit poster
 - [ ] C4. Content pass: Neel replaces all [DRAFT] copy; résumé PDF without phone number
 

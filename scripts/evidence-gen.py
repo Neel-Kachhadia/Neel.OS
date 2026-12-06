@@ -1,4 +1,4 @@
-# Source of content/evidence.json (run: python3 -I scripts/evidence-gen.py). Re-run after `npm run readmes -- --head`: finds each quote's line in the pinned README so evidence.json never has a hand-typed line number.
+# Source of content/evidence.json (run: python3 -I scripts/evidence-gen.py; `--check` compares instead of writing). Re-run after `npm run readmes -- --head`: finds each quote's line in the pinned README so evidence.json never has a hand-typed line number.
 import json, sys
 import pathlib; ROOT = str(pathlib.Path(__file__).resolve().parent.parent) + '/'
 ev = json.load(open(ROOT + 'content/evidence.json', encoding='utf-8'))
@@ -53,10 +53,11 @@ B = {
 }
 
 F = []
-def f(id, repo, quote, cls, basis, label, scope, near=None):
+# cols: a table row's column heading (e.g. 'p50 / p95 / p99'), found nearest the row; shown with the figure and checked by the source check
+def f(id, repo, quote, cls, basis, label, scope, near=None, cols=None):
     br, bq = B[basis]; assert br == repo, id
     ln = find(repo, quote, near)
-    F.append(dict(id=id, repo=repo, line=ln, quote=quote, **{'class': cls},
+    F.append(dict(id=id, repo=repo, line=ln, quote=quote, **({'cols': dict(line=find(repo, cols, ln), quote=cols)} if cols else {}), **{'class': cls},
                   basis=dict(line=find(repo, bq, ln), quote=bq), label=label, scope=scope))
 
 A='ARTC'
@@ -90,13 +91,13 @@ f('artc.lab.pairs', A, '13 risk-selected pairwise interactions', 'design', 'artc
 f('artc.lab.rows', A, '41 `PASS`, 28 `PASS WITH LIMITATION`, 39 `NOT RUN`, and 12 `NOT APPLICABLE`', 'measured', 'artc.lab', 'fault-lab reconciliation (120 rows)', 'NOT RUN is not counted as coverage')
 f('artc.lab.notrun', A, 'An explicit `NOT RUN` is not counted as coverage.', 'disclosure', 'artc.lab', 'coverage rule', 'README limit')
 f('artc.trial.unhedged.load', A, '| A2 straggler, unhedged | 150 RPS / 450 |', 'measured', 'artc.single', 'straggler trial load', 'one exploratory trial')
-f('artc.trial.unhedged', A, '1.093 / 153.983 / 154.111 ms', 'measured', 'artc.single', 'A2 straggler, unhedged p50 / p95 / p99', 'one exploratory trial, 450 requests')
-f('artc.trial.hedged', A, '1.126 / 8.919 / 9.063 ms', 'measured', 'artc.single', 'A2 straggler, 5 ms hedge p50 / p95 / p99', 'one exploratory trial; not a repeated headline estimate')
+f('artc.trial.unhedged', A, '1.093 / 153.983 / 154.111 ms', 'measured', 'artc.single', 'A2 straggler, unhedged p50 / p95 / p99', 'one exploratory trial, 450 requests', cols='p50 / p95 / p99')
+f('artc.trial.hedged', A, '1.126 / 8.919 / 9.063 ms', 'measured', 'artc.single', 'A2 straggler, 5 ms hedge p50 / p95 / p99', 'one exploratory trial; not a repeated headline estimate', cols='p50 / p95 / p99')
 f('artc.trial.hedged.amp', A, '| 450 / 0 | 1.33 |', 'measured', 'artc.single', 'goodput / rejected, amplification with 5 ms hedge', 'same trial')
 f('artc.trial.hedge.delay', A, '| A2 straggler, 5 ms hedge |', 'measured', 'artc.single', 'hedge delay used in the trial', 'one exploratory trial')
 f('artc.trial.hedges', A, '150 hedge attempts', 'measured', 'artc.single', 'hedge attempts', 'same trial')
 f('artc.trial.notheadline', A, 'The observed p99 delta is not a repeated headline estimate.', 'disclosure', 'artc.single', 'trial caveat', 'README limit')
-f('artc.trial.full', A, '2.089 / 2.685 / 24.639 ms', 'measured', 'artc.single', 'full policy under one A2 straggler p50 / p95 / p99', 'one run, 200 RPS / 4,000')
+f('artc.trial.full', A, '2.089 / 2.685 / 24.639 ms', 'measured', 'artc.single', 'full policy under one A2 straggler p50 / p95 / p99', 'one run, 200 RPS / 4,000', cols='p50 / p95 / p99')
 f('artc.trial.full.amp', A, '| 4,000 / 0 | 1.022 | 88 hedge attempts; one run. |', 'measured', 'artc.single', 'full policy goodput / amplification', 'one run')
 f('artc.shed.lat', A, '0.394 / 53.567 / 56.703 ms', 'measured', 'artc.single', 'Service B 50 ms slowdown at 2,000 RPS p50 / p95 / p99', 'percentiles pool successes and fast rejections')
 f('artc.shed.goodput', A, '3,378 (168.9/s) / 36,622', 'measured', 'artc.single', 'goodput / rejected', 'demonstrates load shedding, not protection versus an unbounded baseline')
@@ -158,9 +159,11 @@ f('fr.honest', R, 'reactive baselines it is often cheaper but frequently by taki
 f('fr.forecast.note', R, 'not help in the simulated model', 'disclosure', 'fr.sim', 'forecasting', 'README limit')
 f('fr.mode', R, 'Default mode is `RECOMMEND`.', 'design', 'fr.what', 'default mode', 'design statement')
 f('fr.planner.p95', R, '**196.9 ms** (target 250 ms)', 'measured', 'fr.measured', 'planner API p95, 1000 workloads / 500 nodes', 'Release build, this host')
+f('fr.planner.scale', R, 'Planner API p95, 1000 workloads / 500 nodes', 'measured', 'fr.measured', 'what the planner timing measured', 'Release build, this host')
 f('fr.verifier.p95', R, '**20.7 ms** (target 25 ms)', 'measured', 'fr.measured', 'verifier API p95', 'Release build, this host')
 f('fr.agreement', R, '60/60 (was 49/60 before fixes)', 'measured', 'fr.real', 'planner/verifier agreement on 60 random instances', 'real planner')
 f('fr.mutations', R, '360/360', 'measured', 'fr.real', 'mutated plans rejected by the verifier', 'real planner')
+f('fr.scenarios', R, '(15 simulated scenarios)', 'simulated', 'fr.sim', 'how many simulated scenarios', 'cost figures are synthetic')
 f('fr.cost', R, 'median cost -8.6%', 'simulated', 'fr.sim', 'reactive FleetRight vs HPA-like', '15 simulated scenarios; cost figures are synthetic')
 f('fr.outcomes', R, '6 better / 3 worse / 6 trade-off', 'simulated', 'fr.sim', 'scenario outcomes vs HPA-like', 'same simulation')
 f('fr.violations', R, 'hard-violation-free in 11/15 scenarios (HPA-like 10/15, static peak 15/15)', 'simulated', 'fr.sim', 'hard-violation-free scenarios', 'same simulation')
@@ -201,6 +204,7 @@ f('bt.tick.ttl', T, '| `tick:NIFTY` | Latest NIFTY tick | 15–60 s |', 'design'
 f('bt.chain.ttl', T, '| `chain:NIFTY:{expiry}` | Cached option chain | 15 s |', 'design', 'bt.cache', 'option-chain cache TTL', 'typical TTL, design statement')
 f('bt.failclosed', T, 'Missing or unverified market/model data must not become plausible-looking values.', 'design', 'bt.rules', 'fail closed', 'engineering rule')
 f('bt.ratelimit', T, 'NSE endpoints may rate-limit or change behavior.', 'disclosure', 'bt.rules', 'upstream caveat', 'README limit')
+f('bt.delayed', T, 'Market data may be delayed, incomplete, unavailable, or affected by upstream providers.', 'disclosure', 'bt.scope', 'data caveat', 'README limit')
 # local trust boundaries (Security Model, lines 142-166) and the local stores (Local Storage, lines 345-363)
 f('bt.creds', T, 'Broker and API credentials are provisioned through the operator CLI and stored using the platform credential backend.', 'design', 'bt.sec', 'credentials', 'design statement')
 f('bt.dpapi', T, 'On Windows this is backed by **Windows Credential Manager / DPAPI**.', 'design', 'bt.sec', 'credential store', 'design statement')
@@ -211,7 +215,6 @@ f('bt.loopback', T, 'loopback-only internal services,', 'design', 'bt.sec', 'loo
 f('bt.pcr.ttl', T, '| `pcr:NIFTY:{expiry}` | Put-call ratio | 15 s |', 'design', 'bt.cache', 'put-call ratio cache TTL', 'typical TTL, design statement')
 f('bt.duckdb', T, 'Used for historical market data and analytical state, including OHLCV, F&O EOD history, and IV-related history.', 'design', 'bt.store', 'DuckDB history', 'design statement')
 f('bt.sqlite', T, 'Used for lightweight local state such as alerts and supporting runtime coordination.', 'design', 'bt.store', 'SQLite local state', 'design statement')
-f('bt.delayed', T, 'Market data may be delayed, incomplete, unavailable, or affected by upstream providers.', 'disclosure', 'bt.scope', 'data caveat', 'README limit')
 
 N='NeuroFin'
 f('nf.what', N, 'NeuroFin is an AI-powered financial planning platform', 'design', 'nf.what', 'what it is', 'README description')
@@ -222,6 +225,10 @@ f('nf.festive', N, 'Forecasting tools and festive financial planning', 'design',
 
 ids = [x['id'] for x in F]; assert len(ids) == len(set(ids))
 ev['figures'] = F
-with open(ROOT + 'content/evidence.json', 'w', encoding='utf-8', newline='\n') as out: json.dump(ev, out, indent=2, ensure_ascii=False); out.write('\n')
+text = json.dumps(ev, indent=2, ensure_ascii=False) + '\n'
+if '--check' in sys.argv:  # tests/evidence-gen.spec.ts: regenerating must reproduce content/evidence.json byte for byte
+    same = open(ROOT + 'content/evidence.json', encoding='utf-8').read() == text  # universal newlines: a Windows checkout has CRLF, git stores LF
+    print('evidence.json reproduced exactly' if same else 'DIFF: regenerating would change content/evidence.json'); sys.exit(0 if same else 1)
+with open(ROOT + 'content/evidence.json', 'w', encoding='utf-8', newline='\n') as out: out.write(text)
 from collections import Counter
 print(len(F), Counter((x['repo'], x['class']) for x in F))
