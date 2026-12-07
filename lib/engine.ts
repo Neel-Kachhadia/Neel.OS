@@ -9,6 +9,7 @@ import { type Tier, override, hints, fromHints, down, governor, rendererOf, soft
 import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
 import { visit, listen } from './visit';
 import { log as rooms } from './rooms';
+import { manifest } from './manifests';
 
 /** Screens of scroll once the stop is on screen: the end of the tram ride, the arrival (tram stops, the Investigator walks to the door),
  *  then the iris opening on the door (globals.css: .panel margin, scroll-margin; Room focusRoom). */
@@ -77,7 +78,7 @@ const blank = () => { const c = document.createElement('canvas'); c.width = c.he
 
 type Obj = { id: string; k: number; e: Spring; o: [number, number]; pinned: boolean; was: boolean; on: boolean };
 class Stage {
-  el: HTMLElement; section: HTMLElement; scene: string; manifest: Manifest;
+  el: HTMLElement; section: HTMLElement; scene: string; manifest?: Manifest;
   v: 'desktop' | 'phone' = 'desktop'; vr!: Variant; loaded = false; loading = false; near = false; gen = 0;
   tex: { far?: Texture; mid?: Texture; front?: Texture; fore?: Texture; rev?: Texture; mask?: Texture; sprS?: Texture; sprR?: Texture } = {};
   /** camera: dolly and orbit follow scroll through the room; push is an event's push-in toward ev (0..1 of the stage) */
@@ -89,7 +90,8 @@ class Stage {
   rect = new DOMRect(); revealAll = false; panel: HTMLElement | null; band = '';
   /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
   iris = -1; arrive = -1; streetKey = ''; reached = '';
-  constructor(el: HTMLElement, manifest: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = manifest.scene; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
+  /** the manifest comes with the page for the intro; a room's is fetched before its scene first loads (its stop needs none) */
+  constructor(el: HTMLElement, manifest?: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = el.dataset.stage!; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
 }
 
 class Engine {
@@ -118,9 +120,11 @@ class Engine {
     if (this.started) return; this.started = true; this.canvas = canvas; listen();
     const mq = matchMedia('(prefers-reduced-motion: reduce)'); this.osRm = mq.matches;
     mq.addEventListener('change', (e) => { this.osRm = e.matches; this.apply(); });
-    for (const el of document.querySelectorAll<HTMLElement>('[data-stage]')) { const m = manifests.find((x) => x.scene === el.dataset.stage); if (m) this.stages.push(new Stage(el, m)); }
+    for (const el of document.querySelectorAll<HTMLElement>('[data-stage]')) this.stages.push(new Stage(el, manifests.find((x) => x.scene === el.dataset.stage)));
     const io = new IntersectionObserver((es) => es.forEach((e) => { const s = this.stages.find((x) => x.el === e.target); if (s) { s.near = e.isIntersecting; if (s.near) this.load(s); } }), { rootMargin: '100% 0px' }); // prepare the next scene a screen early
     this.stages.forEach((s) => io.observe(s.el));
+    // the page brings the intro's manifest; the rooms' are fetched in idle time (or first by their scene's load)
+    idle().then(() => this.stages.forEach((s) => { if (!s.manifest) manifest(s.scene).then((m) => { s.manifest = m; }, () => {}); }));
     addEventListener('pointermove', (e) => { this.lamp = { x: e.clientX, y: e.clientY, on: e.pointerType !== 'touch', touch: e.pointerType === 'touch' }; }, { passive: true });
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; if ((e.target as HTMLElement).closest('a,button,summary,input,label')) return; this.tap(e.clientX, e.clientY); }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { this.lamp.on = false; });
@@ -183,6 +187,7 @@ class Engine {
 
   async load(s: Stage) {
     if (s.loaded || s.loading) return; s.loading = true; const gen = s.gen, live = () => gen === s.gen;
+    if (!s.manifest) { try { s.manifest = await manifest(s.scene); } catch (e) { console.error('[engine]', e); s.loading = false; return; } if (!live()) return; }
     const r = s.el.getBoundingClientRect(); s.v = r.width < r.height ? 'phone' : 'desktop'; s.vr = s.manifest.variants[s.v];
     const scale = s.v === 'phone' || this.tier === 'high' ? '2' : '1', url = (src: Src) => `/scenes/${s.scene}/${src[scale] ?? Object.values(src)[0]}`;
     const vr = s.vr, [W, H] = vr.size, gpu = this.gpu();

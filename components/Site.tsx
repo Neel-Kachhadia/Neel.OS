@@ -1,11 +1,11 @@
-// Site furniture: persistent nav, case files for cases not yet painted, and the end card. Server-rendered.
-import { CASES, tickets, links, ending, roll } from '@/content/site';
+// Site furniture: persistent nav, case files for cases not yet painted, the Stock Register and the credits. Server-rendered
+// (the end card is components/EndCard.tsx).
+import { CASES, tickets, roll } from '@/content/site';
 import { NavBar } from './Nav';
 import { plain } from '@/content/index';
 import { TierControl, NavNow } from './Engine';
 import { Letter } from './Letter';
 import { Source } from './Segs';
-import { VisitPoster } from './VisitPoster';
 import { TOOLKIT, TEAM, proofs, short, type Tool } from '@/content/ledger';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -109,23 +109,6 @@ export function Credits() {
       </ol>
       <ul className="roll-lines">{roll.lines.map((l) => <li key={l}>{l}</li>)}</ul>
       <p className="roll-by">{roll.by}</p>
-    </section>
-  );
-}
-
-export function EndCard() {
-  return (
-    <section id="contact" className="endcard" aria-labelledby="contact-h" data-share="contact">
-      <h2 id="contact-h" className="end-title"><Letter text={ending.title.toUpperCase()} tone="card" /></h2>
-      <Letter text={ending.deva} tone="deva" className="end-deva" lang="hi" />
-      <p className="end-note">{ending.note}</p>
-      <ul className="end-links">
-        <li className="primary"><a className="plate" href={links.email}>Email Neel</a></li>
-        <li><a className="plate" href={links.resume}>Résumé</a></li>
-        <li><a className="plate" href={links.github} {...ext}>GitHub<span className="sr"> (opens in a new tab)</span></a></li>
-        <li><a className="plate" href={links.linkedin} {...ext}>LinkedIn<span className="sr"> (opens in a new tab)</span></a></li>
-      </ul>
-      <VisitPoster />
     </section>
   );
 }

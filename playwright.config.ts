@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
+  // capped: the default (half the cores, 8 here) runs software-GL pages side by side until timing checks starve on this laptop
+  workers: 4,
   use: { baseURL: 'http://localhost:3100' },
   projects: [
     { name: 'desktop-1440', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },

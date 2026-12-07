@@ -3,6 +3,10 @@ import { test, expect, type Page } from '@playwright/test';
 // Per-room code loading (lib/rooms.tsx, components/RoomIsland.tsx): each room is server-rendered in place and hydrates as its own
 // island when its code arrives (2.5 screens ahead, at once on a jump). These are the risks the split must not introduce.
 const ROOMS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin'];
+// the end card hydrates too (its visit poster); the Stock Register and the credits stay server HTML
+const ISLANDS = [...ROOMS, 'contact'];
+// WebGL wakes at the first interaction; a visitor's pointer or touch comes before any fling, so the tests interact first
+const wake = async (page: Page) => { await page.mouse.move(4, 4); await page.waitForFunction(() => !!(window as any).__engine?.woke); };
 
 test('every room is in the raw HTML, in place (no streamed segments that only JS reveals)', async ({ request }) => {
   for (const path of ['/', '/neurofin']) {
@@ -35,11 +39,11 @@ test('scrolling through: each room is live before its iris opens; islands hydrat
   // layout shift, the navbar included (its case-name slot and Effects control keep their width from the first paint)
   await page.addInitScript(() => { (window as any).__cls = 0; new PerformanceObserver((l) => l.getEntries().forEach((e: any) => { if (!e.hadRecentInput) (window as any).__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
   await page.goto('/?tier=mid');
-  await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
+  await page.waitForFunction(() => (window as any).__engine?.stages?.length === 7); // the intro's, then the rooms' as their manifests arrive
   const nodes = await page.evaluateHandle(() => (window as any).__engine.stages.map((s: any) => s.el));
   const end = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
   for (let y = 0; y < end; y += 0.12) { await page.evaluate((y) => scrollTo(0, y * innerHeight), y); await page.waitForTimeout(40); }
-  await expect.poll(() => live(page), { timeout: 15000 }).toEqual(ROOMS);
+  await expect.poll(() => live(page), { timeout: 15000 }).toEqual(ISLANDS);
   expect(await early(page), 'irises opened before the painter').toEqual([]);
   // hydration adopted the server's nodes: the engine's stages are still the ones in the page
   expect(await page.evaluate((els: HTMLElement[]) => els.every((el) => el.isConnected && document.contains(el)), nodes), 'stages replaced').toBe(true);
@@ -68,20 +72,33 @@ test('jumps: the room goes live first, and a control pressed right after a Cases
 for (const id of ROOMS) test(`flung into ${id} and stopped: its code at once, its painter within 1.5 s`, async ({ page }) => {
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0 && (window as any).__rooms);
+  await wake(page);
   const stop = await page.evaluate((id) => { const s = document.getElementById(id)!; return (s.offsetTop + s.offsetHeight / 2) / innerHeight; }, id);
   for (let y = 0.6; y < stop; y += 0.6) { await page.evaluate((y) => scrollTo(0, y * innerHeight), y); await page.waitForTimeout(80); }
-  await page.evaluate((y) => scrollTo(0, y * innerHeight), stop);
-  const t = Date.now();
-  await expect.poll(() => page.evaluate((id) => id in (window as any).__rooms.open, id), { timeout: 400 }).toBe(true);
-  await expect.poll(() => page.evaluate((id) => (window as any).__engine.painters.has(id), id), { timeout: 1500 - (Date.now() - t) }).toBe(true);
+  // timed on the page's own clock from the moment scrolling stops (a runner's polls are too coarse under a loaded machine):
+  // the room's gate opens within 400 ms (or had already, on approach), its painter is registered within 1.5 s
+  const r = await page.evaluate(({ id, y }) => new Promise<{ open: number; painter: number }>((ok) => {
+    const w = window as any; scrollTo(0, y * innerHeight); const t = performance.now(), opened = w.__rooms.open[id];
+    let open = opened !== undefined ? Math.max(0, opened - t) : -1;
+    const f = () => { const now = performance.now(); if (open < 0 && id in w.__rooms.open) open = w.__rooms.open[id] - t; if (w.__engine.painters.has(id)) return ok({ open, painter: now - t }); if (now - t > 10000) return ok({ open, painter: Infinity }); requestAnimationFrame(f); };
+    f();
+  }), { id, y: stop });
+  expect(r.open, 'gate opened (ms after the stop)').toBeGreaterThanOrEqual(0);
+  expect(r.open, 'gate opened (ms after the stop)').toBeLessThanOrEqual(400);
+  expect(r.painter, 'painter registered (ms after the stop)').toBeLessThanOrEqual(1500);
 });
 
 test('rooms flung past load in idle time after, nearest first', async ({ page }) => {
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => 'artc' in ((window as any).__rooms?.live ?? {}));
+  await wake(page);
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); // past every room at once
-  await expect.poll(async () => (await live(page)).sort(), { timeout: 20000 }).toEqual([...ROOMS].sort());
+  await expect.poll(async () => (await live(page)).sort(), { timeout: 20000 }).toEqual([...ISLANDS].sort());
   const opened = await page.evaluate(() => Object.entries((window as any).__rooms.open as Record<string, number>).sort((a, b) => a[1] - b[1]).map(([k]) => k));
-  const skipped = opened.filter((k) => !['artc', 'inferscale'].includes(k)); // ARTC loads at the top, InferScale is its prefetch
-  expect(skipped).toEqual(['neurofin', 'bharatterminal', 'kavachpay', 'fleetright']);
+  // ARTC loads at the top, InferScale is its prefetch; at the bottom, what is within the approach zone (2.5 screens) opens at once,
+  // in any order; the rooms flung past beyond it load after, nearest first
+  const near = await page.evaluate((ids) => ids.filter((id) => { const r = document.getElementById(id)!.getBoundingClientRect(); return r.bottom > -2.5 * innerHeight && r.top < 3.5 * innerHeight; }), ISLANDS);
+  const skipped = opened.filter((k) => !['artc', 'inferscale', ...near].includes(k));
+  expect(skipped).toEqual(['neurofin', 'bharatterminal', 'kavachpay', 'fleetright'].filter((k) => !near.includes(k)));
+  expect(near, 'the end card is in the approach zone').toContain('contact');
 });
