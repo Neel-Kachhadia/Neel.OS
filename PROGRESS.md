@@ -161,11 +161,7 @@ Part 1.5 (Neel, 2026-12-06) — DONE 2026-12-07 (A, B and C merged into main): t
   - [x] Pre-existing, found while recording (not from Part C; main is the same): at 390 the ARTC panel coming in over the open room drops to ~50 fps, frames growing to 60-90 ms as the panel covers the screen. Fixed in the Performance phase (below).
 - After Part C: STOP.
 
-## Startup performance (Neel, 2026-12-07; branch `perf-startup`, before the effects phases; same rules)
-Goal: PageSpeed TBT under 600 ms on mobile and under 200 ms on desktop, the site looking and behaving exactly the same.
-- [ ] Step 0 (read only, then STOP): a trace of the first 5 s on a throttled mobile profile (4x CPU), the 2.56 s task split into its parts with timings (React hydration, engine and WebGL set-up, intro painter, sprites, fonts, street sketch, other); fixes for each with the expected TBT after each; how much of the mobile Speed Index is the title-painting sequence (intentional; Neel decides).
-
-, before any effects work; same rules)
+## Performance phase (Neel, 2026-12-07; branch `perf-foundation`, before any effects work; same rules)
 1. ARTC panel slowdown at 390 (~50 fps, frames 60-90 ms as the panel slides over the open room): find the cause (bisect main if needed), fix the cause, add a recording-based check for that moment.
 2. Per-room code loading: each room's sim, component and room-only code loads as the room approaches (idle prefetch of the next), shared engine in the main bundle. Initial JS well under 225 KB (before/after for first load and a full visit), no blank frames, no long tasks, no new layout shift.
 3. Lighthouse (mobile and desktop) on the production URL after merging, numbers here labelled as Lighthouse lab data.
@@ -191,6 +187,41 @@ Goal: PageSpeed TBT under 600 ms on mobile and under 200 ms on desktop, the site
      | desktop | 73 | 0.4 s | 0.4 s | 770 ms | 0 | 1.1 s |
      Mobile also: Accessibility 100, Best Practices 100, SEO 100.
      Blocking time is the weak point: one task of 2.56 s (mobile, 4x CPU) / 1.27 s (desktop) attributed to React's chunk (hydration of the page and what runs in its effects at load: engine start, WebGL set-up, the intro's painter); script evaluation 7.8 s mobile / 2.3 s desktop. LCP element: the intro's summary line. JS transfer 186 KB. To rerun with PageSpeed Insights when the quota resets, or with an API key.
+
+## Startup performance (Neel, 2026-12-07; branch `perf-startup`, before the effects phases; same rules)
+Goal: PageSpeed TBT under 600 ms on mobile and under 200 ms on desktop, the site looking and behaving exactly the same.
+- [x] Step 0 (read only, then STOP): trace, the long task split into parts, fixes with expected TBT, the title sequence's share of Speed Index.
+  Method: local Lighthouse 12 (simulated throttling: the page runs unthrottled and Lighthouse multiplies main-thread time by 4 on mobile) on a local production build, traces saved; temporary user-timing marks around each start-up phase, a CPU profile mapped through source maps (all temporary code reverted; the tool stays: scripts/trace-startup.mjs). In these local runs Auto chose a WebGL tier (headless Chrome found a usable GPU path; the line above saying "software GL" for the earlier runs is unverified), and Neel's PageSpeed numbers suggest Google's servers also take a WebGL tier (with software GL forced, Speed Index is 2.7 s, not PageSpeed's 5.4 s). Run-to-run TBT noise on mobile is about ±500 ms; every A/B below is a median of 3.
+  **The long task (PageSpeed's 2.56 s; here 2.5-2.8 s simulated, 1,414 ms measured) is the engine starting, not React.** It is the passive-effects flush in which Engine calls engine.start():
+  | part (mobile run; measured, x4 = simulated) | measured | share of the task |
+  |---|---|---|
+  | hints(): a throwaway WebGL context made only to read the GPU's name for the tier choice | 1,189 ms | 84% |
+  | initGL(): the real WebGL context, shader program, mesh | 211 ms | 15% |
+  | the rest of start() (stages, listeners) | 4 ms | <1% |
+  Most of the context time the main thread is waiting on the GPU process (samples show it idle inside getContext). Desktop: 1,197 ms task = probe 836 + initGL 347.
+  The other parts asked about:
+  - React hydration + Next start-up: a separate earlier task, 98 ms measured (~400 ms simulated, ~350 ms of TBT on mobile): main chunk compile 8 ms, then 90 ms of module start-up (~45%), hydration (~30%), parsing the inline RSC payload (~10%; 228 KB of text, 41 KB gzip, over half the HTML, mostly the rooms' props) and site components (~10%). Then effect tasks of 13-31 ms.
+  - First style + layout of the whole page: 273 ms measured (2,670 layout objects: all eight rooms laid out at once). Native work, before first paint in the trace, but Lighthouse's simulation places it after FCP: a ~550 ms long task, ~500 ms of mobile TBT.
+  - The engine's first frames after WebGL starts (first draws, shader compile, a 38 ms re-layout that is probably the fonts swapping in): 15-60 ms measured each, ~480 ms of mobile TBT.
+  - Intro painter: registers a function (<1 ms); its work runs inside frames. Sprites and street sketch: built in idle slices of 10-15 ms measured, never in the long task. Fonts: no main-thread cost of their own besides that re-layout.
+  - Still tier only (no WebGL): the first paint of the large pictures blocks the main thread up to 858 ms measured while the GPU process rasterises them.
+  A/B with temporary switches (local Lighthouse, median of 3 each; baseline mobile TBT 2,603 ms, desktop 1,106 ms):
+  | variant | mobile TBT | desktop TBT |
+  |---|---|---|
+  | no probe (tier from the real context) | 3,052 | 996 |
+  | probe made in a worker first ("warm" the GPU connection) | 3,511 | 1,133 |
+  | no WebGL at load (Still tier) | 4,318 (1,749-4,319, the picture raster) | 359 |
+  | rooms below the first screen `content-visibility: auto` (rough 900 px size) | 2,850 | 1,235 |
+  | no WebGL + content-visibility | 2,551 (964-4,140) | 572 |
+  Removing the probe alone or warming in a worker does not help: the first context in the page pays the GPU connection, whichever it is. Only no main-thread context removes the cost (desktop 1,106 -> 359).
+  Proposed fixes, in order, with expected local-Lighthouse TBT after each (mobile / desktop; on production PageSpeed read ~30-40% lower than local Lighthouse: 2,170 vs 3,196 mobile, 770 vs 1,228 desktop):
+  1. WebGL off the main thread: the canvas handed to a worker (transferControlToOffscreen); the worker creates the context, reads the GPU name for the tier, owns ogl, textures (ImageBitmaps transferred) and drawing; the main thread keeps the DOM side (stage rects, scroll, lamp, hit-test masks) and posts a small state per frame. Fallback where OffscreenCanvas WebGL is missing (Safari < 17): today's path, but the tier chosen without a probe. Removes the long task and the first-frame tasks. Expected: ~500-700 / ~100-200 ms. Risk: the painted layer could trail the DOM text by a frame while scrolling; test headed on the GPU at 1440 and 390 before anything else, and stop if it shows.
+  2. Room props out of the RSC payload (sent with each room's code, which is when they're needed) and the below-the-fold client parts (poster, register, credits) made islands like the rooms, so the first hydration covers the navbar, intro and engine only. Expected: ~350-500 / ~80-150 ms.
+  3. Rooms below the first screen skip layout until near (`content-visibility: auto` with each room's exact size so nothing shifts or mis-jumps). Inconclusive in the rough A/B (noise, and a guessed size); to test properly with exact sizes. Expected if it holds: ~150-350 / unchanged.
+  4. Still tier: decode and paint only the pictures near the viewport (the intro's at load), so the raster stops blocking. Matters only where Still is chosen (no GPU, or chosen by hand).
+  The suggested "start WebGL after first paint in small steps" can't work as such: creating the context is one blocking call that can't yield, and TBT counts a long task whenever it happens before the page goes quiet. Deferring other first-screen work to idle is already done (rooms, sprites, street, textures).
+  **Speed Index and the title painting** (?notitle showed the title finished at once; local Lighthouse, median of 3): mobile 4,227 -> 3,632 ms (the sequence is ~595 ms, 14%); desktop 1,531 -> 1,179 ms (~352 ms, 23%). Neel decides.
+- [ ] Step 1: after Neel's review of Step 0.
 
 Part 2, effects (later; not built):
 1. Lamp modes + movement
