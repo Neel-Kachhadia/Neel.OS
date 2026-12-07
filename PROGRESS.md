@@ -175,7 +175,13 @@ Part 1.5 (Neel, 2026-12-06) — DONE 2026-12-07 (A, B and C merged into main): t
      Long tasks (scripts/profile-scroll.mjs, headed): 1-2 tasks of 59-67 ms at NeuroFin's room at both widths, the same on the commit before the split (pre-existing, noted under Part C); none > 100 ms.
      Tests: tests/rooms.spec.ts (rooms inline in raw HTML on / and /neurofin; no iris opening before its painter, on scroll and on jumps; islands adopt the server's nodes, no errors, layout shift 0 outside the navbar; a press right after a Cases jump, the room's code held back 1.5 s, is pressed once live); tests/budget.spec.ts first load <= 190 KB. Suite 193 passed, 5 skipped.
   Neel's additions before merging (2026-12-07), done: a room with any part on screen when scrolling stops opens at once (scrollend, or 120 ms without a scroll event), since a fling can carry a room through its approach zone between two checks; rooms flung past load in idle time after, nearest first; the navbar reserves its width (above); "direct jumps land in the opened room" waits for the room's ready state (URL, room live, iris open; reads during the menu's navigation retried), 40/40 runs (20 per width). New tests: flung into each room and stopped (its code at once, its painter within 1.5 s), flung past (nearest first). Suite 207 passed, 5 skipped. Budgets (alone): first load 176.4 KB, visit 207.7 KB, LCP 316 ms at 1440 / 352 ms at 390; Still 1842-1852 KB now, 1992-2006 KB projected. ARTC at 390 (headed): p95 8.3 ms, 0 frames over 20 ms, 3 runs.
-  3. After merging: PageSpeed Insights on the production URL (below).
+  3. After merging (merged 6744d7b, pushed, Vercel deploy succeeded, production https://neelkachhadia.vercel.app/ serves the islands and the navbar slots, branch deleted). PageSpeed Insights API refused every call (HTTP 429: the keyless daily quota was used up), so per Neel's fallback:
+     Source: local Lighthouse 12.8.2, lab data (simulated throttling, headless Chrome on this Windows laptop, software GL), production URL, 3 runs each, median (2026-12-07). Mobile runs warned the CPU is slower than Lighthouse expects.
+     | Lighthouse lab (local) | score | FCP | LCP | TBT | CLS | Speed Index |
+     |---|---|---|---|---|---|---|
+     | mobile, median of 3 | 51 (47, 53, 51) | 1231 ms | 4610 ms | 3196 ms | 0 | 4729 ms |
+     | desktop, median of 3 | 68 (68, 67, 68) | 424 ms | 672 ms | 1228 ms | 0 | 1742 ms |
+     Blocking time is the weak point: one task of 2.56 s (mobile, 4x CPU) / 1.27 s (desktop) attributed to React's chunk (hydration of the page and what runs in its effects at load: engine start, WebGL set-up, the intro's painter); script evaluation 7.8 s mobile / 2.3 s desktop. LCP element: the intro's summary line. JS transfer 186 KB. To rerun with PageSpeed Insights when the quota resets, or with an API key.
 
 Part 2, effects (later; not built):
 1. Lamp modes + movement
