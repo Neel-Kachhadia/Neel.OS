@@ -1,6 +1,7 @@
 // Still (Lite) budget: everything a visit to the bottom of the page transfers stays under 2 MB, measured (the gate). The projection
 // (each room at the heaviest room's cost) is reported only. Reveal images load only when an object is revealed.
-// JS: gzip JS per visit at most 225 KB. LCP is reported against its ceilings (500 ms at 1440, 600 ms at 390); headless and
+// JS: gzip JS at first load at most 190 KB (every script requested before the first idle prefetch of a room's code: the main
+// bundle and the rooms within 2.5 screens); per visit at most 225 KB. LCP is reported against its ceilings (500 ms at 1440, 600 ms at 390); headless and
 // parallel runs make it too noisy to gate here, so the headed recordings (scripts/record.mjs) report it against the same ceilings.
 import { test, expect } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
@@ -40,4 +41,15 @@ test('JS per visit: at most 225 KB gzip; LCP reported against its ceiling', asyn
   info.annotations.push({ type: 'lcp', description: `${Math.round(lcp)} ms (ceiling ${ceiling} ms${lcp > ceiling ? ', OVER' : ''})` });
   console.log(`js: ${seen.length} files, ${(js / 1024).toFixed(1)} KB gzip per visit; LCP ${Math.round(lcp)} ms (ceiling ${ceiling} ms)`);
   expect(js / 1024).toBeLessThanOrEqual(225);
+});
+
+test('JS at first load: at most 190 KB gzip (the rooms load as they approach)', async ({ page }) => {
+  await page.goto('/?tier=high', { waitUntil: 'load' });
+  // the first idle prefetch of a room's code marks the end of the first load
+  await page.waitForFunction(() => Object.keys((window as unknown as { __rooms?: { fetch: object } }).__rooms?.fetch ?? {}).length > 0, null, { timeout: 15000 });
+  const urls = await page.evaluate(() => { const at = Math.min(...Object.values((window as unknown as { __rooms: { fetch: Record<string, number> } }).__rooms.fetch));
+    return [...new Set(performance.getEntriesByType('resource').filter((e) => e.startTime < at).map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]; });
+  let js = 0; for (const u of urls) js += gzipSync(await (await page.request.get(u)).body()).length;
+  console.log(`js first load: ${urls.length} files, ${(js / 1024).toFixed(1)} KB gzip`);
+  expect(js / 1024).toBeLessThanOrEqual(190);
 });

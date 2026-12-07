@@ -10,6 +10,7 @@ import { Painting, RmPair } from './Painting';
 import { Segs, Source } from './Segs';
 
 type Fig = Extract<Seg, object>;
+const NONE = { __html: '' };
 type Line = Seg | Seg[];
 export type RoomContent = {
   caseNo: string; question: string[]; headline: string; sentence: string;
@@ -44,6 +45,9 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [] }: { id
         </div>
         {/* the tram's stop: the street (engine: street canvas), the case's building with the title card on its signboard; the iris opens on its doorway */}
         <div className="iris" aria-hidden="true">
+          {/* the engine's street canvas goes in here: a leaf React never compares, so a room that hydrates after the street was drawn
+              into it (its code loads on approach, lib/rooms.tsx) still matches its server HTML */}
+          <div className="street" suppressHydrationWarning dangerouslySetInnerHTML={NONE} />
           <div className="titlecard">
             <div className="tc-board">
               <span className="tc-no">{c.caseNo}</span>

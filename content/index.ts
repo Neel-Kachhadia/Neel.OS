@@ -7,10 +7,8 @@ const href = (repo: string, line: number, file?: string) => {
   return `https://github.com/${evidence.owner}/${repo}/blob/${pin.sha}/${file ?? pin.file}?plain=1#L${line}`;
 };
 
-/** A README line as readers see it: no markdown emphasis, code ticks, link syntax or table pipes. */
-export const plain = (md: string) => md
-  .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/(\*\*|__)(.+?)\1/g, '$2').replace(/`([^`]*)`/g, '$1')
-  .replace(/^\s*\|\s*|\s*\|\s*$/g, '').replace(/\s*\|\s*/g, ' · ');
+import { plain } from './plain';
+export { plain };
 
 /** Every figure on the site goes through this; an unknown id fails the build. */
 export function fig(id: string): Figure {

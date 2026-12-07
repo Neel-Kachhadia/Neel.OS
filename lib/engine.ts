@@ -8,6 +8,7 @@ import { spring, step, type Spring } from './spring';
 import { type Tier, override, hints, fromHints, down, governor } from './tier';
 import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
 import { visit, listen } from './visit';
+import { log as rooms } from './rooms';
 
 /** Screens of scroll once the stop is on screen: the end of the tram ride, the arrival (tram stops, the Investigator walks to the door),
  *  then the iris opening on the door (globals.css: .panel margin, scroll-margin; Room focusRoom). */
@@ -408,13 +409,16 @@ class Engine {
    *  the door. Still tier: the open door drawn once, then a cut. Reduced motion: the open door held still, then a crossfade (.rm .iris). */
   stop(s: Stage) {
     const vh = innerHeight, sec = s.section.getBoundingClientRect(), top = sec.top, raw = (-top - vh * (RIDE + ARRIVE)) / (vh * IRIS), still = this.tier === 'lite' && !this.rm;
-    const iris = still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
+    // the door opens on a ready room: a room's code loads on approach (lib/rooms.tsx), so only a jump can reach the iris before its
+    // painter is registered; until then (3 s at most, if its code never comes) the street holds at the closed door
+    const t0 = rooms.open[s.scene], waiting = !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
+    const iris = waiting ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
     if (iris >= 1 && sec.bottom > vh * 0.5 && s.scene !== s.reached) { s.reached = s.scene; visit.reached(s.scene); } // seen open, not skipped past
     // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
     // up finds it ready); drawn only while the ride is on screen
     if (top >= vh * 2.5 || sec.bottom < 0 || (iris >= 1 && !s.loaded)) return; // in the room, its own loading comes first
-    const iEl = s.el.querySelector<HTMLElement>('.iris'), board = iEl?.querySelector<HTMLElement>('.tc-board'); if (!iEl || !board) return;
+    const iEl = s.el.querySelector<HTMLElement>('.iris > .street'), board = s.el.querySelector<HTMLElement>('.iris .tc-board'); if (!iEl || !board) return;
     // size and signboard rounded once: the cache is keyed by the stop and its rounded size, so sub-pixel drift (the panel sliding
     // over the open room, the board's own transform) never repaints a stop; the board is measured only when a stop is first prepared
     const W = Math.round(s.rect.width || innerWidth), H = Math.round(s.rect.height || vh), pk = `${s.scene}|${W}|${H}`, busy = BUSY[s.scene] ?? true;

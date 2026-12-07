@@ -127,7 +127,8 @@ html[data-tier=lite] .lite-reveal.on { opacity: 1; }
 .iris, .titlecard { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .iris { background: var(--ink); }
 .js .iris { --r: calc(var(--iris, 0) * var(--iris, 0) * 92vmax); mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); -webkit-mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); }
-.iris > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.iris > .street { display: contents; }
+.iris > .street > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* reduced motion: the building and its sign held still, then a crossfade into the room */
 .rm .iris { mask-image: none; -webkit-mask-image: none; opacity: calc(1 - var(--iris, 0)); }
 html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
@@ -377,3 +378,6 @@ a.plate { text-decoration: none; }
   .reg .reg-line td { flex-direction: row; column-gap: 18px; }
   .reg-sub { border-bottom: 0 !important; } .reg-sub th { font-size: 24px; padding: 20px 0 2px; }
 }
+
+/* a case room hydrates as its own island (components/RoomIsland.tsx); the wrapper takes no box */
+.island { display: contents; }

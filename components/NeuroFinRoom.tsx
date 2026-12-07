@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, TINS, type Mode, type Pick, type Entry } from '@/lib/neurofin-sim';
 import { nextFestival } from '@/lib/festivals';
-import { neurofin as c, KINDS, type NfState } from '@/content/neurofin';
-import { fig } from '@/content/index';
+import type { neurofin as Content, KINDS as Kinds, NfState } from '@/content/neurofin';
+import type { Figure } from '@/content/index';
 import { C, along, hash, crowd, dust, slip, figure, springEase, type Pt, type Anchor, type Figs, type Who } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
 import { drawSprite, aspectOf } from '@/lib/chalk';
@@ -40,7 +40,7 @@ const ink = (x: CanvasRenderingContext2D, q: Q, s: string, col: string, align: '
 /** Where an entry's rupees went, as the clerk writes it in the right-hand column. */
 const paidFrom = (e: Entry) => (!e.sorted ? (e.kind === 'salary' ? 'into the drawer' : 'drawer') : e.kind === 'salary' ? 'split 3 ways' : e.short ? 'savings (short)' : `${e.from ?? 'spending'} tin`);
 
-export function NeuroFinRoom({ m }: { m: Manifest }) {
+export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: typeof Content; kinds: typeof Kinds; tax: Figure }) {
   const [mode, setMode] = useState<Mode>('sorted'), [fest, setFest] = useState('The festival');
   const [view, setView] = useState<{ state: NfState; day: number }>({ state: 'sorted', day: 1 });
   // warmed up before it is seen: the month's first entries are in the ledger when the iris opens
@@ -181,7 +181,7 @@ export function NeuroFinRoom({ m }: { m: Manifest }) {
         rx.restore(); });
       if (shown('tins') && as >= 0.3) { const a0 = tinAt(0).f, a2 = tinAt(2).f; text(rx, [[a0[3][0], a0[3][1] + 4 * k], [a2[2][0], a2[2][1] + 4 * k], [a2[2][0], a2[2][1] + 20 * k], [a0[3][0], a0[3][1] + 20 * k]], 'THREE TINS, ALL EMPTY', C.line, 0.9, 700); }
       // ---- reveal, the paper under infrared: the README's own line
-      if (shown('edition')) { const pr = quad(A.print as Pt[], map), f = fig('nf.tax'); text(rx, sub(pr, 0, 0, 1, 0.35), `NeuroFin README, line ${f.line}`, C.line, 0.7, 700); text(rx, sub(pr, 0, 0.4, 1, 0.7), f.quote.slice(0, 16), C.uv, 0.8, 700); text(rx, sub(pr, 0, 0.7, 1, 1), f.quote.slice(17), C.uv, 0.8, 700); }
+      if (shown('edition')) { const pr = quad(A.print as Pt[], map), f = tax; text(rx, sub(pr, 0, 0, 1, 0.35), `NeuroFin README, line ${f.line}`, C.line, 0.7, 700); text(rx, sub(pr, 0, 0.4, 1, 0.7), f.quote.slice(0, 16), C.uv, 0.8, 700); text(rx, sub(pr, 0, 0.7, 1, 1), f.quote.slice(17), C.uv, 0.8, 700); }
     });
     return () => engine.setPainter('neurofin', null);
   }, []);

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, floorOf, VERDICT_SECS, WINGS, PER_WING } from '@/lib/fleetright-sim';
-import { fleetright as c, type FrState } from '@/content/fleetright';
+import type { fleetright as Content, FrState } from '@/content/fleetright';
 import { C, along, hash, figure, crowd, birds, squash, SKIN, type Pt, type Anchor, type Who, type Figs } from '@/lib/sprites';
 import { Room } from './Room';
 
@@ -18,7 +18,7 @@ const quadPath = (x: CanvasRenderingContext2D, q: [number, number][]) => { x.beg
 // a point at (u, v) inside a quad given as TL, TR, BR, BL
 const bil = (q: [number, number][], u: number, v: number): [number, number] => { const top = [q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u], bot = [q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u]; return [top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v]; };
 
-export function FleetRightRoom({ m }: { m: Manifest }) {
+export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const [load, setLoad] = useState(0.45), [out, setOut] = useState(false), [state, setState] = useState<FrState>('steady'), [verdict, setVerdict] = useState('passed');
   // warmed up before it is seen: rooms already lit when the iris opens
   const sim = useRef((() => { const x = createSim(); x.advance(40); return x; })());

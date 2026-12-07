@@ -1,5 +1,5 @@
 import type { Seg } from '@/content/artc';
-import { plain } from '@/content/index';
+import { plain } from '@/content/plain';
 
 /** Text with figures; each figure keeps its evidence id so tests can check it against the quote. */
 export const Segs = ({ s }: { s: Seg[] }) => <>{s.map((x, i) => (typeof x === 'string' ? x : <span key={i} data-fig={x.id}>{x.text}</span>))}</>;

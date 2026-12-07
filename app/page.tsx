@@ -8,12 +8,14 @@ import btM from '@/public/scenes/bharatterminal/manifest.json';
 import nfM from '@/public/scenes/neurofin/manifest.json';
 import { Engine } from '@/components/Engine';
 import { Intro } from '@/components/Intro';
-import { ArtcRoom } from '@/components/ArtcRoom';
-import { InferScaleRoom } from '@/components/InferScaleRoom';
-import { FleetRightRoom } from '@/components/FleetRightRoom';
-import { KavachPayRoom } from '@/components/KavachPayRoom';
-import { BharatTerminalRoom } from '@/components/BharatTerminalRoom';
-import { NeuroFinRoom } from '@/components/NeuroFinRoom';
+import { RoomIsland } from '@/components/RoomIsland';
+import { artc as artcC, artcSimInput } from '@/content/artc';
+import { inferscale, isSimInput } from '@/content/inferscale';
+import { fleetright } from '@/content/fleetright';
+import { kavachpay } from '@/content/kavachpay';
+import { bharatterminal } from '@/content/bharatterminal';
+import { neurofin, KINDS } from '@/content/neurofin';
+import { fig } from '@/content/index';
 import { Nav, CaseFile, StockRegister, Credits, EndCard } from '@/components/Site';
 import { CASES } from '@/content/site';
 
@@ -28,12 +30,13 @@ export default function Home() {
       <Engine manifests={[intro, artc, is, fr, kp, bt, nf]} />
       <main>
         <Intro m={intro} />
-        <ArtcRoom m={artc} />
-        <InferScaleRoom m={is} />
-        <FleetRightRoom m={fr} />
-        <KavachPayRoom m={kp} />
-        <BharatTerminalRoom m={bt} />
-        <NeuroFinRoom m={nf} />
+        {/* each room's code loads as it approaches (lib/rooms.ts); its content is resolved here, so the evidence stays on the server */}
+        <RoomIsland id="artc" p={{ m: artc, c: artcC, input: artcSimInput }} />
+        <RoomIsland id="inferscale" p={{ m: is, c: inferscale, input: isSimInput }} />
+        <RoomIsland id="fleetright" p={{ m: fr, c: fleetright }} />
+        <RoomIsland id="kavachpay" p={{ m: kp, c: kavachpay }} />
+        <RoomIsland id="bharatterminal" p={{ m: bt, c: bharatterminal }} />
+        <RoomIsland id="neurofin" p={{ m: nf, c: neurofin, kinds: KINDS, tax: fig('nf.tax') }} />
         {/* cases not yet painted: a title card and a readable case file each, until their scene is built */}
         {CASES.filter((c) => !BUILT.includes(c.slug)).map((c) => <CaseFile key={c.slug} slug={c.slug} />)}
         <StockRegister />

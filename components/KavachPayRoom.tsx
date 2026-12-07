@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, LIMIT, RUNNER_LIMIT, type Mode } from '@/lib/kavachpay-sim';
-import { kavachpay as c, type KpState } from '@/content/kavachpay';
+import type { kavachpay as Content, KpState } from '@/content/kavachpay';
 import { C, along, hash, slip, figure, crowd, dust, fan, flutter, springEase, SKIN, type Pt, type Anchor, type Figs } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
 import { Room, Segmented } from './Room';
@@ -20,7 +20,7 @@ const STYLE = 1.35; // people a third larger than life, as in the painting
 const agent = (x: CanvasRenderingContext2D, figs: Figs, X: number, Y: number, h: number, who: number, t: number, phase?: number, face = 1, chit = false) =>
   figure(x, figs, who ? 'runner' : 'agent', X, Y, h, { kind: who ? 'boy' : 'jacket', pose: phase === undefined ? 'stand' : 'walk', phase, face, cloth: who ? '#D9C9A0' : C.paper, cloth2: CLOTH[who], skin: SKIN[who + 1], t, seed: who + 7, chit: chit ? C.paper : undefined });
 
-export function KavachPayRoom({ m }: { m: Manifest }) {
+export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const [mode, setMode] = useState<Mode>('wall'), [revoked, setRevoked] = useState(false);
   const [view, setView] = useState<{ state: KpState; vault: string; cage: string; bursting: boolean }>({ state: 'steady', vault: 'calm', cage: 'cage', bursting: false });
   // warmed up before it is seen: chits already on the spike when the iris opens
