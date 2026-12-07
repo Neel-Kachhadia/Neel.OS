@@ -148,6 +148,7 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .plate[aria-pressed=true] { background: var(--oxblood); border-color: var(--oxblood); color: var(--paper); }
 .plate:active { transform: translateY(1px) scale(.98); } /* stamped in */
 .sim { font-size: 15px; color: var(--teal); }
+.live-box { display: grid; } .live-box > .live { grid-area: 1 / 1; } .live-size { visibility: hidden; }
 .live { margin-top: 10px; font-size: 15px; border-left: 3px solid var(--oxblood); padding: 2px 0 2px 12px; max-width: 30em; }
 .caption { margin-top: 8px; font-size: 15px; color: var(--teal); max-width: 32em; }
 .lampnote, .how { margin-top: 12px; font-size: 15px; max-width: 32em; }
@@ -304,7 +305,7 @@ a.plate { text-decoration: none; }
   .billing .by b { font-size: 22px; } .billing .cast { font-size: 15px; }
   .scene-room > .panel { width: auto; padding: 22px 20px 10vh; }
   /* the scene keeps the top 40% (engine: bandOf) and the panel scrolls beneath it; nothing is pinned over the copy */
-  .stage.banded::after { content: ''; position: absolute; left: 0; right: 0; top: calc(var(--cut) - 3px); height: 3px; background: var(--ink); z-index: 5; }
+  .stage.banded::after { content: ''; position: absolute; left: 0; right: 0; top: 0; transform: translateY(calc(var(--cut) - 3px)); height: 3px; background: var(--ink); z-index: 5; }
   .scene-room .bench { margin: 10px 0 8px; }
   .scene-room .bench .controls { margin: 4px 0 6px; gap: 8px; } .scene-room .bench .plate { padding: 10px 11px 9px; }
   .scene-room .bench .live { margin-top: 4px; font-size: 15px; }

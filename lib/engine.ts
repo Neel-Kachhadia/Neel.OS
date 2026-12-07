@@ -409,9 +409,10 @@ class Engine {
    *  the door. Still tier: the open door drawn once, then a cut. Reduced motion: the open door held still, then a crossfade (.rm .iris). */
   stop(s: Stage) {
     const vh = innerHeight, sec = s.section.getBoundingClientRect(), top = sec.top, raw = (-top - vh * (RIDE + ARRIVE)) / (vh * IRIS), still = this.tier === 'lite' && !this.rm;
-    // the door opens on a ready room: a room's code loads on approach (lib/rooms.tsx), so only a jump can reach the iris before its
-    // painter is registered; until then (3 s at most, if its code never comes) the street holds at the closed door
-    const t0 = rooms.open[s.scene], waiting = !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
+    // the door opens on a ready room: a room's code loads 2.5 screens ahead (lib/rooms.tsx), so only a jump into the iris itself can
+    // reach it first; until the painter is registered (3 s at most, if its code never comes) the street holds at the closed door.
+    // A jump that lands in the room (raw >= 1) skips the arrival as before: the room at once, its figures as its code arrives.
+    const t0 = rooms.open[s.scene], waiting = raw < 1 && !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
     const iris = waiting ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
     if (iris >= 1 && sec.bottom > vh * 0.5 && s.scene !== s.reached) { s.reached = s.scene; visit.reached(s.scene); } // seen open, not skipped past

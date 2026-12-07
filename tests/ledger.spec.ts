@@ -103,7 +103,7 @@ test('the ☰ menu works without JS', async ({ browser }, info) => {
 
 test('the Stock Register: every tool, after Case No. 6, each source link on its pinned line', async ({ page }) => {
   await page.goto('/?tier=lite');
-  const order = await page.evaluate(() => [...document.querySelectorAll('main > section')].map((s) => s.id));
+  const order = await page.evaluate(() => [...document.querySelectorAll('main > section, main > [data-island] > section')].map((s) => s.id)); // a room sits in its island
   expect(order.indexOf('register')).toBe(order.indexOf('neurofin') + 1);
   expect(order.indexOf('credits')).toBe(order.indexOf('register') + 1);
   // Core: one row per tool; Also used and the team's: one line per group, its tools in order

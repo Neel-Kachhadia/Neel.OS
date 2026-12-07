@@ -23,7 +23,7 @@ export type RoomContent = {
   role?: string; credits?: { name: string; part: string }[]; // a team project names everyone and their part
 };
 
-export function Room({ id, m, alt, c, live, shows, controls, states = [] }: { id: string; m: Manifest; alt: string; c: RoomContent; live: Seg[]; shows: (show: string) => boolean; controls: ReactNode; states?: [string, string][] }) {
+export function Room({ id, m, alt, c, live, shows, controls, states = [], lives }: { id: string; m: Manifest; alt: string; c: RoomContent; live: Seg[]; shows: (show: string) => boolean; controls: ReactNode; states?: [string, string][]; lives?: Seg[][] }) {
   const [all, setAll] = useState(false), objects = Object.entries(c.objects);
   // "Reveal all" mirrors the objects: it reads "Cover all" exactly when every object is pinned
   useEffect(() => { const st = document.querySelector(`[data-stage="${id}"]`)!, on = (e: Event) => setAll((e as CustomEvent<boolean>).detail); st.addEventListener('pins', on); return () => st.removeEventListener('pins', on); }, [id]);
@@ -75,7 +75,12 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [] }: { id
               {controls}
               <button className="plate" onClick={() => engine.setRevealAll(id, !all)}>{all ? 'Cover all' : 'Reveal all'}</button>
             </div>
-            <p className="live" role="status" aria-live="polite"><Segs s={live} /></p>
+            {/* the live line keeps the height of its longest message (invisible copies in the same cell), so the simulation changing
+                its message on its own never moves what is below (no layout shift) */}
+            <div className="live-box">
+              {(lives ?? Object.values((c as { live?: Record<string, Seg[]> }).live ?? {})).map((s, i) => <p key={i} className="live live-size" aria-hidden="true"><Segs s={s} /></p>)}
+              <p className="live" role="status" aria-live="polite"><Segs s={live} /></p>
+            </div>
           </div>
           <p className="caption"><Segs s={c.caption} /></p>
           <details className="lampnote"><summary>What the lamp shows</summary>{objects.map(([oid, o]) => <p key={oid} id={`${oid}-text`}>{o.text}</p>)}</details>

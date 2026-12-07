@@ -187,9 +187,9 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
   }, []);
 
   const shows = (show: string) => show === 'any' || show === (mode === 'sorted' ? 'sorted' : 'drawer');
-  const live: Seg[] = c.live[view.state].map((sg) => (typeof sg === 'string' ? sg.replace('{festival}', fest) : sg));
+  const fill = (l: Seg[]): Seg[] => l.map((sg) => (typeof sg === 'string' ? sg.replace('{festival}', fest) : sg)), live = fill(c.live[view.state]);
   return (
-    <Room id="neurofin" m={m} alt={ALT} c={c} live={live} shows={shows} states={[['Day', `${view.day} of 30`]]} controls={<>
+    <Room id="neurofin" m={m} alt={ALT} c={c} live={live} lives={Object.values(c.live).map(fill)} shows={shows} states={[['Day', `${view.day} of 30`]]} controls={<>
       <Segmented label={c.controls.mode} value={mode} onChange={setMode} options={c.modes} />
       <span className="seg" role="group" aria-label={c.controls.hand}>
         <span className="seg-l" aria-hidden="true">{c.controls.hand}</span>
