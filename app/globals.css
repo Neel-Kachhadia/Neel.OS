@@ -123,6 +123,10 @@ html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([dat
 /* ARTC: the card rises over the poster, then the iris opens on the exchange */
 .scene-room { display: grid; }
 .scene-room > .stage { grid-area: 1 / 1; position: sticky; top: 0; }
+/* Rooms' stages skip style, layout and paint until near (startup fix 3). Exact: a stage's box is fixed by CSS (one screen tall, the
+   grid's width) and already clips (overflow: hidden), so containment changes no geometry anywhere (tests/containment.spec.ts).
+   Panels, the Stock Register and the credits are sized by their text, so no intrinsic size would be exact for them: not contained. */
+.scene-room > .stage { content-visibility: auto; }
 .scene-room > .panel { grid-area: 1 / 1; position: relative; z-index: 3; margin-top: 100vh; margin-top: 100svh; padding: 36px 32px 12vh 4vw; width: 40vw; background: var(--celadon); border-top: 3px solid var(--ink); }
 .js .scene-room > .panel { margin-top: 250vh; margin-top: 250svh; } /* the end of the tram ride (20% of a screen), the arrival (70%), then the iris (60%) */
 /* the Cases menu, section URLs and hash links land in the opened room, never on the ride (engine: RIDE + ARRIVE + IRIS screens) */
