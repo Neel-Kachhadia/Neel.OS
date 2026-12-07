@@ -121,9 +121,9 @@ html[data-tier=lite] .lite-reveal.on { opacity: 1; }
 .scene-room { display: grid; }
 .scene-room > .stage { grid-area: 1 / 1; position: sticky; top: 0; }
 .scene-room > .panel { grid-area: 1 / 1; position: relative; z-index: 3; margin-top: 100vh; margin-top: 100svh; padding: 36px 32px 12vh 4vw; width: 40vw; background: var(--celadon); border-top: 3px solid var(--ink); }
-.js .scene-room > .panel { margin-top: 230vh; margin-top: 230svh; } /* half a screen of tram ride, then the iris (80%) */
-/* the Cases menu, section URLs and hash links land in the opened room, never on the ride (engine: RIDE + IRIS screens) */
-.js .scene-room { scroll-margin-top: calc(-130vh - 2px); scroll-margin-top: calc(-130svh - 2px); }
+.js .scene-room > .panel { margin-top: 250vh; margin-top: 250svh; } /* the end of the tram ride (20% of a screen), the arrival (70%), then the iris (60%) */
+/* the Cases menu, section URLs and hash links land in the opened room, never on the ride (engine: RIDE + ARRIVE + IRIS screens) */
+.js .scene-room { scroll-margin-top: calc(-150vh - 2px); scroll-margin-top: calc(-150svh - 2px); }
 .iris, .titlecard { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .iris { background: var(--ink); }
 .js .iris { --r: calc(var(--iris, 0) * var(--iris, 0) * 92vmax); mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); -webkit-mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); }

@@ -29,6 +29,7 @@ export type Who = {
   kind?: 'kurta' | 'shirt' | 'jacket' | 'sari' | 'boy'; pose?: 'stand' | 'walk' | 'sit' | 'read' | 'watch' | 'bag' | 'talk' | 'buried';
   face?: number; cloth?: string; cloth2?: string; skin?: string; hair?: string;
   t?: number; seed?: number; phase?: number; mono?: string; chit?: string; seat?: boolean; // seat: false when the painting has the bench
+  file?: string; // a case file carried under the near arm (the Investigator)
 };
 const mixHex = (a: string, b: string, t: number) => { const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
 const HANDS: Record<string, number[][]> = { walk: [[-0.1, 0.53], [0.11, 0.55]], stand: [[-0.03, 0.49], [0.05, 0.5]], read: [[0.14, 0.64], [0.16, 0.67]], watch: [[0.13, 0.7], [0.12, 0.66]], talk: [[0.21, 0.7], [0.02, 0.5]], bag: [[0.05, 0.5], [-0.03, 0.51]], sit: [[0.2, 0.52], [0.22, 0.55]], buried: [[0.13, 1.02], [0.2, 0.56]] };
@@ -38,7 +39,7 @@ const HANDS: Record<string, number[][]> = { walk: [[-0.1, 0.53], [0.11, 0.55]], 
  * and a walk cycle when pose is 'walk' (phase 0..1 drives the legs, the arms swing against them, the body bobs).
  */
 export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who = {}) {
-  const { kind = 'shirt', pose = 'stand', face = 1, cloth = C.paper, cloth2 = '#1F4B55', skin = SKIN[0], hair = '#16302B', t = 0, seed = 0, phase = 0, mono, chit, seat = true } = w;
+  const { kind = 'shirt', pose = 'stand', face = 1, cloth = C.paper, cloth2 = '#1F4B55', skin = SKIN[0], hair = '#16302B', t = 0, seed = 0, phase = 0, mono, chit, file, seat = true } = w;
   const walk = pose === 'walk', seated = pose === 'sit' || pose === 'buried';
   const breath = 0.012 * Math.sin((t / 3.6 + hash(seed, 3)) * Math.PI * 2), sw = walk ? Math.sin(phase * Math.PI * 2) : 0, bob = walk ? Math.abs(Math.cos(phase * Math.PI * 2)) * 0.012 : 0;
   // standing, the weight moves slowly from leg to leg: the hips shift over the planted feet and the shoulders lean back against them
@@ -73,7 +74,7 @@ export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: num
     if (!mono) { ell(0.04, 0.922, 0.0075, 0.006, C.ink); poly([[0.032, 0.936], [0.054, 0.94], [0.052, 0.945], [0.03, 0.942]], hair); if (man) poly([[0.03, 0.886], [0.07, 0.888], [0.066, 0.878], [0.034, 0.877]], hair); } };
   if (kind === 'kurta') { arm(far, shade(cloth)); legs(cloth2 === '#1F4B55' ? '#B9C4B0' : cloth2); torso(cloth, 0.3, 0.19, 0.25); arm(near, cloth); head(); poly([[-0.055, 0.955], [0.065, 0.955], [0.055, 1.0], [-0.045, 0.995]], C.paper); }
   else if (kind === 'shirt') { arm(far, shade(cloth), 0.04); legs(cloth2, 0.5, 0.066); torso(cloth, 0.45, 0.2, 0.2); arm(near, cloth, 0.042); head(); }
-  else if (kind === 'jacket') { arm(far, shade(cloth2)); legs(shade(cloth2), 0.5, 0.064); torso(cloth2, 0.4, 0.21, 0.21); poly([[-0.012, 0.8], [0.024, 0.8], [0.006, 0.66]], C.paper); arm(near, cloth2); head(); ell(0.012, 0.975, 0.095, 0.016, C.ink); poly([[-0.045, 0.975], [0.07, 0.975], [0.06, 1.04], [-0.035, 1.04]], C.ink); }
+  else if (kind === 'jacket') { arm(far, shade(cloth2)); legs(shade(cloth2), 0.5, 0.064); torso(cloth2, 0.4, 0.21, 0.21); poly([[-0.012, 0.8], [0.024, 0.8], [0.006, 0.66]], C.paper); if (file) { poly([[-0.03, 0.69], [0.15, 0.67], [0.16, 0.52], [-0.02, 0.535]], C.ink); poly([[-0.02, 0.68], [0.14, 0.66], [0.15, 0.53], [-0.01, 0.545]], file); } arm(near, cloth2); head(); ell(0.012, 0.975, 0.095, 0.016, C.ink); poly([[-0.045, 0.975], [0.07, 0.975], [0.06, 1.04], [-0.035, 1.04]], C.ink); }
   else if (kind === 'sari') { arm(far, skin, 0.038); poly([[-0.1, 0.52], [0.1, 0.52], [0.13, 0], [-0.12, 0]], cloth); torso(cloth2, 0.52, 0.17, 0.17); poly([[0.07, 0.81], [0.1, 0.79], [-0.03, 0.5], [-0.1, 0.52], [-0.09, 0.62]], cloth); poly([[-0.06, 0.8], [-0.015, 0.81], [-0.07, 0.44], [-0.11, 0.46]], shade(cloth)); arm(near, skin, 0.036); head(); ell(-0.05, 0.925, 0.03, 0.03, hair); }
   else { arm(far, skin, 0.04); legs(skin, 0.37, 0.055); poly([[-0.09, 0.5], [0.09, 0.5], [0.1, 0.36], [-0.1, 0.36]], cloth2); torso(cloth, 0.48, 0.18, 0.19); poly([[0.07, 0.8], [0.09, 0.78], [-0.07, 0.5], [-0.09, 0.52]], '#5E4B2A'); poly([[-0.13, 0.55], [-0.04, 0.55], [-0.04, 0.43], [-0.13, 0.43]], '#5E4B2A'); arm(near, skin, 0.04); head(); }
   if (pose === 'read') poly([[0.08, 0.55], [0.3, 0.57], [0.29, 0.8], [0.07, 0.78]], C.paper);

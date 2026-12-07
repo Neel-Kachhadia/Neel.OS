@@ -174,6 +174,8 @@ for (const path of ['/', '/ledger', '/resume']) test(`every heading's name is re
       units: [...el.querySelectorAll('.letter')].map((l) => (l.querySelector('.sr') ?? l.querySelector('.l-face'))!.textContent!.trim()),
       text: el.textContent!.replace(/\s+/g, ' '),
     }));
+    // and the words stay apart in the page text (reading modes, copy-paste, search): "KACHHADIA in THE", "held up request"
+    if (units.length) expect(text.trim(), 'page text').toBe(name);
     const count = (hay: string, s: string) => hay.split(s).length - 1;
     for (const u of units) {
       lettered++;

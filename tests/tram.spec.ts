@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// The tram between cases: half a screen of ride to the case's building (title card on its signboard), then the iris on its door.
-// The Cases menu, hash links and section URLs land in the opened room, never on the ride.
+// The tram between cases: the ride to the case's building (title card on its signboard; it ends 0.2 screens after the stop pins),
+// the arrival (0.7 screens: the tram stops, the Investigator walks to the door), then the iris on its door (0.6 screens).
+// The Cases menu, hash links and section URLs land in the opened room, never on the ride or the arrival.
 const iris = (p: Page, id: string) => p.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--iris')), id);
 const at = (p: Page, id: string, k: number) => p.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
 
@@ -13,7 +14,7 @@ test('direct jumps land in the opened room', async ({ page }) => {
   // the Cases menu
   await page.locator('.menu summary').click(); await page.locator('.menu a[href="/#neurofin"]').click();
   await expect.poll(() => iris(page, 'neurofin')).toBe(1);
-  expect(await page.evaluate(() => (scrollY - document.getElementById('neurofin')!.offsetTop) / innerHeight)).toBeGreaterThan(1.29);
+  expect(await page.evaluate(() => (scrollY - document.getElementById('neurofin')!.offsetTop) / innerHeight)).toBeGreaterThan(1.49);
 });
 
 test('the ride: the sign on the building, the iris shut; then the door opens', async ({ page }) => {
@@ -23,15 +24,15 @@ test('the ride: the sign on the building, the iris shut; then the door opens', a
   await expect(page.locator('#inferscale .iris canvas')).toHaveCount(1);
   const vw = page.viewportSize()!.width;
   await expect.poll(async () => { const b = await page.locator('#inferscale .tc-board').boundingBox(); return Math.abs(b!.x + b!.width / 2 - vw / 2); }).toBeLessThan(vw * 0.2); // nearly arrived
-  await at(page, 'inferscale', 0.9);
+  await at(page, 'inferscale', 1.2);
   await expect.poll(() => iris(page, 'inferscale')).toBeGreaterThan(0.3); expect(await iris(page, 'inferscale')).toBeLessThan(0.7);
-  await at(page, 'inferscale', 1.35);
+  await at(page, 'inferscale', 1.55);
   await expect.poll(() => iris(page, 'inferscale')).toBe(1);
 });
 
 test('Still: the building drawn once, then a cut', async ({ page }) => {
   await page.goto('/?tier=lite');
-  for (const [k, want] of [[0.6, 0], [0.8, 1]] as const) { await at(page, 'artc', k); await expect.poll(() => iris(page, 'artc')).toBe(want); } // polled: a loaded machine can take more than a frame
+  for (const [k, want] of [[0.9, 0], [1.15, 1]] as const) { await at(page, 'artc', k); await expect.poll(() => iris(page, 'artc')).toBe(want); } // polled: a loaded machine can take more than a frame
 });
 
 // Never a blank street: a fast scroll or a jump can reach a stop before its painting is ready; the quick sketch of the same street
@@ -67,4 +68,52 @@ test('fast scroll and jumps: the street is never blank, sketch first, painting a
   // and the painting arrives
   await expect.poll(async () => (await look(page, 'kavachpay')).ready.includes(true), { timeout: 10000 }).toBe(true);
   await page.waitForTimeout(500); const done = await look(page, 'kavachpay'); expect(done.colours).toBeGreaterThanOrEqual(r.colours);
+});
+
+// The arrival: scrubbed by scroll, so the same place shows the same frame on the way down and on the way back up.
+const arrive = (p: Page, id: string) => p.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id);
+// keep a frame of the stop's canvas under a name; diff = the share of pixels that differ between two kept frames
+const keep = (p: Page, id: string, name: string) => p.evaluate(([id, name]) => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
+  const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!; ((window as any).__frames ??= {})[name] = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; ok();
+}))), [id, name] as const);
+const diff = (p: Page, a: string, b: string) => p.evaluate(([a, b]) => { const A = (window as any).__frames[a], B = (window as any).__frames[b]; let n = 0; for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) n++; return n / (A.length / 4); }, [a, b] as const);
+
+test('the arrival runs by scroll and reverses on scroll up', async ({ page }) => {
+  await page.goto('/?tier=mid');
+  const id = 'fleetright'; // a quiet stop: nobody walks by the clock, so equal places give equal frames
+  await at(page, id, -0.3); await at(page, id, 0.1);
+  const ready = (id: string) => page.evaluate((id) => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith(id + '|') && P.ready && performance.now() - P.readyAt > 500), id);
+  await expect.poll(() => ready(id), { timeout: 20000 }).toBe(true); // this stop's painting, past its crossfade
+  await at(page, id, 0.2); await expect.poll(() => arrive(page, id)).toBe(0);
+  const marks = [0.3, 0.45, 0.6, 0.8] as const;
+  for (const k of marks) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await keep(page, id, `down${k}`); }
+  for (let i = 1; i < marks.length; i++) expect(await diff(page, `down${marks[i - 1]}`, `down${marks[i]}`), `${marks[i - 1]} → ${marks[i]}: the arrival moves`).toBeGreaterThan(0.004);
+  await at(page, id, 0.88);
+  // on the way up the same frame (a few scattered pixels of canvas resampling noise allowed: under 0.2%)
+  for (const k of [...marks].reverse()) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await keep(page, id, `up${k}`); expect(await diff(page, `down${k}`, `up${k}`), `at ${k} on the way up`).toBeLessThan(0.002); }
+  expect(await iris(page, id)).toBe(0); // the iris waits for the arrival
+  await at(page, id, 1.2); await expect.poll(() => iris(page, id)).toBeCloseTo(0.5, 2);
+});
+
+test('jumps skip the arrival: no frame of it is drawn', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('dsf-tier', 'mid')); // the menu's /#… links then stay in the page
+  await page.goto('/');
+  await page.evaluate(() => { (window as any).__seen = []; new MutationObserver(() => { for (const s of document.querySelectorAll<HTMLElement>('[data-iris]')) { const v = parseFloat(s.style.getPropertyValue('--arrive')); if (v > 0 && v < 1) (window as any).__seen.push(`${s.id} ${v}`); } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'] }); });
+  await page.locator('.menu summary').click(); await page.locator('.menu a[href="/#kavachpay"]').click();
+  await expect.poll(() => iris(page, 'kavachpay')).toBe(1);
+  expect(await page.evaluate(() => (window as any).__seen.filter((s: string) => s.startsWith('kavachpay')))).toEqual([]);
+  await page.goto('/#bharatterminal');
+  await expect.poll(() => iris(page, 'bharatterminal')).toBe(1);
+  expect(await page.evaluate(() => getComputedStyle(document.getElementById('bharatterminal')!).getPropertyValue('--arrive'))).toBe('');
+});
+
+test('reduced motion: one frame at the open door, then the crossfade', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' }), page = await ctx.newPage();
+  await page.goto('/');
+  for (const k of [0.25, 0.5, 0.8]) { await at(page, 'kavachpay', k); await expect.poll(() => arrive(page, 'kavachpay')).toBe(1); expect(await iris(page, 'kavachpay')).toBe(0); }
+  await expect.poll(() => page.evaluate(() => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith('kavachpay|') && P.ready)), { timeout: 20000 }).toBe(true);
+  await keep(page, 'kavachpay', 'rm1'); await at(page, 'kavachpay', 0.4); await keep(page, 'kavachpay', 'rm2');
+  expect(await diff(page, 'rm1', 'rm2')).toBeLessThan(0.002); // the same still frame
+  await at(page, 'kavachpay', 1.2); await expect.poll(() => iris(page, 'kavachpay')).toBeCloseTo(0.5, 2);
+  await ctx.close();
 });
