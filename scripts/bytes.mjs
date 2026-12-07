@@ -24,6 +24,6 @@ await page.waitForLoadState('networkidle');
 await page.getByRole('button', { name: 'Make the poster' }).click(); await page.waitForTimeout(800);
 const full = await js();
 await page.waitForTimeout(2000);
-const rooms = await page.evaluate(() => Object.keys(window.__rooms?.live ?? {}));
-console.log(JSON.stringify({ width: +w, tier, first, next, full, live: rooms, errors }));
+const rooms = await page.evaluate(() => Object.keys(window.__rooms?.live ?? {})), opened = await page.evaluate(() => Object.keys(window.__rooms?.open ?? {}));
+console.log(JSON.stringify({ width: +w, tier, first, next, full, opened, live: rooms, errors }));
 await browser.close();
