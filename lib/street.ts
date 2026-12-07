@@ -195,7 +195,8 @@ function arrive(x: CanvasRenderingContext2D, P: Painted, a: number, slide: numbe
   const rect = (l: number, t: number, r: number, b: number, c: RGB) => { x.fillStyle = css(c); x.fillRect(l, t, r - l, b - t); };
   // the tram's door: two leaves folding back to the lit inside; the Investigator waits in the doorway
   rect(x0, y0, x1, y1, mix(mix(LIT, K.brass, 0.5), K.ink, 0.3));
-  const hR = U * 0.17, hP = U * 0.145, yR = g + U * 0.165, inv = { ...INV };
+  // the Investigator is drawn a little larger than the crowd (more so on phones) so he never gets lost in it
+  const big = W < 600 ? 1.3 : 1.15, hR = U * 0.17 * big, hP = U * 0.145 * big, yR = g + U * 0.165, inv = { ...INV };
   if (a < 0.28 && f > 0.25) { x.save(); x.beginPath(); x.rect(x0, y0, x1 - x0, y1 - y0); x.clip(); person(x, dc, y1, hR, inv); x.restore(); }
   const lw = ((x1 - x0) / 2) * (1 - 0.82 * f);
   for (const [l, r] of [[x0, x0 + lw], [x1 - lw, x1]]) { rect(l, y0, r, y1, mix(K.ox, K.ink, 0.3)); if (r - l > 4) rect(l + 2, y0 + th * 0.04, r - 2, y0 + th * 0.24, mix(LIT, K.brass, 0.35)); edge(x, [(l + r) / 2, y0], [(l + r) / 2, y1], mix(RIM, K.ink, 0.4), 1); }
@@ -217,7 +218,7 @@ function arrive(x: CanvasRenderingContext2D, P: Painted, a: number, slide: numbe
     rect(l, wy, r, wy + U * 0.058, DARK); if (al > 0) { x.globalAlpha = al; rect(l, wy, r, wy + U * 0.058, LIT); rect(l, wy + U * 0.04, r, wy + U * 0.058, mix(LIT, K.brass, 0.4)); x.globalAlpha = 1; }
   }
   // who is on the pavement, nearest the camera last
-  const figs: Fig[] = [], gp = g + U * 0.012;
+  const figs: Fig[] = [], gp = g + U * 0.012; let me: Fig | undefined;
   if (a >= 0.28) {
     const pk = (pts: number[][], u: number, h: number) => { const L = pts.slice(1).reduce((d, q, i) => d + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0), [px, py] = along(pts, u); return [px, py, (u * L) / (h * 0.85)]; };
     const step = [[dc, y1], [dc + U * 0.03, y1 + th * 0.06], [dc + U * 0.07, yR]], walk = [[dc + U * 0.07, yR], [(dc + dX) / 2, g + U * 0.06], [dX - dw * 0.6, g + U * 0.02]];
@@ -226,7 +227,7 @@ function arrive(x: CanvasRenderingContext2D, P: Painted, a: number, slide: numbe
     else if (a < 0.82) { const u = B(0.45, 0.82); [fx, fy, ph] = pk(walk, u, hR); h = hR + (hP - hR) * u; }
     else { const u = sm(B(0.84, 1)); fx = dX - dw * 0.6 + dw * 0.6 * u; fy = g + U * 0.02 - U * 0.016 * u; ph = u * 1.2; h = hP * (1 - 0.05 * u); }
     const pushing = k !== 'shop' && k !== 'exchange' && a > 0.79 && a < 0.9;
-    figs.push([fx, fy, h, { ...inv, pose: pushing ? 'talk' : a > 0.98 || (a > 0.79 && a < 0.84) ? 'stand' : 'walk', phase: ph, chit: k === 'telegraph' && a > 0.84 ? '#D5DFCE' : undefined }]);
+    me = [fx, fy, h, { ...inv, pose: pushing ? 'talk' : a > 0.98 || (a > 0.79 && a < 0.84) ? 'stand' : 'walk', phase: ph, chit: k === 'telegraph' && a > 0.84 ? '#D5DFCE' : undefined }];
   }
   if (busy && a > 0) { // the passer-by: walks in, steps back toward the shopfront to let the Investigator by, turns to watch
     const xs = dc + (dX - dc) * 0.7, w = sm(B(0, 0.5)), q = sm(B(0.5, 0.62)), px = xs + W * 0.6 * (1 - w), py = g + U * 0.03 - U * 0.026 * q;
@@ -236,7 +237,8 @@ function arrive(x: CanvasRenderingContext2D, P: Painted, a: number, slide: numbe
   if (k === 'newspaper') figs.push([dX + dw * 1.0, gp, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#7B1F24', skin: SKIN[3], seed: 41, face: -1, pose: 'talk' }, sm(B(0.5, 0.7))]);
   if (k === 'exchange' && a > 0.74) { const u = sm(B(0.74, 1)); figs.push([dX + U * 0.5 * u, g + U * 0.03 * u + U * 0.004, U * 0.145, { kind: 'shirt', cloth: '#D5DFCE', cloth2: '#13231C', skin: SKIN[0], seed: 51, face: 1, pose: 'walk', phase: u * 4, chit: '#D5DFCE' }]); }
   if (k === 'shop' && a > 0.6) { const u = sm(B(0.6, 0.74)); figs.push([dX + dw * 0.5 * u, g + U * 0.004 + U * 0.008 * u, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#175C39', skin: SKIN[1], seed: 61, face: -1, pose: u < 1 ? 'walk' : 'talk', phase: u * 1.5 }]); }
-  figs.sort((p, q) => p[1] - q[1]);
+  // everyone else by depth, then the Investigator over them all: passers-by go behind him or step aside, never across him
+  figs.sort((p, q) => p[1] - q[1]); if (me) figs.push(me);
   for (const [fx, fy, h, w, lift] of figs) {
     person(x, fx, fy, h, w);
     if (lift !== undefined) flutter(x, fx - h * 0.2, fy - h * (0.66 + 0.3 * lift), h * 0.36, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C');
