@@ -78,10 +78,13 @@ main, .foot { position: relative; z-index: 1; }
 .painting img { display: block; }
 .painting img, .painting .crop { position: absolute; --ik: max(100cqw / var(--cw), 100cqh / var(--ch)); width: calc(var(--W) * var(--ik)); height: calc(var(--H) * var(--ik)); left: calc(50cqw - (var(--cx) + var(--cw) / 2) * var(--ik)); top: calc(50cqh - (var(--cy) + var(--ch) / 2) * var(--ik)); }
 .painting .crop img { left: 0; top: 0; width: 100%; height: 100%; }
-.stage[data-gl=on] > .painting { visibility: hidden; } /* WebGL is drawing the same layers in this box */
+/* WebGL is drawing the same layers in this box: the painting dissolves into it (its sampling, the far layer's overscan and the live
+   cast differ by a few pixels), and comes back at once when WebGL stops, so the scene is never blank */
+.stage[data-gl=on] > .painting { opacity: 0; visibility: hidden; transition: opacity .5s ease-in-out, visibility 0s .5s; }
 .lite-reveal { display: none; }
-html[data-tier=lite] .lite-reveal { display: block; position: absolute; inset: 0; opacity: 0; transition: opacity .35s var(--ink-in); }
-html[data-tier=lite] .lite-reveal.on { opacity: 1; }
+/* the Still reveal also serves a WebGL tier until its scene is on the GPU (before the first interaction, while textures upload) */
+html[data-tier=lite] .lite-reveal, html:not([data-tier=lite]) .stage:not([data-gl=on]) .lite-reveal { display: block; position: absolute; inset: 0; opacity: 0; transition: opacity .35s var(--ink-in); }
+html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([data-gl=on]) .lite-reveal.on { opacity: 1; }
 .lite-reveal > div { mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; }
 .v-phone { display: none; }
 @media (max-aspect-ratio: 1/1) { .v-desktop { display: none; } .v-phone { display: block; } }
@@ -120,6 +123,10 @@ html[data-tier=lite] .lite-reveal.on { opacity: 1; }
 /* ARTC: the card rises over the poster, then the iris opens on the exchange */
 .scene-room { display: grid; }
 .scene-room > .stage { grid-area: 1 / 1; position: sticky; top: 0; }
+/* Rooms' stages skip style, layout and paint until near (startup fix 3). Exact: a stage's box is fixed by CSS (one screen tall, the
+   grid's width) and already clips (overflow: hidden), so containment changes no geometry anywhere (tests/containment.spec.ts).
+   Panels, the Stock Register and the credits are sized by their text, so no intrinsic size would be exact for them: not contained. */
+.scene-room > .stage { content-visibility: auto; }
 .scene-room > .panel { grid-area: 1 / 1; position: relative; z-index: 3; margin-top: 100vh; margin-top: 100svh; padding: 36px 32px 12vh 4vw; width: 40vw; background: var(--celadon); border-top: 3px solid var(--ink); }
 .js .scene-room > .panel { margin-top: 250vh; margin-top: 250svh; } /* the end of the tram ride (20% of a screen), the arrival (70%), then the iris (60%) */
 /* the Cases menu, section URLs and hash links land in the opened room, never on the ride (engine: RIDE + ARRIVE + IRIS screens) */

@@ -14,7 +14,8 @@ test('the visit poster: drawn from this visit, plain-text name, this tab only', 
   const input = page.getByLabel('Starring');
   await input.fill('<b>Ada</b> Lovelace of the Dalal Street Ledger');
   expect((await input.inputValue()).length).toBeLessThanOrEqual(24);
-  expect(await input.inputValue()).not.toContain('<');
+  // cleaned as typed once the end card is live (it hydrates as it approaches; text typed before that is cleaned when it does)
+  await expect(input).toHaveValue('bAda/b Lovelace of t');
   await page.getByRole('button', { name: 'Make the poster' }).click();
   const img = page.locator('.poster-out img');
   await expect(img).toBeVisible();

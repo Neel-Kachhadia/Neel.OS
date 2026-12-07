@@ -55,7 +55,8 @@ const look = (p: Page, id: string) => p.evaluate((id) => new Promise<{ colours: 
 
 test('fast scroll and jumps: the street is never blank, sketch first, painting after', async ({ page }) => {
   await page.goto('/?tier=mid');
-  await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0 && (window as any).__engine.frames.length > 2);
+  // ready: the engine drawing, and the fonts in (a stop's street is painted once its signboard can be lettered in its own face)
+  await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0 && (window as any).__engine.frames.length > 2 && document.fonts.status === 'loaded');
   let sketched = 0;
   for (const id of ['artc', 'fleetright', 'bharatterminal', 'neurofin']) {
     await at(page, id, 0.15); // straight from wherever we were, no approach: the painting cannot be ready yet

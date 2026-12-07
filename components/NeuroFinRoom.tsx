@@ -61,8 +61,8 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
     }, 250);
     return () => clearInterval(id);
   }, []);
-  // the ledger's hand, fetched once the page is idle on a WebGL tier (the Still views have a page of entries baked)
-  useEffect(() => { const go = () => { if (engine.gpu()) loadLedger(); }; const id = 'requestIdleCallback' in window ? requestIdleCallback(go) : setTimeout(go, 500); return () => { if ('cancelIdleCallback' in window) cancelIdleCallback(id as number); else clearTimeout(id as number); }; }, []);
+  // the ledger's hand, fetched once the page is idle and WebGL is drawing (the Still views have a page of entries baked)
+  useEffect(() => { const go = () => { engine.whenGpu(loadLedger); }; const id = 'requestIdleCallback' in window ? requestIdleCallback(go) : setTimeout(go, 500); return () => { if ('cancelIdleCallback' in window) cancelIdleCallback(id as number); else clearTimeout(id as number); }; }, []);
   useEffect(() => {
     // events as motion: keys pop and the drawer slides when a bill is rung up, coins arc between the till and the tins, the tins' heaps
     // settle on springs; under one drawer the tins are shoved aside and the drawer stands open on its heap, and Sorted springs it all back
