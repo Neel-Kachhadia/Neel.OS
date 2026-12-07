@@ -32,9 +32,8 @@ test('scrolling through: each room is live before its iris opens; islands hydrat
   test.setTimeout(120000);
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/GL Driver|WebGL/.test(m.text())) errors.push(m.text()); });
   await watchIris(page);
-  // layout shift, the navbar's apart: it grows when the Effects control appears and as the case name beside Cases changes, and it is
-  // anchored at the right, so its left edge moves (before this phase too; a design question for Neel, reported, not gated)
-  await page.addInitScript(() => { const w = window as any; w.__cls = 0; w.__nav = 0; new PerformanceObserver((l) => l.getEntries().forEach((e: any) => { if (e.hadRecentInput) return; if (e.sources.every((s: any) => s.node?.closest?.('.topnav'))) w.__nav += e.value; else w.__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
+  // layout shift, the navbar included (its case-name slot and Effects control keep their width from the first paint)
+  await page.addInitScript(() => { (window as any).__cls = 0; new PerformanceObserver((l) => l.getEntries().forEach((e: any) => { if (!e.hadRecentInput) (window as any).__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
   const nodes = await page.evaluateHandle(() => (window as any).__engine.stages.map((s: any) => s.el));
@@ -45,7 +44,6 @@ test('scrolling through: each room is live before its iris opens; islands hydrat
   // hydration adopted the server's nodes: the engine's stages are still the ones in the page
   expect(await page.evaluate((els: HTMLElement[]) => els.every((el) => el.isConnected && document.contains(el)), nodes), 'stages replaced').toBe(true);
   expect(errors, 'errors').toEqual([]);
-  test.info().annotations.push({ type: 'navbar layout shift (not gated)', description: (await page.evaluate(() => (window as any).__nav)).toFixed(4) });
   expect(await page.evaluate(() => (window as any).__cls), 'layout shift').toBe(0);
 });
 
@@ -63,4 +61,27 @@ test('jumps: the room goes live first, and a control pressed right after a Cases
   await expect(page.locator('#fleetright').getByRole('button', { name: /Reopen floor 3/ })).toBeVisible({ timeout: 10000 });
   await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('fleetright')!).getPropertyValue('--iris')))).toBe(1);
   expect(await early(page)).toEqual([]);
+});
+
+// A fling can carry a room through its approach zone between two checks: whatever room is on screen when scrolling stops opens at
+// once. Each room in turn: a fast scroll (0.6 screens / 80 ms) from the top, stopping half-way through it.
+for (const id of ROOMS) test(`flung into ${id} and stopped: its code at once, its painter within 1.5 s`, async ({ page }) => {
+  await page.goto('/?tier=mid');
+  await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0 && (window as any).__rooms);
+  const stop = await page.evaluate((id) => { const s = document.getElementById(id)!; return (s.offsetTop + s.offsetHeight / 2) / innerHeight; }, id);
+  for (let y = 0.6; y < stop; y += 0.6) { await page.evaluate((y) => scrollTo(0, y * innerHeight), y); await page.waitForTimeout(80); }
+  await page.evaluate((y) => scrollTo(0, y * innerHeight), stop);
+  const t = Date.now();
+  await expect.poll(() => page.evaluate((id) => id in (window as any).__rooms.open, id), { timeout: 400 }).toBe(true);
+  await expect.poll(() => page.evaluate((id) => (window as any).__engine.painters.has(id), id), { timeout: 1500 - (Date.now() - t) }).toBe(true);
+});
+
+test('rooms flung past load in idle time after, nearest first', async ({ page }) => {
+  await page.goto('/?tier=mid');
+  await page.waitForFunction(() => 'artc' in ((window as any).__rooms?.live ?? {}));
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); // past every room at once
+  await expect.poll(async () => (await live(page)).sort(), { timeout: 20000 }).toEqual([...ROOMS].sort());
+  const opened = await page.evaluate(() => Object.entries((window as any).__rooms.open as Record<string, number>).sort((a, b) => a[1] - b[1]).map(([k]) => k));
+  const skipped = opened.filter((k) => !['artc', 'inferscale'].includes(k)); // ARTC loads at the top, InferScale is its prefetch
+  expect(skipped).toEqual(['neurofin', 'bharatterminal', 'kavachpay', 'fleetright']);
 });

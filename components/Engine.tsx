@@ -18,11 +18,11 @@ const NAMES: Record<Tier, string> = { high: 'Full', mid: 'Reduced', lite: 'Still
 export function TierControl() {
   const [tier, setTier] = useState<Tier | null>(null), [manual, setManual] = useState(false);
   useEffect(() => { const off = engine.onTier((t) => { setTier(t); setManual(document.documentElement.dataset.tierManual === 'true'); }); return () => { off(); }; }, []);
-  if (!tier) return null;
+  // rendered from the first paint, hidden until the engine has chosen a tier, at a fixed width (globals.css): the navbar never shifts
   return (
-    <label className="tier"><span className="tier-l">Effects</span>
-      <select value={manual ? tier : 'auto'} onChange={(e) => { const v = e.target.value as Tier | 'auto'; setOverride(v === 'auto' ? null : v); if (v === 'auto') location.reload(); else engine.setTier(v, true); }}>
-        <option value="auto">Auto ({NAMES[tier]})</option>
+    <label className="tier" data-ready={!!tier}><span className="tier-l">Effects</span>
+      <select value={tier && manual ? tier : 'auto'} disabled={!tier} onChange={(e) => { const v = e.target.value as Tier | 'auto'; setOverride(v === 'auto' ? null : v); if (v === 'auto') location.reload(); else engine.setTier(v, true); }}>
+        <option value="auto">Auto ({tier ? NAMES[tier] : '…'})</option>
         {TIERS.map((t) => <option key={t} value={t}>{NAMES[t]}</option>)}
       </select>
     </label>
@@ -42,5 +42,6 @@ export function NavNow({ names }: { names: Record<string, string> }) {
     return () => { removeEventListener('scroll', on); cancelAnimationFrame(raf); };
   }, [names]);
   useEffect(() => { document.querySelectorAll<HTMLAnchorElement>('.menu a').forEach((a) => { if (a.hash === `#${now}`) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); }); }, [now]);
-  return <span className="nav-now">{names[now] ?? ''}</span>;
+  // the slot keeps the width of its longest label (invisible copies in the same cell), so the navbar never shifts as it changes
+  return <span className="nav-now">{Object.values(names).map((n) => <span key={n} className="nav-now-size" aria-hidden="true">{n}</span>)}<span className="nav-now-name">{names[now] ?? ''}</span></span>;
 }

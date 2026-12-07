@@ -6,14 +6,20 @@ import { test, expect, type Page } from '@playwright/test';
 const iris = (p: Page, id: string) => p.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--iris')), id);
 const at = (p: Page, id: string, k: number) => p.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
 
+// A room's ready state after a jump: the page at its URL, the room live (its code hydrated), its iris open. Read defensively: a jump
+// from /kavachpay through the Cases menu is a navigation, and a read during it finds no page to read (polled again).
+const ready = (p: Page, id: string) => expect.poll(() => p.evaluate((id) => { const el = document.getElementById(id), r = (window as any).__rooms;
+  return !!el && !!r && id in r.live && parseFloat(getComputedStyle(el).getPropertyValue('--iris')) === 1; }, id).catch(() => false), { timeout: 15000 }).toBe(true);
+
 test('direct jumps land in the opened room', async ({ page }) => {
   await page.goto('/#fleetright');
-  await expect.poll(() => iris(page, 'fleetright')).toBe(1);
+  await ready(page, 'fleetright');
   await page.goto('/kavachpay');
-  await expect.poll(() => iris(page, 'kavachpay')).toBe(1);
-  // the Cases menu
+  await ready(page, 'kavachpay');
+  // the Cases menu (from /kavachpay its /#neurofin link loads the page again)
   await page.locator('.menu summary').click(); await page.locator('.menu a[href="/#neurofin"]').click();
-  await expect.poll(() => iris(page, 'neurofin')).toBe(1);
+  await page.waitForURL('**/#neurofin'); await page.waitForLoadState('load');
+  await ready(page, 'neurofin');
   expect(await page.evaluate(() => (scrollY - document.getElementById('neurofin')!.offsetTop) / innerHeight)).toBeGreaterThan(1.49);
 });
 

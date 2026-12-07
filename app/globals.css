@@ -204,7 +204,10 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .menu ul { position: absolute; right: 0; top: 100%; list-style: none; padding: 6px 0; margin: 0; background: var(--ink); min-width: 11em; border-top: 2px solid var(--brass); }
 .menu li a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--paper); text-decoration: none; } .menu li a:hover { color: var(--rise); }
 /* the case on screen: its name in the nav, and marked in the list */
-.nav-now { color: var(--rise); } .nav-now:not(:empty)::before { content: "·"; color: var(--paper); margin: 0 .35em; }
+.nav-now { color: var(--rise); display: inline-grid; } .nav-now > span { grid-area: 1 / 1; white-space: nowrap; } .nav-now-size { visibility: hidden; }
+.nav-now-size::before, .nav-now-name:not(:empty)::before { content: "·"; color: var(--paper); margin: 0 .35em; }
+.tier[data-ready="false"] { visibility: hidden; } /* its space kept from the first paint */
+.nav-tier .tier select { width: 8.7em; } /* the widest choice, "Auto (Reduced)": the same width whatever the tier */
 .menu li a[aria-current] { color: var(--rise); box-shadow: inset 4px 0 var(--brass); }
 .topnav > a[aria-current] { color: var(--rise); box-shadow: inset 0 -3px var(--brass); }
 .nav-tier { display: flex; }

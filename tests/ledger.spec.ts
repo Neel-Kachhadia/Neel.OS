@@ -144,7 +144,7 @@ test('the Stock Register is short: about 1.5 screens of ledger paper at 1440', a
 test('the navbar names the Stock Register while it is on screen', async ({ page }, info) => {
   test.skip(phone(info.project.name), 'the label beside Cases shows from 600 px');
   await page.goto('/?tier=lite');
-  const label = page.locator('.nav-now');
+  const label = page.locator('.nav-now-name'); // the visible name (its slot also holds invisible copies of every label, for its width)
   await page.evaluate(() => document.getElementById('neurofin')!.scrollIntoView());
   await expect(label).toHaveText('NeuroFin');
   await page.evaluate(() => document.getElementById('register')!.scrollIntoView());

@@ -1,6 +1,7 @@
 // Per-room code: each case room's component, simulation and painter (and room-only helpers such as the chalk lettering) load as its
 // section comes within 2.5 screens, at once on a jump to it (a hash link, a section URL, the Cases menu, a tap or focus inside it),
-// and the next room's code is fetched in idle time once a room opens. The engine, the street and the sprites stay in the main bundle.
+// whenever any part of it is on screen once scrolling stops (a fling can carry a room through the approach zone between two checks),
+// and the next room's code is fetched in idle time once a room opens; rooms flung past load in idle time after, nearest first. The engine, the street and the sprites stay in the main bundle.
 // Until its code arrives a room is its server HTML (readable, links and the lamp's object buttons working); then it hydrates in place
 // as its own React root (components/RoomIsland.tsx). A control pressed before that is held and pressed again once it is live.
 import { useEffect, type ComponentType, type ReactNode } from 'react';
@@ -30,7 +31,7 @@ const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCa
 
 /** Tells the loader the room is live (its first commit), then presses any control that was pressed while it was still loading. */
 function Live({ id, children }: { id: string; children: ReactNode }) {
-  useEffect(() => { log.live[id] = performance.now(); const b = held.get(id); held.delete(id); if (b?.isConnected) b.click(); }, [id]);
+  useEffect(() => { log.live[id] = performance.now(); const b = held.get(id); held.delete(id); if (b?.isConnected) b.click(); idle(catchUp); }, [id]);
   return children;
 }
 
@@ -42,6 +43,17 @@ export function open(id: string) {
   const next = ROOMS[ROOMS.indexOf(id) + 1];
   if (next && !(next in log.fetch) && !(next in log.open)) idle(() => { if (next in log.fetch || next in log.open) return; log.fetch[next] = performance.now(); CODE[next](); });
 }
+
+const sectionOf = (id: string) => islands.get(id)?.el.firstElementChild as HTMLElement | null | undefined;
+/** Rooms flung past (above the screen, never opened) load one at a time in idle time, nearest first; each one going live calls this
+ *  again. Rooms ahead are left to their approach. */
+function catchUp() {
+  const past = ROOMS.filter((id) => !(id in log.open)).map((id) => [id, sectionOf(id)?.getBoundingClientRect()] as const).filter(([, r]) => r && r.bottom < 0);
+  const near = past.sort((a, b) => b[1]!.bottom - a[1]!.bottom)[0];
+  if (near) open(near[0]);
+}
+/** Any room with a part on screen opens (called when scrolling stops). */
+function onScreen() { for (const id of ROOMS) { const r = sectionOf(id)?.getBoundingClientRect(); if (r && r.bottom > 0 && r.top < innerHeight) open(id); } idle(catchUp); }
 
 /** The room a jump lands in: a section id (#artc, /artc) or an element inside a room (#artc-how). */
 const roomOf = (el: Element | null) => (el?.closest('[data-island]') as HTMLElement | null)?.dataset.island;
@@ -55,6 +67,10 @@ function watch() {
   document.querySelectorAll('[data-island] > section').forEach((el) => io.observe(el));
   jump(location.hash); jump(location.pathname.slice(1));
   addEventListener('hashchange', () => jump(location.hash));
+  // scrolling stopped: whatever room is on screen opens at once (scrollend, and 120 ms without a scroll event where it never comes)
+  let still = 0;
+  addEventListener('scrollend', onScreen);
+  addEventListener('scroll', () => { clearTimeout(still); still = window.setTimeout(onScreen, 120); }, { passive: true });
   // a link to a room opens it before the browser scrolls there; a tap, a press or focus inside a room opens it too
   addEventListener('click', (e) => {
     const t = e.target as Element, a = t.closest?.('a[href*="#"]') as HTMLAnchorElement | null; if (a && a.pathname === location.pathname) jump(a.hash);
