@@ -9,8 +9,9 @@ import { type Tier, override, hints, fromHints, down, governor } from './tier';
 import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
 import { visit, listen } from './visit';
 
-/** Screens of scroll: the tram ride to a case's building, then the iris opening on its door (globals.css: .panel margin, scroll-margin). */
-const RIDE = 0.5, IRIS = 0.8;
+/** Screens of scroll once the stop is on screen: the end of the tram ride, the arrival (tram stops, the Investigator walks to the door),
+ *  then the iris opening on the door (globals.css: .panel margin, scroll-margin; Room focusRoom). */
+const RIDE = 0.2, ARRIVE = 0.7, IRIS = 0.6;
 
 type Src = Record<string, string>;
 /** The forensic technique an object's reveal uses; the lamp modes (a later phase) key off it. */
@@ -86,7 +87,7 @@ class Stage {
   spr?: { s: HTMLCanvasElement; r: HTMLCanvasElement; sx: CanvasRenderingContext2D; rx: CanvasRenderingContext2D; dpr: number };
   rect = new DOMRect(); revealAll = false; panel: HTMLElement | null; band = '';
   /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
-  iris = -1; streetKey = ''; reached = '';
+  iris = -1; arrive = -1; streetKey = ''; reached = '';
   constructor(el: HTMLElement, manifest: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = manifest.scene; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
 }
 
@@ -312,7 +313,7 @@ class Engine {
     for (const s of this.stages) {
       this.bandOf(s);
       const r = s.el.getBoundingClientRect(); if (r.width !== s.rect.width || r.height !== s.rect.height) { if (s.loaded) this.layout(s); } s.rect = r;
-      // a case's stop: the tram ride (RIDE screens), then the iris over 80% of a screen
+      // a case's stop: the tram ride, the arrival, then the iris
       if (s.section.dataset.iris !== undefined) this.stop(s);
       const vis = r.bottom > 0 && r.top < innerHeight; if (!vis || !s.loaded) continue;
       this.camera(s, dt, gpu);
@@ -403,10 +404,10 @@ class Engine {
     this.mesh!.draw();
   }
 
-  /** A case's stop: the tram ride down Dalal Street to its building, the title card on the signboard, then the iris on the door.
-   *  Still tier: the building drawn once, then a cut. Reduced motion: building and sign still, then a crossfade (CSS .rm .iris). */
+  /** A case's stop: the tram ride down Dalal Street to its building, the title card on the signboard, the arrival, then the iris on
+   *  the door. Still tier: the open door drawn once, then a cut. Reduced motion: the open door held still, then a crossfade (.rm .iris). */
   stop(s: Stage) {
-    const vh = innerHeight, sec = s.section.getBoundingClientRect(), top = sec.top, raw = (-top - vh * RIDE) / (vh * IRIS), still = this.tier === 'lite' && !this.rm;
+    const vh = innerHeight, sec = s.section.getBoundingClientRect(), top = sec.top, raw = (-top - vh * (RIDE + ARRIVE)) / (vh * IRIS), still = this.tier === 'lite' && !this.rm;
     const iris = still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
     if (iris >= 1 && sec.bottom > vh * 0.5 && s.scene !== s.reached) { s.reached = s.scene; visit.reached(s.scene); } // seen open, not skipped past
@@ -423,15 +424,18 @@ class Engine {
     if (!P) { P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box); this.painted.set(pk, P); if (this.painted.size > 2) this.painted.delete(this.painted.keys().next().value!); }
     if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
     const ride = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : performance.now() / 1000;
-    // redrawn when the ride moves, while it paints in, and every frame while people walk
-    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && fading(P))) return; s.streetKey = key;
+    // the arrival by scroll position (never the clock): reversible; reduced motion and Still hold its last frame, at the open door
+    const arrive = still || this.rm ? 1 : Math.max(0, Math.min(1, (-top - vh * RIDE) / (vh * ARRIVE)));
+    if (s.arrive !== arrive) { s.arrive = arrive; s.section.style.setProperty('--arrive', arrive.toFixed(4)); }
+    // redrawn when the ride or the arrival moves, while it paints in, and every frame while people walk
+    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && fading(P))) return; s.streetKey = key;
     const dpr = Math.min(devicePixelRatio, this.tier === 'high' ? 1.5 : 1);
     if (!this.street) { this.street = document.createElement('canvas'); this.streetX = this.street.getContext('2d')!; }
     const c = this.street; if (c.parentElement !== iEl) { iEl.prepend(c); this.stages.forEach((x) => { if (x !== s) x.streetKey = ''; }); }
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     s.section.style.setProperty('--tx', `${slideOf(ride, W).toFixed(1)}px`);
     const x = this.streetX!; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [dx, dy] = drawStreet(x, P, ride, t, busy, fade);
+    const [dx, dy] = drawStreet(x, P, ride, t, busy, fade, arrive);
     s.section.style.setProperty('--ix', `${dx.toFixed(1)}px`); s.section.style.setProperty('--iy', `${dy.toFixed(1)}px`);
   }
 
