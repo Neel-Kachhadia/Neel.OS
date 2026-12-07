@@ -117,3 +117,22 @@ test('reduced motion: one frame at the open door, then the crossfade', async ({ 
   await at(page, 'kavachpay', 1.2); await expect.poll(() => iris(page, 'kavachpay')).toBeCloseTo(0.5, 2);
   await ctx.close();
 });
+
+// The ARTC slowdown at 390 (Performance phase): sub-pixel drift in the stop's height (844, 844.0001, 843.9999) as the panel slid
+// over the open room keyed a new street painting nearly every frame, and the two-entry cache thrashed. Each stop is painted once per
+// size while it is near: a slow scroll through every stop prepares none twice; back at ARTC (re-prepared once, it had been left
+// far behind), the panel sliding up and down over the open room prepares nothing more.
+test('no stop prepared twice', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto('/?tier=mid');
+  await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0 && (window as any).__engine.frames.length > 2);
+  const log = () => page.evaluate(() => (window as any).__engine.prepares.splice(0) as string[]), twice = (p: string[]) => p.filter((k, i) => p.indexOf(k) !== i);
+  const end = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
+  for (let y = 0; y < end; y += 0.07) { await page.evaluate((y) => scrollTo(0, y * innerHeight), y); await page.waitForTimeout(30); }
+  const down = await log();
+  expect(down.length, 'every stop prepared').toBeGreaterThanOrEqual(6);
+  expect(twice(down), 'stops prepared twice on the way down').toEqual([]);
+  await at(page, 'artc', 1.6); await page.waitForTimeout(300);
+  for (const k of [...Array(30)].map((_, i) => 1.6 + Math.abs(15 - i) * 0.1)) { await at(page, 'artc', k); await page.waitForTimeout(30); }
+  expect((await log()).filter((k) => k.startsWith('artc|')).length, 'ARTC prepared while its panel slides').toBeLessThanOrEqual(1);
+});
