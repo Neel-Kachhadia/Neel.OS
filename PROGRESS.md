@@ -161,7 +161,11 @@ Part 1.5 (Neel, 2026-12-06) — DONE 2026-12-07 (A, B and C merged into main): t
   - [x] Pre-existing, found while recording (not from Part C; main is the same): at 390 the ARTC panel coming in over the open room drops to ~50 fps, frames growing to 60-90 ms as the panel covers the screen. Fixed in the Performance phase (below).
 - After Part C: STOP.
 
-## Performance phase (Neel, 2026-12-07; branch `perf-foundation`, before any effects work; same rules)
+## Startup performance (Neel, 2026-12-07; branch `perf-startup`, before the effects phases; same rules)
+Goal: PageSpeed TBT under 600 ms on mobile and under 200 ms on desktop, the site looking and behaving exactly the same.
+- [ ] Step 0 (read only, then STOP): a trace of the first 5 s on a throttled mobile profile (4x CPU), the 2.56 s task split into its parts with timings (React hydration, engine and WebGL set-up, intro painter, sprites, fonts, street sketch, other); fixes for each with the expected TBT after each; how much of the mobile Speed Index is the title-painting sequence (intentional; Neel decides).
+
+, before any effects work; same rules)
 1. ARTC panel slowdown at 390 (~50 fps, frames 60-90 ms as the panel slides over the open room): find the cause (bisect main if needed), fix the cause, add a recording-based check for that moment.
 2. Per-room code loading: each room's sim, component and room-only code loads as the room approaches (idle prefetch of the next), shared engine in the main bundle. Initial JS well under 225 KB (before/after for first load and a full visit), no blank frames, no long tasks, no new layout shift.
 3. Lighthouse (mobile and desktop) on the production URL after merging, numbers here labelled as Lighthouse lab data.
@@ -181,6 +185,11 @@ Part 1.5 (Neel, 2026-12-06) — DONE 2026-12-07 (A, B and C merged into main): t
      |---|---|---|---|---|---|---|
      | mobile, median of 3 | 51 (47, 53, 51) | 1231 ms | 4610 ms | 3196 ms | 0 | 4729 ms |
      | desktop, median of 3 | 68 (68, 67, 68) | 424 ms | 672 ms | 1228 ms | 0 | 1742 ms |
+     | PageSpeed Insights, run from Neel's browser (Google's servers, 2026-12-07 17:24 IST) | score | FCP | LCP | TBT | CLS | Speed Index |
+     |---|---|---|---|---|---|---|
+     | mobile | 67 | 1.2 s | 1.2 s | 2,170 ms | 0 | 5.4 s |
+     | desktop | 73 | 0.4 s | 0.4 s | 770 ms | 0 | 1.1 s |
+     Mobile also: Accessibility 100, Best Practices 100, SEO 100.
      Blocking time is the weak point: one task of 2.56 s (mobile, 4x CPU) / 1.27 s (desktop) attributed to React's chunk (hydration of the page and what runs in its effects at load: engine start, WebGL set-up, the intro's painter); script evaluation 7.8 s mobile / 2.3 s desktop. LCP element: the intro's summary line. JS transfer 186 KB. To rerun with PageSpeed Insights when the quota resets, or with an API key.
 
 Part 2, effects (later; not built):
