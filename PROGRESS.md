@@ -221,7 +221,16 @@ Goal: PageSpeed TBT under 600 ms on mobile and under 200 ms on desktop, the site
   4. Still tier: decode and paint only the pictures near the viewport (the intro's at load), so the raster stops blocking. Matters only where Still is chosen (no GPU, or chosen by hand).
   The suggested "start WebGL after first paint in small steps" can't work as such: creating the context is one blocking call that can't yield, and TBT counts a long task whenever it happens before the page goes quiet. Deferring other first-screen work to idle is already done (rooms, sprites, street, textures).
   **Speed Index and the title painting** (?notitle showed the title finished at once; local Lighthouse, median of 3): mobile 4,227 -> 3,632 ms (the sequence is ~595 ms, 14%); desktop 1,531 -> 1,179 ms (~352 ms, 23%). Neel decides.
-- [ ] Step 1: after Neel's review of Step 0.
+  Neel's decisions (2026-12-07): no worker yet (come back with it if PageSpeed mobile TBT is still over 600 ms after fixes 1-4); fix 1 as "no probe + WebGL deferred to the first interaction"; fixes 2, 4 approved; fix 3 only if exact; title sequence kept as is. Order 1-4, a commit and local Lighthouse (median of 3, mobile and desktop) after each, all tests passing; push and STOP with the per-fix table.
+- Step 1, per fix. Local Lighthouse, local production build, median of 3 (scripts/lighthouse.mjs); before = Step 0's baseline above.
+  | after | mobile score | mobile TBT | mobile SI | desktop score | desktop TBT | desktop SI |
+  |---|---|---|---|---|---|---|
+  | before (Step 0) | 49 | 2,603 ms | 4,227 ms | 69 | 1,106 ms | 1,531 ms |
+  | fix 1: WebGL at the first interaction | 85 | 32 ms (360, 28, 32) | 2,231 ms | 99 | 0 ms | 589 ms |
+  - [x] Fix 1. lib/tier.ts: hints() reads cores, memory, save-data and pointer only (no probe context); rendererOf()/software() check the real context. lib/engine.ts: start() picks the tier from hints and makes no context; the first scroll, wheel, pointer move or press, touch or key (WAKE) makes the context, Auto drops to Still on a software renderer, and the near stages are prepared on the GPU in place (the tier switch's own path); a visitor landing more than half a screen down (section URL, hash) wakes at once. engine.whenGpu() for the chalk and ledger fonts (they used to check once at idle). The painting dissolves into the WebGL scene over 0.5 s (it used to cut; going back to the painting stays instant, so never blank), and the intro's clock starts at its first live frame, so the tram is where the painting has it. Before WebGL is drawing a stage, the Still tier's reveal serves it (CSS).
+    Opening vs Still (scripts/check-opening.mjs, headed, real GPU): 390 identical (0 pixels); 1440 identical below the navbar except the lamp ring of a stray pointer in the Still window; the navbar differs only in the Effects label ("Auto (Full)" vs "Still"). The upgrade changes 1.8% (1440) / 2.6% (390) of pixels in all: 1 px edge sampling, the clouds (far layer overscan) and the tram's live drawing, now dissolved, not cut (largest change between back-to-back screenshots 0.7% at 1440). Images in review/opening/.
+    Cost of the upgrade (scripts/check-wake.mjs, headed, RTX 4060, 3 runs each): a context costs 4-11 ms on this GPU; longest frame 16.5-37.5 ms at 1440 (mouse move), 8.3-20.6 ms at 390 (touch), no long tasks, intro on the GPU 156-258 ms after the interaction. PASS (limit 100 ms).
+    Tests: 207 passed, 5 skipped (the tier unit test rewritten for the new hints).
 
 Part 2, effects (later; not built):
 1. Lamp modes + movement

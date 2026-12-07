@@ -78,10 +78,13 @@ main, .foot { position: relative; z-index: 1; }
 .painting img { display: block; }
 .painting img, .painting .crop { position: absolute; --ik: max(100cqw / var(--cw), 100cqh / var(--ch)); width: calc(var(--W) * var(--ik)); height: calc(var(--H) * var(--ik)); left: calc(50cqw - (var(--cx) + var(--cw) / 2) * var(--ik)); top: calc(50cqh - (var(--cy) + var(--ch) / 2) * var(--ik)); }
 .painting .crop img { left: 0; top: 0; width: 100%; height: 100%; }
-.stage[data-gl=on] > .painting { visibility: hidden; } /* WebGL is drawing the same layers in this box */
+/* WebGL is drawing the same layers in this box: the painting dissolves into it (its sampling, the far layer's overscan and the live
+   cast differ by a few pixels), and comes back at once when WebGL stops, so the scene is never blank */
+.stage[data-gl=on] > .painting { opacity: 0; visibility: hidden; transition: opacity .5s ease-in-out, visibility 0s .5s; }
 .lite-reveal { display: none; }
-html[data-tier=lite] .lite-reveal { display: block; position: absolute; inset: 0; opacity: 0; transition: opacity .35s var(--ink-in); }
-html[data-tier=lite] .lite-reveal.on { opacity: 1; }
+/* the Still reveal also serves a WebGL tier until its scene is on the GPU (before the first interaction, while textures upload) */
+html[data-tier=lite] .lite-reveal, html:not([data-tier=lite]) .stage:not([data-gl=on]) .lite-reveal { display: block; position: absolute; inset: 0; opacity: 0; transition: opacity .35s var(--ink-in); }
+html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([data-gl=on]) .lite-reveal.on { opacity: 1; }
 .lite-reveal > div { mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; }
 .v-phone { display: none; }
 @media (max-aspect-ratio: 1/1) { .v-desktop { display: none; } .v-phone { display: block; } }

@@ -5,7 +5,7 @@
  */
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
 import { spring, step, type Spring } from './spring';
-import { type Tier, override, hints, fromHints, down, governor } from './tier';
+import { type Tier, override, hints, fromHints, down, governor, rendererOf, software } from './tier';
 import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
 import { visit, listen } from './visit';
 import { log as rooms } from './rooms';
@@ -96,6 +96,8 @@ class Engine {
   street?: HTMLCanvasElement; streetX?: CanvasRenderingContext2D; painted = new Map<string, Painted>(); prepares: string[] = [];
   stages: Stage[] = []; painters = new Map<string, Painter>(); revealAll = new Map<string, boolean>(); osRm = false;
   tier: Tier = 'lite'; rm = false; started = false;
+  /** WebGL waits for the visitor's first interaction (WAKE): until then every stage shows its painting, as the Still tier draws it */
+  woke = false; gpuWaiters = new Set<() => void>();
   renderer?: Renderer; gl?: WebGL2RenderingContext; mesh?: Mesh; program?: Program; empty?: Texture;
   canvas?: HTMLCanvasElement; lamp = { x: -1e4, y: -1e4, on: false, touch: false }; focus: string | null = null;
   scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0;
@@ -127,20 +129,35 @@ class Engine {
       b.addEventListener('click', () => this.toggle(b.dataset.object!));
     }
     // Auto never goes above Reduced when the OS asks for reduced motion; a tier the visitor picks is honoured
-    const h = hints(), o = override(), t = fromHints(h); this.setTier(o ?? (this.osRm && t === 'high' ? 'mid' : t), !!o);
+    const o = override(), t = fromHints(hints()); this.setTier(o ?? (this.osRm && t === 'high' ? 'mid' : t), !!o);
+    // the page opens on its paintings; the first scroll, pointer or key makes the WebGL context and the scenes come alive in place
+    const wake = () => { WAKE.forEach((e) => removeEventListener(e, wake, true)); this.wake(); };
+    WAKE.forEach((e) => addEventListener(e, wake, { capture: true, passive: true }));
+    // landed deep (a section URL, a hash) or already scrolled before the engine started: the intro isn't what's on screen, so no wait
+    if (scrollY > innerHeight * 0.5) wake();
     addEventListener('resize', () => this.resize());
     requestAnimationFrame((t) => { this.last = t; this.frame(t); });
   }
 
-  setTier(t: Tier, manual = true) {
-    this.tier = t; this.manual = manual; document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
-    if (t !== 'lite' && !this.gl) this.initGL();
-    // a load still in flight for the old tier is dropped (gen), and the old tier's textures are freed
-    this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; delete s.el.dataset.loaded; if (s.near) this.load(s); });
-    this.apply(); this.listeners.forEach((cb) => cb(t));
+  /** The first interaction: make the context, check its renderer (Auto falls back to Still on software GL), then prepare the near scenes on the GPU. */
+  wake() {
+    if (this.woke) return; this.woke = true;
+    if (this.tier !== 'lite') this.setTier(this.tier, this.manual);
   }
 
-  apply() { this.rm = this.osRm && !this.manual; document.documentElement.classList.toggle('rm', this.rm); }
+  /** Run cb once WebGL is drawing (at once if it is). */
+  whenGpu(cb: () => void) { if (this.gpu()) cb(); else this.gpuWaiters.add(cb); return () => { this.gpuWaiters.delete(cb); }; }
+  private flushGpu() { if (!this.gpu()) return; const w = [...this.gpuWaiters]; this.gpuWaiters.clear(); w.forEach((cb) => cb()); }
+
+  setTier(t: Tier, manual = true) {
+    if (t !== 'lite' && !this.gl && this.woke) { this.initGL(); if (!this.gl || (!manual && software(rendererOf(this.gl)))) t = 'lite'; }
+    this.tier = t; this.manual = manual; document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
+    // a load still in flight for the old tier is dropped (gen), and the old tier's textures are freed
+    this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; delete s.el.dataset.loaded; if (s.near) this.load(s); });
+    this.apply(); this.listeners.forEach((cb) => cb(t)); this.flushGpu();
+  }
+
+  apply() { this.rm = this.osRm && !this.manual; document.documentElement.classList.toggle('rm', this.rm); this.flushGpu(); }
   gpu() { return this.tier !== 'lite' && !this.rm && !!this.gl; }
 
   initGL() {
@@ -154,7 +171,7 @@ class Engine {
         uStage: { value: [1, 1] }, uHasMid: { value: 0 }, uHasSpr: { value: 0 }, uHasFore: { value: 0 }, uPaint: { value: 1 } } });
       this.mesh = new Mesh(this.gl as never, { geometry: new Triangle(this.gl as never), program: this.program });
       this.resize();
-    } catch { this.gl = undefined; this.tier = 'lite'; document.documentElement.dataset.tier = 'lite'; }
+    } catch { this.gl = undefined; this.renderer = undefined; }
   }
 
   dpr() { return this.tier === 'high' ? Math.min(devicePixelRatio, 2) : 1; }
@@ -465,6 +482,9 @@ function quad(el: HTMLElement, q: [number, number][]) {
   const g = (dx3 * dy2 - dx2 * dy3) / den, h = (dx1 * dy3 - dx3 * dy1) / den, a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3, w = el.offsetWidth, ht = el.offsetHeight;
   el.style.transform = `matrix3d(${a / w},${d / w},0,${g / w},${b / ht},${e / ht},0,${h / ht},0,0,1,0,${x0},${y0},0,1)`;
 }
+
+/** The interactions that wake WebGL. */
+const WAKE = ['scroll', 'wheel', 'pointermove', 'pointerdown', 'touchstart', 'keydown'] as const;
 
 export const engine = new Engine();
 if (typeof window !== 'undefined') (window as unknown as { __engine: Engine }).__engine = engine;

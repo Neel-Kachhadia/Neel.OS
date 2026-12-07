@@ -55,7 +55,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
     return () => clearInterval(id);
   }, []);
   // measure the board's characters before the room is reached, once the page is idle (after the fonts load)
-  useEffect(() => { const go = () => { if (engine.gpu()) loadChalk(); document.fonts.ready.then(() => [600].forEach((w) => width(null, CHARS, w))); }; const id = 'requestIdleCallback' in window ? requestIdleCallback(go) : setTimeout(go, 500); return () => { if ('cancelIdleCallback' in window) cancelIdleCallback(id as number); else clearTimeout(id as unknown as number); }; }, []);
+  useEffect(() => { const go = () => { engine.whenGpu(loadChalk); document.fonts.ready.then(() => [600].forEach((w) => width(null, CHARS, w))); }; const id = 'requestIdleCallback' in window ? requestIdleCallback(go) : setTimeout(go, 500); return () => { if ('cancelIdleCallback' in window) cancelIdleCallback(id as number); else clearTimeout(id as unknown as number); }; }, []);
   useEffect(() => {
     // events as motion: the feed lever on a spring, the boy's ladder rolling to the wipe, a refused card swinging under the clock, chalk written on
     const lever = spring(1, 120, 0.45), ev = { wasCut: false, cutAt: -1e9, wasExpired: false, wasLimited: false, limitAt: -1e9, wheel: 0, tape: 0 };

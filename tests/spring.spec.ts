@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { spring, step, settled } from '../lib/spring';
-import { fromHints, governor } from '../lib/tier';
+import { fromHints, software, governor } from '../lib/tier';
 
 const run = (s: ReturnType<typeof spring>, ms: number) => { for (let t = 0; t < ms; t += 16.7) step(s, 0.0167); return s; };
 
@@ -24,12 +24,15 @@ test('a huge frame gap is clamped', () => {
   expect(Number.isFinite(s.x)).toBe(true); expect(s.x).toBeLessThan(1.2);
 });
 
-test('tiers from hints', () => {
-  const base = { webgl: true, renderer: 'NVIDIA GeForce RTX 4060', cores: 16, memory: 8, saveData: false, coarse: false };
+test('tiers from hints (no WebGL needed), then the real context confirms them', () => {
+  const base = { cores: 16, memory: 8, saveData: false, coarse: false };
   expect(fromHints(base)).toBe('high');
   expect(fromHints({ ...base, coarse: true })).toBe('mid');
-  expect(fromHints({ ...base, renderer: 'Google SwiftShader' })).toBe('lite');
-  expect(fromHints({ ...base, webgl: false })).toBe('lite');
+  expect(fromHints({ ...base, cores: 4 })).toBe('mid');
+  expect(fromHints({ ...base, memory: 2 })).toBe('lite');
+  expect(fromHints({ ...base, saveData: true })).toBe('lite');
+  expect(software('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)')).toBe(true);
+  expect(software('ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe(false);
 });
 
 test('governor: slow load benchmark steps down once; a slow 2 s window steps down again', () => {

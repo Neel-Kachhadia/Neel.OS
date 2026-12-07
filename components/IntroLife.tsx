@@ -14,8 +14,12 @@ const sub = (q: Q, u0: number, v0: number, u1: number, v1: number): Q => [bil(q,
 /** The poster's own life: the tram on its run, and now and then birds across the dusk. */
 export function IntroLife() {
   useEffect(() => {
+    // the poster's clock starts with its first live frame (WebGL wakes at the first interaction): the tram is then where the painting
+    // has it, at the start of its run (tramAt holds it there 8 s), and the birds enter from off screen, so nothing jumps
+    let t0 = -1;
     engine.setPainter('intro', (sx, _rx, map: Mapper, _dt, A) => {
-      const now = performance.now() / 1000, k = map.k, P = (p: number[]) => map.p(p);
+      if (t0 < 0) t0 = performance.now() / 1000;
+      const now = performance.now() / 1000 - t0, k = map.k, P = (p: number[]) => map.p(p);
       birds(sx, now, map.w, map.h * 0.05, map.h * 0.3, k, 11, C.ink);
       const S = A.tram as number[][] | undefined; if (!S) return;
       const [p, al] = tramAt(now); if (al <= 0) return;

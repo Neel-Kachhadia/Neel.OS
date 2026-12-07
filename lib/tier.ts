@@ -1,6 +1,6 @@
 /**
  * Effect tiers. High: full WebGL (2x layers, parallax, sprites). Mid: WebGL at 1x, DPR 1. Lite: static images, no WebGL.
- * Chosen from device hints, then confirmed by the first frames; adaptive downgrade only (never auto-upgrade); manual override wins.
+ * Chosen from device hints, then confirmed by the WebGL context (made at the visitor's first interaction) and the first frames; adaptive downgrade only (never auto-upgrade); manual override wins.
  */
 export type Tier = 'high' | 'mid' | 'lite';
 export const TIERS: Tier[] = ['high', 'mid', 'lite'];
@@ -18,21 +18,27 @@ export function setOverride(t: Tier | null) {
   if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY);
 }
 
-type Hints = { webgl: boolean; renderer: string; cores: number; memory: number; saveData: boolean; coarse: boolean };
+type Hints = { cores: number; memory: number; saveData: boolean; coarse: boolean };
 
+/** Device hints, read without WebGL: making a context only to read the GPU's name was the page's longest task at load. */
 export function hints(): Hints {
-  const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
-  let renderer = '';
-  if (gl) { const ext = gl.getExtension('WEBGL_debug_renderer_info'); renderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''; gl.getExtension('WEBGL_lose_context')?.loseContext(); }
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  return { webgl: !!gl, renderer, cores: nav.hardwareConcurrency || 4, memory: nav.deviceMemory || 4, saveData: !!nav.connection?.saveData, coarse: matchMedia('(pointer: coarse)').matches };
+  return { cores: nav.hardwareConcurrency || 4, memory: nav.deviceMemory || 4, saveData: !!nav.connection?.saveData, coarse: matchMedia('(pointer: coarse)').matches };
 }
 
+/** The tier before WebGL exists; the real context then confirms it (software() below) or the page falls back to Still. */
 export function fromHints(h: Hints): Tier {
-  if (!h.webgl || h.saveData || h.memory <= 2 || /swiftshader|llvmpipe|software|basic render/i.test(h.renderer)) return 'lite';
+  if (h.saveData || h.memory <= 2) return 'lite';
   if (h.coarse || h.cores <= 4 || h.memory <= 4) return 'mid';
   return 'high';
 }
+
+/** The context's renderer, when the browser tells it. */
+export function rendererOf(gl: WebGLRenderingContext | WebGL2RenderingContext): string {
+  const ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+}
+/** A software renderer draws the painted layers too slowly for the live scenes: Auto chooses Still. */
+export const software = (renderer: string) => /swiftshader|llvmpipe|software|basic render/i.test(renderer);
 
 export const down = (t: Tier): Tier => (t === 'high' ? 'mid' : 'lite');
 
