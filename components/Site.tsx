@@ -12,7 +12,8 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 /** The film's navbar: the case on screen beside Cases, and Effects. */
 export function Nav() {
-  return <NavBar now={<NavNow names={NAV_NOW} />} tier={[<TierControl key="w" />, <TierControl key="m" />]} />;
+  // with JS off there are no effects to choose: the reserved Effects control takes no space
+  return <><NavBar now={<NavNow names={NAV_NOW} />} tier={[<TierControl key="w" />, <TierControl key="m" />]} /><noscript><style>{'.nav-tier, .more-tier { display: none; }'}</style></noscript></>;
 }
 
 /** The poster's two tickets: ride the tram through the cases, or open the ledger for the quick read. */

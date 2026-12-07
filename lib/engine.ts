@@ -8,6 +8,7 @@ import { spring, step, type Spring } from './spring';
 import { type Tier, override, hints, fromHints, down, governor } from './tier';
 import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
 import { visit, listen } from './visit';
+import { log as rooms } from './rooms';
 
 /** Screens of scroll once the stop is on screen: the end of the tram ride, the arrival (tram stops, the Investigator walks to the door),
  *  then the iris opening on the door (globals.css: .panel margin, scroll-margin; Room focusRoom). */
@@ -92,7 +93,7 @@ class Stage {
 }
 
 class Engine {
-  street?: HTMLCanvasElement; streetX?: CanvasRenderingContext2D; painted = new Map<string, Painted>();
+  street?: HTMLCanvasElement; streetX?: CanvasRenderingContext2D; painted = new Map<string, Painted>(); prepares: string[] = [];
   stages: Stage[] = []; painters = new Map<string, Painter>(); revealAll = new Map<string, boolean>(); osRm = false;
   tier: Tier = 'lite'; rm = false; started = false;
   renderer?: Renderer; gl?: WebGL2RenderingContext; mesh?: Mesh; program?: Program; empty?: Texture;
@@ -408,20 +409,31 @@ class Engine {
    *  the door. Still tier: the open door drawn once, then a cut. Reduced motion: the open door held still, then a crossfade (.rm .iris). */
   stop(s: Stage) {
     const vh = innerHeight, sec = s.section.getBoundingClientRect(), top = sec.top, raw = (-top - vh * (RIDE + ARRIVE)) / (vh * IRIS), still = this.tier === 'lite' && !this.rm;
-    const iris = still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
+    // the door opens on a ready room: a room's code loads 2.5 screens ahead (lib/rooms.tsx), so only a jump into the iris itself can
+    // reach it first; until the painter is registered (3 s at most, if its code never comes) the street holds at the closed door.
+    // A jump that lands in the room (raw >= 1) skips the arrival as before: the room at once, its figures as its code arrives.
+    const t0 = rooms.open[s.scene], waiting = raw < 1 && !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
+    const iris = waiting ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
     if (iris >= 1 && sec.bottom > vh * 0.5 && s.scene !== s.reached) { s.reached = s.scene; visit.reached(s.scene); } // seen open, not skipped past
     // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
     // up finds it ready); drawn only while the ride is on screen
     if (top >= vh * 2.5 || sec.bottom < 0 || (iris >= 1 && !s.loaded)) return; // in the room, its own loading comes first
-    const iEl = s.el.querySelector<HTMLElement>('.iris'), board = iEl?.querySelector<HTMLElement>('.tc-board'); if (!iEl || !board) return;
-    const W = s.rect.width || innerWidth, H = s.rect.height || vh, sr = s.el.getBoundingClientRect(), b = board.getBoundingClientRect(), tx = parseFloat(s.section.style.getPropertyValue('--tx')) || 0;
-    if (!b.width) return; // the board not laid out (hidden): nothing to measure the street by
-    const box = { l: b.left - sr.left - tx, r: b.right - sr.left - tx, t: b.top - sr.top, b: b.bottom - sr.top };
-    // the stop's panoramas are painted in idle slices from 2.5 screens away (two stops kept at most)
-    const pk = `${s.scene}|${W}|${H}|${Math.round(box.l)}|${Math.round(box.t)}`, busy = BUSY[s.scene] ?? true;
+    const iEl = s.el.querySelector<HTMLElement>('.iris > .street'), board = s.el.querySelector<HTMLElement>('.iris .tc-board'); if (!iEl || !board) return;
+    // size and signboard rounded once: the cache is keyed by the stop and its rounded size, so sub-pixel drift (the panel sliding
+    // over the open room, the board's own transform) never repaints a stop; the board is measured only when a stop is first prepared
+    const W = Math.round(s.rect.width || innerWidth), H = Math.round(s.rect.height || vh), pk = `${s.scene}|${W}|${H}`, busy = BUSY[s.scene] ?? true;
     let P = this.painted.get(pk);
-    if (!P) { P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box); this.painted.set(pk, P); if (this.painted.size > 2) this.painted.delete(this.painted.keys().next().value!); }
+    if (!P) {
+      const sr = s.el.getBoundingClientRect(), b = board.getBoundingClientRect(), tx = parseFloat(s.section.style.getPropertyValue('--tx')) || 0;
+      if (!b.width || document.fonts.status !== 'loaded') return; // the board not laid out (hidden), or its lettering not in its own font yet
+      const box = { l: Math.round(b.left - sr.left - tx), r: Math.round(b.right - sr.left - tx), t: Math.round(b.top - sr.top), b: Math.round(b.bottom - sr.top) };
+      // the stop's panoramas are painted in idle slices from 2.5 screens away; kept while their stop is near (this window), so the
+      // stops that can be near at once never evict each other, and a stop's older size goes when it is repainted at a new one
+      for (const k of [...this.painted.keys()]) { const sc = k.split('|')[0], o = this.stages.find((x) => x.scene === sc); if (sc === s.scene || !o || !this.nearStop(o)) this.painted.delete(k); }
+      P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box);
+      this.painted.set(pk, P); this.prepares.push(pk);
+    }
     if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
     const ride = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : performance.now() / 1000;
     // the arrival by scroll position (never the clock): reversible; reduced motion and Still hold its last frame, at the open door
@@ -438,6 +450,9 @@ class Engine {
     const [dx, dy] = drawStreet(x, P, ride, t, busy, fade, arrive);
     s.section.style.setProperty('--ix', `${dx.toFixed(1)}px`); s.section.style.setProperty('--iy', `${dy.toFixed(1)}px`);
   }
+
+  /** A stop whose street is kept: from 2.5 screens before its section until the section has scrolled away (as in stop()). */
+  nearStop(s: Stage) { const r = s.section.getBoundingClientRect(); return r.top < innerHeight * 2.5 && r.bottom >= 0; }
 
   /** Frames per second over the last `ms` (for the recordings). */
   fps(ms = 2000) { const f = this.frames, now = f.at(-1) ?? 0, w = f.filter((t) => now - t <= ms); return w.length > 1 ? ((w.length - 1) * 1000) / (w.at(-1)! - w[0]) : 0; }

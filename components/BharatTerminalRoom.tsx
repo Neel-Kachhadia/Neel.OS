@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, type Mode } from '@/lib/bharatterminal-sim';
-import { bharatterminal as c, type BtState } from '@/content/bharatterminal';
+import type { bharatterminal as Content, BtState } from '@/content/bharatterminal';
 import { C, along, hash, crowd, dust, springEase, figure, type Pt, type Anchor, type Figs } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
 import { Room, Segmented } from './Room';
@@ -31,7 +31,7 @@ function text(x: CanvasRenderingContext2D, q: Q, s: string, col: string, k = 0.7
   x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, bw / 2, bh / 2 + size * 0.06); x.restore();
 }
 
-export function BharatTerminalRoom({ m }: { m: Manifest }) {
+export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const [mode, setMode] = useState<Mode>('blank'), [cut, setCut] = useState(false);
   const [view, setView] = useState<{ state: BtState; board: string; feed: string; chain: string; limited: boolean }>({ state: 'live', board: 'calm', feed: 'feed-live', chain: 'chain-ok', limited: false });
   // warmed up before it is seen: the board is full when the iris opens

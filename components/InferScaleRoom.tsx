@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, type Policy } from '@/lib/inferscale-sim';
-import { inferscale, isSimInput } from '@/content/inferscale';
+import type { inferscale as IS, isSimInput as ISInput } from '@/content/inferscale';
 import { C, along, hash, slip, crowd, dust, fan, flutter, type Pt, type Anchor, type Figs } from '@/lib/sprites';
 import { spring, step, type Spring } from '@/lib/spring';
 import { Room, Segmented } from './Room';
 
 const ALT = 'Painted newsroom: a copy desk with a rack marked CHAT and BATCH, a teleprinter printing four lines of copy at once, a "held over" basket, and an edition board with a clock on the back wall. In the foreground, the night editor\'s desk with a typewriter and a spike.';
 
-export function InferScaleRoom({ m }: { m: Manifest }) {
+export function InferScaleRoom({ m, c: inferscale, input: isSimInput }: { m: Manifest; c: typeof IS; input: typeof ISInput }) {
   const [policy, setPolicy] = useState<Policy>('fifo');
   // warmed up before it is seen, so the room is already at work when the iris opens
   const sim = useRef((() => { const x = createSim(isSimInput); x.advance(20); return x; })());

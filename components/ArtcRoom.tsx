@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim } from '@/lib/artc-sim';
-import { artc, artcSimInput } from '@/content/artc';
+import type { artc as Artc, artcSimInput as ArtcInput } from '@/content/artc';
 import { Room } from './Room';
 import { C, along, hash, slip, crowd, birds, squash, springEase, type Pt, type Anchor, type Figs } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
@@ -20,7 +20,8 @@ function windowLight(x: CanvasRenderingContext2D, X: number, Y: number, w: numbe
 /** A light going out (on = false) or coming on, over 300 ms: it stutters, then holds. */
 const flicker = (now: number, t0: number, on: boolean) => { const a = (now - t0) / 0.3; if (a >= 1) return on ? 1 : 0; const lit = hash(Math.floor(a * 14), 7) > (on ? 1 - a : a); return lit ? 1 : 0.12; };
 
-export function ArtcRoom({ m }: { m: Manifest }) {
+/** content arrives as props, resolved on the server (content/evidence.json stays off the client) */
+export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: typeof Artc; input: typeof ArtcInput }) {
   const [stalled, setStalled] = useState(true), [copies, setCopies] = useState(true);
   const sim = useRef((() => { const x = createSim(artcSimInput); x.advance(12); return x; })()); // already busy when the iris opens
   // what the painter needs to stage each change as an event: when it happened
