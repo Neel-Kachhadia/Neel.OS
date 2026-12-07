@@ -19,10 +19,16 @@ const shots = {
   bharatterminal: async () => room('bharatterminal'),
   neurofin: async () => room('neurofin'),
 };
-const all = ['intro', 'artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin', 'contact'];
+const all = ['intro', 'artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin', 'contact', 'ledger'];
 // optional: only the sections named on the command line
 const sections = process.argv.length > 2 ? all.filter((s) => process.argv.slice(2).includes(s)) : all;
 for (const s of sections) {
+  // /ledger shares its own sheet: the name, About and the start of the toolkit
+  if (s === 'ledger') {
+    await page.goto('http://localhost:3100/ledger', { waitUntil: 'load' }); await page.evaluate(() => document.fonts.ready);
+    await page.addStyleTag({ content: '.topnav, .skip, .back { display: none !important; } main { padding-top: 28px !important; } html { scrollbar-width: none; }' });
+    await page.waitForTimeout(300); await page.screenshot({ path: `${out}/ledger.png` }); console.log(s); continue;
+  }
   await page.goto('http://localhost:3100/?tier=lite', { waitUntil: 'load' }); await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: HIDE });
   // cases not yet painted share their title card; the end card shares itself

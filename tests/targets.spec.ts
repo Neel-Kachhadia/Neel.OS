@@ -2,8 +2,8 @@
 // The scene's object buttons are sized by their painted object and are checked too.
 import { test, expect } from '@playwright/test';
 
-test('touch targets are at least 44 x 44 px', async ({ page }) => {
-  await page.goto('/?tier=lite'); await page.waitForTimeout(800);
+for (const path of ['/?tier=lite', '/ledger']) test(`touch targets are at least 44 x 44 px: ${path}`, async ({ page }) => {
+  await page.goto(path); await page.waitForTimeout(800);
   // open every disclosure so the controls inside are measured too
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
   const small = await page.evaluate(() => {

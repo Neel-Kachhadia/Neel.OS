@@ -6,9 +6,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const evPath = process.env.EVIDENCE ? new URL(process.env.EVIDENCE, `file://${process.cwd()}/`) : new URL('content/evidence.json', root);
 const { owner, repos, figures } = JSON.parse(readFileSync(evPath, 'utf8'));
-const CLASSES = ['measured', 'development', 'simulated', 'design', 'disclosure'];
+const CLASSES = ['measured', 'development', 'simulated', 'design', 'disclosure', 'stack'];
 const readme = Object.fromEntries(Object.keys(repos).map((r) => [r, readFileSync(new URL(`research/readmes/${r}.md`, root), 'utf8').split('\n')]));
-export const href = (repo, line) => `https://github.com/${owner}/${repo}/blob/${repos[repo].sha}/${repos[repo].file}?plain=1#L${line}`;
+// a figure's source is the README unless it names a dependency manifest (`file`, class "stack"), copied in research/manifests/<repo>/
+const manifest = {};
+const source = (repo, file) => file ? (manifest[`${repo}/${file}`] ??= readFileSync(new URL(`research/manifests/${repo}/${file}`, root), 'utf8').split('\n')) : readme[repo];
+export const href = (repo, line, file) => `https://github.com/${owner}/${repo}/blob/${repos[repo].sha}/${file ?? repos[repo].file}?plain=1#L${line}`;
 
 const errors = [];
 const ids = new Set();
@@ -17,21 +20,23 @@ for (const f of figures) {
   ids.add(f.id);
   if (!readme[f.repo]) { errors.push(`${f.id}: unknown repo ${f.repo}`); continue; }
   if (!CLASSES.includes(f.class)) errors.push(`${f.id}: class "${f.class}" is not one of ${CLASSES.join(', ')}`);
-  if (!readme[f.repo][f.line - 1]?.includes(f.quote)) errors.push(`${f.id}: "${f.quote}" not on ${f.repo} README line ${f.line}`);
+  if (f.file && f.class !== 'stack') errors.push(`${f.id}: only "stack" entries may cite a manifest`);
+  const src = source(f.repo, f.file), name = f.file ?? 'README';
+  if (!src[f.line - 1]?.includes(f.quote)) errors.push(`${f.id}: "${f.quote}" not on ${f.repo} ${name} line ${f.line}`);
   if (f.cols && !readme[f.repo][f.cols.line - 1]?.includes(f.cols.quote)) errors.push(`${f.id}: column heading "${f.cols.quote}" not on ${f.repo} README line ${f.cols.line}`);
-  if (!readme[f.repo][f.basis?.line - 1]?.includes(f.basis?.quote)) errors.push(`${f.id}: class basis "${f.basis?.quote}" not on ${f.repo} README line ${f.basis?.line}`);
+  if (!src[f.basis?.line - 1]?.includes(f.basis?.quote)) errors.push(`${f.id}: class basis "${f.basis?.quote}" not on ${f.repo} ${name} line ${f.basis?.line}`);
 }
 if (errors.length) {
   console.error('check-sources: FAILED\n  ' + errors.join('\n  '));
   process.exit(1);
 }
-console.log(`check-sources: ${figures.length} figures verified against pinned READMEs`);
+console.log(`check-sources: ${figures.length} figures verified against pinned READMEs and manifests`);
 
 if (process.argv.includes('--write')) {
   const cell = (s) => s.replaceAll('|', '\\|');
   const section = (repo) => {
     const rows = figures.filter((f) => f.repo === repo).map((f) =>
-      `| \`${f.id}\` | ${cell(f.quote)} | ${cell(f.label)} | **${f.class}** — "${cell(f.basis.quote)}" ([L${f.basis.line}](${href(repo, f.basis.line)})) | ${cell(f.scope)} | [L${f.line}](${href(repo, f.line)}) |`);
+      `| \`${f.id}\` | ${cell(f.quote)} | ${cell(f.label)} | **${f.class}** — "${cell(f.basis.quote)}" ([${f.file ? f.file + ' ' : ''}L${f.basis.line}](${href(repo, f.basis.line, f.file)})) | ${cell(f.scope)} | [${f.file ? f.file + ' ' : ''}L${f.line}](${href(repo, f.line, f.file)}) |`);
     return `### ${repo} — pinned at [\`${repos[repo].sha.slice(0, 7)}\`](https://github.com/${owner}/${repo}/tree/${repos[repo].sha})
 
 | id | quote (verbatim) | label | class, in the README's own words | scope / caveat shown beside it | line |
@@ -49,12 +54,13 @@ Classes: **measured** (the README reports a measured run) · **development** (th
 
 ## Which projects have measured figures
 
-| project | measured | development | simulated | design | disclosure |
-|---|---:|---:|---:|---:|---:|
+| project | measured | development | simulated | design | disclosure | stack |
+|---|---:|---:|---:|---:|---:|---:|
 ${Object.keys(repos).map((r) => `| ${r} | ${CLASSES.map((c) => count(r, c)).join(' | ')} |`).join('\n')}
 
 - **ARTC, FleetRight, InferScale** have measured figures. ARTC's headline is the one-hour soak; its hedging result is one exploratory trial. InferScale's scheduler comparison is development evidence and a trade-off. FleetRight's cost results are simulated with synthetic costs.
 - **KavachPay, BharatTerminal, NeuroFin** have no measured figures. Their rooms show mechanisms only, labelled as simulations.
+- **stack** entries are not results: each proves that a project's code uses a tool (the Ledger's toolkit and the Stock Register), by a README line or a dependency manifest at the pinned commit (copies in research/manifests/).
 
 ## Claims that must not appear on the site
 

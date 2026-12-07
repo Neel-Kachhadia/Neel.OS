@@ -11,6 +11,20 @@ export const links = {
   linkedin: 'https://linkedin.com/in/neelkachhadia', // confirmed by Neel 2026-12-06 (the June 2026 résumé PDF links /in/neel-kachhadia)
 };
 
+/** The navbar on every screen (the film, /ledger, /resume): Cases ▾ · Ledger · Résumé · Contact, plus Effects in the film. */
+export const NAV = [
+  { key: 'ledger', label: 'Ledger', href: '/ledger' },
+  { key: 'resume', label: 'Résumé', href: '/resume', wide: true },
+  { key: 'contact', label: 'Contact', href: '/#contact', wide: true },
+] as const;
+export type NavAt = 'film' | 'ledger' | 'resume';
+
+/** The two tickets on the poster: the film (the tram to Case No. 1) or the quick read (/ledger). Wording: Neel (2026-12-06). */
+export const tickets = {
+  ride: { big: 'Ride the tram', small: 'six cases', href: '/#artc' },
+  ledger: { big: 'Open the ledger', small: 'the quick read', href: '/ledger' },
+};
+
 export const hero = {
   summary: 'Neel Kachhadia, a B.Tech student in Mumbai (2024–2028), builds backends that stay correct under load: schedulers, payment limits, market data. Every figure links to its source.',
 };

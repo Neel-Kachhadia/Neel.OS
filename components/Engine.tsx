@@ -35,7 +35,7 @@ export function NavNow({ names }: { names: Record<string, string> }) {
   useEffect(() => {
     const els = Object.keys(names).map((id) => document.getElementById(id)!).filter(Boolean);
     let raf = 0;
-    // the last case reached stays lit between cases
+    // the last place reached (case or Stock Register) stays lit until the next
     const check = () => { raf = 0; const mid = innerHeight / 2, el = els.findLast((e) => e.getBoundingClientRect().top <= mid); setNow(el?.id ?? ''); };
     const on = () => { if (!raf) raf = requestAnimationFrame(check); };
     check(); addEventListener('scroll', on, { passive: true });

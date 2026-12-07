@@ -2,12 +2,15 @@
 import type { Metadata } from 'next';
 import { resume as r } from '@/content/resume';
 import { links } from '@/content/site';
+import { NavBar } from '@/components/Nav';
 
 export const metadata: Metadata = { title: 'Résumé · Neel Kachhadia', alternates: { canonical: '/resume' } };
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 export default function Resume() {
   return (
+    <>
+    <NavBar at="resume" />
     <main className="resume">
       <p className="r-back"><a href="/">&larr; The Dalal Street Ledger</a></p>
       <header>
@@ -34,5 +37,6 @@ export default function Resume() {
         <ul>{r.achievements.map((a) => <li key={a}>{a}</li>)}</ul>
       </section>
     </main>
+    </>
   );
 }

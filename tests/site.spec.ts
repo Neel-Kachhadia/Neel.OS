@@ -4,11 +4,14 @@ import { CASES } from '../content/site';
 test('nav, hero links and end card reach résumé and contact; every section has a URL and a share image', async ({ page, request }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Site' });
+  if (await page.locator('.more > summary').isVisible()) await page.locator('.more > summary').click(); // under 600 px: Résumé, Contact, Effects in ☰
   await expect(nav.getByRole('link', { name: /Résumé/ })).toHaveAttribute('href', '/resume');
   await expect(nav.getByRole('link', { name: 'Contact' })).toBeVisible();
   await expect(nav.getByRole('combobox')).toBeVisible(); // Effects, reachable from the top
   await expect(page.locator('.hero-card .summary')).toBeVisible();
-  await expect(page.locator('.hero-card').getByRole('link', { name: 'Contact' })).toBeVisible();
+  // the poster's tickets: the film, or the quick read
+  await expect(page.locator('.hero-card').getByRole('link', { name: /Ride the tram/ })).toHaveAttribute('href', '/#artc');
+  await expect(page.locator('.hero-card').getByRole('link', { name: /Open the ledger/ })).toHaveAttribute('href', '/ledger');
   for (const name of [/Email/, /Résumé/, /GitHub/, /LinkedIn/]) await expect(page.locator('#contact').getByRole('link', { name })).toBeVisible();
   // the PDF is withheld until there is one without the phone number: no file, no Download PDF button
   expect((await request.get('/resume.pdf')).status()).toBe(404);
@@ -23,7 +26,7 @@ test('nav, hero links and end card reach résumé and contact; every section has
   const ids = await page.locator('[data-object]').evaluateAll((ns) => ns.map((n) => (n as HTMLElement).dataset.object!));
   expect(new Set(ids).size, ids.join(' ')).toBe(ids.length);
   for (const c of CASES.slice(2)) { await expect(page.locator(`#${c.slug} .tc-no`)).toHaveText(c.caseNo); await expect(page.locator(`#${c.slug} h2`)).toBeVisible(); }
-  for (const s of ['', ...CASES.map((c) => c.slug), 'contact']) {
+  for (const s of ['', ...CASES.map((c) => c.slug), 'contact', 'ledger']) {
     const html = await (await request.get(`/${s}`)).text(), img = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
     expect(img, s).toBeTruthy(); expect(html, s).toContain('name="twitter:card" content="summary_large_image"');
     expect((await request.get(new URL(img!).pathname)).status(), img).toBe(200);

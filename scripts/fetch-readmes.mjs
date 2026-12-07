@@ -1,7 +1,7 @@
-// Downloads each README pinned to a commit into research/readmes/.
+// Downloads each README pinned to a commit into research/readmes/, and the manifests stack entries cite into research/manifests/.
 // Default: the shas already pinned in content/evidence.json. `--head` re-pins to each repo's current HEAD
 // (then run `npm run sources` and fix any quote whose line moved).
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const root = new URL('../', import.meta.url);
@@ -16,5 +16,16 @@ for (const [repo, pin] of Object.entries(ev.repos)) {
   const text = await res.text();
   writeFileSync(new URL(`research/readmes/${repo}.md`, root), text);
   console.log(`${repo} ${pin.sha.slice(0, 7)} ${text.split('\n').length} lines`);
+}
+// the dependency manifests that "stack" entries cite (`file` in content/evidence.json), at the same pinned commits
+const cited = [...new Set(ev.figures.filter((f) => f.file).map((f) => `${f.repo}/${f.file}`))];
+for (const path of cited) {
+  const repo = path.split('/')[0], file = path.slice(repo.length + 1);
+  const res = await fetch(`https://raw.githubusercontent.com/${ev.owner}/${repo}/${ev.repos[repo].sha}/${file}`);
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  const out = new URL(`research/manifests/${path}`, root);
+  mkdirSync(new URL('./', out), { recursive: true });
+  writeFileSync(out, await res.text());
+  console.log(path);
 }
 if (head) writeFileSync(evPath, JSON.stringify(ev, null, 2) + '\n');

@@ -2,9 +2,9 @@ import evidence from './evidence.json';
 
 export type Figure = (typeof evidence.figures)[number] & { href: string };
 
-const href = (repo: string, line: number) => {
+const href = (repo: string, line: number, file?: string) => {
   const pin = evidence.repos[repo as keyof typeof evidence.repos];
-  return `https://github.com/${evidence.owner}/${repo}/blob/${pin.sha}/${pin.file}?plain=1#L${line}`;
+  return `https://github.com/${evidence.owner}/${repo}/blob/${pin.sha}/${file ?? pin.file}?plain=1#L${line}`;
 };
 
 /** A README line as readers see it: no markdown emphasis, code ticks, link syntax or table pipes. */
@@ -16,7 +16,7 @@ export const plain = (md: string) => md
 export function fig(id: string): Figure {
   const f = evidence.figures.find((x) => x.id === id);
   if (!f) throw new Error(`content: unknown figure "${id}"`);
-  return { ...f, href: href(f.repo, f.line) };
+  return { ...f, href: href(f.repo, f.line, 'file' in f ? (f.file as string) : undefined) };
 }
 
 /** A figure shown in part: the text must appear verbatim in the quote as read (markdown stripped) (fails the build otherwise). */
