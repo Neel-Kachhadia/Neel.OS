@@ -10,7 +10,7 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://neelkachhadia.vercel.a
 const TITLE = 'The Ledger: the quick read · Neel Kachhadia', DESC = hero.summary;
 const e = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ext = (href: string, text: string, sr = 'opens in a new tab') => `<a href="${e(href)}" target="_blank" rel="noopener noreferrer">${text}<span aria-hidden="true"> &#8599;</span><span class="sr"> (${e(sr)})</span></a>`;
-const letter = (text: string, cls = '') => `<span class="letter ${cls}"><span class="l-ext" aria-hidden="true">${e(text)}</span><span class="l-out" aria-hidden="true">${e(text)}</span><span class="l-face">${e(text)}</span></span>`;
+const letter = (text: string, cls = '') => `<span class="letter ${cls}"><span class="l-ext" aria-hidden="true" data-t="${e(text)}"></span><span class="l-out" aria-hidden="true" data-t="${e(text)}"></span><span class="l-face">${e(text)}</span></span>`;
 const email = links.email.replace('mailto:', '');
 
 const nav = () => `<nav class="topnav" aria-label="Site">
@@ -60,7 +60,7 @@ a{color:var(--ticker);text-underline-offset:.18em;text-decoration-thickness:1.5p
 .bars{display:block;width:18px;height:2px;background:currentColor;box-shadow:0 -6px currentColor,0 6px currentColor}
 @media (max-width:599px){.topnav{left:0;justify-content:flex-end;padding:0 4px}.nav-wide{display:none!important}.more{display:block}}
 .letter{display:inline-grid;font-family:var(--display);font-weight:400;line-height:.95;--face:var(--ink);--face2:var(--ink);--ext:var(--oxblood);--stroke:.01em}
-.letter>span{grid-area:1/1;white-space:nowrap}
+.letter>span{grid-area:1/1;white-space:nowrap}[data-t]::before{content:attr(data-t);content:attr(data-t)/''}
 .l-ext{color:var(--ext);-webkit-text-stroke:var(--stroke) var(--ext);text-shadow:.015em .015em 0 var(--ext),.03em .03em 0 var(--ext),.045em .045em 0 var(--ext),.06em .06em 0 var(--ext)}
 .l-out{color:var(--ink);-webkit-text-stroke:var(--stroke) var(--ink)}
 .l-face{color:var(--ink)}

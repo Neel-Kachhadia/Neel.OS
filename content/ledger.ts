@@ -67,6 +67,6 @@ export const PROJECT_CARDS = CASES.map((c) => ({
 }));
 
 /** Achievements, quoted from the résumé. Add an entry here to list another (Neel chose only the Amazon line, 2026-12-06). */
-export const ACHIEVEMENTS: string[] = [resume.achievements.find((a) => a.startsWith('Amazon 10000 AI Ideas Challenge'))!];
+export const ACHIEVEMENTS: string[] = [resume.achievements.find((a) => a.startsWith('Amazon 10,000 AI Ideas Challenge'))!];
 export const EDUCATION = resume.education;
 export const PLACE = resume.place;

@@ -106,11 +106,14 @@ test('the Stock Register: every tool, after Case No. 6, each source link on its 
   const order = await page.evaluate(() => [...document.querySelectorAll('main > section')].map((s) => s.id));
   expect(order.indexOf('register')).toBe(order.indexOf('neurofin') + 1);
   expect(order.indexOf('credits')).toBe(order.indexOf('register') + 1);
+  // Core: one row per tool; Also used and the team's: one line per group, its tools in order
   const rows = await page.locator('.reg tbody th[scope=row]').allTextContents();
-  expect(rows).toEqual([...TOOLKIT.flatMap((g) => g.core), ...TOOLKIT.flatMap((g) => g.also), ...TEAM].map((t) => t.name));
+  expect(rows).toEqual([...TOOLKIT.flatMap((g) => g.core).map((t) => t.name), ...TOOLKIT.map((g) => g.name), "The KavachPay team's"]);
+  const lines = await page.locator('.reg-line').evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('.reg-tool > b')].map((b) => b.textContent)));
+  expect(lines).toEqual([...TOOLKIT.map((g) => g.also), TEAM].map((ts) => ts.map((t) => t.name)));
   const text = await page.locator('#register').innerText();
   for (const d of DROPPED) expect(text).not.toContain(d);
-  const links = await page.locator('.reg a.src').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href')!, target: a.getAttribute('target'), name: a.textContent })));
+  const links = await page.locator('.reg a.src').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href')!, target: a.getAttribute('target'), name: a.textContent, title: a.getAttribute('title') })));
   expect(links.length).toBeGreaterThan(40);
   for (const l of links) {
     expect(l.target).toBe('_blank');
@@ -122,8 +125,61 @@ test('the Stock Register: every tool, after Case No. 6, each source link on its 
     expect(f, l.href).toBeTruthy();
     const local = file === 'README.md' ? `research/readmes/${repo}.md` : `research/manifests/${repo}/${file}`;
     expect(readFileSync(local, 'utf8').split('\n')[+line - 1]).toContain(f.quote);
+    expect(l.title ?? l.name, l.href).toContain(`L${line}`); // the line is named: as text in Core, as the tooltip on an Also ↗
   }
-  // KavachPay: only Neel's layer outside the team's group
-  const kpOutside = await page.locator('.reg tbody:not(:last-of-type) th[scope=row]').evaluateAll((ths) => ths.filter((th) => th.parentElement!.textContent!.includes('KavachPay')).map((th) => th.textContent));
+  // KavachPay: only Neel's layer outside the team's line
+  const kpOutside = await page.locator('.reg tbody tr').evaluateAll((trs) => trs.filter((tr) => tr.querySelector('th')!.textContent !== "The KavachPay team's").flatMap((tr) =>
+    tr.classList.contains('reg-line') ? [...tr.querySelectorAll('.reg-tool')].filter((t) => t.textContent!.includes('KavachPay')).map((t) => t.querySelector('b')!.textContent)
+      : tr.querySelector('td')?.textContent!.includes('KavachPay') ? [tr.querySelector('th')!.textContent] : []));
   expect(kpOutside.sort()).toEqual(['Gemini and Groq Whisper (voice-to-mandate)', 'GSAP', 'Next.js', 'React', 'Tailwind CSS', 'Three.js / React Three Fiber', 'TypeScript'].sort());
+});
+
+test('the Stock Register is short: about 1.5 screens of ledger paper at 1440', async ({ page }, info) => {
+  test.skip(phone(info.project.name), 'desktop measure');
+  await page.goto('/?tier=lite');
+  const screens = await page.evaluate(() => document.querySelector('.reg-page')!.getBoundingClientRect().height / innerHeight);
+  expect(screens).toBeLessThan(1.75);
+});
+
+test('the navbar names the Stock Register while it is on screen', async ({ page }, info) => {
+  test.skip(phone(info.project.name), 'the label beside Cases shows from 600 px');
+  await page.goto('/?tier=lite');
+  const label = page.locator('.nav-now');
+  await page.evaluate(() => document.getElementById('neurofin')!.scrollIntoView());
+  await expect(label).toHaveText('NeuroFin');
+  await page.evaluate(() => document.getElementById('register')!.scrollIntoView());
+  await expect(label).toHaveText('Stock Register');
+  await page.evaluate(() => document.getElementById('neurofin')!.scrollIntoView()); // and back
+  await expect(label).toHaveText('NeuroFin');
+});
+
+test('the Amazon achievement reads "10,000"', async ({ page }) => {
+  await page.goto('/ledger');
+  await expect(page.locator('#achievements li')).toHaveText([/^Amazon 10,000 AI Ideas Challenge: /]);
+});
+
+// Lettered headings stack three copies of their text (extrusion, outline, face); only one may reach screen readers, reading modes
+// or copy-paste: the decorative copies are CSS generated content with empty alt text (components/Letter.tsx).
+for (const path of ['/', '/ledger', '/resume']) test(`every heading's name is read once: ${path}`, async ({ page }) => {
+  await page.goto(path);
+  const heads = await page.getByRole('heading').all();
+  expect(heads.length).toBeGreaterThan(3);
+  let lettered = 0;
+  for (const h of heads) {
+    const snap = await h.ariaSnapshot();
+    const name = (snap.match(/heading "((?:[^"\\]|\\.)*)"/)?.[1] ?? '').replace(/\\(.)/g, '$1').replace(/\s+/g, ' ');
+    expect(name, snap).not.toBe('');
+    expect(name, `repeated: ${name}`).not.toMatch(/^(.{3,}?)\s*\1$/);
+    const { units, text } = await h.evaluate((el) => ({
+      units: [...el.querySelectorAll('.letter')].map((l) => (l.querySelector('.sr') ?? l.querySelector('.l-face'))!.textContent!.trim()),
+      text: el.textContent!.replace(/\s+/g, ' '),
+    }));
+    const count = (hay: string, s: string) => hay.split(s).length - 1;
+    for (const u of units) {
+      lettered++;
+      expect(count(name, u), `"${u}" in the name "${name}"`).toBe(1);
+      expect(count(text, u), `"${u}" in the text "${text}"`).toBe(1);
+    }
+  }
+  if (path !== '/resume') expect(lettered).toBeGreaterThan(0);
 });

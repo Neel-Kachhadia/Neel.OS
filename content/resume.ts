@@ -1,4 +1,4 @@
-// Web résumé option: the June 2026 PDF résumé as text, without the phone number. Wording is Neel's, verbatim.
+// Web résumé option: the June 2026 PDF résumé as text, without the phone number. Wording is Neel's, verbatim, except "Amazon 10,000" (comma added by Neel, 2026-12-07; the PDF still reads 10000).
 // `flag`: the line makes a claim content/evidence.json has no README source for (CONTENT_SOURCES.md, "Claims that must not appear"); Neel decides.
 export type Item = { text: string; flag?: string };
 export const resume = {
@@ -48,7 +48,7 @@ export const resume = {
     ['AI / ML', 'LangGraph, OpenAI APIs, Pandas, NumPy, RAG'], ['Cloud', 'AWS, Firebase, GCP'], ['Tools', 'Git, GitHub, Docker, VS Code'],
   ],
   achievements: [
-    'Amazon 10000 AI Ideas Challenge: Selected as top 300 semi-finalist from 115 countries and 10,000+ submissions, built and deployed a prototype app on AWS Free Tier as part of the judging process.',
+    'Amazon 10,000 AI Ideas Challenge: Selected as top 300 semi-finalist from 115 countries and 10,000+ submissions, built and deployed a prototype app on AWS Free Tier as part of the judging process.',
     'Mumbai Hacks: Conceived and shipped a full-stack AI product at Mumbai Hacks 2024, competing among 3,000+ participants across 300+ teams.',
     'Odoo Hackathon: Delivered an ERP-adjacent feature suite end-to-end within competitive time constraints.',
   ],

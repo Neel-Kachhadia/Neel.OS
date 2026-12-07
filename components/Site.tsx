@@ -12,7 +12,7 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 /** The film's navbar: the case on screen beside Cases, and Effects. */
 export function Nav() {
-  return <NavBar now={<NavNow names={Object.fromEntries(CASES.map((c) => [c.slug, c.project.repo]))} />} tier={[<TierControl key="w" />, <TierControl key="m" />]} />;
+  return <NavBar now={<NavNow names={NAV_NOW} />} tier={[<TierControl key="w" />, <TierControl key="m" />]} />;
 }
 
 /** The poster's two tickets: ride the tram through the cases, or open the ledger for the quick read. */
@@ -53,18 +53,25 @@ export function CaseFile({ slug }: { slug: string }) {
 
 /** The Stock Register: after Case No. 6, the clerk's handwritten page of every tool the cases used, each with its case and the line
  * that proves it (a README line or a dependency manifest at the pinned commit). Core first, then Also used, then the KavachPay team's. */
+// the Cases label names the place reached: a case, then the Stock Register after Case No. 6 (it stays lit through the credits)
+const NAV_NOW = { ...Object.fromEntries(CASES.map((c) => [c.slug, c.project.repo])), register: 'Stock Register' };
+
 export function StockRegister() {
-  const rows = (tools: Tool[], cls?: string) => tools.map((tool) => {
-    const ps = proofs(tool);
-    return (
-      <tr key={tool.name} className={cls}>
-        <th scope="row">{tool.name}</th>
-        <td>{ps.map((p) => (
-          <span key={p.repo} className="pair"><a href={`#${p.slug}`}>{p.repo}</a> <a className="src" href={p.href} {...ext}>{short(p)}<span aria-hidden="true">&nbsp;&#8599;</span><span className="sr"> ({p.repo}, opens in a new tab)</span></a></span>
-        ))}</td>
-      </tr>
-    );
-  });
+  const pairs = (tool: Tool) => proofs(tool).map((p) => (
+    <span key={p.repo} className="pair"><a href={`#${p.slug}`}>{p.repo}</a> <a className="src" href={p.href} {...ext}>{short(p)}<span aria-hidden="true">&nbsp;&#8599;</span><span className="sr"> ({tool.name}, {p.repo}, opens in a new tab)</span></a></span>
+  ));
+  const rows = (tools: Tool[], cls?: string) => tools.map((tool) => (
+    <tr key={tool.name} className={cls}><th scope="row">{tool.name}</th><td>{pairs(tool)}</td></tr>
+  ));
+  // Also used and the team's: one line per group (as /ledger lists them), each tool with its case and a ↗ to the line that proves
+  // it (file and line in its tooltip and accessible name)
+  const line = (name: string, tools: Tool[]) => (
+    <tr key={name} className="reg-line"><th scope="row">{name}</th><td>{tools.map((tool) => (
+      <span key={tool.name} className="reg-tool"><b>{tool.name}</b>{proofs(tool).map((p) => (
+        <span key={p.repo} className="pair"><a href={`#${p.slug}`}>{p.repo}</a><a className="src" href={p.href} title={short(p)} {...ext}><span aria-hidden="true">&#8599;</span><span className="sr">{tool.name} in {p.repo}: {short(p)} (opens in a new tab)</span></a></span>
+      ))}</span>
+    ))}</td></tr>
+  );
   const part = (name: string, tools: Tool[], cls?: string) => (
     <tbody key={name}><tr className="reg-sub"><th scope="rowgroup" colSpan={2}>{name}</th></tr>{rows(tools, cls)}</tbody>
   );
@@ -75,8 +82,7 @@ export function StockRegister() {
         <table className="reg">
           <thead><tr><th scope="col">Tool</th><th scope="col">Case and source</th></tr></thead>
           {part('Core', TOOLKIT.flatMap((g) => g.core), 'core')}
-          {part('Also used', TOOLKIT.flatMap((g) => g.also))}
-          {part("The KavachPay team's", TEAM)}
+          <tbody><tr className="reg-sub"><th scope="rowgroup" colSpan={2}>Also used</th></tr>{TOOLKIT.map((g) => line(g.name, g.also))}{line("The KavachPay team's", TEAM)}</tbody>
         </table>
       </div>
     </section>
