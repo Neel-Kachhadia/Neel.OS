@@ -58,9 +58,11 @@ test('doors: nobody drawn under a building door; the tram door inside its body, 
       expect(Math.abs((t[0] + t[2]) / 2 - (sal[0] + sal[1]) / 2) / (sal[1] - sal[0]), `${where}: the truck centred under the saloon`).toBeLessThanOrEqual(0.03);
       expect((dwy[1] - dwy[0]) / sho, `${where}: the doorway at least 1.4x the Investigator's shoulders`).toBeGreaterThanOrEqual(1.4);
       // the ad on the red lower panel of the saloon, inside it, centred along it
-      const panel = log.find((e) => e.k === 'panel')!.b, ad = log.find((e) => e.k === 'ad')?.b ?? panel; // (the ad is painted with the tram)
-      expect(inside(ad, panel), `${where}: the ad ${ad.map(Math.round)} on the red panel ${panel.map(Math.round)}`).toBe(true);
-      expect(Math.abs((ad[0] + ad[2]) / 2 - (panel[0] + panel[2]) / 2)).toBeLessThan(1);
+      const panel = log.find((e) => e.k === 'panel')!.b, ad = log.find((e) => e.k === 'ad')?.b; // (the ad is painted with the tram: none until its painting is ready)
+      if (ad) expect(ad[0] - panel[0] >= 1 && ad[1] - panel[1] >= 1 && panel[2] - ad[2] >= 1 && panel[3] - ad[3] >= 1, `${where}: the ad board ${ad.map(Math.round)} on the red panel ${panel.map(Math.round)}, red showing all round`).toBe(true);
+      if (ad) expect(Math.abs((ad[0] + ad[2]) / 2 - (panel[0] + panel[2]) / 2)).toBeLessThan(1);
+      const txt = log.find((e) => e.k === 'adtext')?.b;
+      if (txt && ad) expect(Math.abs((txt[0] - ad[0]) - (ad[2] - txt[2])), `${where}: the lettering's left and right gaps equal`).toBeLessThanOrEqual(2);
       expect(Math.abs(t[3] - rail), `${where}: the truck on the rail`).toBeLessThan(0.5);
       for (const d of doors) expect(t[2] <= d.b[0] || t[0] >= d.b[2], `${where}: the truck ${t.map(Math.round)} clear of the door ${d.b.map(Math.round)}`).toBe(true);
       // the whole tram in frame (the stage, pinned to the viewport while the street shows), a clear margin on the left
@@ -126,23 +128,30 @@ test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ pag
 
 // The tram is opaque within its outline (the side, the roof plane seen from above, the front face): with everything behind it replaced
 // by one flat fill (window.__streetPlain), nothing inside the outline changes, so no sprite, sign or building shows through it. Every
-// stop, three points of the arrival. Also: the ad panel lettered at 10 px or more, in full (name and slogan), and its text in the page
-// for screen readers.
+// stop, four points of the arrival. Also: the entrance open while the tram is stopped (its centre dark) and shut while it moves; the ad
+// board in its own colour (neighbouring stops differ), lettered at 10 px or more in full at 4.5:1 or more, its text in the page for
+// screen readers.
 test('the tram hides everything behind it; its ad panel reads', async ({ page }) => {
   test.setTimeout(150000);
   await page.addInitScript(() => { (window as any).__streetLog = true; });
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
   const at = (id: string, k: number) => page.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
+  const boards: string[] = [];
   for (const id of STOPS) {
     await at(id, -0.3); await at(id, 0.1);
     await page.waitForFunction((id) => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith(id + '|') && P.ready && performance.now() - P.readyAt > 600), id, { timeout: 30000 });
+    // closed while the tram moves: mid-ride the left leaf (between its seam and its hinge) is the door's red
+    await at(id, -0.2);
+    const moving = await page.evaluate((id) => new Promise<number[]>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => { const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1], c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!, d = c.width / P.W;
+      const dw = P.log.find((e: any) => e.k === 'doorway').b, td = P.log.find((e: any) => e.k === 'tram-door').b, k = (Math.round(((td[1] + td[3]) / 2) * d) * c.width + Math.round((dw[0] + (dw[1] - dw[0]) * 0.27) * d)) * 4, D = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; ok([D[k], D[k + 1], D[k + 2]]); }))), id);
+    expect(moving[0] - moving[1], `${id}: the door ${moving} closed (red) while the tram moves`).toBeGreaterThan(30);
     await expect(page.locator(`#${id} p.sr`)).toContainText('advertisement');
     expect(await page.evaluate((id) => !![...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1].adBox, id), `${id}: the ad painted`).toBe(true);
-    for (const a of [0, 0.3, 0.9]) {
+    for (const a of [0, 0.3, 0.5, 0.9]) {
       await at(id, 0.2 + 0.7 * a);
       await expect.poll(() => page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id)).toBeCloseTo(a, 2);
-      const r = await page.evaluate((id) => new Promise<{ n: number; bad: number[][]; adPx: number; adLines: number }>((ok) => {
+      const r = await page.evaluate((id) => new Promise<{ n: number; bad: number[][]; adPx: number; adLines: number; door: number[]; board: number[]; red: number[]; col: number[] }>((ok) => {
         const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1];
         const grab = (plain: boolean, f: (d: Uint8ClampedArray, c: HTMLCanvasElement) => void) => { w.__streetPlain = plain; w.__engine.stages.forEach((s: any) => (s.streetKey = '')); requestAnimationFrame(() => requestAnimationFrame(() => { const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!; f(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, c); })); };
         grab(false, (A) => grab(true, (B, c) => {
@@ -153,13 +162,25 @@ test('the tram hides everything behind it; its ad panel reads', async ({ page })
           let n = 0; const bad: number[][] = [];
           for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) { const X = i / d, Y = j / d; if (!inside(X, Y)) continue; n++; const k = (j * c.width + i) * 4;
             if (Math.max(Math.abs(A[k] - B[k]), Math.abs(A[k + 1] - B[k + 1]), Math.abs(A[k + 2] - B[k + 2])) > 3 && bad.length < 5) bad.push([Math.round(X), Math.round(Y)]); }
-          ok({ n, bad, adPx: P.adPx, adLines: P.adLines });
+          const at2 = (X: number, Y: number) => { const k = (Math.round(Y * d) * c.width + Math.round(X * d)) * 4; return [A[k], A[k + 1], A[k + 2]]; };
+          const dw = P.log.find((e: any) => e.k === 'doorway').b, td = P.log.find((e: any) => e.k === 'tram-door').b, ab = P.log.find((e: any) => e.k === 'ad').b, pn = P.log.find((e: any) => e.k === 'panel').b;
+          ok({ n, bad, adPx: P.adPx, adLines: P.adLines, door: at2((dw[0] + dw[1]) / 2, (td[1] + td[3]) / 2), board: at2(ab[0] + (ab[3] - ab[1]) * 0.12 + 1, (ab[1] + ab[3]) / 2), red: at2((pn[0] + ab[0]) / 2, (pn[1] + pn[3]) / 2), col: P.adCol });
         }));
       }), id);
       expect(r.n, `${id} at ${a}: the outline sampled`).toBeGreaterThan(200);
       expect(r.bad, `${id} at ${a}: something behind the tram shows inside its outline`).toEqual([]);
       expect(r.adPx, `${id}: the ad lettered at 10 px or more`).toBeGreaterThanOrEqual(10);
       expect(r.adLines, `${id}: the ad in full (name and slogan, on one line or two)`).toBeGreaterThanOrEqual(1);
+      // the board: its own colour (not the tram's red), lettering at 4.5:1 or more against it
+      expect(Math.abs(r.board[0] - r.red[0]) + Math.abs(r.board[1] - r.red[1]) + Math.abs(r.board[2] - r.red[2]), `${id}: the board ${r.board} unlike the red ${r.red}`).toBeGreaterThan(60);
+      const lum = (c: number[]) => { const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+      const [L1, L2] = [lum(r.col.slice(0, 3)), lum(r.col.slice(3))].sort((p, q) => q - p);
+      expect((L1 + 0.05) / (L2 + 0.05), `${id}: the ad's lettering contrast`).toBeGreaterThanOrEqual(4.5);
+      boards.push(r.col.slice(0, 3).join(','));
+      // the entrance open while the tram is stopped (he has stepped down from 0.45): its centre dark, not the door's red
+      if (a >= 0.5) expect(lum(r.door) < 0.06 && r.door[0] - r.door[1] < 30, `${id} at ${a}: the doorway's centre ${r.door} dark (open)`).toBe(true);
     }
   }
+  // neighbouring stops carry boards of different colours
+  for (let i = 1; i < STOPS.length; i++) expect(boards.filter((_, j) => j % 4 === 0)[i], `${STOPS[i - 1]} -> ${STOPS[i]}: different board colours`).not.toBe(boards.filter((_, j) => j % 4 === 0)[i - 1]);
 });

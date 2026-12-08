@@ -96,7 +96,9 @@ export type Painted = { W: number; H: number; s: number; X0: number; F0: number;
   /** what the last frame drew, in order (only while window.__streetLog is set; read by tests/doors.spec.ts) */
   log?: { k: string; b: number[] }[];
   /** the ad panel's smallest lettering (CSS px) and its box (read by tests/doors.spec.ts) */
-  adPx?: number; adBox?: number[]; adLines?: number };
+  adPx?: number; adBox?: number[]; adLines?: number;
+  /** the ad's lettering box (CSS px) and its board and lettering colours (RGB, RGB), for the tests */
+  adText?: number[]; adCol?: number[] };
 const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
 const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 120 }) : setTimeout(f, 16));
 
@@ -169,21 +171,22 @@ function* paint(P: Painted, busy: boolean, stop: number) {
     fill([[left - ov, G.rt], G.Rf(left, 1), G.Rf(fx + ov * 0.3, 1), F(1.04, G.rt), [fx, G.rt]]); fill([F(-1.2 / G.fw, G.rt), F(1.04, G.rt), F(1.04, G.Y(0.16)), F(1, G.Y(0.16)), F(1, b0), F(-1.2 / G.fw, b0)]); }
   // the long side, in the low sun: the letterboard under the roof edge, cream window band, a thin waist rail, oxblood panels, the valance
   const { rt, e: ef, Rf, dy } = G, E = Y(ef);
-  dabs(x, rect(left, E, fx, Y(0.45)), mix(K.paper, K.ink, 0.3), mix(K.paper, RIM, 0.3), (_, py) => 1 - (py - E) / (Y(0.45) - E), 0, 4, 8, 3); yield;
-  dabs(x, rect(left, Y(0.47), fx, Y(0.88)), mix(K.ox, K.ink, 0.45), mix(K.ox, K.brass, 0.3), (_, py) => 1 - (py - Y(0.47)) / (h * 0.41), 0, 4, 8, 3); yield;
-  dabs(x, rect(left, Y(0.88), fx, b0), mix(K.ox, K.ink, 0.68), mix(K.ox, K.ink, 0.4), () => 0.5, 0, 3, 7, 2);
-  edge(x, [left, Y(0.88)], [fx, Y(0.88)], mix(RIM, K.ink, 0.45), 1.2);
-  dabs(x, rect(left, Y(0.45), fx, Y(0.47)), mix(K.paper, K.brass, 0.35), mix(K.paper, RIM, 0.5), () => 0.6, 0, 2, 5, 1.5); edge(x, [left, Y(0.45)], [fx, Y(0.45)], RIM, 1.2);
+  dabs(x, rect(left, E, fx, Y(0.425)), mix(K.paper, K.ink, 0.3), mix(K.paper, RIM, 0.3), (_, py) => 1 - (py - E) / (Y(0.425) - E), 0, 4, 8, 3); yield;
+  dabs(x, rect(left, Y(0.44), fx, Y(0.895)), mix(K.ox, K.ink, 0.45), mix(K.ox, K.brass, 0.3), (_, py) => 1 - (py - Y(0.44)) / (h * 0.455), 0, 4, 8, 3); yield;
+  dabs(x, rect(left, Y(0.895), fx, b0), mix(K.ox, K.ink, 0.68), mix(K.ox, K.ink, 0.4), () => 0.5, 0, 3, 7, 2);
+  edge(x, [left, Y(0.895)], [fx, Y(0.895)], mix(RIM, K.ink, 0.45), 1);
+  dabs(x, rect(left, Y(0.425), fx, Y(0.44)), mix(K.paper, K.brass, 0.35), mix(K.paper, RIM, 0.5), () => 0.6, 0, 2, 5, 1.5); edge(x, [left, Y(0.425)], [fx, Y(0.425)], RIM, 1.2);
   // the letterboard (the eave): dark, its lower edge rimmed
   dabs(x, [[left - ov, rt], [fx, rt], [fx, E], [left - ov, E]], mix(K.ink, K.teal, 0.3), mix(K.teal, K.ink, 0.2), (_, py) => 0.5 - (py - rt) / (E - rt) * 0.3, 0, 3, 6, 2);
   edge(x, [left - ov, E], [fx, E], RIM, 2); edge(x, [left, E], [left, b0], mix(K.ink, K.ox, 0.3), 1.5); // and the far end's corner
   for (const [wx, wr] of G.windows) { const w0 = Y(ef + 0.04), w1 = Y(0.42); dabs(x, rect(wx, w0, wr, w1), mix(LIT, K.brass, 0.4), LIT, (_, py) => (py - w0) / (w1 - w0), Math.PI / 2, 3, 4, 2); edge(x, [wx, (w0 + w1) / 2], [wr, (w0 + w1) / 2], mix(K.paper, K.ink, 0.45), 1.2); }
-  // the advertising panel: lettered on the red lower panel of the saloon, centred along it, a thin lined border inset from its edges
-  const ad = ADS[Object.keys(STOPS).find((k) => STOPS[k] === P.dest.kind) ?? ''];
-  if (ad) { const [s0, s1] = G.saloon, pt = Y(0.47) + h * 0.018, pb2 = Y(0.88) - h * 0.018, pi = h * 0.03;
-    x.strokeStyle = css(mix(K.brass, K.paper, 0.2)); x.lineWidth = 1; x.strokeRect(s0 + pi + 0.5, pt + 0.5, s1 - s0 - 2 * pi - 1, pb2 - pt - 1);
-    x.strokeStyle = css(mix(K.brass, K.ox, 0.45)); x.strokeRect(s0 + pi + 2.5, pt + 2.5, s1 - s0 - 2 * pi - 5, pb2 - pt - 5);
-    const r = adText(x, ad, s0 + pi + 4, s1 - pi - 4, pt + 3, pb2 - 3); P.adPx = r.px; P.adLines = r.lines; P.adBox = [s0 + pi, pt, s1 - pi, pb2]; }
+  // the advertising board fixed to the red lower panel of the saloon, centred on it (red showing all round): its own colour per stop
+  const sid = Object.keys(STOPS).find((k) => STOPS[k] === P.dest.kind) ?? '', ad = ADS[sid];
+  // (phones: the board nearly fills the panel, 94% of the saloon's length and all but ~1 px of the panel's height, so two lines at
+  // 10 px or more keep a cap height of padding; wide screens: 78% x 66%)
+  if (ad) { const [s0, s1] = G.saloon, p0 = Y(0.44), p1 = Y(0.895), ph = p1 - p0, phone = P.W < 600;
+    const bw = (s1 - s0) * (phone ? 0.94 : 0.78), bh = phone ? ph - 2.4 : ph * 0.66, bx = (s0 + s1 - bw) / 2, by = p0 + (ph - bh) / 2;
+    adBoard(x, P, ad, BOARDS[sid] ?? BOARDS.artc, bx, by, bw, bh, phone); }
   yield;
   // the roof, seen from above (the eye is above the tram): a slightly curved plane receding from the near edge to the far side at the
   // tram's own gentle angle; darker than the sides, a soft highlight along the crown, a thin rim on the near edge; a rounded hood
@@ -214,13 +217,13 @@ function* paint(P: Painted, busy: boolean, stop: number) {
   const sh = (c: RGB, t = 0.3) => mix(c, SHADE, t);
   dabs(x, face(0, 1.04, rt, Y(0.16)), mix(K.ink, K.teal, 0.35), mix(K.teal, K.ink, 0.2), () => 0.5, Math.PI / 2, 2, 5, 2);
   edge(x, F(0, Y(0.16)), F(1.04, Y(0.16)), mix(K.ink, K.ox, 0.2), 1.4); edge(x, F(0, rt), F(1.04, rt), mix(RIM, K.ink, 0.2), 2); edge(x, F(1.04, rt), F(1.04, Y(0.16)), mix(K.ink, K.teal, 0.3), 1.2);
-  dabs(x, face(0, 1, Y(0.16), Y(0.45)), sh(mix(K.paper, K.ink, 0.35)), sh(mix(K.paper, RIM, 0.15)), (_, py) => 1 - (py - Y(0.16)) / (h * 0.29), Math.PI / 2, 2, 5, 2);
+  dabs(x, face(0, 1, Y(0.16), Y(0.425)), sh(mix(K.paper, K.ink, 0.35)), sh(mix(K.paper, RIM, 0.15)), (_, py) => 1 - (py - Y(0.16)) / (h * 0.265), Math.PI / 2, 2, 5, 2);
   dabs(x, face(0.12, 0.88, Y(0.18), Y(0.25)), mix(K.ink, K.teal, 0.15), mix(K.ink, K.teal, 0.35), () => 0.5, 0, 2, 4, 1.5);
   letterOn(x, G, 0.16, 0.84, Y(0.188), Y(0.243), 'DALAL STREET', css(mix(K.paper, LIT, 0.35)));
   for (const [u0, u1] of [[0.08, 0.47], [0.53, 0.92]]) dabs(x, face(u0, u1, Y(0.265), Y(0.44)), mix(mix(LIT, K.brass, 0.45), K.ink, 0.2), mix(LIT, K.ink, 0.1), (_, py) => (py - Y(0.265)) / (h * 0.175), Math.PI / 2, 2, 4, 1.5);
-  dabs(x, face(0, 1, Y(0.45), Y(0.47)), sh(mix(K.paper, K.brass, 0.35)), sh(mix(K.paper, RIM, 0.4)), () => 0.5, 0, 2, 4, 1.5);
-  dabs(x, face(0, 1, Y(0.47), Y(0.88)), sh(mix(K.ox, K.ink, 0.5)), sh(mix(K.ox, K.brass, 0.15)), (_, py) => 1 - (py - Y(0.47)) / (h * 0.41), Math.PI / 2, 2, 5, 2);
-  dabs(x, face(0, 1, Y(0.88), b0), mix(K.ox, K.ink, 0.75), mix(K.ox, K.ink, 0.55), () => 0.5, Math.PI / 2, 2, 4, 1.5);
+  dabs(x, face(0, 1, Y(0.425), Y(0.44)), sh(mix(K.paper, K.brass, 0.35)), sh(mix(K.paper, RIM, 0.4)), () => 0.5, 0, 2, 4, 1.5);
+  dabs(x, face(0, 1, Y(0.44), Y(0.895)), sh(mix(K.ox, K.ink, 0.5)), sh(mix(K.ox, K.brass, 0.15)), (_, py) => 1 - (py - Y(0.44)) / (h * 0.455), Math.PI / 2, 2, 5, 2);
+  dabs(x, face(0, 1, Y(0.895), b0), mix(K.ox, K.ink, 0.75), mix(K.ox, K.ink, 0.55), () => 0.5, Math.PI / 2, 2, 4, 1.5);
   // the route plate on the dash, and the one round headlamp: a brass ring, a lit lens, a glint
   dabs(x, face(0.64, 0.9, Y(0.53), Y(0.6)), mix(K.paper, K.ink, 0.25), mix(K.paper, RIM, 0.2), () => 0.5, 0, 2, 3, 1.2); letterOn(x, G, 0.66, 0.88, Y(0.535), Y(0.595), '7', css(K.ink));
   const [hx, hy] = F(0.42, Y(0.68)), hr = h * 0.05, sq = Math.max(0.28, G.fw / (h * 0.7)), ell = (r: number): Poly => Array.from({ length: 18 }, (_, i) => [hx + Math.cos((i / 18) * Math.PI * 2) * r * sq, hy + Math.sin((i / 18) * Math.PI * 2) * r]);
@@ -242,10 +245,11 @@ function* paint(P: Painted, busy: boolean, stop: number) {
   // the entrance on the platform, one window bay wide: the open doorway in shade (a little warm light from the saloon at its top), the
   // platform floor at its foot, the jambs and lintel; a brass grab pole at its saloon-side edge; a step board below at the bottom rail
   const [q0, qy, q1] = door;
-  dabs(x, rect(q0, qy, q1, b0), mix(K.ink, K.teal, 0.2), mix(mix(K.ink, K.brass, 0.4), LIT, 0.2), (_, py) => 0.7 - 0.6 * ((py - qy) / (b0 - qy)), Math.PI / 2, 3, 5, 2);
+  dabs(x, rect(q0, qy, q1, b0), mix(K.ink, K.teal, 0.12), mix(K.ink, K.teal, 0.35), (_, py) => 0.6 - 0.5 * ((py - qy) / (b0 - qy)), Math.PI / 2, 3, 5, 2);
+  dabs(x, rect(q0, qy, q1, qy + th * 0.11), mix(mix(LIT, K.brass, 0.5), K.ink, 0.25), mix(LIT, K.paper, 0.3), (_, py) => 1 - (py - qy) / (th * 0.11), Math.PI / 2, 2, 4, 1.5); // the saloon lamp's warm light
   dabs(x, rect(q0, b0 - th * 0.04, q1, b0), mix(K.ink, K.brass, 0.15), mix(K.brass, K.ink, 0.35), () => 0.5, 0, 2, 4, 1.5);
   edge(x, [q0, qy], [q1, qy], K.ink, 2); edge(x, [q0, qy], [q0, b0], mix(K.ink, K.ox, 0.3), 2); edge(x, [q1, qy], [q1, b0], mix(RIM, K.ink, 0.35), 1.5);
-  const gp = q0 + th * 0.035, gw = Math.max(1.6, th * 0.014);
+  const gp = q0 + th * 0.06, gw = Math.max(1.8, th * 0.016); // clear of the folded leaf
   edge(x, [gp, qy + th * 0.06], [gp, b0 - th * 0.01], mix(K.brass, K.ink, 0.25), gw); edge(x, [gp - gw * 0.25, qy + th * 0.06], [gp - gw * 0.25, b0 - th * 0.01], mix(K.brass, K.paper, 0.45), Math.max(0.8, gw * 0.35));
   const st0 = b0 + th * 0.018, st1 = st0 + th * 0.03;
   for (const sx of [q0 + th * 0.04, q1 - th * 0.04]) edge(x, [sx, b0], [sx, st0], K.ink, Math.max(1.2, th * 0.01));
@@ -337,7 +341,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     { k: 'tram-end', b: [T.front + rock, rt, Math.max(ends[0][0], T.front + T.lg) + rock, T.rail] },
     { k: 'tram-all', b: [T.left - Math.max(T.ov, T.lg) + rock, T.poleTop[1] + bob, Math.max(ends[0][0], T.front + T.lg) + rock, T.rail] },
     { k: 'ped', b: [U * PED] }, { k: 'saloon', b: [T.saloon[0] + rock, T.saloon[1] + rock] }, { k: 'doorway', b: [T.door[0], T.door[2]] },
-    { k: 'panel', b: [T.saloon[0] + rock, T.Y(0.47) + bob, T.saloon[1] + rock, T.Y(0.88) + bob] }, ...(P.adBox ? [{ k: 'ad', b: [P.adBox[0] + rock, P.adBox[1] + bob, P.adBox[2] + rock, P.adBox[3] + bob] }] : []),
+    { k: 'panel', b: [T.saloon[0] + rock, T.Y(0.44) + bob, T.saloon[1] + rock, T.Y(0.895) + bob] }, ...(P.adBox ? [{ k: 'ad', b: [P.adBox[0] + rock, P.adBox[1] + bob, P.adBox[2] + rock, P.adBox[3] + bob] }, { k: 'adtext', b: [P.adText![0] + rock, P.adText![1] + bob, P.adText![2] + rock, P.adText![3] + bob] }, { k: 'adcolours', b: [...P.adCol!] }] : []),
     { k: 'shoulder', b: [0.26 * U * 0.145 * (W < 600 ? 1.3 : 1.15)] }, // the Investigator's widest (torso, arms, the case file: lib/sprites)
     // the tram's outline (opaque): the side, the roof plane, the front face
     { k: 'outline', b: [[T.left - T.ov, T.rt], [T.front, T.rt], [T.front, T.bottom], [T.left, T.bottom], [T.left, T.Y(T.e)], [T.left - T.ov, T.Y(T.e)]].flatMap(mv) },
@@ -347,7 +351,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   P.log?.push({ k: 'size', b: [T.h] });
   for (const w of T.windows) P.log?.push({ k: 'window', b: [w[0] + rock, T.Y(0.21) + bob, w[1] + rock, T.Y(0.43) + bob] });
   for (const ax of axles) P.log?.push({ k: 'wheel', b: [ax - T.r, T.axleY - T.r, ax + T.r, T.axleY + T.r] });
-  tramDoor(x, P, a, T);
+  tramDoor(x, P, a, T, ride);
   if (c.me && !c.entering) { const [fx, fy, h, w] = c.me; person(x, fx, fy, h, w); P.log?.push({ k: 'investigator', b: fig(fx, fy, h) }); }
   return [P.door[0] + slide, P.door[1]];
 }
@@ -398,21 +402,38 @@ function letterOn(x: CanvasRenderingContext2D, G: ReturnType<typeof tramGeo>, u0
   x.save(); x.font = '400 100px Rozha, serif'; const tw = x.measureText(text).width;
   x.transform((e[0] - o[0]) / tw, (e[1] - o[1]) / tw, 0, hh / 100, o[0], o[1]); x.fillStyle = color; x.fillText(text, 0, 84); x.restore();
 }
-/** The ad's lettering, fitted to its panel, centred: the name in the display face, the slogan smaller in the body face. One line if
- *  the slogan letters at 10 px or more; else two lines (name, then slogan); else the name alone. Returns the smallest lettering (CSS px). */
-function adText(x: CanvasRenderingContext2D, [name, slogan]: [string, string], l: number, r: number, t: number, b: number) {
-  const W = r - l, H = b - t, q = 0.85, ink = css(mix(K.paper, LIT, 0.25)), gold = css(mix(K.brass, K.paper, 0.35));
-  const nw = (px: number) => { x.font = `400 ${px}px Rozha, serif`; return x.measureText(name).width; }, sw = (px: number) => { x.font = `600 ${px}px Mukta, sans-serif`; return x.measureText(slogan).width; };
-  const n1 = Math.min(H * 0.62, (100 * W) / (nw(100) + sw(100 * q) + nw(100) * 0.12)); // one line
-  const n2 = Math.min(H / (1 + q + 0.12), (100 * W) / nw(100), (100 * W) / sw(100 * q) / q); // two lines
-  const n0 = Math.min(H * 0.62, (100 * W) / nw(100)); // the name alone
-  const mode = n1 * q >= 10 ? 1 : n2 * q >= 10 ? 2 : 0, n = mode === 1 ? n1 : mode === 2 ? n2 : n0;
-  x.save(); x.textBaseline = 'middle';
-  const put = (text: string, font: string, px: number, cx: number, cy: number, c: string) => { x.font = font; x.fillStyle = c; x.fillText(text, cx - x.measureText(text).width / 2, cy + px * 0.06); };
-  if (mode === 1) { const a = nw(n), g = nw(n) * 0.12, tw = a + g + sw(n * q), x0 = (l + r - tw) / 2; put(name, `400 ${n}px Rozha, serif`, n, x0 + a / 2, (t + b) / 2, ink); put(slogan, `600 ${n * q}px Mukta, sans-serif`, n * q, x0 + a + g + sw(n * q) / 2, (t + b) / 2 + n * 0.08, gold); }
-  else if (mode === 2) { const gap = n * 0.12, y0 = (t + b) / 2 - (n + gap + n * q) / 2; put(name, `400 ${n}px Rozha, serif`, n, (l + r) / 2, y0 + n / 2, ink); put(slogan, `600 ${n * q}px Mukta, sans-serif`, n * q, (l + r) / 2, y0 + n + gap + (n * q) / 2, gold); }
-  else put(name, `400 ${n}px Rozha, serif`, n, (l + r) / 2, (t + b) / 2, ink);
-  x.restore(); return { px: mode ? n * q : n, lines: mode };
+/** Ad board colours per stop (the site's palette), board and lettering; neighbouring stops differ; lettering at 4.5:1 or more. */
+const BOARDS: Record<string, [RGB, RGB]> = {
+  artc: [K.paper, K.ink], inferscale: [K.green, K.paper], fleetright: [mix(K.brass, K.paper, 0.22), K.ink],
+  kavachpay: [K.teal, K.paper], bharatterminal: [K.paper, K.ink], neurofin: [K.green, K.paper],
+};
+/** An ad board fixed to the tram's side: a soft shadow on the red below and to the right, the board with a slight enamel texture and
+ *  light wear at its edges, a thin darker frame, a rivet at each corner; the name and slogan centred as one group with a small diamond
+ *  between them (one line), or two centred lines (phones: name, then slogan), with at least a cap height of padding all round. */
+function adBoard(x: CanvasRenderingContext2D, P: Painted, [name, slogan]: [string, string], [bg, fg]: [RGB, RGB], bx: number, by: number, bw: number, bh: number, two: boolean) {
+  const sd = Math.max(1.5, bh * 0.06);
+  x.save(); x.globalAlpha = 0.45; x.fillStyle = css(mix(K.ox, K.ink, 0.75)); x.fillRect(bx + sd, by + sd * 1.2, bw, bh); x.globalAlpha = 0.25; x.fillRect(bx + sd * 1.8, by + sd * 2, bw, bh); x.restore();
+  dabs(x, rect(bx, by, bx + bw, by + bh), mix(bg, K.ink, 0.06), mix(bg, K.paper, 0.1), (px, py) => 0.5 + 0.15 * Math.sin(px * 0.3 + py * 0.2), 0.2, 2.5, 4, 1.2);
+  const wr = rnd(bx * 7 + by); x.fillStyle = css(mix(bg, K.ink, 0.25)); // light wear: a few chips along the edges
+  for (let i = 0; i < 10; i++) { const t = wr(), e = Math.floor(wr() * 4), cw = 0.6 + wr() * 1.4; x.globalAlpha = 0.35; x.fillRect(e < 2 ? bx + t * bw : e === 2 ? bx : bx + bw - cw, e === 0 ? by : e === 1 ? by + bh - cw : by + t * bh, cw, cw); }
+  x.globalAlpha = 1;
+  const fr = Math.max(1, bh * 0.03); x.strokeStyle = css(mix(bg, K.ink, 0.55)); x.lineWidth = fr; x.strokeRect(bx + fr / 2, by + fr / 2, bw - fr, bh - fr);
+  const rv = Math.max(0.9, bh * 0.035); for (const [rx, ry] of [[bx + rv * 2.4, by + rv * 2.4], [bx + bw - rv * 2.4, by + rv * 2.4], [bx + rv * 2.4, by + bh - rv * 2.4], [bx + bw - rv * 2.4, by + bh - rv * 2.4]]) {
+    x.fillStyle = css(mix(K.brass, K.ink, 0.35)); x.beginPath(); x.arc(rx, ry, rv, 0, 7); x.fill(); x.fillStyle = css(mix(K.paper, RIM, 0.5)); x.beginPath(); x.arc(rx - rv * 0.3, ry - rv * 0.3, rv * 0.4, 0, 7); x.fill(); }
+  // the lettering: the largest size whose group (and a cap height of padding all round, inside the frame) fits
+  const q = two ? 0.9 : 0.78, FN = (n: number) => `400 ${n}px Rozha, serif`, FS = (n: number) => `600 ${n * q}px Mukta, sans-serif`;
+  const m = (f: string, t: string) => { x.font = f; const r = x.measureText(t); return { w: r.width, a: r.actualBoundingBoxAscent, d: r.actualBoundingBoxDescent }; };
+  const lay = (n: number) => { const N = m(FN(n), name), S = m(FS(n), slogan), cap = m(FN(n), 'H').a, dia = n * 0.32, g = n * 0.45;
+    if (!two) { const w = N.w + g + dia + g + S.w, top = Math.max(N.a, S.a), h = top + Math.max(N.d, S.d); return { n, cap, w, h, N, S, dia, g, top }; }
+    const gap = n * 0.2, h = N.a + N.d + gap + S.a + S.d; return { n, cap, w: Math.max(N.w, S.w), h, N, S, dia, g: gap, top: N.a }; };
+  const iw = bw - 2 * fr, ih = bh - 2 * fr; let lo = 4, hi = bh; for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2, L = lay(mid); if (L.w + 2 * L.cap <= iw && L.h + 2 * L.cap <= ih) lo = mid; else hi = mid; }
+  const L = lay(lo), cx = bx + bw / 2, ty = by + (bh - L.h) / 2, ink = css(fg);
+  x.save(); x.fillStyle = ink; x.textBaseline = 'alphabetic';
+  if (!two) { const x0 = cx - L.w / 2, base = ty + L.top; x.font = FN(L.n); x.fillText(name, x0, base); x.font = FS(L.n); x.fillText(slogan, x0 + L.N.w + L.g + L.dia + L.g, base);
+    const dx = x0 + L.N.w + L.g + L.dia / 2, dy = base - L.cap / 2; x.beginPath(); x.moveTo(dx, dy - L.dia / 2); x.lineTo(dx + L.dia / 2, dy); x.lineTo(dx, dy + L.dia / 2); x.lineTo(dx - L.dia / 2, dy); x.closePath(); x.fill(); }
+  else { x.font = FN(L.n); x.fillText(name, cx - L.N.w / 2, ty + L.N.a); x.font = FS(L.n); x.fillText(slogan, cx - L.S.w / 2, ty + L.N.a + L.N.d + L.g + L.S.a); }
+  x.restore();
+  P.adPx = L.n * q; P.adLines = two ? 2 : 1; P.adBox = [bx, by, bx + bw, by + bh]; P.adText = [cx - L.w / 2, ty, cx + L.w / 2, ty + L.h]; P.adCol = [...bg, ...fg];
 }
 /** A solid steel wheel: the disc in dabs, a darker tyre (rim), the hub, six bolts (one bright: it shows the wheel turning). */
 function wheelArt(x: CanvasRenderingContext2D, r: number) {
@@ -522,11 +543,13 @@ function buildingDoor(x: CanvasRenderingContext2D, P: Painted, a: number, slide:
   }
 }
 
-/** The tram's door: the Investigator waiting inside the lit doorway, then the two leaves folding back into the opening (never past it). */
-function tramDoor(x: CanvasRenderingContext2D, P: Painted, a: number, T: ReturnType<typeof tramAt>) {
-  const { U, W } = P, [x0, y0, x1, y1] = T.door, f = sm(cl((a - 0.07) / 0.21)), big = W < 600 ? 1.3 : 1.15, hR = U * 0.145 * big; // his pavement size
+/** The tram's door: open while the tram is stopped (the leaves folded back against the frame, the Investigator waiting inside until he
+ *  steps down), closed while it moves. */
+function tramDoor(x: CanvasRenderingContext2D, P: Painted, a: number, T: ReturnType<typeof tramAt>, ride = 1) {
+  // open whenever the tram is stopped: the leaves fold back over the last of the ride (its final pixel of travel), closed while it moves
+  const { U, W } = P, [x0, y0, x1, y1] = T.door, f = sm(cl((ride - 0.97) / 0.03)), big = W < 600 ? 1.3 : 1.15, hR = U * 0.145 * big; // his pavement size
   if (a < 0.28 && f > 0.25) { x.save(); x.beginPath(); x.rect(x0, y0, x1 - x0, y1 - y0); x.clip(); person(x, (x0 + x1) / 2, y1, hR, INV); x.restore(); P.log?.push({ k: 'investigator-ride', b: fig((x0 + x1) / 2, y1, hR) }); }
-  const lw = ((x1 - x0) / 2) * (1 - 0.82 * f);
+  const lw = ((x1 - x0) / 2) * (1 - 0.86 * f); // folded back against the frame
   for (const [l, r, mirror] of [[x0, x0 + lw, false], [x1 - lw, x1, true]] as [number, number, boolean][]) {
     if (P.ready && P.tleaf && P.tleafD) {
       x.save(); if (mirror) { x.translate(l + r, 0); x.scale(-1, 1); }
@@ -572,7 +595,7 @@ function sketchTram(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeo
   x.save(); x.translate(rock, bob);
   const poly = (pts: number[][], c: RGB) => { x.fillStyle = css(c); x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.fill(); };
   poly([[T.left - T.ov, T.Y(T.e)], [T.left - T.ov, T.rt], T.Rf(T.left, 1), T.Rf(T.front + T.ov * 0.3, 1), T.F(1.04, T.rt), T.F(1.04, T.Y(0.16)), [T.front, T.Y(T.e)]], mix(K.ink, K.teal, 0.3));
-  x.fillStyle = css(mix(K.paper, K.ink, 0.15)); x.fillRect(T.left, T.Y(T.e), T.front - T.left, T.Y(0.45) - T.Y(T.e)); x.fillStyle = css(K.ox); x.fillRect(T.left, T.Y(0.45), T.front - T.left, T.bottom - T.Y(0.45));
+  x.fillStyle = css(mix(K.paper, K.ink, 0.15)); x.fillRect(T.left, T.Y(T.e), T.front - T.left, T.Y(0.425) - T.Y(T.e)); x.fillStyle = css(K.ox); x.fillRect(T.left, T.Y(0.425), T.front - T.left, T.bottom - T.Y(0.425));
   poly([T.F(0, T.Y(0.16)), T.F(1, T.Y(0.16)), T.F(1, T.bottom), T.F(0, T.bottom)], mix(K.ox, K.ink, 0.45));
   x.restore();
 }

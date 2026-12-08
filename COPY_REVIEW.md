@@ -194,7 +194,7 @@ Figures in {braces} are README words through `part()`, kept verbatim.
 
 ## The tram's advertising board (one per stop) [DRAFT]
 
-Invented period ads matching each case (never a real brand), lettered on the red lower panel of the tram's saloon at that stop: name and slogan on one line, or two lines where one would letter under 10 px (all six fit in full at 390 and 1440). The full text is also in the page for screen readers. Source: `ADS` in lib/street.ts.
+Invented period ads matching each case (never a real brand), on a board fixed to the red lower panel of the tram's saloon at that stop, in its own colour: name and slogan on one line with a diamond between them, two lines on phones. The full text is also in the page for screen readers. Source: `ADS` in lib/street.ts.
 
 | id | current text | limit |
 |---|---|---|
