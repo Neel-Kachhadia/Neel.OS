@@ -1,23 +1,39 @@
 /**
- * A simulation of how BharatTerminal treats missing data, in display time (seconds on screen). Not market data:
- * the NIFTY path and every option price are invented (a seeded random walk), and the room says so wherever a price shows.
+ * A simulation of how BharatTerminal treats missing data, in display time (seconds on screen). Not market data: the scene's quote
+ * board shows real 1950s-60s Bombay scrips under their period names (COPY_REVIEW.md), but every price is invented (a seeded random
+ * walk), and the room says so wherever a price shows.
  *
- * Two sources, as in the README: a live NIFTY feed (ticks) and the exchange's option chain (fetched on a poll).
- * Inputs from evidence.json, through content/bharatterminal.ts: how long a tick is kept (`bt.tick.ttl`, "15–60 s"; the sim
- * keeps each tick for the longest of that range) and how long a fetched option chain is kept (`bt.chain.ttl`, "15 s").
+ * Two sources, as in the README: a live feed (ticks; on the board, the top row's scrip off the ticker) and a fetched snapshot (the
+ * README's option chain; on the board, the exchange's quotation sheet for the other rows), fetched on a poll.
+ * Inputs from evidence.json, through content/bharatterminal.ts: how long a tick is kept (`bt.tick.ttl`, "15–60 s"; the sim keeps
+ * each tick for the shortest of that range) and how long a fetched snapshot is kept (`bt.chain.ttl`, "15 s").
  * The rule (`bt.failclosed`): once a price's time runs out and no new one has come, the board shows nothing.
  * "Guess a price" is the contrast the rule forbids: a plausible-looking value, flagged `guessed` every time it is shown.
+ *
+ * createBoard is the painted board's own layer: what is chalked up, changed by hand (a clerk wipes a figure with a duster and chalks
+ * the new one stroke by stroke), never swapped in an instant; a figure whose time runs out is wiped at once (the rule comes first).
  */
 export type SimInput = { tickTtl: number; chainTtl: number; speed?: number; seed?: number };
 export type Mode = 'blank' | 'guess';
-export type Tile = { name: string; text: string | null; guessed: boolean; up?: boolean; row: number; col: number; left: number; source: 'feed' | 'chain' | 'label' };
+export type Source = 'feed' | 'chain' | 'label';
+/** `until`: the sim time this value's source stops vouching for it (Infinity: a label, or a guess, which nothing vouches for) */
+export type Tile = { name: string; text: string | null; guessed: boolean; up?: boolean; row: number; col: number; left: number; until: number; source: Source };
 export type Tick = { id: number; t: number; price: number };
 
 /** README seconds per second on screen. */
-export const SPEED = 12;
-export const OPEN = 9 * 3600 + 15 * 60; // the session opens 09:15:00
-export const STRIKES = 4, STEP = 100;
-const TICK_EVERY = 0.3, LIMITED_FOR = 4; // a tick every 0.3 s on screen; the exchange refuses fetches for 4 s on screen
+export const SPEED = 6;
+/** The session's clock at the sim's start (10.30 in the morning); times are written like "10.45", no seconds. */
+export const OPEN = 10 * 3600 + 30 * 60;
+/** The board's scrips, in the chalked short names of the period (real companies then and now; COPY_REVIEW.md lists each with its
+ *  sources). `prev`: yesterday's close, invented. The first comes off the ticker (the feed), the rest off the exchange's sheet. */
+export const SCRIPS = [
+  { name: 'TISCO', prev: 212.5 }, { name: 'BOM. DYEING', prev: 487.25 }, { name: 'A.C.C.', prev: 268 },
+  { name: 'TATA HYDRO', prev: 148.75 }, { name: 'BOM. BURMAH', prev: 331.5 }, { name: 'MAHINDRA', prev: 96.25 },
+] as const;
+/** The board's columns after the scrip's painted name: tile columns 2-5 of the painting's 6 (0-1 hold the name). */
+export const COLS = [{ col: 2, name: 'PREV' }, { col: 3, name: 'LAST' }, { col: 4, name: 'CHANGE' }, { col: 5, name: 'AT' }] as const;
+const TICK_EVERY = 0.5, LIMITED_FOR = 4, POLL = 0.25; // a tick every 0.5 s; the sheet fetched at a quarter of its time; refused for 4 s
+const STEP = 0.25; // prices move in quarter rupees (25 naye paise)
 
 /** "15–60 s" -> [15, 60]; "15 s" -> [15, 15]. Reads the README cell as it is quoted. */
 export function seconds(cell: string): [number, number] {
@@ -29,65 +45,66 @@ export function seconds(cell: string): [number, number] {
 // one formatter per precision (toLocaleString with options builds a new one on every call: too slow for every frame)
 const NF = new Map<number, Intl.NumberFormat>();
 export const fmt = (v: number, dp = 2) => { let f = NF.get(dp); if (!f) NF.set(dp, (f = new Intl.NumberFormat('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }))); return f.format(v); };
-export const clock = (secs: number) => { const s = Math.floor(secs) % 86400; return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':'); };
+/** A time of day as the board writes it: "10.45" (hours.minutes, no seconds, no leading zero). */
+export const clock = (secs: number) => { const s = Math.floor(secs) % 86400; return `${Math.floor(s / 3600)}.${String(Math.floor(s / 60) % 60).padStart(2, '0')}`; };
+const signed = (d: number) => `${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`;
 
 export function createSim(inp: SimInput) {
   const speed = inp.speed ?? SPEED, tickTtl = inp.tickTtl / speed, chainTtl = inp.chainTtl / speed;
   let seed = (inp.seed ?? 5) >>> 0;
   const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-  // the invented market keeps moving whether or not the terminal can see it
-  let t = 0, truth = 22000 + Math.round(rnd() * 400), drift = 0, nextTick = 0, nextPoll = 0, n = 0;
-  const open = truth;
+  // the invented market keeps moving whether or not the terminal can see it: now and then one scrip trades at a new price
+  const truth = SCRIPS.map((s) => s.prev + STEP * Math.round((rnd() - 0.5) * 8)), traded = SCRIPS.map(() => -rnd() * 900 / speed);
+  let t = 0, nextTrade = 1 + rnd() * 2, nextTick = 0, nextPoll = 0, n = 0;
   let feed: 'live' | 'cut' = 'live', mode: Mode = 'blank', limitedUntil = -1, cutAt = -1e9, backAt = -1e9;
   const ticks: Tick[] = [];
-  let high = open, low = open;
-  type Chain = { at: number; spot: number; rows: { k: number; call: number; put: number; civ: number; piv: number }[] };
-  let chain: Chain | null = null; const polls: { t: number; ok: boolean }[] = [];
+  type Sheet = { at: number; rows: { price: number; traded: number }[] };
+  let sheet: Sheet | null = null; const polls: { t: number; ok: boolean }[] = [];
 
-  const walk = (dt: number) => { drift = drift * 0.98 + (rnd() - 0.5) * 0.9; truth = Math.max(1000, truth + drift * dt * speed * 0.6 + (rnd() - 0.5) * 2); };
-  // invented option prices from an invented spot: intrinsic value plus a bump of time value near the money
-  const price = (spot: number) => { const atm = Math.round(spot / STEP) * STEP, ks = Array.from({ length: STRIKES }, (_, i) => atm + (i - 1) * STEP);
-    return ks.map((k) => { const d = (spot - k) / 160, tv = 70 * Math.exp(-d * d) + 8, civ = 12.5 + Math.abs(d) * 0.8, piv = 13.1 + Math.abs(d) * 0.9;
-      return { k, call: Math.max(0, spot - k) + tv, put: Math.max(0, k - spot) + tv, civ, piv }; }); };
+  const trade = () => { const i = rnd() < 0.3 ? 0 : 1 + Math.floor(rnd() * (SCRIPS.length - 1)), d = STEP * (1 + Math.floor(rnd() * 4)) * (rnd() < 0.5 ? -1 : 1);
+    truth[i] = Math.max(STEP * 4, truth[i] + d); traded[i] = t; };
 
   function advance(to: number) {
     const h = 1 / 60;
     while (t < to) {
-      const dt = Math.min(h, to - t); t += dt; walk(dt);
-      if (t >= nextTick) { nextTick += TICK_EVERY; if (feed === 'live') { const p = Math.round(truth * 20) / 20; ticks.push({ id: n++, t, price: p }); high = Math.max(high, p); low = Math.min(low, p); if (ticks.length > 60) ticks.shift(); } }
-      // the option chain is polled as its time runs out; a refused poll leaves the old chain to expire
-      if (t >= nextPoll) { nextPoll = t + chainTtl; const ok = t >= limitedUntil; polls.push({ t, ok }); if (polls.length > 40) polls.shift(); if (ok) chain = { at: t, spot: truth, rows: price(truth) }; }
+      const dt = Math.min(h, to - t); t += dt;
+      if (t >= nextTrade) { trade(); nextTrade = t + 2.5 + rnd() * 2.5; }
+      if (t >= nextTick) { nextTick += TICK_EVERY; if (feed === 'live') { ticks.push({ id: n++, t, price: truth[0] }); if (ticks.length > 60) ticks.shift(); } }
+      // the sheet is fetched before its time runs out; a refused fetch leaves the last sheet to run out
+      if (t >= nextPoll) { nextPoll = t + chainTtl * POLL; const ok = t >= limitedUntil; polls.push({ t, ok }); if (polls.length > 40) polls.shift();
+        if (ok) sheet = { at: t, rows: truth.map((price, i) => ({ price, traded: traded[i] })) }; }
     }
   }
 
   /** The latest tick still inside its time, or null. */
   const liveTick = () => { const k = ticks.at(-1); return k && t - k.t <= tickTtl ? k : null; };
-  const chainLive = () => !!chain && t - chain.at <= chainTtl;
-  // a guess: the last price, carried on along its last trend; looks plausible, is not data
-  const guessSpot = () => { const a = ticks.at(-1), b = ticks.at(-2); if (!a) return open; const slope = b ? (a.price - b.price) / Math.max(1e-3, a.t - b.t) : 0; return Math.round((a.price + slope * Math.min(6, t - a.t) * 0.5) * 20) / 20; };
+  const sheetLive = () => !!sheet && t - sheet.at <= chainTtl;
+  /** The tick that first brought the latest tick's price (when that price came off the ticker). */
+  const since = () => { const k = ticks.at(-1); if (!k) return null; let f = k; for (let i = ticks.length - 1; i >= 0 && ticks[i].price === k.price; i--) f = ticks[i]; return f; };
+  // a guess: the last price, carried on along its last move and a drift; looks plausible, is not data
+  const guess = (last: number, i: number) => Math.max(STEP, last + STEP * Math.round(Math.sin(t * 0.7 + i * 1.9) * 3));
 
   function tiles(): Tile[] {
-    const out: Tile[] = [], k = liveTick(), spotLeft = k ? 1 - (t - k.t) / tickTtl : 0;
-    const spot = k ? k.price : mode === 'guess' && ticks.length ? guessSpot() : null, sg = !k && spot !== null;
-    const add = (row: number, col: number, name: string, v: string | null, guessed: boolean, left: number, source: Tile['source'], up?: boolean) => out.push({ row, col, name, text: v, guessed: v !== null && guessed, left, source, up });
-    add(0, 0, 'NIFTY', spot === null ? null : fmt(spot), sg, spotLeft, 'feed', spot !== null ? spot >= open : undefined);
-    add(0, 1, 'CHANGE', spot === null ? null : `${spot >= open ? '+' : '−'}${fmt(Math.abs(spot - open))}`, sg, spotLeft, 'feed', spot !== null ? spot >= open : undefined);
-    add(0, 2, 'HIGH', spot === null ? null : fmt(sg ? Math.max(high, spot) : high), sg, spotLeft, 'feed');
-    add(0, 3, 'LOW', spot === null ? null : fmt(sg ? Math.min(low, spot) : low), sg, spotLeft, 'feed');
-    add(0, 4, 'OPEN', spot === null ? null : fmt(open), sg, spotLeft, 'feed');
-    add(0, 5, 'AS OF', k ? clock(OPEN + k.t * speed) : sg ? clock(OPEN + t * speed) : null, sg, spotLeft, 'feed');
-    const live = chainLive(), cLeft = live && chain ? 1 - (t - chain.at) / chainTtl : 0;
-    const rows = live && chain ? chain.rows : mode === 'guess' && chain ? price(spot ?? chain.spot) : null, cg = !live && !!rows;
-    const ks = (rows ?? chain?.rows ?? price(open)).map((r) => r.k);
-    for (let i = 0; i < STRIKES; i++) {
-      const r = rows?.[i], row = i + 1;
-      add(row, 0, 'STRIKE', fmt(ks[i], 0), false, 1, 'label'); // the row's name: structure, not a price
-      add(row, 1, 'CALL', r ? fmt(r.call) : null, cg, cLeft, 'chain');
-      add(row, 2, 'PUT', r ? fmt(r.put) : null, cg, cLeft, 'chain');
-      add(row, 3, 'CALL IV', r ? `${fmt(r.civ, 1)}%` : null, cg, cLeft, 'chain');
-      add(row, 4, 'PUT IV', r ? `${fmt(r.piv, 1)}%` : null, cg, cLeft, 'chain');
-      add(row, 5, 'AS OF', live && chain ? clock(OPEN + chain.at * speed) : cg ? clock(OPEN + t * speed) : null, cg, cLeft, 'chain');
+    const out: Tile[] = [];
+    const add = (row: number, col: number, name: string, text: string | null, guessed: boolean, left: number, until: number, source: Source, up?: boolean) =>
+      out.push({ row, col, name, text, guessed: text !== null && guessed, left, until: text === null ? -Infinity : guessed ? Infinity : until, source, up });
+    const sess = (st: number) => clock(OPEN + st * speed);
+    // the top row off the ticker
+    { const k = liveTick(), f = since(), left = k ? 1 - (t - k.t) / tickTtl : 0, until = k ? k.t + tickTtl : -Infinity;
+      const g = !k && mode === 'guess' && ticks.length > 0, p = k ? k.price : g ? guess(ticks.at(-1)!.price, 0) : null, prev = SCRIPS[0].prev;
+      add(0, 2, 'PREV', fmt(prev), false, 1, Infinity, 'label');
+      add(0, 3, 'LAST', p === null ? null : fmt(p), g, left, until, 'feed', p === null ? undefined : p >= prev);
+      add(0, 4, 'CHANGE', p === null ? null : signed(p - prev), g, left, until, 'feed', p === null ? undefined : p >= prev);
+      add(0, 5, 'AT', k && f ? sess(f.t) : g ? sess(t) : null, g, left, until, 'feed'); }
+    // the other rows off the sheet
+    const live = sheetLive(), left = live && sheet ? 1 - (t - sheet.at) / chainTtl : 0, until = live && sheet ? sheet.at + chainTtl : -Infinity, g = !live && mode === 'guess' && !!sheet;
+    for (let i = 1; i < SCRIPS.length; i++) {
+      const r = sheet?.rows[i], p = live && r ? r.price : g && r ? guess(r.price, i) : null, prev = SCRIPS[i].prev;
+      add(i, 2, 'PREV', fmt(prev), false, 1, Infinity, 'label');
+      add(i, 3, 'LAST', p === null ? null : fmt(p), g, left, until, 'chain', p === null ? undefined : p >= prev);
+      add(i, 4, 'CHANGE', p === null ? null : signed(p - prev), g, left, until, 'chain', p === null ? undefined : p >= prev);
+      add(i, 5, 'AT', live && r ? sess(r.traded) : g ? sess(t) : null, g, left, until, 'chain');
     }
     return out;
   }
@@ -99,22 +116,97 @@ export function createSim(inp: SimInput) {
       if (o.feed && o.feed !== feed) { feed = o.feed; if (feed === 'cut') cutAt = t; else { backAt = t; nextTick = t; } }
       if (o.mode) mode = o.mode;
     },
-    /** The exchange refuses option-chain fetches for a while (`bt.ratelimit`). */
+    /** The exchange refuses fetches for a while (`bt.ratelimit`). */
     rateLimit() { limitedUntil = t + LIMITED_FOR; },
     advance,
     view() {
       const ts = tiles(), k = liveTick();
       return {
         t, session: OPEN + t * speed, feed, mode, limited: t < limitedUntil, limitedLeft: Math.max(0, limitedUntil - t),
-        spotExpired: !k, chainExpired: !chainLive(), sinceCut: t - cutAt, sinceBack: t - backAt,
+        spotExpired: !k, chainExpired: !sheetLive(), sinceCut: t - cutAt, sinceBack: t - backAt,
         tiles: ts, blanks: ts.filter((x) => x.text === null).length, guesses: ts.filter((x) => x.guessed).length,
         tape: ticks.slice(-14).map((x) => ({ ...x, left: Math.max(0, 1 - (t - x.t) / tickTtl) })),
-        chainAge: chain ? (t - chain.at) / chainTtl : 1, polls: polls.slice(-6).map((p) => ({ ...p, age: t - p.t })),
+        chainAge: sheet ? (t - sheet.at) / chainTtl : 1, polls: polls.slice(-6).map((p) => ({ ...p, age: t - p.t })),
         // for the reveal: the store drawers (live slips kept, history lines written)
         kept: ticks.filter((x) => t - x.t <= tickTtl).length, history: Math.floor(t * speed / 60),
       };
     },
     /** For tests: every tick so far (the only source of a feed price), and the invented truth. */
-    ticks: () => [...ticks], truth: () => truth,
+    ticks: () => [...ticks], truth: () => [...truth],
   };
+}
+
+/** How long a figure takes to chalk (s): 0.6 s, a little longer for a longer figure, at most 1 s. */
+export const chalkTime = (s: string) => Math.min(1, 0.6 + 0.06 * Math.max(0, s.length - 3));
+export const WIPE = 0.3, FADE = 0.25;
+/** The two clerks and the columns they keep: one on the ladder between the middle and right panels (LAST, CHANGE), one on the
+ *  ladder at the right end (AT). PREV is yesterday's close, painted up before the session. */
+export const CLERKS = [{ slot: 2, cols: [3, 4] }, { slot: 3, cols: [5] }] as const;
+const CLIMB = 3.2; // rows a second up or down the ladder
+
+export type BoardTile = {
+  /** what is chalked up now (null: blank or a haze); for a guess, its GUESSED stamp shows with it */
+  shown: string | null; guessed: boolean; up?: boolean;
+  /** the hand's work on it: wiping the old figure (`was`, fading under the duster), chalking the new (`p` 0..1), or a quick crossfade */
+  job: null | { kind: 'wipe' | 'chalk' | 'fade'; p: number; was: string | null; to: string | null; guessed: boolean; up?: boolean; dur: number };
+  /** until when what is shown is vouched for (sim time) */
+  until: number; wiped: number;
+};
+export type Clerk = { slot: number; row: number; tile: number; at: number };
+
+/**
+ * The painted board's state, stepped with the sim's view each frame. Rules: a figure changes only by hand, one figure per clerk at a
+ * time (so at most two at once), each chalked over 0.6-1 s after its old figure is wiped; reduced motion crossfades instead. A figure
+ * whose time runs out (or that the sim no longer has) is wiped at once, never left up past its time.
+ */
+export function createBoard(tiles: Tile[], rm = false) {
+  // it starts as the sim stands: the board painted up before the visitor arrives
+  const B: BoardTile[] = tiles.map((x) => ({ shown: x.text, guessed: x.guessed, up: x.up, job: null, until: x.until, wiped: -1e9 }));
+  const clerks: Clerk[] = CLERKS.map((c) => ({ slot: c.slot, row: 4, tile: -1, at: 0 }));
+  let last = -1;
+  function step(view: Tile[], t: number, reduced = rm) {
+    const dt = last < 0 ? 0 : Math.max(0, Math.min(0.25, t - last)); last = t;
+    view.forEach((v, i) => {
+      const b = B[i], j = b.job;
+      // the rule first: a figure no longer vouched for goes at once (not even a frame late), and a guess goes once guessing is off
+      if (b.shown !== null && (t > b.until || (b.guessed && !v.guessed))) {
+        b.shown = null; b.wiped = t;
+        if (j?.kind === 'wipe') b.job = j.to === null ? null : { ...j, kind: 'chalk', p: 0, was: null, dur: chalkTime(j.to) };
+        else if (j?.kind === 'fade') j.was = null;
+      }
+      if (v.text === b.shown && v.guessed === b.guessed) { b.until = v.until; b.up = v.up; }
+    });
+    const wants = (i: number) => { const v = view[i], b = B[i]; return v.text !== null && !(v.text === b.shown && v.guessed === b.guessed); };
+    // reduced motion: a quick crossfade in place
+    if (reduced) view.forEach((v, i) => { const b = B[i]; if (!b.job && wants(i)) b.job = { kind: 'fade', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: FADE }; });
+    else for (const c of clerks) {
+      const mine = CLERKS.find((k) => k.slot === c.slot)!.cols as readonly number[];
+      // what he is putting up has changed on the way (or run out): he leaves it (blank rather than stale) and takes the next
+      if (c.tile >= 0) { const b = B[c.tile], j = b.job, v = view[c.tile];
+        if (!j) { if (!wants(c.tile)) c.tile = -1; }
+        else if (j.to !== v.text || j.guessed !== v.guessed) { if (j.kind === 'chalk' || v.text === null) { b.job = j.kind === 'wipe' ? b.job : null; if (j.kind === 'chalk') c.tile = -1; } if (j.kind === 'wipe') { j.to = v.text; j.guessed = v.guessed; j.up = v.up; } } }
+      if (c.tile < 0) {
+        // the nearest waiting figure in his columns; one about to run out first
+        let best = -1, d = Infinity;
+        view.forEach((v, i) => { if (!mine.includes(v.col) || B[i].job || !wants(i) || clerks.some((o) => o.tile === i)) return;
+          // (a stale figure to dust off comes before a blank to chalk: he dusts a row's old figures first, then writes the new ones)
+          const dd = Math.abs(v.row - c.row) - (B[i].shown !== null ? 0.5 + (B[i].until - t < 1 ? 10 : 0) : 0); if (dd < d) { d = dd; best = i; } });
+        if (best < 0) continue; c.tile = best; c.at = t;
+      }
+      const i = c.tile, b = B[i], v = view[i];
+      if (Math.abs(c.row - v.row) > 1e-3) { const s = Math.sign(v.row - c.row); c.row += s * Math.min(Math.abs(v.row - c.row), CLIMB * dt); }
+      if (!b.job && Math.abs(c.row - v.row) <= 1e-3 && v.text !== null)
+        b.job = b.shown !== null ? { kind: 'wipe', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: WIPE } : { kind: 'chalk', p: 0, was: null, to: v.text, guessed: v.guessed, up: v.up, dur: chalkTime(v.text) };
+    }
+    B.forEach((b, i) => {
+      const j = b.job; if (!j) return;
+      if (j.kind !== 'fade' && !clerks.some((c) => c.tile === i)) { b.job = null; return; }
+      j.p = Math.min(1, j.p + dt / j.dur);
+      if (j.p < 1) return;
+      if (j.kind === 'wipe') { b.shown = null; b.wiped = t; b.job = null; clerks.forEach((c) => { if (c.tile === i) c.tile = -1; }); return; } // dusted: he chalks it once the row's old figures are off
+      b.job = null; clerks.forEach((c) => { if (c.tile === i) c.tile = -1; });
+      const v = view[i]; if (v.text === j.to && v.guessed === j.guessed) { b.shown = j.to; b.guessed = j.guessed; b.up = j.up; b.until = v.until; }
+    });
+  }
+  return { tiles: B, clerks, step };
 }

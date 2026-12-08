@@ -1,14 +1,14 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
-import { createSim, type Mode } from '@/lib/bharatterminal-sim';
+import { createSim, createBoard, type Mode } from '@/lib/bharatterminal-sim';
 import type { bharatterminal as Content, BtState } from '@/content/bharatterminal';
 import { C, along, hash, crowd, dust, springEase, figure, type Pt, type Anchor, type Figs } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
 import { Room, Segmented } from './Room';
-import { loadChalk, chalkSprite, chalkBudget, smudgeSprite, drawSprite, aspectOf } from '@/lib/chalk';
+import { loadChalk, chalkSprite, chalkBudget, smudgeSprite, drawSprite, drawChalking, aspectOf } from '@/lib/chalk';
 
-const ALT = 'Painted quote hall of a Dalal Street broker\'s office in the evening: a slate quote board in three panels with prices chalked under painted headings, a hanging sign reading Bhav, Quotations, a brass plate under the middle panel saying the prices are invented and not market data, ladders standing between the panels for the chalk boy, a brass-rimmed wall clock, a steel cupboard marked Records, the feed\'s ticker machine under a glass dome on a pedestal with its cable running to the wall, a window onto the building across the street at dusk, a broker reading the evening paper by it, clerks at two desks of ticker machines and telephones, and in the foreground a desk with the evening paper and a coil of ticker tape.';
+const ALT = 'Painted quote hall of a Dalal Street broker\'s office in the evening: a slate quote board in three panels listing six Bombay scrips by their old short names (TISCO, Bom. Dyeing, A.C.C., Tata Hydro, Bom. Burmah, Mahindra) with columns Prev, Last, Change and At, the prices chalked by hand, a hanging sign reading Bhav, Quotations, in rupees, a brass plate under the middle panel saying the prices are invented and not market data, ladders standing between the panels, two clerks on the right-hand ladders wiping and chalking figures, a brass-rimmed wall clock, a steel cupboard marked Records, the feed\'s ticker machine under a glass dome on a pedestal with its cable running to the wall, a window onto the building across the street at dusk, a broker reading the evening paper by it, clerks at two desks of ticker machines and telephones, and in the foreground a desk with the evening paper and a coil of ticker tape.';
 const BRASS = '#A9853F', RISE = '#6FC58C', FALL = '#E27A78', CHALK = '#E3EADC';
 
 type Q = [number, number][];
@@ -59,10 +59,10 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
   useEffect(() => {
     // events as motion: the feed lever on a spring, the boy's ladder rolling to the wipe, a refused card swinging under the clock, chalk written on
     const lever = spring(1, 120, 0.45), ev = { wasCut: false, cutAt: -1e9, wasExpired: false, wasLimited: false, limitAt: -1e9, wheel: 0, tape: 0 };
-    // per tile: when its price last came back (chalked on), when it ran out (wiped), when the boy chalked its dash (0: not yet)
-    const prev: (string | null | undefined)[] = [], changed: number[] = [], wiped: number[] = [], dashed: number[] = [], last: (HTMLCanvasElement | null)[] = [];
-    // the chalk boy: p = where along the four ladders (0..3, a ladder at each whole number), y = how far up (a share of the ladder)
-    const boy = { p: 2, y: 0, face: -1, writeAt: 0, writing: -1, wanderAt: 6, wander: 2, phase: 0 };
+    // the board as painted up: what is chalked, and the two clerks who change it by hand (lib/bharatterminal-sim createBoard)
+    const board = createBoard(sim.current.view().tiles), sprites: (HTMLCanvasElement | null)[] = [];
+    const reduced = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (window as unknown as { __btBoard?: unknown }).__btBoard = board;
     // the board's chalk font is fetched only when the board is drawn live (idle time on a WebGL tier, or here on a switch from Still;
     // the Still views have their prices baked)
     let chalk = false;
@@ -71,48 +71,51 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
       const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
       if (v.feed === 'cut' && !ev.wasCut) ev.cutAt = now; ev.wasCut = v.feed === 'cut';
       // the moment the last tick runs out, the camera goes to the board
-      if (v.spotExpired && !ev.wasExpired && v.feed === 'cut') engine.push('bharatterminal', (A.tiles as number[][][])[1][0], 0.12); ev.wasExpired = v.spotExpired;
+      if (v.spotExpired && !ev.wasExpired && v.feed === 'cut') engine.push('bharatterminal', (A.tiles as number[][][])[3][0], 0.12); ev.wasExpired = v.spotExpired;
       if (v.limited && !ev.wasLimited) { ev.limitAt = now; engine.push('bharatterminal', 'clock'); } ev.wasLimited = v.limited;
       // the hall alive: dust in the lamplight, the clerks and the broker breathing, the runner crossing in front of the feed
       (A.dust as Pt[] | undefined)?.forEach(([x, y, rx0, ry0], i) => { const [X, Y] = P([x, y]); dust(sx, X, Y, rx0 * k, ry0 * k, now + i * 7, 10, '#E8E2C4', 1.6 * k); });
       const walk = A.walk as Pt[];
       crowd(sx, A.people as Anchor[], P, k, now, (a) => { if (a.role === 'walk.r') { const u = (now * 0.05) % 1, e = u < 0.5 ? u * 2 : 2 - u * 2, x = walk[0][0] + (walk[1][0] - walk[0][0]) * (e * e * (3 - 2 * e)); return { dx: x - a.x, phase: now * 1.3, face: u < 0.5 ? 1 : -1, pose: 'walk' }; } }, A.figures as Figs);
 
-      // the board: prices chalked into the windows under the painted headings. A price that runs out is wiped into a haze at once
-      // (never left up stale); the chalk boy then climbs beside its column and chalks a small dash, so the gap reads as deliberate.
-      // A guess is chalked like a price, its heading stamped GUESSED every time it shows.
+      // the board: prices chalked into the windows under the painted headings, changed only by hand. A figure whose time runs out is
+      // wiped into a haze at once (never left up stale); a new figure waits for its clerk, who climbs to its row, wipes the old one with
+      // his duster and chalks the new one stroke by stroke (0.6-1 s). Reduced motion: a quick crossfade. A guess is chalked like a
+      // price, its band stamped GUESSED for as long as it shows.
       const tiles = A.tiles as number[][][], names = A.names as number[][][], cols = (A.tileGrid as number[])[1];
-      chalkBudget(8);
+      board.step(v.tiles, s.t, reduced()); chalkBudget(8);
+      const colOf = (t: { col: number; up?: boolean }) => (t.col === 4 && t.up !== undefined ? (t.up ? RISE : FALL) : CHALK);
+      const sprite = (i: number, s2: string | null, guessed: boolean, up?: boolean) => { if (s2 === null) return null; const c = guessed ? CHALK : colOf({ col: v.tiles[i].col, up }), sp = chalkSprite(s2, c, asp(i), { seed: i, rub: 0.3 }); return sp ?? sprites[i]; };
+      const winOf = (i: number) => quad(tiles[v.tiles[i].row * cols + v.tiles[i].col], map), asp = (i: number) => aspectOf(winOf(i));
+      const hands: ([number, number] | null)[] = board.clerks.map(() => null);
       v.tiles.forEach((t, i) => {
-        if (prev[i] !== t.text) { if (t.text === null) { wiped[i] = now; dashed[i] = 0; last[i] = null; } /* a price that ran out is never shown again, not even for a frame */ else { if (prev[i] === null) changed[i] = now; dashed[i] = 0; } prev[i] = t.text; }
-        const win = quad(tiles[i], map), asp = aspectOf(win);
-        if (t.guessed) { const strip = quad(names[i], map); sx.fillStyle = C.ox; path(sx, strip); sx.fill(); text(sx, strip, 'GUESSED', C.paper, 0.78); sx.strokeStyle = C.ox; sx.lineWidth = Math.max(1.5, 2 * k); path(sx, win); sx.stroke(); }
-        if (t.text !== null) { const col = t.row === 0 && t.col < 2 && t.up !== undefined && !t.guessed ? (t.up ? RISE : FALL) : CHALK; last[i] = chalkSprite(t.text, col, asp, { seed: i, rub: 0.3 }) ?? last[i]; drawSprite(sx, win, last[i], Math.min(1, (now - (changed[i] ?? 0)) / 0.22)); }
-        else { drawSprite(sx, win, smudgeSprite(CHALK, asp, i)); if (dashed[i]) drawSprite(sx, win, chalkSprite('–', CHALK, asp, { k: 0.8, seed: i % 3, rub: 0.3 }), Math.min(1, (now - dashed[i]) / 0.18)); }
+        const b = board.tiles[i], j = b.job, win = winOf(i), ci = board.clerks.findIndex((c) => c.tile === i);
+        if (b.guessed || j?.guessed) { const strip = quad(names[t.row * cols + t.col], map); sx.fillStyle = C.ox; path(sx, strip); sx.fill(); text(sx, strip, 'GUESSED', C.paper, 0.78); }
+        if (b.shown !== null && !j) { sprites[i] = sprite(i, b.shown, b.guessed, b.up); drawSprite(sx, win, sprites[i]); return; }
+        if (!j) { if (b.wiped > -1e9) drawSprite(sx, win, smudgeSprite(CHALK, asp(i), i)); return; }
+        if (j.kind === 'fade') { if (j.was !== null) { sx.globalAlpha = 1 - j.p; drawSprite(sx, win, sprite(i, j.was, b.guessed, b.up)); } sx.globalAlpha = j.p; drawSprite(sx, win, sprite(i, j.to, j.guessed, j.up)); sx.globalAlpha = 1; return; }
+        if (j.kind === 'wipe') { // the duster sweeps left to right; the old figure goes under it into a haze
+          const old = sprite(i, j.was, b.guessed, b.up), e = j.p; drawSprite(sx, win, smudgeSprite(CHALK, asp(i), i));
+          const [a0, b0] = [bil(win, e, 0), bil(win, 1, 1)]; sx.save(); sx.beginPath(); sx.moveTo(...a0); sx.lineTo(...bil(win, 1, 0)); sx.lineTo(...b0); sx.lineTo(...bil(win, e, 1)); sx.closePath(); sx.clip(); drawSprite(sx, win, old); sx.restore();
+          const [dx, dy] = bil(win, Math.min(0.92, Math.max(0.08, e)), 0.5 + 0.12 * Math.sin(e * 14)), dw = 9 * k, dh = 6 * k;
+          sx.fillStyle = '#2B2622'; sx.fillRect(dx - dw / 2, dy - dh / 2, dw, dh); sx.fillStyle = '#8A8478'; sx.fillRect(dx - dw / 2, dy - dh / 2, dw, dh * 0.3); // the duster: felt under a wooden back
+          if (ci >= 0) hands[ci] = [dx, dy]; return; }
+        // chalking: stroke by stroke; the chalk in his hand at the writing point
+        drawSprite(sx, win, smudgeSprite(CHALK, asp(i), i)); const sp = sprite(i, j.to, j.guessed, j.up), tip = drawChalking(sx, win, sp, j.p);
+        sx.fillStyle = C.paper; sx.fillRect(tip[0] - 1.2 * k, tip[1] - 3.5 * k, 2.4 * k, 4 * k); if (ci >= 0) hands[ci] = tip;
       });
-      // the chalk boy works beside the columns, never in front of them: he walks along the floor (his head below the plate) to the
-      // ladder next to a wiped column, climbs to its row and chalks the dash, one tile at a time; a dash he hasn't reached in 6 s appears anyway
-      { const slots = A.slots as number[][], feet = A.rowFeet as number[], slotOf = (c: number) => (c === 0 ? 0 : c === cols - 1 ? 3 : (c + 1) >> 1);
-        const pend = v.tiles.flatMap((t, i) => (t.text === null && wiped[i] !== undefined && !dashed[i] ? [i] : []));
-        pend.forEach((i) => { if (now - wiped[i] > 6) dashed[i] = now; });
-        let goal: { s: number; row: number; tiles: number[] } | null = null;
-        for (const i of pend) { if (dashed[i]) continue; const t = v.tiles[i], s = slotOf(t.col);
-          if (!goal || Math.abs(s - boy.p) < Math.abs(goal.s - boy.p) || (s === goal.s && t.row < goal.row)) goal = { s, row: t.row, tiles: [] }; }
-        if (goal) goal.tiles = pend.filter((i) => !dashed[i] && slotOf(v.tiles[i].col) === goal!.s && v.tiles[i].row === goal!.row);
-        // wandering when there is nothing to chalk: every few seconds to another ladder's foot (not the second: the feed's dome hides it)
-        if (!goal && now > boy.wanderAt) { boy.wander = [0, 2, 3][Math.floor(hash(Math.floor(now), 3) * 3)]; boy.wanderAt = now + 7 + hash(Math.floor(now), 5) * 6; }
-        const ts = goal ? goal.s : boy.wander, ty = goal ? Math.max(0, feet[goal.row]) : 0, WALK = 0.75, CLIMB = 0.45;
-        let pose: 'walk' | 'stand' | 'talk' = 'stand';
-        if (Math.abs(boy.p - ts) > 0.002) { if (boy.y > 0) boy.y = Math.max(0, boy.y - CLIMB * dt); else { const d = ts - boy.p; boy.p += Math.sign(d) * Math.min(Math.abs(d), WALK * dt); boy.face = Math.sign(d) || boy.face; boy.phase += dt * 1.6; pose = 'walk'; } boy.writing = -1; }
-        else if (Math.abs(boy.y - ty) > 0.002) { const d = ty - boy.y; boy.y += Math.sign(d) * Math.min(Math.abs(d), CLIMB * dt); boy.writing = -1; }
-        else if (goal && goal.tiles.length) { const i = goal.tiles[0], left = v.tiles[i].col < (goal.s === 0 ? 0 : goal.s * 2); boy.face = left ? -1 : 1; pose = 'talk';
-          if (boy.writing !== i) { boy.writing = i; boy.writeAt = now; } else if (now - boy.writeAt > 0.4) { dashed[i] = now; boy.writing = -1; } }
-        boy.p = Math.max(0, Math.min(3, boy.p));
-        const s0 = Math.floor(boy.p), s1 = Math.min(3, s0 + 1), u = boy.p - s0, foot = [slots[s0][0] + (slots[s1][0] - slots[s0][0]) * u, slots[s0][1] + (slots[s1][1] - slots[s0][1]) * u];
-        const at = slots[Math.round(boy.p)], fx = foot[0] + (at[2] - at[0]) * boy.y, fy = foot[1] + (at[3] - at[1]) * boy.y, [X, Y] = P([fx, fy]);
-        // he is behind the clerks' desk and the feed's pedestal: cut out their silhouettes
+      // the clerks on their ladders (the two at the right: LAST and CHANGE from the third, AT from the fourth), climbing to the row they
+      // work; the hand at work holds the duster or the chalk. Behind the clerks' desk and the feed's pedestal (cut out)
+      { const slots = A.slots as number[][], feet = A.rowFeet as number[], hC = ((A.clerkH as number) ?? (A.boyH as number) * 1.25) * k;
         sx.save(); sx.beginPath(); sx.rect(-1e4, -1e4, 2e4, 2e4); for (const o of [A.desk, A.pedestal]) if (o) { quad(o as Pt[], map).forEach(([a, b], j) => (j ? sx.lineTo(a, b) : sx.moveTo(a, b))); sx.closePath(); } sx.clip('evenodd');
-        figure(sx, A.figures as Figs, 'chalk', X, Y, (A.boyH as number) * k, { kind: 'boy', pose, face: boy.face, skin: '#7A5236', cloth: C.paper, cloth2: '#1F4B55', t: now, seed: 41, phase: boy.phase }); sx.restore(); }
+        board.clerks.forEach((c, n) => {
+          const sl = slots[c.slot], r0 = Math.floor(c.row), r1 = Math.min(feet.length - 1, r0 + 1), y = feet[r0] + (feet[r1] - feet[r0]) * (c.row - r0);
+          const [X, Y] = P([sl[0] + (sl[2] - sl[0]) * y, sl[1] + (sl[3] - sl[1]) * y]), hd = hands[n], face = hd ? Math.sign(hd[0] - X) || -1 : -1;
+          // leaning off the ladder toward the figure, as far as it takes (at most 0.35 rad)
+          const lean = hd ? Math.min(0.35, Math.max(0, (Math.abs(hd[0] - X) - hC * 0.3) / (hC * 0.6))) : 0;
+          figure(sx, A.figures as Figs, 'clerk', X, Y, hC, { kind: 'shirt', pose: 'stand', face, lean, grip: hd ?? undefined, skin: n ? '#8A5A3A' : '#7A5236', cloth: n ? '#C9B78A' : C.paper, cloth2: '#1F4B55', t: now, seed: 41 + n });
+        });
+        sx.restore(); }
 
       // the clock: hours and minutes of the (compressed) session; while the exchange refuses, a card swings under it
       { const [cx, cy, cr] = A.clock as number[], [X, Y] = P([cx, cy]), R = cr * k, sec = v.session, hand = (a: number, l: number, w: number) => { sx.strokeStyle = C.ink; sx.lineWidth = w; sx.lineCap = 'round'; sx.beginPath(); sx.moveTo(X, Y); sx.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); sx.stroke(); };
@@ -139,11 +142,16 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
       // reveals are drawn only while their object shows them (lamp, focus, tap or Reveal all): the board's back office is most of the frame's text
       const shown = (id: string) => { const o = engine.obj(id); return !!o && (o.on || o.pinned || o.e.x > 0.003); };
       // reveal, the back office: one slot per price. A slip with how much time it has left; empty when it ran out; a guessed slip in UV, labelled
-      if (shown('quotes')) v.tiles.forEach((t, i) => { const win = quad(tiles[i], map), [x0, y0] = bil(win, 0.06, 0.15), [x1, y1] = bil(win, 0.94, 0.85);
+      // the slips stand on each pigeonhole's floor (its bottom edge), a small contact shadow under them: nothing floats
+      const slips: number[][] = [];
+      if (shown('quotes')) v.tiles.forEach((t) => { const win = quad(tiles[t.row * cols + t.col], map), [x0, y0] = bil(win, 0.06, 0.15), [x1] = bil(win, 0.94, 0.85), fl = bil(win, 0.5, 1)[1], y1 = fl;
         if (t.text === null) { text(rx, win, 'NO DATA', C.uv, 0.5); return; }
-        if (t.guessed) { rx.fillStyle = C.uv; rx.fillRect(x0, y0, x1 - x0, y1 - y0); text(rx, win, `GUESSED ${t.text}`, C.xray, 0.6); return; }
-        rx.fillStyle = C.line; rx.fillRect(x0, y0, (x1 - x0) * 0.7, y1 - y0); text(rx, [[x0, y0], [x0 + (x1 - x0) * 0.7, y0], [x0 + (x1 - x0) * 0.7, y1], [x0, y1]], t.text, C.xray, 0.7);
-        if (t.source !== 'label') { rx.fillStyle = C.uv; rx.fillRect(x0 + (x1 - x0) * 0.74, y1 - (y1 - y0) * t.left, (x1 - x0) * 0.2, (y1 - y0) * t.left); } });
+        const sw = (x1 - x0) * (t.guessed ? 1 : 0.7), sh = y1 - y0;
+        rx.fillStyle = 'rgba(0,0,0,0.45)'; rx.beginPath(); rx.ellipse(x0 + sw / 2, fl, sw * 0.55, Math.max(1, sh * 0.06), 0, 0, 7); rx.fill(); // its shadow on the floor
+        if (t.guessed) { rx.fillStyle = C.uv; rx.fillRect(x0, y0, sw, sh); text(rx, [[x0, y0], [x0 + sw, y0], [x0 + sw, y1], [x0, y1]], `GUESSED ${t.text}`, C.xray, 0.6); slips.push([y1, fl]); return; }
+        rx.fillStyle = C.line; rx.fillRect(x0, y0, sw, sh); text(rx, [[x0, y0], [x0 + sw, y0], [x0 + sw, y1], [x0, y1]], t.text, C.xray, 0.7); slips.push([y1, fl]);
+        if (t.source !== 'label') { rx.fillStyle = C.uv; rx.fillRect(x0 + (x1 - x0) * 0.74, y1 - sh * t.left, (x1 - x0) * 0.2, sh * t.left); } });
+      (window as unknown as { __btSlips?: number[][] }).__btSlips = slips; // (tests: each slip's foot and its pigeonhole's floor)
       // reveal, the clock: the fetch wheel's time left, and a cross for each refused fetch
       if (shown('wallclock')) { const [cx, cy, cr] = A.clock as number[], [X, Y] = P([cx, cy]), R = cr * k * 0.85, left = Math.max(0, 1 - v.chainAge);
         if (left > 0) { rx.fillStyle = C.uv; rx.beginPath(); rx.moveTo(X, Y); rx.arc(X, Y, R * 0.7, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); rx.closePath(); rx.fill(); }

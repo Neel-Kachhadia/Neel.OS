@@ -90,14 +90,14 @@ The simulation line "What the README guarantees is below." is approved and not l
 | bharatterminal.question | The vanishing / data | 2 lines × 16 |
 | bharatterminal.headline | Missing data stays missing | 36 (3–5 words) |
 | bharatterminal.sentence | BharatTerminal is a desktop research terminal for Indian markets that keeps your data and keys on your own machine. | 130 |
-| bharatterminal.caption | Time runs 12 times faster and every price is invented. The README keeps the latest NIFTY tick for {15–60 s} (here, the longest) and an option chain for {15 s}. {BharatTerminal does not place live broker orders and is not financial advice.} | 280 |
-| bharatterminal.live.live | The feed is live. Each NIFTY price is chalked up as its tick arrives, and the option rows are fetched again as their time runs out. Every price here is invented. | 180 |
+| bharatterminal.caption | [DRAFT] Time runs 6 times faster and every price is invented. The README keeps the latest NIFTY tick for {15–60 s} (here, the shortest) and an option chain for {15 s}. {BharatTerminal does not place live broker orders and is not financial advice.} | 280 |
+| bharatterminal.live.live | [DRAFT] The feed is live. The top row is chalked up by hand from the ticks, and the other rows are fetched again before their time runs out. Every price here is invented. | 180 |
 | bharatterminal.live.live-guess | Guessing is on, but nothing has run out yet: every price on the board still came from a source. | 180 |
-| bharatterminal.live.cut-wait | The feed is cut. The last NIFTY prices stay up only until their time runs out; then they are wiped. | 180 |
-| bharatterminal.live.cut-blank | The feed is cut and its last prices have run out, so the NIFTY row is blank. Nothing is guessed in their place. | 180 |
+| bharatterminal.live.cut-wait | [DRAFT] The feed is cut. The top row’s last prices stay up only until their time runs out; then they are wiped. | 180 |
+| bharatterminal.live.cut-blank | [DRAFT] The feed is cut and its last prices have run out, so the top row is blank. Nothing is guessed in their place. | 180 |
 | bharatterminal.live.cut-guess | The feed is cut and its last prices have run out. The board now shows guesses that look like prices, each stamped GUESSED. This is what BharatTerminal's rule forbids. | 180 |
-| bharatterminal.live.limited-blank | The exchange is refusing option-chain requests. The option rows ran out and stay blank until a request succeeds. | 180 |
-| bharatterminal.live.limited-guess | The exchange is refusing option-chain requests. The option rows ran out, and the board fills them with guesses, each stamped GUESSED. | 180 |
+| bharatterminal.live.limited-blank | [DRAFT] The exchange is refusing option-chain requests. The board’s other rows ran out and stay blank until a request succeeds. | 180 |
+| bharatterminal.live.limited-guess | [DRAFT] The exchange is refusing option-chain requests. The board’s other rows ran out, and the board fills them with guesses, each stamped GUESSED. | 180 |
 | bharatterminal.live.back | The feed is back. Real prices fill the blanks. | 180 |
 | bharatterminal.live.back-guess | The feed is back. Real prices replace the guesses, which had drifted from them. | 180 |
 | bharatterminal.verdict.1 | When the feed went quiet, the board went blank: no price was guessed. | 90 |
@@ -191,6 +191,23 @@ Figures in {braces} are README words through `part()`, kept verbatim.
 | neurofin.sign (painted) | ACCOUNTS & ADVICE, with હિસાબ પેઢી ("accounts house") small beneath; tins SAVINGS / SPENDING / GOALS | set dressing |
 | neurofin.ledger (painted live) | columns Kind · Particulars · Rupees · Paid from; paid from: "spending tin", "goals tin", "savings (short)", "split 3 ways" (salary), "drawer", "into the drawer" (salary, one drawer) | 16 |
 | neurofin.advice card (painted live) | Advice: "Salary split three ways" · "Most spent on {kind}" · "Spending low: {n} days to payday" · "{festival}: the goals tin is ready" · "Short: the rest paid from savings"; under one drawer the card is stamped UNSORTED | 36 |
+
+## BharatTerminal's painted quote board: period scrips [DRAFT]
+
+The board in the scene lists real companies that traded in Bombay before 1965 and are still listed today, chalked under period short names. Prices are invented (the plate says so); no logos. Each name needs both (a) a period source showing it quoted in Bombay and (b) a current listing. The four live lines and the caption marked [DRAFT] above changed with the board ("NIFTY row" and "option rows" became "top row" and "other rows"; the README's option chain stays in the case text).
+
+| on the board | period company | today | (a) traded in Bombay before 1965 | (b) listed today |
+|---|---|---|---|---|
+| TISCO | Tata Iron & Steel Co. (Ordinary and Deferred shares) | Tata Steel Ltd | Economic Weekly, 13 Oct 1951, "Stock Exchange" column: "Tata Deferreds have dropped from Rs. 1,880 to Rs. 1,850" ([PDF](https://www.epw.in/system/files/pdf/1951_3/40/gorwalacommitteereport_0.pdf)); Economic Weekly, 26 Jan 1955, "A Year of Relief", Tata Ordinary in its table of shares ([PDF](https://www.epw.in/system/files/pdf/1955_7/4-5/ayearofrelief.pdf)) | BSE 500470, NSE TATASTEEL ([Tata Steel, stock exchange information](https://www.tatasteel.com/investors/stock-exchange-compliances/stock-exchange-information/)) |
+| BOM. DYEING | Bombay Dyeing & Mfg. Co. | same name | Economic Weekly, 26 Jan 1955 (above): "Bombay Dyeings" in the table of shares; also quoted ex-dividend in the 16 Apr 1949 column ([PDF](https://www.epw.in/hi/system/files/pdf/1949_1/16/shadows_of_deflation.pdf)) | BSE 500020, NSE BOMDYEING ([TradingView](https://se.tradingview.com/symbols/BSE-BOMDYEING)) |
+| A.C.C. | Associated Cement Companies | ACC Ltd | Economic Weekly, 16 Apr 1949, "Stock Exchange Trends" table: "A.C.C. Old"; text: "Associated Cements touched a new low at Rs. 140" (above) | BSE 500410, NSE ACC ([Wikipedia](https://en.wikipedia.org/wiki/ACC_(company))) |
+| TATA HYDRO | Tata Hydro-Electric Power Supply Co. | merged into Tata Power Co. Ltd in 2000 | Economic Weekly, 16 Apr 1949, "Stock Exchange Trends" table: "Tata Hydro" (above) | Tata Power on BSE and NSE ([Tata Power, stock exchange information](https://tatapower.com/investor-relations/stock-exchange-information.aspx)); the 2000 amalgamation ([Wikipedia](https://en.wikipedia.org/wiki/Tata_Power)). Check: Tata Hydro itself no longer exists; drop it if "still listed" must be the same company |
+| BOM. BURMAH | Bombay Burmah Trading Corporation | same name | Economic Weekly, 13 Oct 1951 (above): "Bombay Burmas are firmer"; 16 Apr 1949 table: "Bombay Burma Old" | BSE 501425, NSE BBTC ([stockanalysis.com](https://stockanalysis.com/quote/bom/501425)) |
+| MAHINDRA | Mahindra & Mahindra | same name | Listed on the Bombay Stock Exchange in 1956 (Mahindra & Mahindra, [Integrated Annual Report 2022-23](https://www.mahindra.com/annual-report-FY2023/6)); a company source, not a period one | NSE since 1996 ([Business Today](https://businesstoday.in/auto/story/mahindra-mahindra-completes-25-years-on-nse-317691-2022-01-03)); BSE |
+
+Dropped, not confirmed both ways: Century Spinning (no period source before 1965 found), Indian Hotels, Tata Chemicals, Voltas and L&T (no source for a Bombay listing before 1965 found; L&T became a public company in 1950 but its listing date is unconfirmed), Indian Iron and Scindia (quoted in 1951-55 but not listed today), Premier Automobiles (not listed today).
+
+Period details on the board: columns SCRIP, PREV, LAST, CHANGE, AT; prices to two decimals in quarter rupees (25 naye paise, after decimal coinage in 1957); times like "10.45". The rupee sign ₹ dates from 2010, so the board writes no currency sign: the hanging sign reads "QUOTATIONS · IN RUPEES".
 
 ## The tram's advertising board (one per stop) [DRAFT]
 

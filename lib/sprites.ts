@@ -34,7 +34,15 @@ export type Who = {
   gait?: number;
   /** headwear over the head: a pheta (turban) or a black topi */
   hat?: 'pheta' | 'topi';
+  /** the upper body's lean about the hips (radians; + toward `face`): the feet stay where they are */
+  lean?: number;
+  /** where the near hand goes (screen px): holding a pole, reaching for a paper; the arm bends to it */
+  grip?: [number, number];
+  /** a held slip goes into the case file under the arm: 0 in the hand, 1 gone into the file */
+  tuck?: number;
 };
+/** Where a drawn person's hands are (screen px), and the papers they hold (each its outline and the hand holding it). */
+export type Drawn = { near: [number, number]; far: [number, number]; papers: { poly: [number, number][]; hand: [number, number] }[] };
 // '#rrggbb' or 'rgb(r,g,b)' in, '#rrggbb' out: shaded colours stay mixable (a far trouser leg is its near leg's colour, a little darker)
 const rgbOf = (h: string) => (h.startsWith('#') ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) : (h.match(/[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map(Number));
 const mixHex = (a: string, b: string, t: number) => { const A = rgbOf(a), B = rgbOf(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
@@ -55,26 +63,32 @@ const HANDS: Record<string, number[][]> = { hold: [[0.19, 0.76], [0.04, 0.5]], s
  * A person standing (or seated) with feet at (X, Y), h px tall. Alive: breathing (shoulders and head rise ~1.2% on a ~3.6 s cycle),
  * and a walk cycle when pose is 'walk' (phase 0..1 drives the legs, the arms swing against them, the body bobs).
  */
-export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who = {}) {
+export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who = {}): Drawn {
   const { kind = 'shirt', pose = 'stand', face = 1, cloth = C.paper, cloth2 = '#1F4B55', skin = SKIN[0], hair = '#16302B', t = 0, seed = 0, phase = 0, mono, chit, file, seat = true } = w;
   const walk = pose === 'walk', seated = pose === 'sit' || pose === 'buried', gw = walk ? Math.max(0, Math.min(1, w.gait ?? 1)) : 0, ft = walk ? feetAt(phase, gw) : null;
   // the arms swing against the legs; the body is highest as the feet pass each other
   const breath = 0.012 * Math.sin((t / 3.6 + hash(seed, 3)) * Math.PI * 2), sw = ft ? (ft.near.u / REACH) * gw : 0, bob = ft ? (1 - Math.abs(ft.near.u - ft.far.u) / (2 * REACH)) * 0.012 * gw : 0;
   // standing, the weight moves slowly from leg to leg: the hips shift over the planted feet and the shoulders lean back against them
-  const hip = walk || seated ? 0 : 0.014 * Math.sin((t / 8.5 + hash(seed, 4)) * Math.PI * 2);
+  const hip = walk || seated || w.grip ? 0 : 0.014 * Math.sin((t / 8.5 + hash(seed, 4)) * Math.PI * 2);
   const U = (u: number, v: number) => u + (v <= 0.5 ? hip * (v / 0.5) : hip * (1 - (v - 0.5) * 1.6)) + (pose === 'read' && v > 0.84 ? 0.012 : 0);
   // everything above the hips rises with the breath
   const V = (v: number) => (v > 0.45 ? 0.45 + (v - 0.45) * (1 + breath) : v) + bob - (pose === 'read' && v > 0.84 ? 0.01 : 0);
-  const S = (u: number, v: number): [number, number] => [X + U(u, v) * h * face, Y - V(v) * h];
+  // the lean turns everything above the hips about them (the legs and feet stay put)
+  const ln = w.lean ?? 0, lc = Math.cos(ln), ls = Math.sin(ln);
+  const S = (u: number, v: number): [number, number] => { let a = U(u, v), b = V(v); if (ln && b > 0.5) { const du = a, dv = b - 0.5; a = du * lc + dv * ls; b = 0.5 + dv * lc - du * ls; } return [X + a * h * face, Y - b * h]; };
+  // a point on screen in the body's own (unleaned) coordinates: where a gripping hand goes
+  const body = ([px, py]: [number, number]) => { const a = (px - X) / (h * face), b = (Y - py) / h, dv = b - 0.5; return ln ? [a * lc - dv * ls, 0.5 + a * ls + dv * lc] : [a, b]; };
   const col = (c: string) => mono ?? c;
   const shade = (c: string) => mixHex(c, '#13231C', 0.25);
   const poly = (pts: number[][], c: string) => { x.fillStyle = col(c); x.beginPath(); pts.forEach(([u, v], i) => { const [a, b] = S(u, v); if (i) x.lineTo(a, b); else x.moveTo(a, b); }); x.closePath(); x.fill(); };
   const ell = (u: number, v: number, ru: number, rv: number, c: string) => { const [a, b] = S(u, v); x.fillStyle = col(c); x.beginPath(); x.ellipse(a, b, ru * h, rv * h * (v > 0.45 ? 1 + breath : 1), 0, 0, 7); x.fill(); };
   const limb = (a: number[], b: number[], wd: number, c: string) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * wd / 2, ny = (dx / L) * wd / 2; poly([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], c); };
   let [far, near] = HANDS[pose] ?? HANDS.stand; if (walk) { far = [far[0] + sw * 0.09, far[1]]; near = [near[0] - sw * 0.09, near[1]]; }
+  // V lifts what is above the hips with the breath: undo it so the hand lands on the point (the hand is drawn 0.006 h low)
+  if (w.grip) { const [gu, g0] = body(w.grip), gv = g0 - bob; near = [gu, gv > 0.45 ? 0.45 + (gv - 0.45) / (1 + breath) : gv]; }
   // a hand: a palm and a thumb on the side facing forward
   const hand = (u: number, v: number) => { ell(u, v - 0.006, 0.021, 0.027, skin); ell(u + 0.016, v + 0.004, 0.009, 0.013, skin); };
-  const arm = (hd: number[], c: string, wd = 0.045) => { const sh = [hd[0] > 0 ? 0.03 : -0.03, 0.79], el = hd[1] > 0.95 ? [hd[0] * 0.6 + 0.05, 0.96] : hd[1] > 0.6 ? [hd[0] * 0.35 + 0.04, 0.64] : [hd[0] * 0.5, 0.65]; ell(sh[0], 0.78, wd * 0.62, wd * 0.62, c); limb(sh, el, wd, c); limb(el, hd, wd * 0.85, c); hand(hd[0], hd[1]); };
+  const arm = (hd: number[], c: string, wd = 0.045) => { const sh = [hd[0] > 0 ? 0.03 : -0.03, 0.79], el = w.grip && hd === near ? [(sh[0] + hd[0]) / 2 + 0.02 * Math.sign(hd[0] || 1), (sh[1] + hd[1]) / 2 - 0.05] : hd[1] > 0.95 ? [hd[0] * 0.6 + 0.05, 0.96] : hd[1] > 0.6 ? [hd[0] * 0.35 + 0.04, 0.64] : [hd[0] * 0.5, 0.65]; ell(sh[0], 0.78, wd * 0.62, wd * 0.62, c); limb(sh, el, wd, c); limb(el, hd, wd * 0.85, c); hand(hd[0], hd[1]); };
   const legs = (c: string, top = 0.5, wd = 0.062) => {
     // seated: a stool under the hips, thighs forward to the knee, shins down to the feet (a clerk behind a sill is clipped above them)
     if (seated) { if (pose === 'buried') return; if (seat) poly([[-0.09, 0.43], [0.07, 0.43], [0.07, 0.4], [-0.09, 0.4]], '#3A2A1C'); if (seat) { limb([-0.075, 0.4], [-0.085, 0], 0.016, '#3A2A1C'); limb([0.055, 0.4], [0.065, 0], 0.016, '#3A2A1C'); }
@@ -105,7 +119,11 @@ export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: num
   if (w.hat === 'topi') poly([[-0.055, 0.955], [0.065, 0.955], [0.055, 1.0], [-0.045, 0.995]], C.ink);
   if (pose === 'read') poly([[0.08, 0.55], [0.3, 0.57], [0.29, 0.8], [0.07, 0.78]], C.paper);
   if (pose === 'bag') poly([[0, 0.4], [0.1, 0.4], [0.1, 0.49], [0, 0.49]], '#4A2226');
-  if (chit) poly([[near[0] - 0.01, near[1] + 0.02], [near[0] + 0.1, near[1] + 0.03], [near[0] + 0.1, near[1] + 0.09], [near[0] - 0.01, near[1] + 0.08]], chit);
+  const out: Drawn = { near: S(near[0], near[1]), far: S(far[0], far[1]), papers: [] };
+  if (pose === 'read') out.papers.push({ poly: ([[0.08, 0.55], [0.3, 0.57], [0.29, 0.8], [0.07, 0.78]] as number[][]).map(([u, v]) => S(u, v)), hand: out.near });
+  // a slip between finger and thumb: its corner in the hand; tucked, it slides down into the file
+  if (chit) { const k = 1 - Math.max(0, Math.min(1, w.tuck ?? 0)); if (k > 0) { const q = [[near[0] - 0.02, near[1] - 0.01], [near[0] + 0.09, near[1]], [near[0] + 0.09, near[1] + 0.065 * k], [near[0] - 0.02, near[1] + 0.055 * k]]; poly(q, chit); out.papers.push({ poly: q.map(([u, v]) => S(u, v)), hand: out.near }); } }
+  return out;
 }
 
 /** A ceiling fan seen from below and in front: four blades turning about (X, Y), R px long, flattened by the view. */

@@ -271,42 +271,49 @@ test('Ride the tram lands with the Investigator in the saloon, the conductor on 
   }
 });
 
-// Nobody walking behind the tram shows in its platform's open front (the Investigator is the only figure on the platform). With the
-// walkers' clock stepped through a whole lap (window.__streetT), each frame is drawn with the pavement's people and without them
-// (window.__streetNoPeople): inside the opening the two are identical, while on busy stops people do pass behind it (the check bites).
-test('nobody walking behind the tram shows in its open platform', async ({ page }) => {
+// Whoever walks behind the tram shows through its platform's open front, hidden only where something is drawn in front (the dash,
+// the poles, the conductor, the bulkhead), and is never left out for a frame. With the walkers' clock stepped through a whole lap
+// (window.__streetT) and the riders left out (window.__streetNoRider), each frame is drawn with the pavement's people and without
+// them (window.__streetNoPeople): where a walker's box crosses the opening, the two differ inside it.
+test('a walker passing behind the tram shows in the platform opening wherever nothing is in front, and is never left out', async ({ page }) => {
   test.setTimeout(240000);
-  await page.addInitScript(() => { (window as any).__streetLog = true; });
+  await page.addInitScript(() => { (window as any).__streetLog = true; (window as any).__streetNoRider = true; });
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
   const at = (id: string, k: number) => page.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
-  let behind = 0;
+  let passes = 0;
   for (const id of STOPS) {
     await at(id, -0.3); await at(id, 0.1);
     await page.waitForFunction((id) => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith(id + '|') && P.ready && performance.now() - P.readyAt > 600), id, { timeout: 30000 });
     await at(id, 0.2 + 0.7 * 0.9);
     await expect.poll(() => page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id)).toBeCloseTo(0.9, 2);
-    const r = await page.evaluate((id) => new Promise<{ diff: number; behind: number }>(async (ok) => {
+    const r = await page.evaluate((id) => new Promise<{ seen: number[]; passes: number; counts: number[] }>(async (ok) => {
       const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1], c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!, d = c.width / P.W;
       const frame = (t: number, none: boolean) => new Promise<{ px: Uint8ClampedArray; log: any[]; L: number; T: number; W: number }>((done) => { w.__streetT = t; w.__streetNoPeople = none; w.__engine.stages.forEach((s: any) => (s.streetKey = '')); requestAnimationFrame(() => requestAnimationFrame(() => {
         const o = P.log.find((e: any) => e.k === 'opening').b, xs = [o[0], o[2], o[4], o[6]], ys = [o[1], o[3], o[5], o[7]];
         const L = Math.floor(Math.min(...xs) * d), T = Math.floor(Math.min(...ys) * d), R = Math.ceil(Math.max(...xs) * d), B = Math.ceil(Math.max(...ys) * d);
-        done({ px: c.getContext('2d')!.getImageData(L, T, R - L, B - T).data, log: P.log.slice(), L, T, W: R - L } as any); })); });
-      // inside the opening quad, 1 px in from its edges (its own anti-aliased edge pixels belong to the tram's silhouette)
+        done({ px: c.getContext('2d')!.getImageData(L, T, R - L, B - T).data, log: P.log.slice(), L, T, W: R - L }); })); });
       const inPoly = (p: number[], px: number, py: number) => { let o = false; for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) { const [xi, yi, xj, yj] = [p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1]]; if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) o = !o; } return o; };
-      const inside = (p: number[], px: number, py: number) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([ox, oy]) => inPoly(p, px + ox, py + oy));
-      let diff = 0, behind = 0;
+      const inside = (p: number[], px: number, py: number) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([ox, oy]) => inPoly(p, px + ox, py + oy));
+      const seen: number[] = [], counts: number[] = []; let passes = 0;
       for (let t = 0; t < 48; t += 0.8) {
         const A = await frame(t, false), B = await frame(t, true), o = A.log.find((e: any) => e.k === 'opening').b;
-        // (people who would pass behind it are left out: lib/street.ts logs them as 'walker' with the flag set)
-        if (A.log.some((e: any) => e.k === 'walker' && e.b[4] === 1)) behind++;
-        const AW = (A as any).W, AL = (A as any).L, AT = (A as any).T;
-        for (let i = 0; i < A.px.length; i += 4) if (inside(o, (AL + ((i / 4) % AW) + 0.5) / d, (AT + Math.floor(i / 4 / AW) + 0.5) / d) && Math.max(Math.abs(A.px[i] - B.px[i]), Math.abs(A.px[i + 1] - B.px[i + 1]), Math.abs(A.px[i + 2] - B.px[i + 2])) > 3) diff++;
+        const walkers = A.log.filter((e: any) => e.k === 'walker' && e.b[4] >= 0); counts.push(walkers.length);
+        for (const wk of walkers) {
+          const [l, tp, rr, bb] = wk.b; let area = 0, diff = 0;
+          for (let i = 0; i < A.px.length; i += 4) { const X = (A.L + ((i / 4) % A.W) + 0.5) / d, Y = (A.T + Math.floor(i / 4 / A.W) + 0.5) / d;
+            if (X < l || X > rr || Y < tp || Y > bb || !inside(o, X, Y)) continue; area++;
+            if (Math.max(Math.abs(A.px[i] - B.px[i]), Math.abs(A.px[i + 1] - B.px[i + 1]), Math.abs(A.px[i + 2] - B.px[i + 2])) > 3) diff++; }
+          // a real overlap (not a corner graze): the walker shows there
+          if (area * d * d > 400) { passes++; seen.push(diff / area); }
+        }
       }
-      w.__streetT = undefined; w.__streetNoPeople = false; ok({ diff, behind });
+      w.__streetT = undefined; w.__streetNoPeople = false; ok({ seen, passes, counts });
     }), id);
-    expect(r.diff, `${id}: pedestrian pixels in the platform's open front`).toBe(0);
-    behind += r.behind;
+    // busy stops: all seven walkers drawn in every frame (none ever left out)
+    if (r.counts.some((n) => n > 0)) expect(new Set(r.counts), `${id}: every walker drawn every frame`).toEqual(new Set([7]));
+    for (const f of r.seen) expect(f, `${id}: a walker behind the open platform is visible there`).toBeGreaterThan(0.08);
+    passes += r.passes;
   }
-  expect(behind, 'people do pass behind the platform (the check is not vacuous)').toBeGreaterThan(0);
+  expect(passes, 'people do pass behind the platform (the check is not vacuous)').toBeGreaterThan(0);
 });

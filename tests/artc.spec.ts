@@ -135,7 +135,7 @@ test('BharatTerminal room: a cut feed leaves the board blank, a guess is always 
   await room.getByRole('button', { name: 'Cut the feed' }).click();
   await expect(room.locator('.states')).toContainText('Feed: cut');
   // the last tick runs out (its time on screen, sped up), then the row is left blank
-  await expect(live).toContainText('the NIFTY row is blank', { timeout: 12000 });
+  await expect(live).toContainText('the top row is blank', { timeout: 12000 });
   await expect(live).toContainText('Nothing is guessed');
   await room.getByRole('button', { name: 'Guess a price' }).click();
   await expect(live).toContainText('stamped GUESSED');
@@ -178,4 +178,25 @@ test('NeuroFin room: sorted by kind fills the tins and pays each bill from its t
   // features as the README lists them: no card is classed as a measurement
   await expect(room.locator('.card .cls', { hasText: /^\s*measured/i })).toHaveCount(0);
   await expect(room.locator('.sim')).not.toContainText('Real results');
+});
+
+test('BharatTerminal board: figures change by hand (wiped, then chalked), never swapped at once; the back office\'s slips stand on their floors', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.goto('/?tier=mid#bharatterminal');
+  await page.waitForFunction(() => !!(window as any).__btBoard, null, { timeout: 30000 });
+  // watch the board for a few seconds, every frame
+  const r = await page.evaluate(() => new Promise<{ swaps: string[]; chalked: number; maxHands: number }>((ok) => {
+    const B = (window as any).__btBoard; let prev = B.tiles.map((t: any) => t.shown), chalked = 0, maxHands = 0; const swaps: string[] = []; const t0 = performance.now();
+    const f = () => { const now = B.tiles.map((t: any) => t.shown);
+      now.forEach((s: string | null, i: number) => { if (prev[i] !== null && s !== null && s !== prev[i]) swaps.push(`${i}: ${prev[i]} -> ${s}`); if (prev[i] === null && s !== null) chalked++; });
+      maxHands = Math.max(maxHands, B.tiles.filter((t: any) => t.job && t.job.kind !== 'fade').length); prev = now;
+      if (performance.now() - t0 < 14000) requestAnimationFrame(f); else ok({ swaps, chalked, maxHands }); };
+    requestAnimationFrame(f); }));
+  expect(r.swaps, 'no figure swapped in an instant').toEqual([]);
+  expect(r.chalked, 'figures were chalked up by hand').toBeGreaterThan(0);
+  expect(r.maxHands).toBeLessThanOrEqual(2);
+  const room = page.locator('#bharatterminal'); await room.locator('.controls .plate').last().click(); // Reveal all
+  await page.waitForFunction(() => ((window as any).__btSlips ?? []).length > 6, null, { timeout: 10000 });
+  const slips: number[][] = await page.evaluate(() => (window as any).__btSlips);
+  for (const [foot, floor] of slips) expect(Math.abs(foot - floor), 'a slip standing on its pigeonhole\'s floor').toBeLessThanOrEqual(2);
 });

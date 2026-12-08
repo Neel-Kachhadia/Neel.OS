@@ -37,7 +37,7 @@ export function IntroLife() {
     // stays on the ticket: the next Tab enters the room (Room focusRoom). Without JS, /#artc opens the room.
     const ride = document.querySelector<HTMLAnchorElement>('.ticket-ride'), sec = document.getElementById('artc');
     // The glide sees itself through: if it stops short (anything but the visitor's own wheel, touch or key halting it), it carries on
-    // from where it is, to a target measured afresh; the third time, it goes there directly
+    // from where it is, to a target measured afresh, at the same smooth pace (never a jump: the ride keeps its pace)
     let rides = 0;
     const glide = () => {
       if (!sec) return;
@@ -46,13 +46,13 @@ export function IntroLife() {
       let tries = 0, lastY = scrollY, still = performance.now(), mine = true;
       const stopMine = () => { mine = false; };
       const own = ['wheel', 'touchstart', 'keydown'] as const; own.forEach((e) => addEventListener(e, stopMine, { once: true, passive: true }));
-      const send = (instant: boolean) => scrollTo({ top: target(), behavior: rm || instant ? 'instant' : 'smooth' });
+      const send = (instant: boolean) => scrollTo({ top: target(), behavior: rm || instant ? 'instant' : 'smooth' }); // (instant: reduced motion only)
       send(false);
       const watch = (now: number) => {
         if (id !== rides || !mine) return own.forEach((e) => removeEventListener(e, stopMine));
         const off = Math.abs(target() - scrollY); if (off < 2) return own.forEach((e) => removeEventListener(e, stopMine));
         if (scrollY !== lastY) { lastY = scrollY; still = now; }
-        else if (now - still > 250) { if (++tries > 3) return own.forEach((e) => removeEventListener(e, stopMine)); send(tries >= 3); still = now; }
+        else if (now - still > 250) { if (++tries > 3) return own.forEach((e) => removeEventListener(e, stopMine)); send(false); still = now; }
         requestAnimationFrame(watch);
       };
       requestAnimationFrame(watch);

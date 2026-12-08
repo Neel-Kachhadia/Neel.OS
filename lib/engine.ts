@@ -490,6 +490,7 @@ class Engine {
     s.section.style.setProperty('--tx', `${slideOf(ride, W).toFixed(1)}px`);
     const x = this.streetX!; x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const [dx, dy] = drawStreet(x, P, ride, t, busy, fade, arrive);
+    P.log?.push({ k: 'glide', b: [rideTo, ride, arriveTo, arrive, now] }); // (tests: where the scroll puts the ride and the arrival, and where they are drawn)
     s.section.style.setProperty('--ix', `${dx.toFixed(1)}px`); s.section.style.setProperty('--iy', `${dy.toFixed(1)}px`);
   }
 
@@ -517,6 +518,9 @@ function follow(o: { x: number; v: number }, to: number, dt: number, snap: boole
   for (let i = 0; i < n; i++) { o.v += (w * w * (to - o.x) - 2 * w * o.v) * h; o.v = Math.max(-vmax, Math.min(vmax, o.v)); o.x += o.v * h; }
   if (Math.abs(to - o.x) < 2e-4 && Math.abs(o.v) < 5e-3) { o.x = to; o.v = 0; }
   const cap = vmax / 60; if (Math.abs(o.x - x0) > cap) { o.x = x0 + Math.sign(o.x - x0) * cap; o.v = Math.sign(o.v) * Math.min(Math.abs(o.v), vmax); }
+  // it only ever closes on where the scroll is: never past it, never carried away from it (the ride's pace is the scroll's, or slower)
+  const lo = Math.min(x0, to), hi = Math.max(x0, to); if (o.x < lo || o.x > hi) { o.x = Math.max(lo, Math.min(hi, o.x)); o.v = o.x === to ? 0 : o.v; }
+  if ((to - o.x) * o.v < 0) o.v = 0;
   o.x = Math.max(0, Math.min(1, o.x)); return o.x;
 }
 

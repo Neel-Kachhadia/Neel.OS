@@ -18,19 +18,19 @@ export const bharatterminal = {
   // no measured results exist: the house line says the prices are invented and what is below
   sim: 'A simulation of how BharatTerminal works. Every price is invented, not market data; what the README states is below.',
   role: 'Solo project',
-  // the sim reads both times from the README cells: a tick is kept for the longest of its range, the chain for its 15 s
-  simInput: { tickTtl: seconds(fig('bt.tick.ttl').quote)[1], chainTtl: seconds(fig('bt.chain.ttl').quote)[0] },
-  caption: [`Time runs ${SPEED} times faster and every price is invented. The README keeps the latest NIFTY tick for `, TICK, ' (here, the longest) and an option chain for ', CHAIN, '. ', part('bt.scope', 'BharatTerminal does not place live broker orders and is not financial advice.')] as Seg[],
+  // the sim reads both times from the README cells: a tick is kept for the shortest of its range, the chain for its 15 s
+  simInput: { tickTtl: seconds(fig('bt.tick.ttl').quote)[0], chainTtl: seconds(fig('bt.chain.ttl').quote)[0] },
+  caption: [`Time runs ${SPEED} times faster and every price is invented. The README keeps the latest NIFTY tick for `, TICK, ' (here, the shortest) and an option chain for ', CHAIN, '. ', part('bt.scope', 'BharatTerminal does not place live broker orders and is not financial advice.')] as Seg[],
   controls: { mode: 'When a price runs out', cut: 'Cut the feed', restore: 'Restore the feed', limit: 'Exchange rate-limits' },
   modes: { blank: 'Leave it blank (BharatTerminal)', guess: 'Guess a price' },
   live: {
-    live: ['The feed is live. Each NIFTY price is chalked up as its tick arrives, and the option rows are fetched again as their time runs out. Every price here is invented.'] as Seg[],
+    live: ['The feed is live. The top row is chalked up by hand from the ticks, and the other rows are fetched again before their time runs out. Every price here is invented.'] as Seg[],
     'live-guess': ['Guessing is on, but nothing has run out yet: every price on the board still came from a source.'] as Seg[],
-    'cut-wait': ['The feed is cut. The last NIFTY prices stay up only until their time runs out; then they are wiped.'] as Seg[],
-    'cut-blank': ['The feed is cut and its last prices have run out, so the NIFTY row is blank. Nothing is guessed in their place.'] as Seg[],
+    'cut-wait': ['The feed is cut. The top row’s last prices stay up only until their time runs out; then they are wiped.'] as Seg[],
+    'cut-blank': ['The feed is cut and its last prices have run out, so the top row is blank. Nothing is guessed in their place.'] as Seg[],
     'cut-guess': ['The feed is cut and its last prices have run out. The board now shows guesses that look like prices, each stamped GUESSED. This is what BharatTerminal\'s rule forbids.'] as Seg[],
-    'limited-blank': ['The exchange is refusing option-chain requests. The option rows ran out and stay blank until a request succeeds.'] as Seg[],
-    'limited-guess': ['The exchange is refusing option-chain requests. The option rows ran out, and the board fills them with guesses, each stamped GUESSED.'] as Seg[],
+    'limited-blank': ['The exchange is refusing option-chain requests. The board’s other rows ran out and stay blank until a request succeeds.'] as Seg[],
+    'limited-guess': ['The exchange is refusing option-chain requests. The board’s other rows ran out, and the board fills them with guesses, each stamped GUESSED.'] as Seg[],
     back: ['The feed is back. Real prices fill the blanks.'] as Seg[],
     'back-guess': ['The feed is back. Real prices replace the guesses, which had drifted from them.'] as Seg[],
   } satisfies Record<BtState, Seg[]>,
