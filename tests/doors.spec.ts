@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+// the ride and the arrival drawn exactly where the scroll puts them (no glide): these tests read a frame right after a jump (motion.spec covers the glide)
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => { (window as any).__streetSnap = true; }); });
 
 // The doors on the street (lib/street.ts), from what each frame drew, in order (window.__streetLog):
 // - no pedestrian (passer-by, cast or the Investigator on the pavement) is drawn under a building door layer (leaves, its light, the
@@ -64,7 +66,8 @@ test('doors: nobody drawn under a building door; an open platform, no tram door;
       // on arrival he is in the saloon, behind the window by the bulkhead, not on the platform
       const sal0 = log.find((e) => e.k === 'investigator-saloon')?.b, win = log.find((e) => e.k === 'saloon-window')?.b;
       if (a <= 0.1) { expect(!!sal0 && !!win, `${where}: the Investigator in the saloon`).toBe(true); const cx = (sal0![0] + sal0![2]) / 2;
-        expect(cx > win![0] && cx < win![2] && cx < plat[0], `${where}: behind the saloon window, not on the platform`).toBe(true);
+        // (seated by the window until 0.03; then he walks along the saloon toward the bulkhead door, still inside)
+        expect((a > 0.03 || (cx > win![0] && cx < win![2])) && cx < plat[0], `${where}: behind the saloon window, not on the platform`).toBe(true);
         expect(log.some((e) => e.k === 'investigator'), `${where}: not outside yet`).toBe(false); }
       // his way out: door -> platform -> step -> road, in order; beside the conductor, never overlapping him
       const st = log.find((e) => e.k === 'inv-stage')?.b[0];
@@ -178,11 +181,13 @@ test('the tram hides everything behind it; its platform is open; its truck dark 
     for (const a of [0, 0.3, 0.5, 0.9]) {
       await at(id, 0.2 + 0.7 * a);
       await expect.poll(() => page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id)).toBeCloseTo(a, 2);
+      await page.waitForTimeout(250); // anyone who walked settles into standing first: the two frames are then one moment
       const r = await page.evaluate((id) => new Promise<{ n: number; bad: number[][]; adPx: number; adLines: number; row: number[][]; front: number[]; grab: number[]; gold: number; tn: number; open: number; fn: number; board: number[]; red: number[]; col: number[] }>((ok) => {
         const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1];
         const grab = (plain: boolean, f: (d: Uint8ClampedArray, c: HTMLCanvasElement) => void) => { w.__streetPlain = plain; w.__engine.stages.forEach((s: any) => (s.streetKey = '')); requestAnimationFrame(() => requestAnimationFrame(() => { const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!; f(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, c); })); };
+        w.__streetT = 500; // the clock-driven life (walkers, the reader's page) held still: both frames at one moment
         grab(false, (A) => grab(true, (B, c) => {
-          w.__streetPlain = false; w.__engine.stages.forEach((s: any) => (s.streetKey = ''));
+          w.__streetPlain = false; delete w.__streetT; w.__engine.stages.forEach((s: any) => (s.streetKey = ''));
           const d = c.width / P.W, polys = P.log.filter((e: any) => e.k === 'outline').map((e: any) => e.b);
           const inPoly = (p: number[], px: number, py: number) => { let o = false; for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) { const [xi, yi, xj, yj] = [p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1]]; if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) o = !o; } return o; };
           const inside = (px: number, py: number) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([ox, oy]) => polys.some((p: number[]) => inPoly(p, px + ox, py + oy)));
@@ -292,8 +297,9 @@ test('nobody walking behind the tram shows in its open platform', async ({ page 
       const inside = (p: number[], px: number, py: number) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([ox, oy]) => inPoly(p, px + ox, py + oy));
       let diff = 0, behind = 0;
       for (let t = 0; t < 48; t += 0.8) {
-        const A = await frame(t, false), B = await frame(t, true), o = A.log.find((e: any) => e.k === 'opening').b, xs = [o[0], o[2], o[4], o[6]], ys = [o[1], o[3], o[5], o[7]];
-        if (A.log.some((e: any) => e.k === 'person' && e.b[2] > Math.min(...xs) && e.b[0] < Math.max(...xs) && e.b[3] > Math.min(...ys) && e.b[1] < Math.max(...ys))) behind++;
+        const A = await frame(t, false), B = await frame(t, true), o = A.log.find((e: any) => e.k === 'opening').b;
+        // (people who would pass behind it are left out: lib/street.ts logs them as 'walker' with the flag set)
+        if (A.log.some((e: any) => e.k === 'walker' && e.b[4] === 1)) behind++;
         const AW = (A as any).W, AL = (A as any).L, AT = (A as any).T;
         for (let i = 0; i < A.px.length; i += 4) if (inside(o, (AL + ((i / 4) % AW) + 0.5) / d, (AT + Math.floor(i / 4 / AW) + 0.5) / d) && Math.max(Math.abs(A.px[i] - B.px[i]), Math.abs(A.px[i + 1] - B.px[i + 1]), Math.abs(A.px[i + 2] - B.px[i + 2])) > 3) diff++;
       }

@@ -3,7 +3,7 @@
 // Painted in the code painter's language: form-following dabs over paper, the intro's dusk palette, a low sun from behind-left with
 // warm rims, a slight perspective (side faces toward the vanishing point), period figures from lib/sprites. Panoramas are painted
 // once per stop in idle slices as the stop approaches; each frame only places them and walks the figures.
-import { person, flutter, along, SKIN, type Who } from './sprites';
+import { person, flutter, along, feetAt, SKIN, STRIDE, type Who } from './sprites';
 
 export type Kind = 'telegraph' | 'newspaper' | 'hotel' | 'bank' | 'exchange' | 'shop';
 export const STOPS: Record<string, Kind> = { artc: 'telegraph', inferscale: 'newspaper', fleetright: 'hotel', kavachpay: 'bank', bharatterminal: 'exchange', neurofin: 'shop' };
@@ -100,7 +100,13 @@ export type Painted = { W: number; H: number; s: number; X0: number; F0: number;
   /** the ad panel's smallest lettering (CSS px) and its box (read by tests/doors.spec.ts) */
   adPx?: number; adBox?: number[]; adLines?: number;
   /** the ad's lettering box (CSS px) and its board and lettering colours (RGB, RGB), for the tests */
-  adText?: number[]; adCol?: number[] };
+  adText?: number[]; adCol?: number[];
+  /** how each moving figure last stood (gaitOf), so it turns the way it moves and its stride runs by distance */
+  mo?: Map<string, Track>;
+  /** the passengers riding this stop's tram (seeded per stop: the same every visit) */
+  pax?: Pax[];
+  /** someone drawn this frame is still settling from a walk into standing: draw the next frame too */
+  settling?: boolean };
 const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
 const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 120 }) : setTimeout(f, 16));
 
@@ -304,6 +310,7 @@ const CLOTH = ['#D5DFCE', '#1F4B55', '#7B1F24', '#C9B78A', '#175C39'];
 export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number, t: number, busy: boolean, fade = true, a = 0): number[] {
   const { W, H, s, X0, F0, U, g } = P, slide = slideOf(ride, W), rock = a > 0 && a < 0.16 ? U * 0.006 * Math.sin((a / 0.16) * Math.PI * 2) * (1 - a / 0.16) : 0;
   P.log = typeof window !== 'undefined' && (window as unknown as { __streetLog?: boolean }).__streetLog ? [] : undefined;
+  P.settling = false;
   // never a blank frame: until the painting is ready (a fast scroll can outrun the idle slices) a quick flat sketch of the same
   // street stands in, and the painting crossfades over it (a cut when motion is reduced or on the Still tier)
   const k = !P.ready ? 0 : fade ? Math.min(1, (performance.now() - P.readyAt) / 400) : 1;
@@ -325,15 +332,24 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   P.log?.push({ k: 'fade', b: [k] });
   // people on the pavement, in front of the doors: the walkers (busy streets; a little faster than the street slides), then the cast.
   // Foreground layers (people, the tram) are code-drawn or painted whole, so they stay fully opaque while the street crossfades.
+  // anyone on the pavement who would show partly in the platform's opening (or within 10 px of it) is left out for that frame: no
+  // sliver of a person at the dash's edge (the Investigator is not on the pavement there)
+  const ob = open.reduce((b, [px, py]) => [Math.min(b[0], px), Math.min(b[1], py), Math.max(b[2], px), Math.max(b[3], py)], [Infinity, Infinity, -Infinity, -Infinity]);
+  const nearOpen = (b: number[]) => b[2] > ob[0] - 10 && b[0] < ob[2] + 10 && b[3] > ob[1] - 10 && b[1] < ob[3] + 10;
   if (busy && !noPeople) {
     for (let i = 0; i < 7; i++) {
-      const dir = i % 3 ? 1 : -1, wx = (((((i * 0.37 + 0.11) * W * 2.2 + slide + dir * t * U * 0.05) % (W * 1.4)) + W * 1.4) % (W * 1.4)) - W * 0.2, h = U * PED * (0.98 + (i % 3) * 0.02), wy = g + U * 0.042;
-      person(x, wx, wy, h, { kind: KINDS[i], pose: 'walk', face: dir, phase: (t * 0.9 + i * 0.3) % 1, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t });
-      P.log?.push({ k: 'person', b: fig(wx, wy, h) });
+      // each walks at its own pace along the pavement (the street slides under them as the tram rides); the stride by ground distance
+      const dir = i % 3 ? 1 : -1, gx = ((((i * 0.37 + 0.11) * W * 2.2 + dir * t * U * 0.07) % (W * 1.4)) + W * 1.4) % (W * 1.4) - W * 0.2, wx = gx + slide, h = U * PED * (0.98 + (i % 3) * 0.02), wy = g + U * 0.042;
+      const b = fig(wx, wy, h), gt = gaitOf(P, `walker${i}`, gx, wy, h, dir, true);
+      P.log?.push({ k: 'walker', b: [...b, nearOpen(b) ? 1 : 0] });
+      if (nearOpen(b)) continue;
+      person(x, wx, wy, h, { kind: KINDS[i], pose: 'walk', ...gt.who, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t });
+      P.log?.push({ k: 'person', b });
     }
   }
   for (const [fx, fy, h, w, lift] of noPeople ? [] : c.figs) {
-    person(x, fx, fy, h, w); P.log?.push({ k: 'person', b: fig(fx, fy, h) });
+    const b = fig(fx, fy, h); P.log?.push({ k: 'walker', b: [...b, nearOpen(b) ? 1 : 0] }); if (nearOpen(b)) continue;
+    person(x, fx, fy, h, w); P.log?.push({ k: 'person', b });
     if (lift !== undefined) flutter(x, fx - h * 0.2, fy - h * (0.66 + 0.3 * lift), h * 0.36, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C');
   }
   x.restore(); P.log?.push({ k: 'opening', b: [T.F(1e-4, T.Y(0.13)), T.F(1, T.Y(0.13)), T.F(1, T.Y(0.62)), T.F(1e-4, T.Y(0.62))].flatMap(([px, py]) => [px + rock, py + bob]) });
@@ -382,13 +398,9 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   if (!hide) { onPlatform(x, T, () => person(x, T.cond, T.plat[3], T.hC, CONDUCTOR)); }
   P.log?.push({ k: 'conductor', b: fig(T.cond, T.plat[3], T.hC) }, { k: 'conductor-hand', b: [T.cond - T.hC * 0.19, T.plat[3] - T.hC * 0.76] },
     { k: 'conductor-body', b: [T.poleX - T.hC * 0.025, T.plat[3] - T.hC, T.cond + T.hC * 0.12, T.plat[3]] });
-  // the Investigator riding inside the saloon: a silhouette through the window by the bulkhead; from 0.1 he walks to the bulkhead door
-  if (a < 0.2 && !hide) {
-    const [wx, wr] = T.windows[T.windows.length - 1], w0 = wx + rock, w1 = wr + rock, sx = (w0 + w1) / 2 + (w1 - w0 + T.hR * 0.5) * sm(Ba(0.1, 0.2)), sy = T.Y(0.24) + bob + T.hR;
-    x.save(); x.beginPath(); x.rect(w0, T.Y(0.2) + bob, w1 - w0, T.Y(0.42) - T.Y(0.2)); x.clip();
-    person(x, sx, sy, T.hR, { ...INV, face: 1, pose: a > 0.1 ? 'walk' : 'stand', phase: Ba(0.1, 0.2) * 2, mono: css(mix(K.ink, K.teal, 0.25)) }); x.restore();
-    P.log?.push({ k: 'investigator-saloon', b: fig(sx, sy, T.hR) }, { k: 'saloon-window', b: [w0, T.Y(0.2) + bob, w1, T.Y(0.42) + bob] });
-  }
+  // the passengers behind the saloon's glass, and the Investigator among them in the window by the bulkhead until he gets up (0.1)
+  // and walks to the bulkhead door (0.2); only he gets off: the others ride on with the tram
+  saloon(x, P, T, rock, bob, a, slide, busy ? t : 0, hide);
   // then out: in the doorway (only what is in the door shows), on the platform (through its open side), on the step, the road
   if (c.me && !c.entering && !hide) { const [fx, fy, h, w] = c.me;
     if (c.stage === 0) { x.save(); x.beginPath(); dq.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.clip(); onPlatform(x, T, () => person(x, fx, fy, h, w)); x.restore(); }
@@ -397,6 +409,93 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     const f = w.face ?? 1; P.log?.push({ k: 'inv-body', b: [f > 0 ? fx - h * 0.11 : fx - h * 0.16, fy - h, f > 0 ? fx + h * 0.16 : fx + h * 0.11, fy] }); }
   return [P.door[0] + slide, P.door[1]];
 }
+/** How a figure last moved (per stop, per figure): its ground position, the way it faced, and when it last moved. */
+type Track = { x: number; y: number; face: number; moved: number; ph: number };
+/** A figure's walk from how it actually moved since its last frame (gx: its position on the ground, CSS px): it faces the way it
+ *  moves, never walking backwards; the cycle runs by ground distance, one stride per STRIDE body heights, so each planted foot stays
+ *  put; when it stops it settles into standing, feet together, within ~0.12 s. `rest`: the way it faces once settled (its script's).
+ *  `stride` false: it moves but does not stride (stepping down off the tram, toward us). */
+function gaitOf(P: Painted, id: string, gx: number, gy: number, h: number, rest: number, stride: boolean, turn = false) {
+  const mo = (P.mo ??= new Map()), now = performance.now() / 1000, o = mo.get(id), dx = o ? gx - o.x : 0;
+  const tr: Track = o ?? { x: gx, y: gy, face: rest, moved: -1e9, ph: (rest * gx) / (STRIDE * h) };
+  // a step of more than a fifth of the screen is a jump (a walker coming round again, a stop re-entered), not movement
+  const jump = Math.abs(dx) > P.W * 0.2;
+  // the cycle advances by the distance walked (always forward: it faces the way it goes), one cycle per STRIDE body heights
+  // (under 0.15 px a frame, the last creep of the scroll's glide, counts as standing)
+  if (stride && !jump && Math.abs(dx) > 0.15) { tr.face = Math.sign(dx); tr.moved = now; tr.ph += Math.abs(dx) / (STRIDE * h); }
+  if (!stride) tr.moved = -1e9;
+  tr.x = gx; tr.y = gy; mo.set(id, tr);
+  const g = Math.max(0, 1 - (now - tr.moved) / 0.12); if (g > 0) P.settling = true;
+  if (g <= 0 && turn) tr.face = rest; // settled: it turns only where its script turns it (to watch, to talk)
+  const face = tr.face, phase = tr.ph, f = feetAt(phase, g);
+  // for the tests: its feet on the ground (CSS px), which is planted, its facing, phase and gait, where it is and how far it moved
+  P.log?.push({ k: `feet:${id}`, b: [gx + face * h * f.near.u, f.near.down ? 1 : 0, gx + face * h * f.far.u, f.far.down ? 1 : 0, face, phase, g, gx, jump ? 0 : dx] });
+  return { who: { face, phase, gait: g } as Who, walking: g > 0, face, phase, gait: g };
+}
+
+/** One passenger: which window, where across it (0..1), height (as the Investigator's), seated, and what they are doing. */
+type Pax = { win: number; u: number; h: number; sit: boolean; act: 'stand' | 'read' | 'strap'; who: Who; sway: number };
+const PAX_KINDS: Who['kind'][] = ['shirt', 'kurta', 'jacket', 'sari', 'shirt', 'kurta', 'jacket', 'boy'];
+/** The passengers for this stop (seeded by its building: each stop always the same): 5-8 across the saloon's windows but the
+ *  Investigator's, one or two to a window; seated and standing, varied heights and headwear, one reading a newspaper, one on a strap. */
+function paxOf(P: Painted, n: number): Pax[] {
+  if (P.pax) return P.pax;
+  const kinds = Object.keys(KIND_SEED), R = rnd(1 + KIND_SEED[P.dest.kind ?? 'shop'] * 977 + kinds.length), out: Pax[] = [];
+  const wins = n - 1, total = Math.min(8, Math.max(5, wins + 1 + Math.floor(R() * 3)));
+  const per = Array(wins).fill(1); for (let k = wins; k < total; k++) { let i = Math.floor(R() * wins); for (let j = 0; j < wins && per[i] >= 2; j++) i = (i + 1) % wins; per[i]++; }
+  const reader = Math.floor(R() * total), strap = (reader + 1 + Math.floor(R() * (total - 1))) % total;
+  let m = 0;
+  per.forEach((c, win) => { for (let j = 0; j < c; j++, m++) {
+    const act = m === reader ? 'read' : m === strap ? 'strap' : 'stand', sit = act === 'read' || (act === 'stand' && R() < 0.45);
+    const kind = PAX_KINDS[Math.floor(R() * PAX_KINDS.length)], hat = kind === 'shirt' && R() < 0.5 ? 'pheta' as const : kind === 'boy' || kind === 'sari' ? undefined : R() < 0.3 ? 'topi' as const : undefined;
+    out.push({ win, u: c === 1 ? 0.35 + R() * 0.3 : j === 0 ? 0.22 + R() * 0.1 : 0.66 + R() * 0.12, h: 0.86 + R() * 0.2, sit, act,
+      who: { kind, face: R() < 0.5 ? 1 : -1, cloth: CLOTH[Math.floor(R() * 5)], cloth2: CLOTH[Math.floor(R() * 5)], skin: SKIN[Math.floor(R() * 4)], seed: 90 + m, hat }, sway: R() * 6 }); }
+  });
+  return (P.pax = out);
+}
+const KIND_SEED: Record<string, number> = { telegraph: 1, newspaper: 2, hotel: 3, bank: 4, exchange: 5, shop: 6 };
+/** A colour seen through the tinted glass from the street: darker, lower in contrast. */
+const dim = (c: string) => css(mix(mix(hex(c), SHADE, 0.66), K.brass, 0.1));
+
+/** The saloon's windows: the passengers as soft figures against the lit saloon, behind tinted glass (they sway as the tram moves; the
+ *  reader turns a page now and then), and the Investigator in the window by the bulkhead in full colour, a little brighter, until he
+ *  gets up (0.03) and walks along the saloon to the bulkhead door (0.2), at a walking pace (his stride does the easing). */
+function saloon(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tramAt>, rock: number, bob: number, a: number, slide: number, t: number, hide: boolean) {
+  const y0 = T.Y(0.2) + bob, y1 = T.Y(0.42) + bob, n = T.windows.length, pax = paxOf(P, n), hI = T.hR, Ba = (a0: number, a1: number) => cl((a - a0) / (a1 - a0));
+  // the tram's sway: with the run (the distance slid) while it rides, and its rock as it settles
+  const swayOf = (p: Pax) => Math.sin(slide / (P.U * 0.35) + p.sway) * hI * 0.012 * cl(slide / (P.W * 0.05)) + rock * 1.4;
+  for (const [i, [wl, wr]] of T.windows.entries()) {
+    const w0 = wl + rock, w1 = wr + rock, ps = pax.filter((p) => p.win === i);
+    x.save(); x.beginPath(); x.rect(w0, y0, w1 - w0, y1 - y0); x.clip();
+    for (const p of ps) {
+      const h = hI * p.h, px = w0 + (w1 - w0) * p.u + swayOf(p), top = p.sit ? y0 + (y1 - y0) * 0.32 : y0 + (y1 - y0) * (p.act === 'strap' ? 0.12 : 0.04), py = top + h;
+      const who: Who = { ...p.who, cloth: dim(p.who.cloth!), cloth2: dim(p.who.cloth2!), skin: dim(p.who.skin!), hair: dim('#16302B'), pose: p.act === 'strap' ? 'strap' : 'stand', t: 0 };
+      if (p.act === 'strap') edge(x, [px + p.who.face! * h * 0.08, y0], [px + p.who.face! * h * 0.08, py - h * 1.12], mix(SHADE, K.brass, 0.35), Math.max(1, h * 0.012)); // the ceiling strap
+      person(x, px, py, h, who);
+      if (p.act === 'read') { // the newspaper held up, its near page turning now and then (busy stops, by the clock)
+        const f = p.who.face!, turn = t ? cl(((t + p.sway * 3) % 9) / 0.7) : 1, flip = Math.cos(Math.PI * sm(turn)), L = px + f * h * 0.06, R2 = px + f * h * 0.34, mid = (L + R2) / 2;
+        const pg = (l: number, r: number, c: RGB) => { x.fillStyle = css(c); x.beginPath(); x.moveTo(l, py - h * 0.94); x.lineTo(r, py - h * 0.95); x.lineTo(r, py - h * 0.62); x.lineTo(l, py - h * 0.61); x.closePath(); x.fill(); };
+        pg(L, R2, mix(mix(K.paper, SHADE, 0.45), K.brass, 0.1)); pg(mid, mid + (R2 - mid) * flip, mix(mix(K.paper, SHADE, 0.35), K.brass, 0.1));
+        x.globalAlpha = 0.5; pg(L + f * h * 0.03, L + f * h * 0.12, mix(K.ink, SHADE, 0.4)); x.globalAlpha = 1;
+      }
+      P.log?.push({ k: 'passenger', b: [...fig(px, py, h), i] });
+    }
+    // the glass: a faint warm sheen over them, the window's middle rail across
+    x.globalAlpha = 0.22; x.fillStyle = css(LIT); x.fillRect(w0, y0, w1 - w0, y1 - y0); x.globalAlpha = 1;
+    x.restore();
+    edge(x, [w0, (y0 + y1) / 2], [w1, (y0 + y1) / 2], mix(K.paper, K.ink, 0.45), 1.2);
+  }
+  if (a < 0.2 && !hide) {
+    const [wl, wr] = T.windows[n - 1], w0 = wl + rock, w1 = wr + rock, sx = (w0 + w1) / 2 + ((w1 - w0) / 2 + hI * 0.35) * Ba(0.03, 0.2), sy = y0 + (y1 - y0) * 0.18 + hI;
+    const gt = gaitOf(P, 'inv-saloon', sx - rock, sy, hI, 1, true); // (along the saloon's floor: the tram's rock is not his walking)
+    x.save(); x.beginPath(); x.rect(w0, y0, w1 - w0, y1 - y0); x.clip();
+    person(x, sx, sy, hI, { ...INV, ...gt.who, pose: gt.walking ? 'walk' : 'stand', cloth: css(mix(hex(INV.cloth!), K.paper, 0.15)), cloth2: css(mix(hex(INV.cloth2!), RIM, 0.2)) });
+    x.globalAlpha = 0.06; x.fillStyle = css(LIT); x.fillRect(w0, y0, w1 - w0, y1 - y0); x.globalAlpha = 1; x.restore();
+    edge(x, [w0, (y0 + y1) / 2], [w1, (y0 + y1) / 2], mix(K.paper, K.ink, 0.45), 1.2);
+    P.log?.push({ k: 'investigator-saloon', b: fig(sx, sy, hI) }, { k: 'saloon-window', b: [w0, y0, w1, y1] });
+  }
+}
+
 /** a figure's box (feet at x, y; h tall) */
 const fig = (fx: number, fy: number, h: number) => [fx - h * 0.3, fy - h, fx + h * 0.3, fy];
 /** A standing pedestrian on the pavement (x U): the walkers and the tram are sized against it. */
@@ -563,17 +662,21 @@ function cast(P: Painted, a: number, slide: number, rock: number, busy: boolean)
       fx = p[0] + (q[0] - p[0]) * u; fy = p[1] + (q[1] - p[1]) * u; ph = stage + u; h = hR; }
     else if (a < 0.82) { const u = B(0.45, 0.82); [fx, fy, ph] = pk(walk, u, hR); h = hR + (hP - hR) * u; }
     else { const u = sm(B(0.84, 1)); fx = dX - dw * 0.6 + dw * 0.6 * u; fy = g + U * 0.02 - U * 0.016 * u; ph = u * 1.2; h = hP * (1 - 0.05 * u); entering = Math.abs(fx - dX) < dw * 0.25; }
-    const pushing = k !== 'shop' && k !== 'exchange' && a > 0.79 && a < 0.9;
-    me = [fx, fy, h, { ...INV, face: stage < 3 ? -1 : 1, pose: pushing ? 'talk' : a > 0.98 || (a > 0.79 && a < 0.84) ? 'stand' : 'walk', phase: ph, chit: k === 'telegraph' && a > 0.84 ? '#D5DFCE' : undefined }];
+    const pushing = k !== 'shop' && k !== 'exchange' && a > 0.79 && a < 0.9; void ph;
+    // he faces the way he moves (scrolling back, he turns and walks back), his stride by distance; stopped, he stands. Stepping out
+    // and down (the doorway, the platform, the step) he moves toward us, not along: no stride, he steps down whole
+    const gt = gaitOf(P, 'inv', fx - slide, fy, h, stage < 3 ? -1 : 1, stage >= 3, stage < 3);
+    me = [fx, fy, h, { ...INV, ...gt.who, pose: gt.walking ? 'walk' : pushing ? 'talk' : 'stand', chit: k === 'telegraph' && a > 0.84 ? '#D5DFCE' : undefined }];
   }
   if (busy && a > 0) { // the passer-by: walks in, steps back toward the shopfront to let the Investigator by, turns to watch
     const xs = dc + (dX - dc) * 0.7, w = sm(B(0, 0.5)), q = sm(B(0.5, 0.62)), px = xs + W * 0.6 * (1 - w), py = g + U * 0.03 - U * 0.026 * q;
-    figs.push([px, py, U * 0.15 - U * 0.01 * q, { kind: 'kurta', cloth: '#D5DFCE', cloth2: '#1F4B55', skin: SKIN[0], seed: 21, face: a > 0.72 ? 1 : -1, pose: a < 0.62 ? 'walk' : 'stand', phase: (W * 0.6 * w + U * 0.03 * q) / (U * 0.13) }]);
+    const hp = U * 0.15 - U * 0.01 * q, gt = gaitOf(P, 'passer', px - slide, py, hp, a > 0.72 ? 1 : -1, true, a > 0.62);
+    figs.push([px, py, hp, { kind: 'kurta', cloth: '#D5DFCE', cloth2: '#1F4B55', skin: SKIN[0], seed: 21, ...gt.who, pose: gt.walking ? 'walk' : 'stand' }]);
   }
   if (k === 'telegraph') figs.push([dX + dw * 0.9, gp, U * 0.145, { kind: 'shirt', cloth: MANILA, cloth2: '#1F4B55', skin: SKIN[2], seed: 31, face: -1, pose: a > 0.68 && a < 0.84 ? 'talk' : 'stand', chit: a < 0.84 ? '#D5DFCE' : undefined }]);
   if (k === 'newspaper') figs.push([dX + dw * 1.0, gp, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#7B1F24', skin: SKIN[3], seed: 41, face: -1, pose: 'talk' }, sm(B(0.5, 0.7))]);
-  if (k === 'exchange' && a > 0.74) { const u = sm(B(0.74, 1)); figs.push([dX + U * 0.5 * u, g + U * 0.03 * u + U * 0.004, U * 0.145, { kind: 'shirt', cloth: '#D5DFCE', cloth2: '#13231C', skin: SKIN[0], seed: 51, face: 1, pose: 'walk', phase: u * 4, chit: '#D5DFCE' }]); }
-  if (k === 'shop' && a > 0.6) { const u = sm(B(0.6, 0.74)); figs.push([dX + dw * 0.5 * u, g + U * 0.004 + U * 0.008 * u, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#175C39', skin: SKIN[1], seed: 61, face: -1, pose: u < 1 ? 'walk' : 'talk', phase: u * 1.5 }]); }
+  if (k === 'exchange' && a > 0.74) { const u = sm(B(0.74, 1)), rx = dX + U * 0.5 * u, gt = gaitOf(P, 'runner', rx - slide, 0, U * 0.145, 1, true); figs.push([rx, g + U * 0.03 * u + U * 0.004, U * 0.145, { kind: 'shirt', cloth: '#D5DFCE', cloth2: '#13231C', skin: SKIN[0], seed: 51, ...gt.who, pose: gt.walking ? 'walk' : 'stand', chit: '#D5DFCE' }]); }
+  if (k === 'shop' && a > 0.6) { const u = sm(B(0.6, 0.74)), bx = dX + dw * 0.5 * u, gt = gaitOf(P, 'boy', bx - slide, 0, U * 0.12, -1, true, u >= 1); figs.push([bx, g + U * 0.004 + U * 0.008 * u, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#175C39', skin: SKIN[1], seed: 61, ...gt.who, pose: gt.walking ? 'walk' : 'talk' }]); }
   figs.sort((p, q) => p[1] - q[1]); // by depth; the Investigator goes over them all (passers-by step aside, never across him)
   return { figs, me, entering, stage };
 }

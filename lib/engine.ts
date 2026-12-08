@@ -90,6 +90,8 @@ class Stage {
   rect = new DOMRect(); revealAll = false; panel: HTMLElement | null; band = '';
   /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
   iris = -1; arrive = -1; streetKey = ''; reached = '';
+  /** the ride and the arrival as drawn: they glide toward where the scroll puts them (follow), never jump; when last drawn (s) */
+  rideS = { x: 0, v: 0 }; arrS = { x: 0, v: 0 }; drawn = -1;
   /** the manifest comes with the page for the intro; a room's is fetched before its scene first loads (its stop needs none) */
   constructor(el: HTMLElement, manifest?: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = el.dataset.stage!; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
 }
@@ -135,10 +137,22 @@ class Engine {
     // Auto never goes above Reduced when the OS asks for reduced motion; a tier the visitor picks is honoured
     const o = override(), t = fromHints(hints()); this.setTier(o ?? (this.osRm && t === 'high' ? 'mid' : t), !!o);
     // the page opens on its paintings; the first scroll, pointer or key makes the WebGL context and the scenes come alive in place
-    const wake = () => { WAKE.forEach((e) => removeEventListener(e, wake, true)); this.wake(); };
-    WAKE.forEach((e) => addEventListener(e, wake, { capture: true, passive: true }));
+    // Starting WebGL is heavy (a context, a shader, every near scene reloaded for the new tier): it never runs inside the visitor's
+    // gesture. A press or tap wakes it only once its click has been delivered (or the gesture was cancelled), and then in a later task,
+    // so a first click or tap on a ticket, a link or a button lands and acts whether or not the engine has started.
+    let armed = true, held = false;
+    const go = () => { if (!armed) return; armed = false; WAKE.forEach((e) => removeEventListener(e, on, true)); GESTURE_END.forEach((e) => removeEventListener(e, end, true)); setTimeout(() => requestAnimationFrame(() => this.wake()), 0); };
+    const end = () => { if (held) { held = false; setTimeout(go, 0); } };
+    const on = (e: Event) => {
+      if (e.type === 'pointerdown' || e.type === 'touchstart') { held = true; setTimeout(() => { if (held) { held = false; go(); } }, 1500); return; } // a long press: wake anyway
+      if (held && e.type === 'pointermove' && (e as PointerEvent).pointerType !== 'mouse') return; // a finger moving in its tap
+      if (held && e.type === 'pointermove') return; // a mouse held down: still the same click
+      go();
+    };
+    WAKE.forEach((e) => addEventListener(e, on, { capture: true, passive: true }));
+    GESTURE_END.forEach((e) => addEventListener(e, end, { capture: false, passive: true }));
     // landed deep (a section URL, a hash) or already scrolled before the engine started: the intro isn't what's on screen, so no wait
-    if (scrollY > innerHeight * 0.5) wake();
+    if (scrollY > innerHeight * 0.5) go();
     addEventListener('resize', () => this.resize());
     requestAnimationFrame((t) => { this.last = t; this.frame(t); });
   }
@@ -337,7 +351,7 @@ class Engine {
       this.bandOf(s);
       const r = s.el.getBoundingClientRect(); if (r.width !== s.rect.width || r.height !== s.rect.height) { if (s.loaded) this.layout(s); } s.rect = r;
       // a case's stop: the tram ride, the arrival, then the iris
-      if (s.section.dataset.iris !== undefined) this.stop(s);
+      if (s.section.dataset.iris !== undefined) this.stop(s, dt);
       const vis = r.bottom > 0 && r.top < innerHeight; if (!vis || !s.loaded) continue;
       this.camera(s, dt, gpu);
       const hit = this.lamp.on ? this.hitAt(s, this.lamp.x, this.lamp.y) : -1;
@@ -429,7 +443,7 @@ class Engine {
 
   /** A case's stop: the tram ride down Dalal Street to its building, the title card on the signboard, the arrival, then the iris on
    *  the door. Still tier: the open door drawn once, then a cut. Reduced motion: the open door held still, then a crossfade (.rm .iris). */
-  stop(s: Stage) {
+  stop(s: Stage, dt = 1 / 60) {
     const vh = innerHeight, sec = s.section.getBoundingClientRect(), top = sec.top, raw = (-top - vh * (RIDE + ARRIVE)) / (vh * IRIS), still = this.tier === 'lite' && !this.rm;
     // the door opens on a ready room: a room's code loads 2.5 screens ahead (lib/rooms.tsx), so only a jump into the iris itself can
     // reach it first; until the painter is registered (3 s at most, if its code never comes) the street holds at the closed door.
@@ -457,12 +471,18 @@ class Engine {
       this.painted.set(pk, P); this.prepares.push(pk);
     }
     if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
-    const ride = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : ((window as unknown as { __streetT?: number }).__streetT ?? performance.now() / 1000); // (__streetT: tests only, the walkers' clock)
+    const rideTo = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : ((window as unknown as { __streetT?: number }).__streetT ?? performance.now() / 1000); // (__streetT: tests only, the walkers' clock)
     // the arrival by scroll position (never the clock): reversible; reduced motion and Still hold its last frame, at the open door
-    const arrive = still || this.rm ? 1 : Math.max(0, Math.min(1, (-top - vh * RIDE) / (vh * ARRIVE)));
+    const arriveTo = still || this.rm ? 1 : Math.max(0, Math.min(1, (-top - vh * RIDE) / (vh * ARRIVE)));
+    // both glide toward where the scroll puts them on a critically damped spring at the display's frame rate (a wheel tick plays as a
+    // ~0.2 s glide, never a jump); fast scrolling catches up quicker, but the street slides at most 1.5 screen widths a second and the
+    // arrival runs at most 1.6 of its length a second. Snapped: reduced motion, Still, a stop just come on screen (a jump), tests
+    const now = performance.now() / 1000, snap = still || this.rm || now - s.drawn > 0.25 || !!(window as unknown as { __streetSnap?: boolean }).__streetSnap; s.drawn = now;
+    const slope = 1.6 * 2.2 * Math.max(0.05, 1 - s.rideS.x) ** 1.2; // the street's slide per unit of ride, in screen widths (slideOf)
+    const ride = follow(s.rideS, rideTo, dt, snap, 1.5 / slope), arrive = follow(s.arrS, arriveTo, dt, snap, 1.6);
     if (s.arrive !== arrive) { s.arrive = arrive; s.section.style.setProperty('--arrive', arrive.toFixed(4)); }
     // redrawn when the ride or the arrival moves, while it paints in, and every frame while people walk
-    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && fading(P))) return; s.streetKey = key;
+    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && fading(P)) && !P.settling) return; s.streetKey = key;
     const dpr = Math.min(devicePixelRatio, this.tier === 'high' ? 1.5 : 1);
     if (!this.street) { this.street = document.createElement('canvas'); this.streetX = this.street.getContext('2d')!; }
     const c = this.street; if (c.parentElement !== iEl) { iEl.prepend(c); this.stages.forEach((x) => { if (x !== s) x.streetKey = ''; }); }
@@ -488,8 +508,22 @@ function quad(el: HTMLElement, q: [number, number][]) {
   el.style.transform = `matrix3d(${a / w},${d / w},0,${g / w},${b / ht},${e / ht},0,${h / ht},0,0,1,0,${x0},${y0},0,1)`;
 }
 
+/** A critically damped spring (omega 18: a step settles in ~0.25 s) from where it is drawn toward `to`, its speed capped at `vmax`
+ *  per second; substepped so a long frame stays stable. Snapped: at `to` at once. Returns the new value. */
+function follow(o: { x: number; v: number }, to: number, dt: number, snap: boolean, vmax: number) {
+  if (snap) { o.x = to; o.v = 0; return to; }
+  // a long frame (a slow machine, a busy moment) moves it no further than a 60 Hz frame would: slower, never a jump
+  const x0 = o.x, w = 18, n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n;
+  for (let i = 0; i < n; i++) { o.v += (w * w * (to - o.x) - 2 * w * o.v) * h; o.v = Math.max(-vmax, Math.min(vmax, o.v)); o.x += o.v * h; }
+  if (Math.abs(to - o.x) < 2e-4 && Math.abs(o.v) < 5e-3) { o.x = to; o.v = 0; }
+  const cap = vmax / 60; if (Math.abs(o.x - x0) > cap) { o.x = x0 + Math.sign(o.x - x0) * cap; o.v = Math.sign(o.v) * Math.min(Math.abs(o.v), vmax); }
+  o.x = Math.max(0, Math.min(1, o.x)); return o.x;
+}
+
 /** The interactions that wake WebGL. */
 const WAKE = ['scroll', 'wheel', 'pointermove', 'pointerdown', 'touchstart', 'keydown'] as const;
+/** The end of a press or tap: its click (bubbling, so after the page's own handlers), or the gesture given up. */
+const GESTURE_END = ['click', 'pointercancel', 'touchcancel', 'dragstart'] as const;
 
 export const engine = new Engine();
 if (typeof window !== 'undefined') (window as unknown as { __engine: Engine }).__engine = engine;

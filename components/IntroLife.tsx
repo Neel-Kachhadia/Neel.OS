@@ -36,9 +36,26 @@ export function IntroLife() {
     // stopped, its doors open, the Investigator inside; his step-down plays as the visitor scrolls on (reduced motion: a jump). Focus
     // stays on the ticket: the next Tab enters the room (Room focusRoom). Without JS, /#artc opens the room.
     const ride = document.querySelector<HTMLAnchorElement>('.ticket-ride'), sec = document.getElementById('artc');
+    // The glide sees itself through: if it stops short (anything but the visitor's own wheel, touch or key halting it), it carries on
+    // from where it is, to a target measured afresh; the third time, it goes there directly
+    let rides = 0;
     const glide = () => {
-      const rm = document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (sec) scrollTo({ top: sec.getBoundingClientRect().top + scrollY + innerHeight * 0.2 + 2, behavior: rm ? 'instant' : 'smooth' });
+      if (!sec) return;
+      const rm = document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches, id = ++rides;
+      const target = () => sec.getBoundingClientRect().top + scrollY + innerHeight * 0.2 + 2;
+      let tries = 0, lastY = scrollY, still = performance.now(), mine = true;
+      const stopMine = () => { mine = false; };
+      const own = ['wheel', 'touchstart', 'keydown'] as const; own.forEach((e) => addEventListener(e, stopMine, { once: true, passive: true }));
+      const send = (instant: boolean) => scrollTo({ top: target(), behavior: rm || instant ? 'instant' : 'smooth' });
+      send(false);
+      const watch = (now: number) => {
+        if (id !== rides || !mine) return own.forEach((e) => removeEventListener(e, stopMine));
+        const off = Math.abs(target() - scrollY); if (off < 2) return own.forEach((e) => removeEventListener(e, stopMine));
+        if (scrollY !== lastY) { lastY = scrollY; still = now; }
+        else if (now - still > 250) { if (++tries > 3) return own.forEach((e) => removeEventListener(e, stopMine)); send(tries >= 3); still = now; }
+        requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
     };
     const go = (e: MouseEvent) => { if (!sec || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); glide(); };
     ride?.addEventListener('click', go); ride?.setAttribute('data-glide', '');

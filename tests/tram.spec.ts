@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+// the ride and the arrival drawn exactly where the scroll puts them (no glide): these tests read a frame right after a jump (motion.spec covers the glide)
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => { (window as any).__streetSnap = true; }); });
 
 // The tram between cases: the ride to the case's building (title card on its signboard; it ends 0.2 screens after the stop pins),
 // the arrival (0.7 screens: the tram stops, the Investigator walks to the door), then the iris on its door (0.6 screens).
@@ -81,10 +83,14 @@ test('fast scroll and jumps: the street is never blank, sketch first, painting a
 const arrive = (p: Page, id: string) => p.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id);
 // keep a frame of the stop's canvas under a name; diff = the share of pixels that differ between two kept frames
 const keep = (p: Page, id: string, name: string) => p.evaluate(([id, name]) => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
-  const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!; ((window as any).__frames ??= {})[name] = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-  const P = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))?.[1]; ((window as any).__who ??= {})[name] = (P?.log ?? []).filter((e: any) => ['tram', 'bulkhead-door', 'investigator-saloon', 'investigator', 'investigator-in'].includes(e.k)).flatMap((e: any) => [e.k.length, ...e.b]); ok();
+  const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!; ((window as any).__frames ??= {})[name] = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; (window as any).__cw = c.width;
+  const P = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))?.[1]; ((window as any).__inv ??= {})[name] = (P?.log ?? []).filter((e: any) => ['investigator', 'investigator-saloon', 'investigator-in'].includes(e.k)).map((e: any) => [...e.b, c.width / P.W]); ((window as any).__who ??= {})[name] = (P?.log ?? []).filter((e: any) => ['tram', 'bulkhead-door', 'investigator-saloon', 'investigator', 'investigator-in'].includes(e.k)).flatMap((e: any) => [e.k.length, ...e.b]); ok();
 }))), [id, name] as const);
-const diff = (p: Page, a: string, b: string) => p.evaluate(([a, b]) => { const A = (window as any).__frames[a], B = (window as any).__frames[b]; let n = 0; for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) n++; return n / (A.length / 4); }, [a, b] as const);
+// (skip: leave out the Investigator's own box in either frame: on the way back he faces the way he walks, so he is drawn mirrored)
+const diff = (p: Page, a: string, b: string, skip = false) => p.evaluate(([a, b, skip]) => { const w = window as any, A = w.__frames[a], B = w.__frames[b], cw = w.__cw;
+  const boxes: number[][] = skip ? [...(w.__inv[a] ?? []), ...(w.__inv[b] ?? [])] : [];
+  const out = (i: number) => { const px = (i / 4) % cw, py = Math.floor(i / 4 / cw); return boxes.some(([l, t, r, bt, d]) => px >= (l - 3) * d && px <= (r + 3) * d && py >= (t - 3) * d && py <= (bt + 3) * d); };
+  let n = 0; for (let i = 0; i < A.length; i += 4) if ((A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) && !out(i)) n++; return n / (A.length / 4); }, [a, b, skip] as const);
 
 test('the arrival runs by scroll and reverses on scroll up', async ({ page }) => {
   await page.addInitScript(() => { (window as any).__streetLog = true; });
@@ -105,8 +111,9 @@ test('the arrival runs by scroll and reverses on scroll up', async ({ page }) =>
     expect(await diff(page, a, b), `${marks[i - 1]} → ${marks[i]}: the frame changes`).toBeGreaterThan(0);
   }
   await at(page, id, 0.88);
-  // on the way up the same frame (a few scattered pixels of canvas resampling noise allowed: under 0.2%)
-  for (const k of [...marks].reverse()) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await keep(page, id, `up${k}`); expect(await diff(page, `down${k}`, `up${k}`), `at ${k} on the way up`).toBeLessThan(0.002); expect(moved(await who(`down${k}`), await who(`up${k}`)), `at ${k} on the way up: everything in the same place`).toBeLessThan(0.5); }
+  // on the way up the same frame (a few scattered pixels of canvas resampling noise allowed: under 0.2%), everyone in the same place;
+  // the Investigator walks back facing the way he goes, so his own box is left out of the pixel comparison
+  for (const k of [...marks].reverse()) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await keep(page, id, `up${k}`); expect(await diff(page, `down${k}`, `up${k}`, true), `at ${k} on the way up (all but the Investigator, who now faces back)`).toBeLessThan(0.002); expect(moved(await who(`down${k}`), await who(`up${k}`)), `at ${k} on the way up: everything in the same place`).toBeLessThan(0.5); }
   expect(await iris(page, id)).toBe(0); // the iris waits for the arrival
   await at(page, id, 1.2); await expect.poll(() => iris(page, id)).toBeCloseTo(0.5, 2);
 });
