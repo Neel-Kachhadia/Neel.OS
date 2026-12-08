@@ -1,6 +1,6 @@
 # MOODBOARD
 
-14 references, for technique and mood only; we copy nothing (no figure, title, layout or engraving is reproduced). Images and a contact sheet (`sheet.jpg`) are in `research/moodboard/` and gitignored, because several are copyrighted; the links below fetch them again.
+17 references, for technique and mood only (15-17: the tram's proportions and parts only); we copy nothing (no figure, title, layout or engraving is reproduced). Images and a contact sheet (`sheet.jpg`) are in `research/moodboard/` and gitignored, because several are copyrighted; the links below fetch them again.
 
 | NN | Reference | Kind | Source | Licence | What to take |
 |---|---|---|---|---|---|
@@ -18,6 +18,11 @@
 | 12 | The Dalles Dam Powerhouse cutaway, US Army Corps of Engineers, c. 1955 | Forensic | [link](https://commons.wikimedia.org/wiki/File:Dalles_Dam_illustration,_ca._1955_-_DPLA_-_440793dfa83abb7afc2b1c221251f035.jpg) | Public domain (US Gov) | Airbrushed section planes stay pure white while the interior is in soft graded shadow, with water drawn as swirling tone; the cut face itself is the light source |
 | 13 | Reserve Bank of India 100 rupees, Ashoka Lion Capital, obverse (P42a), 1949–57 series | Currency | [link](https://commons.wikimedia.org/wiki/File:India,_100_Rupees,_P42a_,_1949,_obverse.jpg) | Public domain (Commons) | Bilingual value panel (English inline-shaded caps over Devanagari) set inside a guilloche cartouche; one ink colour does all the work through line density |
 | 14 | Reserve Bank of India 10 rupees, dhow reverse (P-39a), 1949 series | Currency | [link](https://commons.wikimedia.org/wiki/File:India,_10_Rupees,_1949,_P-39a,_reverse.jpg) | Public domain (Commons) | The vignette is engraved entirely in parallel lines that swell and thin (sky, sail, sea), and the value is repeated in many scripts as a quiet multilingual column |
+| 15 | "The double deck BEST tram in Bombay", Photo Division, Government of India, 14 February 1952 | Tram | [link](https://commons.wikimedia.org/wiki/File:Mumbai_Tram_1952.jpg) | Public domain in India (PD-India; the page notes a US tag is also required) | Proportions and parts only: a long body (about three times its height), a cream window band over dark lower panels with a thin light waist rail, a low valance with two bogies under it, a roof overhang and a trolley pole, an open platform with a low tray near the rail. |
+| 16 | "Double Decker Electric Trams operated by BEST in 1920's", John Rossman (tramz.com) | Tram | [link](https://commons.wikimedia.org/wiki/File:Best-doubledecker-tram.jpg) | Public domain in India and the US (PD-India, US tag) | The front end: one round headlamp low on the dash, the route number on a plate beside it, windscreen panes above, a destination box over them; the lifeguard tray near the rail. |
+| 17 | "BEST double decker tram, 1920s", BEST Undertaking history page (author not given) | Tram | [link](https://commons.wikimedia.org/wiki/File:BEST-double-decker-tram.jpg) | Public domain in India and the US (PD-India, PD-India-URAA) | The end turned toward the camera at a three-quarter angle: how much of the front shows beside the long side. |
+
+Rows 15–17 are double-deckers, which often ran on two trucks (bogies). Our tram is a single-deck car, and single-deck cars like it ran on one four-wheel truck (Brill 21E style), so the street's tram keeps one truck; these photos are used for body parts, the front end and the three-quarter angle, not for the running gear.
 
 ## What the frames already take
 - 02 and 06: the Deco tower as the city's stand-in character, with fluted piers that give parallel light/shade stripes (intro tower).

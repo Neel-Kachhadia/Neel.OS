@@ -43,7 +43,7 @@ export function grain(x: CanvasRenderingContext2D) {
 }
 
 /** A building front in slight perspective: side faces toward the vanishing point (sides first, fronts over them), shade with a warm rim. */
-export type Bld = { l: number; r: number; t: number; g: number; u: number; seed: number; lit: number; kind?: Kind; vp: number[]; wall?: RGB };
+export type Bld = { l: number; r: number; t: number; g: number; u: number; seed: number; lit: number; kind?: Kind; vp: number[]; wall?: RGB; door?: number };
 export function* side(x: CanvasRenderingContext2D, b: Bld) {
   const { l, r, t, g, vp } = b, k = 0.07, P = (px: number, py: number) => [px + (vp[0] - px) * k, py + (vp[1] - py) * k];
   if (r < vp[0]) dabs(x, [[r, t], P(r, t), P(r, g), [r, g]], mix(SHADE, K.ink, 0.35), SHADE, () => 0.5, Math.atan2(vp[1] - t, vp[0] - r), 5, 7, 3); // in shade
@@ -59,32 +59,46 @@ export function* front(x: CanvasRenderingContext2D, b: Bld): Generator<void, num
   edge(x, [l - u * 0.008, t], [r + u * 0.008, t], RIM, 2.6); edge(x, [l, t], [l, g], mix(RIM, K.ink, 0.35), 1.6);
   // windows: lit warm or dark, shutters, a sill
   const shut = R() < 0.5 ? K.green : K.ox, ww = u * 0.04, wh = u * 0.058, k = b.kind;
+  const dx = b.door ?? (l + r) / 2; // the doorway: centred, or moved right of where the tram stops (tramGeo)
   for (let y = t + u * 0.05; y < g - u * 0.2; y += u * 0.1) for (let wx = l + u * 0.04; wx < r - u * 0.06; wx += u * 0.085) {
-    if (k && Math.abs(wx + ww / 2 - (l + r) / 2) < u * 0.09 && y > g - u * 0.36) continue;
+    if (k && Math.abs(wx + ww / 2 - dx) < u * 0.09 && y > g - u * 0.36) continue;
     const on = R() < b.lit; dabs(x, rect(wx, y, wx + ww, y + wh), on ? mix(LIT, K.brass, 0.4) : DARK, on ? LIT : mix(DARK, K.teal, 0.6), (_, py) => (py - y) / wh, Math.PI / 2, 3, 4, 2);
     x.fillStyle = css(mix(shut, K.ink, 0.25)); x.fillRect(wx - ww * 0.28, y, ww * 0.22, wh); x.fillRect(wx + ww * 1.06, y, ww * 0.22, wh);
     edge(x, [wx - 2, y + wh + 1], [wx + ww + 2, y + wh + 1], mix(RIM, K.ink, 0.45), 1.5);
   }
   yield;
   // ground floor: an arcade of shopfronts, warm inside where people still work
-  for (let ax = l + u * 0.03; ax < r - u * 0.08; ax += u * 0.13) { if (k && Math.abs(ax + u * 0.05 - (l + r) / 2) < u * 0.1) continue; const on = R() < b.lit; dabs(x, rect(ax, g - u * 0.12, ax + u * 0.1, g), DARK, on ? LIT : mix(DARK, K.brass, 0.3), (_, py) => (py - (g - u * 0.12)) / (u * 0.12), Math.PI / 2, 3, 5, 2); if (!on) { x.fillStyle = css(mix(K.paper, K.ink, 0.55)); x.fillRect(ax, g - u * 0.12, u * 0.1, u * 0.07); } }
+  for (let ax = l + u * 0.03; ax < r - u * 0.08; ax += u * 0.13) { if (k && Math.abs(ax + u * 0.05 - dx) < u * 0.1) continue; const on = R() < b.lit; dabs(x, rect(ax, g - u * 0.12, ax + u * 0.1, g), DARK, on ? LIT : mix(DARK, K.brass, 0.3), (_, py) => (py - (g - u * 0.12)) / (u * 0.12), Math.PI / 2, 3, 5, 2); if (!on) { x.fillStyle = css(mix(K.paper, K.ink, 0.55)); x.fillRect(ax, g - u * 0.12, u * 0.1, u * 0.07); } }
   // what tells the case buildings apart, then the doorway (the iris opens here)
   const cx = (l + r) / 2, I = mix(K.ink, wall, 0.15);
   if (k === 'telegraph') { edge(x, [cx, t], [cx, t - u * 0.09], I, 3); edge(x, [cx - u * 0.05, t - u * 0.07], [cx + u * 0.05, t - u * 0.07], I, 2); edge(x, [cx + u * 0.05, t - u * 0.07], [r + u * 0.3, t - u * 0.02], I, 1); }
   if (k === 'newspaper') [0.72, 0.84].forEach((f, i) => dabs(x, rect(l + w * f, t - u * (0.1 - i * 0.03), l + w * f + u * 0.035, t), mix(wall, K.ink, 0.55), mix(wall, RIM, 0.1), () => 0.4));
   if (k === 'hotel') for (let y = t + u * 0.11; y < g - u * 0.2; y += u * 0.1) edge(x, [l + u * 0.02, y], [r - u * 0.02, y], mix(K.ink, K.brass, 0.25), 3);
-  if (k === 'bank') { dabs(x, [[l - u * 0.01, t], [cx, t - u * 0.09], [r + u * 0.01, t]], mix(wall, K.ink, 0.5), mix(wall, RIM, 0.2), (px) => (px - l) / w, 0, 4, 7, 2); edge(x, [l - u * 0.01, t], [cx, t - u * 0.09], RIM, 2.5); for (let i = 0; i < 6; i++) { const px = l + w * (0.07 + i * 0.175); if (Math.abs(px - cx) > u * 0.1) dabs(x, rect(px, g - u * 0.34, px + u * 0.03, g), mix(wall, K.ink, 0.35), mix(K.paper, RIM, 0.3), (qx) => 1 - (qx - px) / (u * 0.03)); } }
+  if (k === 'bank') { dabs(x, [[l - u * 0.01, t], [cx, t - u * 0.09], [r + u * 0.01, t]], mix(wall, K.ink, 0.5), mix(wall, RIM, 0.2), (px) => (px - l) / w, 0, 4, 7, 2); edge(x, [l - u * 0.01, t], [cx, t - u * 0.09], RIM, 2.5); for (let i = 0; i < 6; i++) { const px = l + w * (0.07 + i * 0.175); if (Math.abs(px - dx) > u * 0.1) dabs(x, rect(px, g - u * 0.34, px + u * 0.03, g), mix(wall, K.ink, 0.35), mix(K.paper, RIM, 0.3), (qx) => 1 - (qx - px) / (u * 0.03)); } }
   if (k === 'exchange') { const tw = w * 0.32; dabs(x, rect(cx - tw / 2, t - u * 0.15, cx + tw / 2, t), mix(wall, K.ink, 0.55), mix(wall, RIM, 0.2), (_, py) => 1 - (py - t + u * 0.15) / (u * 0.15)); edge(x, [cx - tw / 2, t - u * 0.15], [cx + tw / 2, t - u * 0.15], RIM, 2.5); x.fillStyle = css(mix(K.brass, K.ink, 0.3)); x.beginPath(); x.arc(cx, t - u * 0.075, u * 0.045, 0, 7); x.fill(); x.fillStyle = css(mix(K.paper, K.teal, 0.2)); x.beginPath(); x.arc(cx, t - u * 0.075, u * 0.036, 0, 7); x.fill(); edge(x, [cx, t - u * 0.075], [cx + u * 0.02, t - u * 0.085], K.ink, 2); edge(x, [cx, t - u * 0.075], [cx, t - u * 0.1], K.ink, 1.5); }
   if (k === 'shop') for (let i = 0; i < 9; i++) { const ax = l + (w * i) / 9; dabs(x, [[ax, g - u * 0.2], [ax + w / 9, g - u * 0.2], [ax + w / 9 + u * 0.01, g - u * 0.15], [ax + u * 0.01, g - u * 0.15]], i % 2 ? mix(K.ox, K.ink, 0.3) : mix(K.paper, K.ink, 0.2), i % 2 ? K.ox : K.paper, () => 0.5, 0, 3, 5, 2); }
-  if (k) { const dw = Math.max(u * 0.1, 34), dh = u * 0.22; dabs(x, rect(cx - dw / 2 - 5, g - dh - 6, cx + dw / 2 + 5, g), mix(K.ink, wall, 0.2), mix(wall, K.ink, 0.4), () => 0.4); dabs(x, rect(cx - dw / 2, g - dh, cx + dw / 2, g), mix(LIT, K.ox, 0.25), mix(LIT, K.paper, 0.4), (_, py) => (py - g + dh) / dh, Math.PI / 2, 3, 6, 2); edge(x, [cx, g - dh], [cx, g], mix(K.ink, K.brass, 0.3), 2); edge(x, [cx - dw * 0.8, g - 2], [cx + dw * 0.8, g - 2], RIM, 3); }
-  yield; return cx;
+  if (k) { const dw = Math.max(u * 0.1, 34), dh = u * 0.22; dabs(x, rect(dx - dw / 2 - 5, g - dh - 6, dx + dw / 2 + 5, g), mix(K.ink, wall, 0.2), mix(wall, K.ink, 0.4), () => 0.4); dabs(x, rect(dx - dw / 2, g - dh, dx + dw / 2, g), mix(LIT, K.ox, 0.25), mix(LIT, K.paper, 0.4), (_, py) => (py - g + dh) / dh, Math.PI / 2, 3, 6, 2); edge(x, [dx - dw * 0.8, g - 2], [dx + dw * 0.8, g - 2], RIM, 3); }
+  yield; return dx;
 }
 
 const ease = (t: number) => 1 - (1 - t) ** 2.2; // the tram slows into the stop
 /** How far the destination still is to the right (CSS px): the signboard rides the same offset. */
 export const slideOf = (ride: number, W: number) => (1 - ease(ride)) * W * 1.6;
 
-export type Painted = { W: number; H: number; s: number; X0: number; F0: number; bg: HTMLCanvasElement; farC: HTMLCanvasElement; near: HTMLCanvasElement; tram: HTMLCanvasElement; door: number[]; ready: boolean; readyAt: number; U: number; g: number; row: Bld[]; dest: Bld; far: number[][]; win?: number[] };
+export type Painted = { W: number; H: number; s: number; X0: number; F0: number; bg: HTMLCanvasElement; farC: HTMLCanvasElement; near: HTMLCanvasElement; tram: HTMLCanvasElement; door: number[]; ready: boolean; readyAt: number; U: number; g: number; row: Bld[]; dest: Bld; far: number[][]; win?: number[];
+  /** the tram's body frame (CSS px; its canvas runs a little lower, to the rail, for the end face's base) */
+  th: number;
+  /** where the tram's body canvas sits on screen (CSS px, before the springs rock it); its running gear, painted once */
+  tx: number; ty: number; wheel?: HTMLCanvasElement; truck?: HTMLCanvasElement;
+  /** painted once with the street: the tram door's leaf (and its folded, shaded state), the building door's leaf (and shaded),
+   *  the doorway's light and its spill on the pavement */
+  tleaf?: HTMLCanvasElement; tleafD?: HTMLCanvasElement; dleaf?: HTMLCanvasElement; dleafD?: HTMLCanvasElement; dlight?: HTMLCanvasElement; spill?: HTMLCanvasElement;
+  /** what the last frame drew, in order (only while window.__streetLog is set; read by tests/doors.spec.ts) */
+  log?: { k: string; b: number[] }[];
+  /** the ad panel's smallest lettering (CSS px) and its box (read by tests/doors.spec.ts) */
+  adPx?: number; adBox?: number[]; adLines?: number;
+  /** the ad's lettering box (CSS px) and its board and lettering colours (RGB, RGB), for the tests */
+  adText?: number[]; adCol?: number[] };
 const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
 const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 120 }) : setTimeout(f, 16));
 
@@ -98,7 +112,9 @@ export function prepare(W: number, H: number, kind: Kind, busy: boolean, stop: n
   for (let i = 0, bx = fl; bx > X0 && i < 60; i++) { const sd = 31 + stop * 997 + i * 131, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx - bw, r: bx, t: g - H * (0.42 + r() * 0.3), g, u: U, seed: sd, lit, vp }); bx -= bw; }
   for (let i = 0, bx = fr; bx < W * 1.1 && i < 40; i++) { const sd = 77 + stop * 991 + i * 137, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx, r: bx + bw, t: g - H * (0.42 + r() * 0.3), g, u: U, seed: sd, lit, vp }); bx += bw; }
   const dest: Bld = { l: fl, r: fr, t: Math.max(H * 0.06, board.t - H * 0.09), g, u: U, seed: 5 + stop, lit: busy ? 0.4 : 0.15, kind, vp, wall: kind === 'bank' || kind === 'exchange' ? K.paper : undefined };
-  const P: Painted = { W, H, s, X0, F0, U, g, row, dest, far, bg: cv(W * s, H * s), farC: cv(W * 1.85 * s, H * s), near: cv(W * 2.85 * s, H * s), tram: cv(Math.min(W * 0.34, U * 0.58) * s, U * 0.36 * s), door: [(fl + fr) / 2, g - U * 0.11], ready: false, readyAt: 0 };
+  const P: Painted = { W, H, s, X0, F0, U, g, row, dest, far, bg: cv(W * s, H * s), farC: cv(W * 1.85 * s, H * s), near: cv(W * 2.85 * s, H * s), tram: cv(1, 1), th: U * 0.36, tx: 0, ty: 0, door: [(fl + fr) / 2, g - U * 0.11], ready: false, readyAt: 0 };
+  { const G = tramGeo(P), pad = G.h * 0.08; P.th = G.h; dest.door = G.bdoor; P.door = [G.bdoor, g - U * 0.11]; P.tx = G.edgeL - pad; P.ty = G.top - G.h * 0.4; P.tram = cv((Math.max(G.front + G.lg, G.F(1.04, G.top)[0]) + pad - P.tx) * s, (G.rail + 2 - P.ty) * s); }
+  document.fonts?.load(`400 ${Math.round(U * 0.02)}px Rozha`).catch(() => {}); // the destination box is lettered in the display face
   const gen = paint(P, busy, stop);
   const done = () => { P.ready = true; P.readyAt = performance.now(); };
   const step = () => { const end = performance.now() + 9; try { while (performance.now() < end) if (gen.next().done) return done(); } catch (e) { console.error('[street]', e); return done(); } ric(step); };
@@ -136,24 +152,147 @@ function* paint(P: Painted, busy: boolean, stop: number) {
   for (const b of row) yield* front(x, b);
   P.door = [yield* front(x, dest), g - U * 0.11];
   grain(x); yield;
-  // the tram, three-quarter view: its long side toward us, its front turned toward the street ahead
-  x = P.tram.getContext('2d')!; x.setTransform(s, 0, 0, s, 0, 0); R = rnd(11);
-  const tw = P.tram.width / s, th = P.tram.height / s, fw = tw * 0.14, sw = tw - fw, b0 = th * 0.92;
-  dabs(x, rect(0, th * 0.16, sw, th * 0.5), mix(K.paper, K.ink, 0.3), mix(K.paper, RIM, 0.3), (_, py) => 1 - (py - th * 0.16) / (th * 0.34), 0, 4, 8, 3);
-  dabs(x, rect(0, th * 0.5, sw, b0), mix(K.ox, K.ink, 0.45), mix(K.ox, K.brass, 0.3), (_, py) => 1 - (py - th * 0.5) / (b0 - th * 0.5), 0, 4, 8, 3);
-  dabs(x, [[sw, th * 0.16], [tw, th * 0.24], [tw, b0 - th * 0.05], [sw, b0]], mix(K.ox, K.ink, 0.6), mix(K.ox, K.ink, 0.25), () => 0.5, Math.PI / 2, 4, 6, 3);
-  for (let i = 0; i < 6; i++) { const wx = sw * (0.05 + i * 0.158); dabs(x, rect(wx, th * 0.21, wx + sw * 0.11, th * 0.44), mix(LIT, K.brass, 0.4), LIT, (_, py) => (py - th * 0.21) / (th * 0.23), Math.PI / 2, 3, 4, 2); }
-  edge(x, [0, th * 0.16], [sw, th * 0.16], RIM, 2.5); edge(x, [sw, th * 0.16], [tw, th * 0.24], RIM, 2); edge(x, [0, th * 0.5], [sw, th * 0.5], mix(K.brass, K.ink, 0.2), 3);
-  dabs(x, rect(sw * 0.05, th * 0.08, sw * 0.95, th * 0.16), mix(K.ink, K.teal, 0.3), mix(K.teal, K.sky, 0.3), () => 0.4, 0, 3, 6, 2);
-  grain(x);
+  // the building door's leaves and its light, painted once like the fronts
+  const dw = Math.max(U * 0.1, 34), dh = U * 0.22;
+  P.dleaf = sprite(s, dw / 2, dh, (x) => woodLeaf(x, dw / 2, dh, false)); P.dleafD = sprite(s, dw / 2, dh, (x) => woodLeaf(x, dw / 2, dh, true));
+  P.dlight = sprite(s, dw, dh, (x) => dabs(x, rect(0, 0, dw, dh), mix(LIT, K.brass, 0.3), mix(LIT, K.paper, 0.55), (_, py) => 0.35 + 0.65 * (py / dh), Math.PI / 2, 3, 6, 2));
+  P.spill = sprite(s, dw * 2.1, U * 0.05, (x) => dabs(x, [[dw * 0.55, 0], [dw * 1.55, 0], [dw * 2.1, U * 0.05], [0, U * 0.05]], mix(LIT, K.brass, 0.5), mix(LIT, K.brass, 0.15), (_, py) => 1 - (py / (U * 0.05)) * 0.7, 0, 3, 7, 2));
+  yield;
+  // the tram, three-quarter view: its long side toward us (running off the screen's left edge, as a real car's would), its front end
+  // turned toward the street ahead, every edge of it toward the street's vanishing point. Painted in screen coordinates.
+  x = P.tram.getContext('2d')!; x.setTransform(s, 0, 0, s, -P.tx * s, -P.ty * s); R = rnd(11);
+  const G = tramGeo(P), { h, left, front: fx, Y, F, bottom, door } = G, ov = h * 0.05, th = h, b0 = bottom;
+  // the front face's bands overlap the side by a pixel at the corner (u0 = 0), so no seam of the street shows between them
+  const z = -1.2 / G.fw, face = (u0: number, u1: number, y0: number, y1: number): Poly => [F(u0 || z, y0), F(u1, y0), F(u1, y1), F(u0 || z, y1)];
+  // first a solid base over the whole silhouette (side, roof plane, front face): the bands painted over it share fractional edges, and
+  // where their anti-aliased edges meet, this shows instead of the street behind
+  { const base = css(mix(K.ox, K.ink, 0.6)), fill = (pts: number[][]) => { x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.fill(); };
+    x.fillStyle = base; fill([[left - ov, G.rt], [fx, G.rt], [fx, b0], [left, b0], [left, G.Y(G.e)], [left - ov, G.Y(G.e)]]);
+    fill([[left - ov, G.rt], G.Rf(left, 1), G.Rf(fx + ov * 0.3, 1), F(1.04, G.rt), [fx, G.rt]]); fill([F(-1.2 / G.fw, G.rt), F(1.04, G.rt), F(1.04, G.Y(0.16)), F(1, G.Y(0.16)), F(1, b0), F(-1.2 / G.fw, b0)]); }
+  // the long side, in the low sun: the letterboard under the roof edge, cream window band, a thin waist rail, oxblood panels, the valance
+  const { rt, e: ef, Rf, dy } = G, E = Y(ef);
+  dabs(x, rect(left, E, fx, Y(0.425)), mix(K.paper, K.ink, 0.3), mix(K.paper, RIM, 0.3), (_, py) => 1 - (py - E) / (Y(0.425) - E), 0, 4, 8, 3); yield;
+  dabs(x, rect(left, Y(0.44), fx, Y(0.895)), mix(K.ox, K.ink, 0.45), mix(K.ox, K.brass, 0.3), (_, py) => 1 - (py - Y(0.44)) / (h * 0.455), 0, 4, 8, 3); yield;
+  dabs(x, rect(left, Y(0.895), fx, b0), mix(K.ox, K.ink, 0.68), mix(K.ox, K.ink, 0.4), () => 0.5, 0, 3, 7, 2);
+  edge(x, [left, Y(0.895)], [fx, Y(0.895)], mix(RIM, K.ink, 0.45), 1);
+  dabs(x, rect(left, Y(0.425), fx, Y(0.44)), mix(K.paper, K.brass, 0.35), mix(K.paper, RIM, 0.5), () => 0.6, 0, 2, 5, 1.5); edge(x, [left, Y(0.425)], [fx, Y(0.425)], RIM, 1.2);
+  // the letterboard (the eave): dark, its lower edge rimmed
+  dabs(x, [[left - ov, rt], [fx, rt], [fx, E], [left - ov, E]], mix(K.ink, K.teal, 0.3), mix(K.teal, K.ink, 0.2), (_, py) => 0.5 - (py - rt) / (E - rt) * 0.3, 0, 3, 6, 2);
+  edge(x, [left - ov, E], [fx, E], RIM, 2); edge(x, [left, E], [left, b0], mix(K.ink, K.ox, 0.3), 1.5); // and the far end's corner
+  for (const [wx, wr] of G.windows) { const w0 = Y(ef + 0.04), w1 = Y(0.42); dabs(x, rect(wx, w0, wr, w1), mix(LIT, K.brass, 0.4), LIT, (_, py) => (py - w0) / (w1 - w0), Math.PI / 2, 3, 4, 2); edge(x, [wx, (w0 + w1) / 2], [wr, (w0 + w1) / 2], mix(K.paper, K.ink, 0.45), 1.2); }
+  // the advertising board fixed to the red lower panel of the saloon, centred on it (red showing all round): its own colour per stop
+  const sid = Object.keys(STOPS).find((k) => STOPS[k] === P.dest.kind) ?? '', ad = ADS[sid];
+  // (phones: the board nearly fills the panel, 94% of the saloon's length and all but ~1 px of the panel's height, so two lines at
+  // 10 px or more keep a cap height of padding; wide screens: 78% x 66%)
+  if (ad) { const [s0, s1] = G.saloon, p0 = Y(0.44), p1 = Y(0.895), ph = p1 - p0, phone = P.W < 600;
+    const bw = (s1 - s0) * (phone ? 0.94 : 0.78), bh = phone ? ph - 2.4 : ph * 0.66, bx = (s0 + s1 - bw) / 2, by = p0 + (ph - bh) / 2;
+    adBoard(x, P, ad, BOARDS[sid] ?? BOARDS.artc, bx, by, bw, bh, phone); }
+  yield;
+  // the roof, seen from above (the eye is above the tram): a slightly curved plane receding from the near edge to the far side at the
+  // tram's own gentle angle; darker than the sides, a soft highlight along the crown, a thin rim on the near edge; a rounded hood
+  // over the far end. It covers everything behind the tram within its outline.
+  const roof: Poly = [[left - ov, rt], Rf(left - ov * 0.4, 0.04), Rf(left - ov * 0.2, 0.5), Rf(left - ov * 0.4, 0.96), Rf(left, 1), Rf(fx + ov * 0.3, 1), F(1.04, rt), [fx, rt]];
+  dabs(x, roof, mix(K.ink, K.teal, 0.28), mix(mix(K.teal, K.sky, 0.3), RIM, 0.15), (px, py) => { const d = (rt - py) / dy; return 0.2 + 0.55 * Math.max(0, 1 - Math.abs(d - 0.45) * 2.4); }, 0, 3, 6, 2);
+  edge(x, Rf(left, 1), Rf(fx + ov * 0.3, 1), mix(K.ink, K.teal, 0.2), 1.2);
+  x.strokeStyle = css(RIM); x.lineWidth = 2; x.beginPath(); x.moveTo(left - ov, rt + 1); x.lineTo(fx, rt); x.stroke(); // the near edge, one line
+  // the roof rail: a thin brass rail on low posts just inside the near edge
+  const rr = (xx: number) => Rf(xx, 0.12), rh = h * 0.025;
+  for (let px = left + h * 0.05; px < fx - h * 0.02; px += h * 0.3) edge(x, rr(px), [rr(px)[0], rr(px)[1] - rh], mix(K.brass, K.ink, 0.45), 1.2);
+  edge(x, [rr(left)[0], rr(left)[1] - rh], [rr(fx)[0], rr(fx)[1] - rh], mix(K.brass, RIM, 0.2), 1.3);
+  // the clerestory (raised centre deck) most of the length: its near side with a row of small vent windows, its top, its front end
+  const [c0, c1, d0, d1, ch] = G.deck, cb = (xx: number, d: number) => Rf(xx, d), up = (p: number[], v: number) => [p[0], p[1] - v];
+  dabs(x, [up(cb(c0, d0), ch), up(cb(c1, d0), ch), cb(c1, d0), cb(c0, d0)], mix(K.ink, K.teal, 0.35), mix(K.teal, K.sky, 0.25), (_, py) => 1 - (cb(c0, d0)[1] - py) / ch, 0, 2, 5, 1.5);
+  dabs(x, [up(cb(c0, d0), ch), up(cb(c1, d0), ch), up(cb(c1, d1), ch), up(cb(c0, d1), ch)], mix(K.ink, K.teal, 0.25), mix(mix(K.teal, K.sky, 0.35), RIM, 0.2), () => 0.55, 0, 2, 4, 1.2);
+  dabs(x, [up(cb(c1, d0), ch), up(cb(c1, d1), ch), cb(c1, d1), cb(c1, d0)], mix(K.ink, K.teal, 0.15), mix(K.ink, K.teal, 0.35), () => 0.5, Math.PI / 2, 1.5, 3, 1);
+  edge(x, up(cb(c0, d0), ch), up(cb(c1, d0), ch), RIM, 1.4);
+  const vn = Math.max(4, Math.floor((c1 - c0) / (h * 0.16))), vw = (c1 - c0) / vn;
+  for (let i = 0; i < vn; i++) { const [vx, vb] = cb(c0 + vw * (i + 0.25), d0), vt = vb - ch * 0.78, vh2 = ch * 0.42; x.fillStyle = css(mix(LIT, K.brass, 0.45)); x.fillRect(vx, vt, vw * 0.5, vh2); x.strokeStyle = css(mix(K.ink, K.teal, 0.1)); x.lineWidth = 1; x.strokeRect(vx, vt, vw * 0.5, vh2); }
+  // the trolley pole's base on the deck: a plinth and its spring housing (the pole itself is drawn live, from poleTop)
+  const pb = up(cb(G.pole, 0.55), ch), bw2 = h * 0.07;
+  dabs(x, rect(pb[0] - bw2, pb[1] - h * 0.025, pb[0] + bw2, pb[1]), mix(K.ink, K.brass, 0.2), mix(K.brass, K.ink, 0.3), () => 0.5, 0, 1.5, 3, 1);
+  dabs(x, rect(pb[0] - bw2 * 0.45, G.poleTop[1], pb[0] + bw2 * 0.45, pb[1] - h * 0.025), mix(K.ink, K.brass, 0.3), mix(K.brass, K.paper, 0.2), (px) => 1 - Math.abs(px - pb[0]) / bw2, Math.PI / 2, 1.2, 2.5, 1);
+  for (let i = 1; i < 4; i++) { const yy = G.poleTop[1] + ((pb[1] - h * 0.025 - G.poleTop[1]) * i) / 4; edge(x, [pb[0] - bw2 * 0.45, yy], [pb[0] + bw2 * 0.45, yy], mix(K.ink, K.brass, 0.2), 1); }
+  yield;
+  // the fx end, turned from the sun (in shade, like the buildings' far sides): its letterboard, destination box, windscreen, dash, valance
+  const sh = (c: RGB, t = 0.3) => mix(c, SHADE, t);
+  dabs(x, face(0, 1.04, rt, Y(0.16)), mix(K.ink, K.teal, 0.35), mix(K.teal, K.ink, 0.2), () => 0.5, Math.PI / 2, 2, 5, 2);
+  edge(x, F(0, Y(0.16)), F(1.04, Y(0.16)), mix(K.ink, K.ox, 0.2), 1.4); edge(x, F(0, rt), F(1.04, rt), mix(RIM, K.ink, 0.2), 2); edge(x, F(1.04, rt), F(1.04, Y(0.16)), mix(K.ink, K.teal, 0.3), 1.2);
+  dabs(x, face(0, 1, Y(0.16), Y(0.425)), sh(mix(K.paper, K.ink, 0.35)), sh(mix(K.paper, RIM, 0.15)), (_, py) => 1 - (py - Y(0.16)) / (h * 0.265), Math.PI / 2, 2, 5, 2);
+  dabs(x, face(0.12, 0.88, Y(0.18), Y(0.25)), mix(K.ink, K.teal, 0.15), mix(K.ink, K.teal, 0.35), () => 0.5, 0, 2, 4, 1.5);
+  letterOn(x, G, 0.16, 0.84, Y(0.188), Y(0.243), 'DALAL STREET', css(mix(K.paper, LIT, 0.35)));
+  for (const [u0, u1] of [[0.08, 0.47], [0.53, 0.92]]) dabs(x, face(u0, u1, Y(0.265), Y(0.44)), mix(mix(LIT, K.brass, 0.45), K.ink, 0.2), mix(LIT, K.ink, 0.1), (_, py) => (py - Y(0.265)) / (h * 0.175), Math.PI / 2, 2, 4, 1.5);
+  dabs(x, face(0, 1, Y(0.425), Y(0.44)), sh(mix(K.paper, K.brass, 0.35)), sh(mix(K.paper, RIM, 0.4)), () => 0.5, 0, 2, 4, 1.5);
+  dabs(x, face(0, 1, Y(0.44), Y(0.895)), sh(mix(K.ox, K.ink, 0.5)), sh(mix(K.ox, K.brass, 0.15)), (_, py) => 1 - (py - Y(0.44)) / (h * 0.455), Math.PI / 2, 2, 5, 2);
+  dabs(x, face(0, 1, Y(0.895), b0), mix(K.ox, K.ink, 0.75), mix(K.ox, K.ink, 0.55), () => 0.5, Math.PI / 2, 2, 4, 1.5);
+  // the route plate on the dash, and the one round headlamp: a brass ring, a lit lens, a glint
+  dabs(x, face(0.64, 0.9, Y(0.53), Y(0.6)), mix(K.paper, K.ink, 0.25), mix(K.paper, RIM, 0.2), () => 0.5, 0, 2, 3, 1.2); letterOn(x, G, 0.66, 0.88, Y(0.535), Y(0.595), '7', css(K.ink));
+  const [hx, hy] = F(0.42, Y(0.68)), hr = h * 0.05, sq = Math.max(0.28, G.fw / (h * 0.7)), ell = (r: number): Poly => Array.from({ length: 18 }, (_, i) => [hx + Math.cos((i / 18) * Math.PI * 2) * r * sq, hy + Math.sin((i / 18) * Math.PI * 2) * r]);
+  dabs(x, ell(hr), mix(K.brass, K.ink, 0.45), mix(K.brass, K.paper, 0.2), (_, py) => 1 - (py - hy + hr) / (2 * hr), Math.PI / 2, 1.5, 3, 1.2);
+  dabs(x, ell(hr * 0.7), mix(LIT, K.brass, 0.25), mix(LIT, K.paper, 0.6), (_, py) => 1 - (py - hy + hr) / (2 * hr), Math.PI / 2, 1.2, 2.5, 1);
+  edge(x, [hx - hr * sq * 0.25, hy - hr * 0.35], [hx - hr * sq * 0.05, hy - hr * 0.45], K.paper, 1.4);
+  // its edges toward the vanishing point: the near corner rimmed, the top and the foot of the end
+  edge(x, F(0, Y(0.16)), F(0, b0), mix(RIM, K.ink, 0.25), 1.5); edge(x, F(0, b0), F(1, b0), mix(K.ink, K.ox, 0.3), 1.5);
+  // a lifeguard tray under each end platform: short, slatted, hung low just above the rail and nearly level, reaching G.lg past the
+  // end (about a fifth of the car's width); two hangers up to the platform's underside
+  for (const [e, d] of [[fx, 1], [left, -1]]) {
+    const ty0 = G.rail - h * 0.11, ty1 = G.rail - h * 0.07, i0 = e - d * G.lg * 0.35, o = e + d * G.lg, rise = h * 0.006;
+    for (const hx of [e - d * G.lg * 0.28, e - d * G.lg * 0.04]) { edge(x, [hx, b0], [hx, ty0], K.ink, Math.max(2, h * 0.012)); edge(x, [hx + d * 0.6, b0], [hx + d * 0.6, ty0], mix(RIM, K.ink, 0.55), 1); } // iron hangers, lit edge
+    dabs(x, [[i0, ty0], [o, ty0 - rise], [o, ty1 - rise], [i0, ty1]], mix(K.ink, K.teal, 0.2), mix(K.brass, K.ink, 0.4), (_, py) => 1 - (py - ty0) / (ty1 - ty0), 0, 1.2, 2.5, 1);
+    for (let i = 0; i <= 4; i++) { const sx = i0 + ((o - i0) * i) / 4, sr = (rise * i) / 4; edge(x, [sx, ty0 - sr], [sx, ty1 - sr], mix(K.brass, K.ink, 0.3), 1); }
+    edge(x, [i0, ty0], [o, ty0 - rise], mix(RIM, K.ink, 0.2), 1.3);
+  }
+  yield;
+  // the entrance on the platform, one window bay wide: the open doorway in shade (a little warm light from the saloon at its top), the
+  // platform floor at its foot, the jambs and lintel; a brass grab pole at its saloon-side edge; a step board below at the bottom rail
+  const [q0, qy, q1] = door;
+  dabs(x, rect(q0, qy, q1, b0), mix(K.ink, K.teal, 0.12), mix(K.ink, K.teal, 0.35), (_, py) => 0.6 - 0.5 * ((py - qy) / (b0 - qy)), Math.PI / 2, 3, 5, 2);
+  dabs(x, rect(q0, qy, q1, qy + th * 0.11), mix(mix(LIT, K.brass, 0.5), K.ink, 0.25), mix(LIT, K.paper, 0.3), (_, py) => 1 - (py - qy) / (th * 0.11), Math.PI / 2, 2, 4, 1.5); // the saloon lamp's warm light
+  dabs(x, rect(q0, b0 - th * 0.04, q1, b0), mix(K.ink, K.brass, 0.15), mix(K.brass, K.ink, 0.35), () => 0.5, 0, 2, 4, 1.5);
+  edge(x, [q0, qy], [q1, qy], K.ink, 2); edge(x, [q0, qy], [q0, b0], mix(K.ink, K.ox, 0.3), 2); edge(x, [q1, qy], [q1, b0], mix(RIM, K.ink, 0.35), 1.5);
+  const gp = q0 + th * 0.06, gw = Math.max(1.8, th * 0.016); // clear of the folded leaf
+  edge(x, [gp, qy + th * 0.06], [gp, b0 - th * 0.01], mix(K.brass, K.ink, 0.25), gw); edge(x, [gp - gw * 0.25, qy + th * 0.06], [gp - gw * 0.25, b0 - th * 0.01], mix(K.brass, K.paper, 0.45), Math.max(0.8, gw * 0.35));
+  const st0 = b0 + th * 0.018, st1 = st0 + th * 0.03;
+  for (const sx of [q0 + th * 0.04, q1 - th * 0.04]) edge(x, [sx, b0], [sx, st0], K.ink, Math.max(1.2, th * 0.01));
+  dabs(x, rect(q0 - th * 0.015, st0, q1 + th * 0.005, st1), mix(K.ink, K.brass, 0.2), mix(K.brass, K.ink, 0.3), () => 0.5, 0, 1.5, 3, 1); edge(x, [q0 - th * 0.015, st0], [q1 + th * 0.005, st0], RIM, 1.2);
+  grain(x); yield;
+  // the running gear, painted once: a solid steel wheel (its bolts turn with it), the truck (side frame, axle boxes, leaf springs)
+  const r = G.r; P.wheel = sprite(s, 2 * r, 2 * r, (x) => wheelArt(x, r));
+  P.truck = sprite(s, 2 * G.half, G.axleY - b0 + r * 0.1, (x) => truckArt(x, G));
+  yield;
+  const lw = (door[2] - door[0]) / 2, lh = b0 - door[1];
+  // the tram door's leaves: oxblood, a lit pane above, the hinge edge catching the light
+  P.tleaf = sprite(s, lw, lh, (x) => tramLeaf(x, lw, lh, th, false)); P.tleafD = sprite(s, lw, lh, (x) => tramLeaf(x, lw, lh, th, true));
+}
+
+/** A small canvas painted once at the street's scale, with the paper grain. */
+function sprite(s: number, w: number, h: number, f: (x: CanvasRenderingContext2D) => void) { const c = cv(w * s, h * s), x = c.getContext('2d')!; x.setTransform(s, 0, 0, s, 0, 0); f(x); grain(x); return c; }
+/** A building door's leaf: wood in dabs, two raised panels lit along their top and hinge side; `shade`: turned away, folded back. */
+function woodLeaf(x: CanvasRenderingContext2D, w: number, h: number, shade: boolean) {
+  const lo = mix(WOOD, K.ink, shade ? 0.45 : 0.12), hi = mix(WOOD, RIM, shade ? 0.06 : 0.3);
+  dabs(x, rect(0, 0, w, h), lo, hi, (px) => 1 - (px / w) * 0.6, Math.PI / 2, 3, 6, 2);
+  for (const [t, b] of [[h * 0.08, h * 0.44], [h * 0.54, h * 0.92]]) {
+    dabs(x, rect(w * 0.18, t, w * 0.82, b), mix(lo, K.ink, 0.2), mix(hi, K.ink, 0.12), (_, py) => (py - t) / (b - t), Math.PI / 2, 3, 5, 2);
+    edge(x, [w * 0.18, t], [w * 0.82, t], mix(RIM, K.ink, shade ? 0.6 : 0.3), 1.5); edge(x, [w * 0.18, t], [w * 0.18, b], mix(RIM, K.ink, shade ? 0.6 : 0.4), 1.2);
+  }
+  edge(x, [0.75, 0], [0.75, h], mix(RIM, K.ink, shade ? 0.55 : 0.25), 1.5);
+}
+/** The tram door's leaf: oxblood like the lower body, a lit pane where the windows run, the hinge edge rimmed. */
+function tramLeaf(x: CanvasRenderingContext2D, w: number, h: number, th: number, shade: boolean) {
+  dabs(x, rect(0, 0, w, h), mix(K.ox, K.ink, shade ? 0.65 : 0.45), mix(K.ox, K.brass, shade ? 0.08 : 0.3), (_, py) => 1 - py / h, Math.PI / 2, 3, 5, 2);
+  dabs(x, rect(w * 0.16, th * 0.04, w * 0.84, th * 0.24), mix(LIT, K.brass, shade ? 0.6 : 0.35), shade ? mix(LIT, K.ink, 0.3) : LIT, (_, py) => py / (th * 0.24), Math.PI / 2, 2, 4, 1.5);
+  edge(x, [0.75, 0], [0.75, h], mix(RIM, K.ink, shade ? 0.55 : 0.3), 1.5);
 }
 
 const KINDS: Who['kind'][] = ['kurta', 'shirt', 'sari', 'jacket', 'boy', 'shirt', 'kurta'];
 const CLOTH = ['#D5DFCE', '#1F4B55', '#7B1F24', '#C9B78A', '#175C39'];
 /** One frame of the ride: ride 0 = far up the street, 1 = arrived; t in seconds walks the figures; a = the arrival (0..1, by scroll).
- *  Returns the doorway's centre. */
+ *  Returns the doorway's centre.
+ *  Back to front: the street and its buildings (with the doorway) · the building door's leaves · its light · the Investigator while he
+ *  steps in (in the doorway, the wall hiding what is past its jambs) · everyone on the pavement · the tram (wheels under its body) with
+ *  its door (the Investigator inside, the leaves in the opening) · the Investigator on the pavement and road. */
 export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number, t: number, busy: boolean, fade = true, a = 0): number[] {
   const { W, H, s, X0, F0, U, g } = P, slide = slideOf(ride, W), rock = a > 0 && a < 0.16 ? U * 0.006 * Math.sin((a / 0.16) * Math.PI * 2) * (1 - a / 0.16) : 0;
+  P.log = typeof window !== 'undefined' && (window as unknown as { __streetLog?: boolean }).__streetLog ? [] : undefined;
   // never a blank frame: until the painting is ready (a fast scroll can outrun the idle slices) a quick flat sketch of the same
   // street stands in, and the painting crossfades over it (a cut when motion is reduced or on the Still tier)
   const k = !P.ready ? 0 : fade ? Math.min(1, (performance.now() - P.readyAt) / 400) : 1;
@@ -163,71 +302,192 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     x.drawImage(P.bg, 0, 0, W, H);
     x.drawImage(P.farC, F0 + slide * 0.45, 0, P.farC.width / s, H);
     x.drawImage(P.near, X0 + slide, 0, P.near.width / s, H);
-    // people on the pavement, walking a little faster than the street slides (busy streets only)
-    if (busy) for (let i = 0; i < 7; i++) {
-      const dir = i % 3 ? 1 : -1, wx = (((((i * 0.37 + 0.11) * W * 2.2 + slide + dir * t * U * 0.05) % (W * 1.4)) + W * 1.4) % (W * 1.4)) - W * 0.2;
-      person(x, wx, g + U * 0.035, U * (0.15 + (i % 3) * 0.01), { kind: KINDS[i], pose: 'walk', face: dir, phase: (t * 0.9 + i * 0.3) % 1, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t });
-    }
-    // the tram holds at the left (the camera rides it); its wheels turn with the distance run
-    const tw = P.tram.width / s, th = P.tram.height / s, tl = W * 0.03 + rock, tt = g + U * 0.14 - th;
-    edge(x, [tl + tw * 0.55, tt + th * 0.08], [tl + tw * 0.3, H * 0.09], K.ink, 2); edge(x, [0, H * 0.09], [W, H * 0.09], mix(K.ink, K.teal, 0.3), 1.5);
-    x.drawImage(P.tram, tl, tt, tw, th);
-    const r = th * 0.1, a = ((1 - ride) * W * 1.6) / r;
-    for (const wx of [tl + tw * 0.16, tl + tw * 0.7]) { x.fillStyle = css(K.ink); x.beginPath(); x.arc(wx, tt + th * 0.93, r, 0, 7); x.fill(); x.strokeStyle = css(mix(K.brass, K.ink, 0.2)); x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i < 3; i++) { const b = a + (i * Math.PI) / 3; x.moveTo(wx - Math.cos(b) * r * 0.8, tt + th * 0.93 - Math.sin(b) * r * 0.8); x.lineTo(wx + Math.cos(b) * r * 0.8, tt + th * 0.93 + Math.sin(b) * r * 0.8); } x.stroke(); }
     x.globalAlpha = 1;
   }
-  arrive(x, P, a, slide, rock, busy);
+  const c = cast(P, a, slide, rock, busy);
+  buildingDoor(x, P, a, slide, c.entering ? c.me : undefined);
+  P.log?.push({ k: 'fade', b: [k] });
+  // people on the pavement, in front of the doors: the walkers (busy streets; a little faster than the street slides), then the cast.
+  // Foreground layers (people, the tram) are code-drawn or painted whole, so they stay fully opaque while the street crossfades.
+  if (busy) {
+    for (let i = 0; i < 7; i++) {
+      const dir = i % 3 ? 1 : -1, wx = (((((i * 0.37 + 0.11) * W * 2.2 + slide + dir * t * U * 0.05) % (W * 1.4)) + W * 1.4) % (W * 1.4)) - W * 0.2, h = U * PED * (0.98 + (i % 3) * 0.02), wy = g + U * 0.042;
+      person(x, wx, wy, h, { kind: KINDS[i], pose: 'walk', face: dir, phase: (t * 0.9 + i * 0.3) % 1, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t });
+      P.log?.push({ k: 'person', b: fig(wx, wy, h) });
+    }
+  }
+  for (const [fx, fy, h, w, lift] of c.figs) {
+    person(x, fx, fy, h, w); P.log?.push({ k: 'person', b: fig(fx, fy, h) });
+    if (lift !== undefined) flutter(x, fx - h * 0.2, fy - h * (0.66 + 0.3 * lift), h * 0.36, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C');
+  }
+  // test only (tests/doors.spec.ts): everything behind the tram as one flat fill, to show that nothing of it shows inside the tram
+  if (typeof window !== 'undefined' && (window as unknown as { __streetPlain?: boolean }).__streetPlain) { x.fillStyle = '#ff00ff'; x.fillRect(0, 0, W, H); }
+  // the tram holds at the left (the camera rides it): its truck on the near rail, the wheels turning with the distance run (still once
+  // it stops); the body over it on its springs, rocking as it settles. Fully opaque always: the painting once ready, until then the
+  // sketch's flat inks (nothing behind it shows through during the crossfade)
+  const bob = a > 0 && a < 0.16 ? U * 0.004 * Math.sin((a / 0.16) * Math.PI * 3) * (1 - a / 0.16) : 0, T = tramAt(P, rock, bob);
+  edge(x, [T.poleTop[0] + rock, T.poleTop[1] + bob], [T.poleTop[0] + rock - T.h * 1.1, H * 0.09], K.ink, 2); edge(x, [0, H * 0.09], [W, H * 0.09], mix(K.ink, K.teal, 0.3), 1.5);
+  const axles = [T.truck - T.wb / 2, T.truck + T.wb / 2], turn = -slide / T.r;
+  if (P.ready && P.wheel && P.truck) {
+    for (const ax of axles) { x.save(); x.translate(ax, T.axleY); x.rotate(turn); x.drawImage(P.wheel, -T.r, -T.r, 2 * T.r, 2 * T.r); x.restore(); }
+    x.strokeStyle = css(mix(RIM, K.ink, 0.3)); x.lineWidth = 1.2; // the low sun along each wheel's lower rim
+    for (const ax of axles) { x.beginPath(); x.arc(ax, T.axleY, T.r * 0.95, Math.PI * 0.3, Math.PI * 0.85); x.stroke(); }
+    x.drawImage(P.truck, T.truck - T.half, T.bottom, 2 * T.half, P.truck.height / s);
+    x.drawImage(P.tram, P.tx + rock, P.ty + bob, P.tram.width / s, P.tram.height / s);
+  } else sketchTram(x, P, T, rock, bob);
+  const ends = [T.F(1.04, T.rt)], rt = T.rt + bob, mv = (p: number[]) => [p[0] + rock, p[1] + bob];
+  P.log?.push({ k: 'tram', b: [T.left + rock, T.rt + bob, T.front + rock, T.bottom + bob] }, { k: 'rail', b: [0, T.rail, W, T.rail] },
+    { k: 'roof', b: [T.left - T.ov + rock, rt, T.front + rock, rt] }, { k: 'roof-end', b: [T.front + rock, rt, ends[0][0] + rock, ends[0][1] + bob] },
+    { k: 'tram-end', b: [T.front + rock, rt, Math.max(ends[0][0], T.front + T.lg) + rock, T.rail] },
+    { k: 'tram-all', b: [T.left - Math.max(T.ov, T.lg) + rock, T.poleTop[1] + bob, Math.max(ends[0][0], T.front + T.lg) + rock, T.rail] },
+    { k: 'ped', b: [U * PED] }, { k: 'saloon', b: [T.saloon[0] + rock, T.saloon[1] + rock] }, { k: 'doorway', b: [T.door[0], T.door[2]] },
+    { k: 'panel', b: [T.saloon[0] + rock, T.Y(0.44) + bob, T.saloon[1] + rock, T.Y(0.895) + bob] }, ...(P.adBox ? [{ k: 'ad', b: [P.adBox[0] + rock, P.adBox[1] + bob, P.adBox[2] + rock, P.adBox[3] + bob] }, { k: 'adtext', b: [P.adText![0] + rock, P.adText![1] + bob, P.adText![2] + rock, P.adText![3] + bob] }, { k: 'adcolours', b: [...P.adCol!] }] : []),
+    { k: 'shoulder', b: [0.26 * U * 0.145 * (W < 600 ? 1.3 : 1.15)] }, // the Investigator's widest (torso, arms, the case file: lib/sprites)
+    // the tram's outline (opaque): the side, the roof plane, the front face
+    { k: 'outline', b: [[T.left - T.ov, T.rt], [T.front, T.rt], [T.front, T.bottom], [T.left, T.bottom], [T.left, T.Y(T.e)], [T.left - T.ov, T.Y(T.e)]].flatMap(mv) },
+    { k: 'outline', b: [[T.left - T.ov, T.rt], T.Rf(T.left, 1), T.Rf(T.front + T.ov * 0.3, 1), ends[0], [T.front, T.rt]].flatMap(mv) },
+    { k: 'outline', b: [T.F(0, T.rt), T.F(1, T.rt), T.F(1, T.bottom), T.F(0, T.bottom)].flatMap(mv) },
+    { k: 'truck', b: [T.truck - T.half, T.bottom, T.truck + T.half, T.rail] });
+  P.log?.push({ k: 'size', b: [T.h] });
+  for (const w of T.windows) P.log?.push({ k: 'window', b: [w[0] + rock, T.Y(0.21) + bob, w[1] + rock, T.Y(0.43) + bob] });
+  for (const ax of axles) P.log?.push({ k: 'wheel', b: [ax - T.r, T.axleY - T.r, ax + T.r, T.axleY + T.r] });
+  tramDoor(x, P, a, T, ride);
+  if (c.me && !c.entering) { const [fx, fy, h, w] = c.me; person(x, fx, fy, h, w); P.log?.push({ k: 'investigator', b: fig(fx, fy, h) }); }
   return [P.door[0] + slide, P.door[1]];
+}
+/** a figure's box (feet at x, y; h tall) */
+const fig = (fx: number, fy: number, h: number) => [fx - h * 0.3, fy - h, fx + h * 0.3, fy];
+/** A standing pedestrian on the pavement (x U): the walkers and the tram are sized against it. */
+export const PED = 0.155;
+/** The advertising board on the tram, per stop (invented, matching each case; [DRAFT] in COPY_REVIEW.md) */
+export const ADS: Record<string, [string, string]> = {
+  artc: ['CENTRAL TELEGRAPH', 'Never Held Up'], inferscale: ['THE EVENING EDITION', 'First Word, First'], fleetright: ['FLEET LODGE', 'Just Enough Rooms'],
+  kavachpay: ['KAVACH BANK', "Spend Only What's Signed"], bharatterminal: ['BHARAT QUOTATIONS', 'No Guesswork'], neurofin: ['ACCOUNTS & ADVICE', 'Every Rupee Sorted'],
+};
+const TILT = Math.tan((11 * Math.PI) / 180); // the front face's top edge: a gentle three-quarter angle of its own
+/** The tram on screen (CSS px), fixed per stop: a long, low single-deck car on one four-wheel truck (Brill 21E style), sized against
+ *  the people: rail to roof edge 1.78 standing pedestrians, so nobody walking behind it shows above its roof. About 2.6 times as long as
+ *  the body is tall (six saloon windows; down to 2.2 and five where the screen is too narrow), the far end 6.5% of the width from the
+ *  left edge. The case building's door moves right as far as the tram needs (room to step down and walk), within its building.
+ *  The eye is above the tram: its roof is a plane seen from above, receding at the same gentle angle as the front face's top edge
+ *  (11 degrees), toward its own vanishing point (F), gentler than the street's. Wheels a quarter of the body's height across, the
+ *  skirt just above their tops. On phones the ad is lettered on a deeper letterboard along the side (it would hide the roof there). */
+function tramGeo(P: Painted) {
+  const { W, U, g, dest } = P, ped = U * PED, h = (ped * 1.78) / 1.12; // rail to roof edge: 2r + gap + 0.835h = 1.12h
+  const rail = g + U * 0.15, r = h / 8, axleY = rail - r, gap = h * 0.035, bottom = axleY - r - gap, top = bottom - h * 0.905;
+  const Y = (f: number) => top + h * f, rt = Y(0.07), e = 0.16; // the letterboard (eave) from the roof edge to e
+  const ov = h * 0.05, lg = h * 0.12, edgeL = W * 0.065, left = edgeL + Math.max(ov, lg), fw = h * 0.55, dy = fw * TILT;
+  const dw = Math.max(U * 0.1, 34), maxDX = dest.r - dw / 2 - U * 0.015;
+  const need = (f: number) => Math.max(f + fw + dw / 2 + U * 0.02, f - h * 0.215 + U * 0.1 + dw * 0.6); // the doorway's centre is 0.215h behind the front
+  let front = left + h * 2.6; if (need(front) > maxDX) front = Math.max(left + h * 2.2, front - (need(front) - maxDX)); front = Math.round(front);
+  const bdoor = Math.max((dest.l + dest.r) / 2, Math.min(maxDX, need(front) + (maxDX - need(front)) * 0.5)), L = front - left;
+  const Dx = h * 3, k = fw / Dx, vy = rt - Dx * TILT;
+  const F = (u: number, y: number) => [front + Dx * k * u, y + (vy - y) * k * u];
+  const Rf = (x: number, d: number) => [x + fw * d, rt - dy * d]; // a point on the roof plane: along the car, d across it (0 near, 1 far)
+  const door = [front - h * 0.39, Y(0.08), front - h * 0.04, bottom]; // the entrance: one window bay wide, on the platform before the front end
+  const w0 = left + h * 0.07, w1 = door[0] - h * 0.07, n = Math.max(5, Math.min(6, Math.floor((w1 - w0 + h * 0.07) / (h * 0.37)))), wg = h * 0.07, ww = (w1 - w0 - wg * (n - 1)) / n;
+  const windows = Array.from({ length: n }, (_, i) => [w0 + i * (ww + wg), w0 + i * (ww + wg) + ww]);
+  const saloon = [left, door[0]], wb = Math.max(L / 3, r * 2.5), half = wb / 2 + r, truck = (saloon[0] + saloon[1]) / 2; // centred under the saloon
+  const deck = [left + h * 0.1, front - h * 0.12, 0.35, 0.75, h * 0.09], pole = front - L * 0.4; // clerestory: from, to, depth from, to, height
+  const poleTop = [Rf(pole, 0.55)[0], Rf(pole, 0.55)[1] - deck[4] - h * 0.07];
+  return { h, L, left, edgeL, front, top, rail, bottom, Y, F, Rf, k, fw, dy, rt, e, saloon, r, wb, half, door, axleY, ov, lg, windows, pole, poleTop, deck, truck, bdoor, ped };
+}
+/** This frame: the body (and its doorway) swayed by `rock` and lifted by `bob` on the springs; the truck stays on the rail. */
+function tramAt(P: Painted, rock: number, bob = 0) {
+  const G = tramGeo(P); return { ...G, door: [G.door[0] + rock, G.door[1] + bob, G.door[2] + rock, G.door[3] + bob] };
+}
+/** Lettering on the tram's front end (the display face, in its perspective): between u0 and u1 across it, from y0 to y1 at its near edge. */
+function letterOn(x: CanvasRenderingContext2D, G: ReturnType<typeof tramGeo>, u0: number, u1: number, y0: number, y1: number, text: string, color: string) {
+  const o = G.F(u0, y0), e = G.F(u1, y0), hh = (y1 - y0) * (1 - G.k * (u0 + u1) / 2);
+  x.save(); x.font = '400 100px Rozha, serif'; const tw = x.measureText(text).width;
+  x.transform((e[0] - o[0]) / tw, (e[1] - o[1]) / tw, 0, hh / 100, o[0], o[1]); x.fillStyle = color; x.fillText(text, 0, 84); x.restore();
+}
+/** Ad board colours per stop (the site's palette), board and lettering; neighbouring stops differ; lettering at 4.5:1 or more. */
+const BOARDS: Record<string, [RGB, RGB]> = {
+  artc: [K.paper, K.ink], inferscale: [K.green, K.paper], fleetright: [mix(K.brass, K.paper, 0.22), K.ink],
+  kavachpay: [K.teal, K.paper], bharatterminal: [K.paper, K.ink], neurofin: [K.green, K.paper],
+};
+/** An ad board fixed to the tram's side: a soft shadow on the red below and to the right, the board with a slight enamel texture and
+ *  light wear at its edges, a thin darker frame, a rivet at each corner; the name and slogan centred as one group with a small diamond
+ *  between them (one line), or two centred lines (phones: name, then slogan), with at least a cap height of padding all round. */
+function adBoard(x: CanvasRenderingContext2D, P: Painted, [name, slogan]: [string, string], [bg, fg]: [RGB, RGB], bx: number, by: number, bw: number, bh: number, two: boolean) {
+  const sd = Math.max(1.5, bh * 0.06);
+  x.save(); x.globalAlpha = 0.45; x.fillStyle = css(mix(K.ox, K.ink, 0.75)); x.fillRect(bx + sd, by + sd * 1.2, bw, bh); x.globalAlpha = 0.25; x.fillRect(bx + sd * 1.8, by + sd * 2, bw, bh); x.restore();
+  dabs(x, rect(bx, by, bx + bw, by + bh), mix(bg, K.ink, 0.06), mix(bg, K.paper, 0.1), (px, py) => 0.5 + 0.15 * Math.sin(px * 0.3 + py * 0.2), 0.2, 2.5, 4, 1.2);
+  const wr = rnd(bx * 7 + by); x.fillStyle = css(mix(bg, K.ink, 0.25)); // light wear: a few chips along the edges
+  for (let i = 0; i < 10; i++) { const t = wr(), e = Math.floor(wr() * 4), cw = 0.6 + wr() * 1.4; x.globalAlpha = 0.35; x.fillRect(e < 2 ? bx + t * bw : e === 2 ? bx : bx + bw - cw, e === 0 ? by : e === 1 ? by + bh - cw : by + t * bh, cw, cw); }
+  x.globalAlpha = 1;
+  const fr = Math.max(1, bh * 0.03); x.strokeStyle = css(mix(bg, K.ink, 0.55)); x.lineWidth = fr; x.strokeRect(bx + fr / 2, by + fr / 2, bw - fr, bh - fr);
+  const rv = Math.max(0.9, bh * 0.035); for (const [rx, ry] of [[bx + rv * 2.4, by + rv * 2.4], [bx + bw - rv * 2.4, by + rv * 2.4], [bx + rv * 2.4, by + bh - rv * 2.4], [bx + bw - rv * 2.4, by + bh - rv * 2.4]]) {
+    x.fillStyle = css(mix(K.brass, K.ink, 0.35)); x.beginPath(); x.arc(rx, ry, rv, 0, 7); x.fill(); x.fillStyle = css(mix(K.paper, RIM, 0.5)); x.beginPath(); x.arc(rx - rv * 0.3, ry - rv * 0.3, rv * 0.4, 0, 7); x.fill(); }
+  // the lettering: the largest size whose group (and a cap height of padding all round, inside the frame) fits
+  const q = two ? 0.9 : 0.78, FN = (n: number) => `400 ${n}px Rozha, serif`, FS = (n: number) => `600 ${n * q}px Mukta, sans-serif`;
+  const m = (f: string, t: string) => { x.font = f; const r = x.measureText(t); return { w: r.width, a: r.actualBoundingBoxAscent, d: r.actualBoundingBoxDescent }; };
+  const lay = (n: number) => { const N = m(FN(n), name), S = m(FS(n), slogan), cap = m(FN(n), 'H').a, dia = n * 0.32, g = n * 0.45;
+    if (!two) { const w = N.w + g + dia + g + S.w, top = Math.max(N.a, S.a), h = top + Math.max(N.d, S.d); return { n, cap, w, h, N, S, dia, g, top }; }
+    const gap = n * 0.2, h = N.a + N.d + gap + S.a + S.d; return { n, cap, w: Math.max(N.w, S.w), h, N, S, dia, g: gap, top: N.a }; };
+  const iw = bw - 2 * fr, ih = bh - 2 * fr; let lo = 4, hi = bh; for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2, L = lay(mid); if (L.w + 2 * L.cap <= iw && L.h + 2 * L.cap <= ih) lo = mid; else hi = mid; }
+  const L = lay(lo), cx = bx + bw / 2, ty = by + (bh - L.h) / 2, ink = css(fg);
+  x.save(); x.fillStyle = ink; x.textBaseline = 'alphabetic';
+  if (!two) { const x0 = cx - L.w / 2, base = ty + L.top; x.font = FN(L.n); x.fillText(name, x0, base); x.font = FS(L.n); x.fillText(slogan, x0 + L.N.w + L.g + L.dia + L.g, base);
+    const dx = x0 + L.N.w + L.g + L.dia / 2, dy = base - L.cap / 2; x.beginPath(); x.moveTo(dx, dy - L.dia / 2); x.lineTo(dx + L.dia / 2, dy); x.lineTo(dx, dy + L.dia / 2); x.lineTo(dx - L.dia / 2, dy); x.closePath(); x.fill(); }
+  else { x.font = FN(L.n); x.fillText(name, cx - L.N.w / 2, ty + L.N.a); x.font = FS(L.n); x.fillText(slogan, cx - L.S.w / 2, ty + L.N.a + L.N.d + L.g + L.S.a); }
+  x.restore();
+  P.adPx = L.n * q; P.adLines = two ? 2 : 1; P.adBox = [bx, by, bx + bw, by + bh]; P.adText = [cx - L.w / 2, ty, cx + L.w / 2, ty + L.h]; P.adCol = [...bg, ...fg];
+}
+/** A solid steel wheel: the disc in dabs, a darker tyre (rim), the hub, six bolts (one bright: it shows the wheel turning). */
+function wheelArt(x: CanvasRenderingContext2D, r: number) {
+  const ring = (k: number): Poly => Array.from({ length: 24 }, (_, i) => [r + Math.cos((i / 24) * Math.PI * 2) * r * k, r + Math.sin((i / 24) * Math.PI * 2) * r * k]);
+  dabs(x, ring(1), mix(K.ink, K.teal, 0.4), mix(K.teal, K.brass, 0.3), (px, py) => 1 - Math.hypot(px - r, py - r) / r, 0.6, 2, 4, 1.5);
+  x.strokeStyle = css(K.ink); x.lineWidth = r * 0.14; x.beginPath(); x.arc(r, r, r * 0.92, 0, 7); x.stroke();
+  dabs(x, ring(0.2), mix(K.brass, K.ink, 0.6), mix(K.brass, K.ink, 0.3), () => 0.5, 0.6, 1.2, 2, 1);
+  for (let i = 0; i < 6; i++) { const b = (i / 6) * Math.PI * 2, bx = r + Math.cos(b) * r * 0.56, by = r + Math.sin(b) * r * 0.56; edge(x, [bx, by], [bx + 0.01, by], i ? mix(K.brass, K.ink, 0.25) : mix(K.paper, RIM, 0.4), Math.max(1.6, r * (i ? 0.13 : 0.17))); }
+}
+/** The truck (Brill 21E style) under the tram, in its own box (0,0 at the body's bottom edge, `half` either side of its centre), drawn
+ *  over the wheels: the side frame bar across them at axle height, an axle box on each wheel (the hub showing below it), and over each
+ *  axle box a leaf spring hung from the body on two shackles. */
+function truckArt(x: CanvasRenderingContext2D, G: ReturnType<typeof tramGeo>) {
+  const { half, wb, r } = G, ay = G.axleY - G.bottom, x0 = half - wb / 2 - r * 0.8, x1 = half + wb / 2 + r * 0.8;
+  const fy0 = ay - r * 0.34, fy1 = ay - r * 0.12; // the frame bar, just above the axle line
+  dabs(x, rect(x0, fy0, x1, fy1), mix(K.ink, K.teal, 0.25), mix(K.teal, K.sky, 0.25), (_, py) => 1 - (py - fy0) / (fy1 - fy0), 0, 1.5, 4, 1.2);
+  edge(x, [x0, fy0], [x1, fy0], mix(RIM, K.ink, 0.3), 1.3); edge(x, [x0, fy1], [x1, fy1], K.ink, 1);
+  for (const ax of [half - wb / 2, half + wb / 2]) {
+    const b0 = ay - r * 0.62, b1 = ay - r * 0.06, bw = r * 0.26; // the axle box, over the axle
+    dabs(x, rect(ax - bw, b0, ax + bw, b1), mix(K.ink, K.brass, 0.2), mix(K.brass, K.ink, 0.3), (_, py) => 1 - (py - b0) / (b1 - b0), Math.PI / 2, 1.2, 2.5, 1);
+    edge(x, [ax - bw, b0], [ax + bw, b0], RIM, 1.2); edge(x, [ax + bw, b0], [ax + bw, b1], K.ink, 1);
+    // the leaf spring over it: three leaves, longest on top, bowed down onto the box; shackles up to the body
+    const sw = r * 0.8, st = Math.max(1.5, b0 * 0.12), sb = b0 - 0.5, lw = Math.max(1, (sb - st) / 4);
+    for (let i = 0; i < 3; i++) { const w = sw * (1 - i * 0.25), y = st + (sb - st) * (i / 3); x.strokeStyle = css(mix(K.brass, K.ink, i ? 0.45 : 0.25)); x.lineWidth = lw; x.beginPath(); x.moveTo(ax - w, y); x.quadraticCurveTo(ax, y + (sb - st) * 0.6, ax + w, y); x.stroke(); }
+    for (const sx of [ax - sw, ax + sw]) edge(x, [sx, 0], [sx, st + 0.5], mix(K.brass, K.ink, 0.5), 1.3);
+  }
 }
 
 // ---------- the arrival (Part C): scrubbed by scroll, never by the clock, so it runs backwards on the way up ----------
 // a 0-0.16 the tram settles · 0.07-0.28 its door folds open · 0.28-0.45 the Investigator steps down · 0.45-0.82 crosses to the door
-// (on busy streets a passer-by steps aside) · 0.8-0.95 pushes it open, warm light across the pavement · then the iris (engine).
+// (on busy streets a passer-by steps aside) · 0.8-0.95 pushes it open, warm light across the pavement · steps in · then the iris (engine).
 // One small touch per case. Reduced motion and Still: a = 1, one frame at the open door.
 const cl = (v: number) => Math.min(1, Math.max(0, v)), sm = (v: number) => v * v * (3 - 2 * v);
 const MANILA = '#C9B78A', WOOD = mix(K.ox, K.ink, 0.45), INV: Who = { kind: 'jacket', cloth: '#D5DFCE', cloth2: '#A9853F', skin: SKIN[1], seed: 3, file: MANILA };
 type Fig = [number, number, number, Who, number?]; // feet x, y, height, look, the slip's lift (newsboy)
-function arrive(x: CanvasRenderingContext2D, P: Painted, a: number, slide: number, rock: number, busy: boolean) {
-  const { W, U, g, s } = P, k = P.dest.kind, B = (a0: number, a1: number) => cl((a - a0) / (a1 - a0));
-  const dX = P.door[0] + slide, dw = Math.max(U * 0.1, 34), dh = U * 0.22;
-  const tw = P.tram.width / s, th = P.tram.height / s, tl = W * 0.03 + rock, tt = g + U * 0.14 - th, sw = tw * 0.86;
-  const x0 = tl + sw * 0.83, x1 = tl + sw * 0.955, y0 = tt + th * 0.19, y1 = tt + th * 0.92, dc = (x0 + x1) / 2, f = sm(B(0.07, 0.28));
-  const rect = (l: number, t: number, r: number, b: number, c: RGB) => { x.fillStyle = css(c); x.fillRect(l, t, r - l, b - t); };
-  // the tram's door: two leaves folding back to the lit inside; the Investigator waits in the doorway
-  rect(x0, y0, x1, y1, mix(mix(LIT, K.brass, 0.5), K.ink, 0.3));
-  // the Investigator is drawn a little larger than the crowd (more so on phones) so he never gets lost in it
-  const big = W < 600 ? 1.3 : 1.15, hR = U * 0.17 * big, hP = U * 0.145 * big, yR = g + U * 0.165, inv = { ...INV };
-  if (a < 0.28 && f > 0.25) { x.save(); x.beginPath(); x.rect(x0, y0, x1 - x0, y1 - y0); x.clip(); person(x, dc, y1, hR, inv); x.restore(); }
-  const lw = ((x1 - x0) / 2) * (1 - 0.82 * f);
-  for (const [l, r] of [[x0, x0 + lw], [x1 - lw, x1]]) { rect(l, y0, r, y1, mix(K.ox, K.ink, 0.3)); if (r - l > 4) rect(l + 2, y0 + th * 0.04, r - 2, y0 + th * 0.24, mix(LIT, K.brass, 0.35)); edge(x, [(l + r) / 2, y0], [(l + r) / 2, y1], mix(RIM, K.ink, 0.4), 1); }
-  if (f > 0) rect(x0 - 2, y1, x1 + 2, y1 + th * 0.07 * f, K.ink);
-  // the building's door: shut until pushed (the errand boy opens it at the shop, the runner at the exchange), then the light spills out
-  const o = sm(k === 'shop' ? B(0.62, 0.74) : k === 'exchange' ? B(0.7, 0.8) : B(0.8, 0.95));
-  if (o > 0) { x.globalAlpha = o; rect(dX - dw / 2, g - dh, dX + dw / 2, g, mix(LIT, K.paper, 0.35)); x.fillStyle = css(mix(LIT, K.brass, 0.35)); x.globalAlpha = 0.7 * o; x.beginPath(); x.moveTo(dX - dw / 2, g); x.lineTo(dX + dw / 2, g); x.lineTo(dX + dw * 1.05, g + U * 0.05); x.lineTo(dX - dw * 1.05, g + U * 0.05); x.closePath(); x.fill(); x.globalAlpha = 1; }
-  const dl = (dw / 2) * (1 - 0.85 * o);
-  for (const [l, r] of [[dX - dw / 2, dX - dw / 2 + dl], [dX + dw / 2 - dl, dX + dw / 2]]) { rect(l, g - dh, r, g, WOOD); if (r - l > 6) { edge(x, [l + 3, g - dh * 0.92], [r - 3, g - dh * 0.92], mix(RIM, K.ink, 0.45), 1.5); edge(x, [l + 3, g - dh * 0.5], [r - 3, g - dh * 0.5], mix(RIM, K.ink, 0.45), 1.5); } }
-  if (o < 0.5) { x.fillStyle = css(K.brass); for (const q of [-1, 1]) { x.beginPath(); x.arc(dX + q * dw * 0.08, g - dh * 0.45, Math.max(1.5, U * 0.004), 0, 7); x.fill(); } }
-  if (k === 'bank') { // the brass grille slides aside before the door is pushed
-    const q = sm(B(0.62, 0.76)); x.save(); x.beginPath(); x.rect(dX - dw / 2, g - dh, dw, dh); x.clip(); x.strokeStyle = css(mix(K.brass, K.paper, 0.15)); x.lineWidth = 2; x.beginPath();
-    for (let i = 0; i <= 6; i++) { const gx = dX - dw / 2 + (dw * i) / 6 + q * dw; x.moveTo(gx, g - dh); x.lineTo(gx, g); x.moveTo(gx, g - dh); x.lineTo(gx + dw / 6, g - dh / 2); x.lineTo(gx, g); }
-    x.stroke(); x.restore();
-  }
-  if (k === 'hotel') { // one more room taken: a window lights as the Investigator crosses
-    if (!P.win) P.win = darkWindow(P.dest);
-    const [wx, wy] = P.win, al = B(0.58, 0.64), l = wx + slide, r = l + U * 0.04; // dark until then, whatever the painting chose
-    rect(l, wy, r, wy + U * 0.058, DARK); if (al > 0) { x.globalAlpha = al; rect(l, wy, r, wy + U * 0.058, LIT); rect(l, wy + U * 0.04, r, wy + U * 0.058, mix(LIT, K.brass, 0.4)); x.globalAlpha = 1; }
-  }
-  // who is on the pavement, nearest the camera last
-  const figs: Fig[] = [], gp = g + U * 0.012; let me: Fig | undefined;
+const flat = (x: CanvasRenderingContext2D, l: number, t: number, r: number, b: number, c: RGB) => { x.fillStyle = css(c); x.fillRect(l, t, r - l, b - t); };
+/** How far the building door is open (0 shut, 1 open): the errand boy opens it at the shop, the runner at the exchange, else the Investigator. */
+const openOf = (k: Kind | undefined, a: number) => { const B = (a0: number, a1: number) => cl((a - a0) / (a1 - a0)); return sm(k === 'shop' ? B(0.62, 0.74) : k === 'exchange' ? B(0.7, 0.8) : B(0.8, 0.95)); };
+
+/** Who is on the pavement this frame: the cast by depth, and the Investigator (entering: he is in the doorway, stepping in). */
+function cast(P: Painted, a: number, slide: number, rock: number, busy: boolean): { figs: Fig[]; me?: Fig; entering: boolean } {
+  const { W, U, g } = P, k = P.dest.kind, B = (a0: number, a1: number) => cl((a - a0) / (a1 - a0));
+  const dX = P.door[0] + slide, dw = Math.max(U * 0.1, 34), T = tramAt(P, rock), [x0, , x1, y1] = T.door, dc = (x0 + x1) / 2;
+  const big = W < 600 ? 1.3 : 1.15, hP = U * 0.145 * big, hR = hP, yR = g + U * 0.165; // one size throughout: riding, stepping down, on the pavement
+  const figs: Fig[] = [], gp = g + U * 0.012; let me: Fig | undefined, entering = false;
   if (a >= 0.28) {
     const pk = (pts: number[][], u: number, h: number) => { const L = pts.slice(1).reduce((d, q, i) => d + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0), [px, py] = along(pts, u); return [px, py, (u * L) / (h * 0.85)]; };
-    const step = [[dc, y1], [dc + U * 0.03, y1 + th * 0.06], [dc + U * 0.07, yR]], walk = [[dc + U * 0.07, yR], [(dc + dX) / 2, g + U * 0.06], [dX - dw * 0.6, g + U * 0.02]];
+    const step = [[dc, y1], [dc + U * 0.03, y1 + T.h * 0.06], [dc + U * 0.07, yR]], walk = [[dc + U * 0.07, yR], [(dc + dX) / 2, g + U * 0.06], [dX - dw * 0.6, g + U * 0.02]];
     let fx: number, fy: number, ph: number, h: number;
     if (a < 0.45) { [fx, fy, ph] = pk(step, B(0.28, 0.45), hR); h = hR; }
     else if (a < 0.82) { const u = B(0.45, 0.82); [fx, fy, ph] = pk(walk, u, hR); h = hR + (hP - hR) * u; }
-    else { const u = sm(B(0.84, 1)); fx = dX - dw * 0.6 + dw * 0.6 * u; fy = g + U * 0.02 - U * 0.016 * u; ph = u * 1.2; h = hP * (1 - 0.05 * u); }
+    else { const u = sm(B(0.84, 1)); fx = dX - dw * 0.6 + dw * 0.6 * u; fy = g + U * 0.02 - U * 0.016 * u; ph = u * 1.2; h = hP * (1 - 0.05 * u); entering = Math.abs(fx - dX) < dw * 0.25; }
     const pushing = k !== 'shop' && k !== 'exchange' && a > 0.79 && a < 0.9;
-    me = [fx, fy, h, { ...inv, pose: pushing ? 'talk' : a > 0.98 || (a > 0.79 && a < 0.84) ? 'stand' : 'walk', phase: ph, chit: k === 'telegraph' && a > 0.84 ? '#D5DFCE' : undefined }];
+    me = [fx, fy, h, { ...INV, pose: pushing ? 'talk' : a > 0.98 || (a > 0.79 && a < 0.84) ? 'stand' : 'walk', phase: ph, chit: k === 'telegraph' && a > 0.84 ? '#D5DFCE' : undefined }];
   }
   if (busy && a > 0) { // the passer-by: walks in, steps back toward the shopfront to let the Investigator by, turns to watch
     const xs = dc + (dX - dc) * 0.7, w = sm(B(0, 0.5)), q = sm(B(0.5, 0.62)), px = xs + W * 0.6 * (1 - w), py = g + U * 0.03 - U * 0.026 * q;
@@ -237,11 +497,67 @@ function arrive(x: CanvasRenderingContext2D, P: Painted, a: number, slide: numbe
   if (k === 'newspaper') figs.push([dX + dw * 1.0, gp, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#7B1F24', skin: SKIN[3], seed: 41, face: -1, pose: 'talk' }, sm(B(0.5, 0.7))]);
   if (k === 'exchange' && a > 0.74) { const u = sm(B(0.74, 1)); figs.push([dX + U * 0.5 * u, g + U * 0.03 * u + U * 0.004, U * 0.145, { kind: 'shirt', cloth: '#D5DFCE', cloth2: '#13231C', skin: SKIN[0], seed: 51, face: 1, pose: 'walk', phase: u * 4, chit: '#D5DFCE' }]); }
   if (k === 'shop' && a > 0.6) { const u = sm(B(0.6, 0.74)); figs.push([dX + dw * 0.5 * u, g + U * 0.004 + U * 0.008 * u, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#175C39', skin: SKIN[1], seed: 61, face: -1, pose: u < 1 ? 'walk' : 'talk', phase: u * 1.5 }]); }
-  // everyone else by depth, then the Investigator over them all: passers-by go behind him or step aside, never across him
-  figs.sort((p, q) => p[1] - q[1]); if (me) figs.push(me);
-  for (const [fx, fy, h, w, lift] of figs) {
-    person(x, fx, fy, h, w);
-    if (lift !== undefined) flutter(x, fx - h * 0.2, fy - h * (0.66 + 0.3 * lift), h * 0.36, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C');
+  figs.sort((p, q) => p[1] - q[1]); // by depth; the Investigator goes over them all (passers-by step aside, never across him)
+  return { figs, me, entering };
+}
+
+/** The case building's door: its leaves (painted), then its light in the opening and across the pavement; the Investigator, while he
+ *  steps in, between the doorway and everyone outside (the wall hides what of him is past the jambs). Bank grille, hotel window. */
+function buildingDoor(x: CanvasRenderingContext2D, P: Painted, a: number, slide: number, me?: Fig) {
+  const { W, H, U, g } = P, k = P.dest.kind, B = (a0: number, a1: number) => cl((a - a0) / (a1 - a0));
+  const dX = P.door[0] + slide, dw = Math.max(U * 0.1, 34), dh = U * 0.22, o = openOf(k, a), dl = (dw / 2) * (1 - 0.85 * o), L = dX - dw / 2, Rt = dX + dw / 2;
+  // the leaves fold back into the doorway (each hinged on its jamb); painted once (P.dleaf), the sketch's flat inks until then
+  const leaves: [number, number, boolean][] = [[L, L + dl, false], [Rt - dl, Rt, true]];
+  for (const [l, r, mirror] of leaves) {
+    if (P.ready && P.dleaf && P.dleafD) {
+      x.save(); if (mirror) { x.translate(l + r, 0); x.scale(-1, 1); }
+      x.drawImage(P.dleaf, l, g - dh, r - l, dh); if (o > 0) { x.globalAlpha = 0.85 * o; x.drawImage(P.dleafD, l, g - dh, r - l, dh); }
+      x.restore();
+    } else flat(x, l, g - dh, r, g, WOOD);
+    P.log?.push({ k: 'door', b: [l, g - dh, r, g] });
+  }
+  if (o < 0.5) for (const hx of [L + dl - dw * 0.07, Rt - dl + dw * 0.07]) { // brass handles near the meeting edges, each with its highlight
+    const hr = Math.max(1.6, U * 0.0045); x.fillStyle = css(K.brass); x.beginPath(); x.arc(hx, g - dh * 0.45, hr, 0, 7); x.fill();
+    x.fillStyle = css(mix(K.paper, RIM, 0.3)); x.beginPath(); x.arc(hx - hr * 0.35, g - dh * 0.45 - hr * 0.35, hr * 0.42, 0, 7); x.fill();
+  }
+  if (o > 0) { // the light: in the opening between the leaves, then across the pavement
+    x.save(); x.beginPath(); x.rect(L + dl, g - dh, dw - 2 * dl, dh); x.clip(); x.globalAlpha = o;
+    if (P.ready && P.dlight) x.drawImage(P.dlight, L, g - dh, dw, dh); else flat(x, L, g - dh, Rt, g, mix(LIT, K.paper, 0.35));
+    x.restore(); P.log?.push({ k: 'door', b: [L + dl, g - dh, Rt - dl, g] });
+    x.globalAlpha = 0.7 * o; if (P.ready && P.spill) x.drawImage(P.spill, dX - dw * 1.05, g, dw * 2.1, U * 0.05); x.globalAlpha = 1;
+    P.log?.push({ k: 'door', b: [dX - dw * 1.05, g, dX + dw * 1.05, g + U * 0.05] });
+  }
+  if (k === 'bank') { // the brass grille slides aside before the door is pushed
+    const q = sm(B(0.62, 0.76)); x.save(); x.beginPath(); x.rect(L, g - dh, dw, dh); x.clip(); x.strokeStyle = css(mix(K.brass, K.paper, 0.15)); x.lineWidth = 2; x.beginPath();
+    for (let i = 0; i <= 6; i++) { const gx = L + (dw * i) / 6 + q * dw; x.moveTo(gx, g - dh); x.lineTo(gx, g); x.moveTo(gx, g - dh); x.lineTo(gx + dw / 6, g - dh / 2); x.lineTo(gx, g); }
+    x.stroke(); x.restore(); if (q < 1) P.log?.push({ k: 'door', b: [L, g - dh, Rt, g] });
+  }
+  if (k === 'hotel') { // one more room taken: a window lights as the Investigator crosses
+    if (!P.win) P.win = darkWindow(P.dest);
+    const [wx, wy] = P.win, al = B(0.58, 0.64), l = wx + slide, r = l + U * 0.04; // dark until then, whatever the painting chose
+    flat(x, l, wy, r, wy + U * 0.058, DARK); if (al > 0) { x.globalAlpha = al; flat(x, l, wy, r, wy + U * 0.058, LIT); flat(x, l, wy + U * 0.04, r, wy + U * 0.058, mix(LIT, K.brass, 0.4)); x.globalAlpha = 1; }
+  }
+  if (me) { // stepping in: in front of the leaves, the wall hiding what of him is past the jambs; nobody else goes through
+    const [fx, fy, h, w] = me; x.save(); x.beginPath(); x.rect(L, 0, dw, g); x.rect(0, g, W, H - g); x.clip(); person(x, fx, fy, h, w); x.restore();
+    P.log?.push({ k: 'investigator-in', b: fig(fx, fy, h) });
+  }
+}
+
+/** The tram's door: open while the tram is stopped (the leaves folded back against the frame, the Investigator waiting inside until he
+ *  steps down), closed while it moves. */
+function tramDoor(x: CanvasRenderingContext2D, P: Painted, a: number, T: ReturnType<typeof tramAt>, ride = 1) {
+  // open whenever the tram is stopped: the leaves fold back over the last of the ride (its final pixel of travel), closed while it moves
+  const { U, W } = P, [x0, y0, x1, y1] = T.door, f = sm(cl((ride - 0.97) / 0.03)), big = W < 600 ? 1.3 : 1.15, hR = U * 0.145 * big; // his pavement size
+  // (window.__streetNoRider, tests only: leaves him out, so a test can see the doorway's centre)
+  if (a < 0.28 && f > 0.25 && !(globalThis as { __streetNoRider?: boolean }).__streetNoRider) { x.save(); x.beginPath(); x.rect(x0, y0, x1 - x0, y1 - y0); x.clip(); person(x, (x0 + x1) / 2, y1, hR, INV); x.restore(); P.log?.push({ k: 'investigator-ride', b: fig((x0 + x1) / 2, y1, hR) }); }
+  const lw = ((x1 - x0) / 2) * (1 - 0.86 * f); // folded back against the frame
+  for (const [l, r, mirror] of [[x0, x0 + lw, false], [x1 - lw, x1, true]] as [number, number, boolean][]) {
+    if (P.ready && P.tleaf && P.tleafD) {
+      x.save(); if (mirror) { x.translate(l + r, 0); x.scale(-1, 1); }
+      x.drawImage(P.tleaf, l, y0, r - l, y1 - y0); if (f > 0) { x.globalAlpha = 0.85 * f; x.drawImage(P.tleafD, l, y0, r - l, y1 - y0); }
+      x.restore();
+    } else flat(x, l, y0, r, y1, mix(K.ox, K.ink, 0.3));
+    P.log?.push({ k: 'tram-door', b: [l, y0, r, y1] });
   }
 }
 /** A window of the case's building, right of the door (on front()'s grid). */
@@ -270,10 +586,19 @@ function sketch(x: CanvasRenderingContext2D, P: Painted, slide: number, ride: nu
   x.fillStyle = css(DARK); x.fill(win); x.fillStyle = css(LIT); x.fill(lit);
   const d = P.door[0] + slide, dw = Math.max(U * 0.1, 34), dh = U * 0.22; x.fillStyle = css(mix(LIT, K.ox, 0.25)); x.fillRect(d - dw / 2, g - dh, dw, dh);
   x.fillStyle = css(mix(SHADE, K.paper, 0.3)); x.fillRect(0, g, W, U * 0.05); x.fillStyle = css(mix(K.ink, K.teal, 0.4)); x.fillRect(0, g + U * 0.05, W, H - g);
-  const tw = Math.min(W * 0.34, U * 0.58), th = U * 0.36, tl = W * 0.03, tt = g + U * 0.14 - th;
-  x.fillStyle = css(mix(K.paper, K.ink, 0.15)); x.fillRect(tl, tt + th * 0.16, tw * 0.86, th * 0.34); x.fillStyle = css(K.ox); x.fillRect(tl, tt + th * 0.5, tw * 0.86, th * 0.42);
-  x.fillStyle = css(K.ink); for (const wx of [tl + tw * 0.16, tl + tw * 0.7]) { x.beginPath(); x.arc(wx, tt + th * 0.93, th * 0.1, 0, 7); x.fill(); }
   void ride;
+}
+/** The tram in the sketch's flat inks, until its painting is ready: the wheels, the truck's frame, the roof, the body, its front end. */
+function sketchTram(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tramAt>, rock: number, bob: number) {
+  void P; x.fillStyle = css(mix(K.ink, K.teal, 0.3));
+  for (const ax of [T.truck - T.wb / 2, T.truck + T.wb / 2]) { x.beginPath(); x.arc(ax, T.axleY, T.r, 0, 7); x.fill(); }
+  x.fillStyle = css(K.ink); x.fillRect(T.truck - T.half + T.r * 0.2, T.axleY - T.r * 0.34, 2 * T.half - T.r * 0.4, T.r * 0.22);
+  x.save(); x.translate(rock, bob);
+  const poly = (pts: number[][], c: RGB) => { x.fillStyle = css(c); x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.fill(); };
+  poly([[T.left - T.ov, T.Y(T.e)], [T.left - T.ov, T.rt], T.Rf(T.left, 1), T.Rf(T.front + T.ov * 0.3, 1), T.F(1.04, T.rt), T.F(1.04, T.Y(0.16)), [T.front, T.Y(T.e)]], mix(K.ink, K.teal, 0.3));
+  x.fillStyle = css(mix(K.paper, K.ink, 0.15)); x.fillRect(T.left, T.Y(T.e), T.front - T.left, T.Y(0.425) - T.Y(T.e)); x.fillStyle = css(K.ox); x.fillRect(T.left, T.Y(0.425), T.front - T.left, T.bottom - T.Y(0.425));
+  poly([T.F(0, T.Y(0.16)), T.F(1, T.Y(0.16)), T.F(1, T.bottom), T.F(0, T.bottom)], mix(K.ox, K.ink, 0.45));
+  x.restore();
 }
 
 /** Paint a whole generator at once (the poster draws on request, not during scrolling). */
