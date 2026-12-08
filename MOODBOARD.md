@@ -22,6 +22,8 @@
 | 16 | "Double Decker Electric Trams operated by BEST in 1920's", John Rossman (tramz.com) | Tram | [link](https://commons.wikimedia.org/wiki/File:Best-doubledecker-tram.jpg) | Public domain in India and the US (PD-India, US tag) | The front end: one round headlamp low on the dash, the route number on a plate beside it, windscreen panes above, a destination box over them; the lifeguard tray near the rail. |
 | 17 | "BEST double decker tram, 1920s", BEST Undertaking history page (author not given) | Tram | [link](https://commons.wikimedia.org/wiki/File:BEST-double-decker-tram.jpg) | Public domain in India and the US (PD-India, PD-India-URAA) | The end turned toward the camera at a three-quarter angle: how much of the front shows beside the long side. |
 
+Rows 15–17 are double-deckers, which often ran on two trucks (bogies). Our tram is a single-deck car, and single-deck cars like it ran on one four-wheel truck (Brill 21E style), so the street's tram keeps one truck; these photos are used for body parts, the front end and the three-quarter angle, not for the running gear.
+
 ## What the frames already take
 - 02 and 06: the Deco tower as the city's stand-in character, with fluted piers that give parallel light/shade stripes (intro tower).
 - 03 and 01: flat-serif title with a hard offset shadow in a second colour; Devanagari title at about a third of the size (intro lettering).
