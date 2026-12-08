@@ -1055,7 +1055,7 @@ function bharatterminal() {
   // The plate sits under the middle panel. (lib/bharatterminal-sim.ts SCRIPS: keep the names in step)
   const TW = .8, TG = .08, PP = .09, AIS = .54, PW = 2 * TW + TG + 2 * PP, B0 = 5.75, B1 = B0 + 3 * PW + 2 * AIS, BT = 5.3, BB = 2.2, BZ = ZB - .04;
   const ROWS = 6, COLS = 6, tiles = [], names = [], panels = [], HEADY = [BT - .07, BT - .25];
-  const SCRIPS = [['TISCO', 212.5, 214.75, '10.41'], ['BOM. DYEING', 487.25, 486.5, '10.38'], ['A.C.C.', 268, 269.25, '10.44'], ['TATA HYDRO', 148.75, 148.75, '10.29'], ['BOM. BURMAH', 331.5, 333, '10.43'], ['MAHINDRA', 96.25, 95.75, '10.36']];
+  const SCRIPS = [['TISCO', 212.5, 214.75, '10.41'], ['BOM. DYEING', 487.25, 486.5, '10.38'], ['A.C.C.', 268, 269.25, '10.44'], ['TATA POWER', 148.75, 149.25, '10.29'], ['BOM. BURMAH', 331.5, 333, '10.43'], ['MAHINDRA', 96.25, 95.75, '10.36']];
   // rows from the top: a heading band and a price window each; a brass rule after the NIFTY row
   const rowY = []; { let y = HEADY[1] - .03; for (let r = 0; r < ROWS; r++) { const lab = .08, val = .29; rowY.push([y, y - lab, y - lab - .015, y - lab - .015 - val]); y -= lab + .015 + val + (r ? .045 : .11); } }
   const wq = (x0, x1, y0, y1, z = BZ) => wp([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]);

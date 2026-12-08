@@ -28,7 +28,7 @@ export const OPEN = 10 * 3600 + 30 * 60;
  *  sources). `prev`: yesterday's close, invented. The first comes off the ticker (the feed), the rest off the exchange's sheet. */
 export const SCRIPS = [
   { name: 'TISCO', prev: 212.5 }, { name: 'BOM. DYEING', prev: 487.25 }, { name: 'A.C.C.', prev: 268 },
-  { name: 'TATA HYDRO', prev: 148.75 }, { name: 'BOM. BURMAH', prev: 331.5 }, { name: 'MAHINDRA', prev: 96.25 },
+  { name: 'TATA POWER', prev: 148.75 }, { name: 'BOM. BURMAH', prev: 331.5 }, { name: 'MAHINDRA', prev: 96.25 },
 ] as const;
 /** The board's columns after the scrip's painted name: tile columns 2-5 of the painting's 6 (0-1 hold the name). */
 export const COLS = [{ col: 2, name: 'PREV' }, { col: 3, name: 'LAST' }, { col: 4, name: 'CHANGE' }, { col: 5, name: 'AT' }] as const;

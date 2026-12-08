@@ -16,7 +16,7 @@ test('the times come from the README cells as quoted', () => {
 
 test('the board is period-correct: six scrips, PREV / LAST / CHANGE / AT, two decimals, times like 10.45, nothing from options', () => {
   const s = make(); s.advance(8); const v = s.view();
-  expect(SCRIPS.map((x) => x.name)).toEqual(['TISCO', 'BOM. DYEING', 'A.C.C.', 'TATA HYDRO', 'BOM. BURMAH', 'MAHINDRA']);
+  expect(SCRIPS.map((x) => x.name)).toEqual(['TISCO', 'BOM. DYEING', 'A.C.C.', 'TATA POWER', 'BOM. BURMAH', 'MAHINDRA']);
   expect(new Set(v.tiles.map((x) => x.name))).toEqual(new Set(['PREV', 'LAST', 'CHANGE', 'AT']));
   expect(v.tiles).toHaveLength(SCRIPS.length * 4);
   for (const x of v.tiles) {
