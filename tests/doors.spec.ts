@@ -4,7 +4,11 @@ import { test, expect } from '@playwright/test';
 // - no pedestrian (passer-by, cast or the Investigator on the pavement) is drawn under a building door layer (leaves, its light, the
 //   bank's grille): doors come first, people after. The Investigator stepping in is the one drawn in the doorway, by design.
 // - the tram door's leaves stay inside the tram's body (never past its bottom edge) and never cover a wheel.
-// - the tram stands on two trucks, each on the rail (its wheels' bottoms on it) and fully clear of the door.
+// - the tram stands on exactly one truck with two wheels, on the rail (the wheels' bottoms on it), clear of the door; at least the lower
+//   two-thirds of each wheel shows below the body.
+// - the whole tram (both ends with their hoods and lifeguards, the truck, both wheels) is inside the frame, with 5-8% of the width clear
+//   on the left; the roof's top edge is one line the full length that turns onto the front end at exactly its height, toward the
+//   street's vanishing point.
 // Every stop, through the whole arrival.
 const STOPS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin'];
 const POINTS = [0, 0.1, 0.16, 0.2, 0.28, 0.38, 0.5, 0.7, 0.85, 0.9, 0.95, 1];
@@ -12,7 +16,7 @@ type Entry = { k: string; b: number[] };
 const meets = (a: number[], b: number[]) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.5;
 const inside = (a: number[], b: number[]) => a[0] >= b[0] - 0.5 && a[1] >= b[1] - 0.5 && a[2] <= b[2] + 0.5 && a[3] <= b[3] + 0.5;
 
-test('doors: nobody drawn under a building door; the tram door inside its body, clear of the wheels; both trucks on the rail, clear of the door', async ({ page }) => {
+test('doors: nobody drawn under a building door; the tram door inside its body, clear of the wheels; one truck on the rail, clear of the door; the whole tram in frame, one roof line', async ({ page }) => {
   test.setTimeout(150000);
   await page.addInitScript(() => { (window as any).__streetLog = true; });
   await page.goto('/?tier=mid');
@@ -23,8 +27,8 @@ test('doors: nobody drawn under a building door; the tram door inside its body, 
     for (const a of POINTS) {
       await at(id, 0.2 + 0.7 * a);
       await expect.poll(() => page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id)).toBeCloseTo(a, 2);
-      const log: Entry[] = await page.evaluate((id) => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
-        const e = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|')); ok(e?.[1].log ?? []);
+      const { log, vw, vh }: { log: Entry[]; vw: number; vh: number } = await page.evaluate((id) => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const e = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|')); ok({ log: e?.[1].log ?? [], vw: e?.[1].W, vh: e?.[1].H });
       }))), id);
       const where = `${id} at ${a}`;
       expect(log.some((e) => e.k === 'tram'), `${where}: a frame was logged`).toBe(true);
@@ -34,14 +38,65 @@ test('doors: nobody drawn under a building door; the tram door inside its body, 
         expect(inside(d.b, body), `${where}: the tram door ${d.b.map(Math.round)} inside the body ${body.map(Math.round)}`).toBe(true);
         for (const w of wheels) expect(meets(d.b, w.b), `${where}: the tram door over a wheel`).toBe(false);
       }
-      for (const w of wheels) expect(w.b[1] < body[3] && w.b[3] > body[3], `${where}: a wheel's top tucks under the body's bottom edge`).toBe(true);
       const rail = log.find((e) => e.k === 'rail')!.b[1], trucks = log.filter((e) => e.k === 'truck'), doors = log.filter((e) => e.k === 'tram-door');
-      expect(trucks.length, `${where}: two trucks`).toBe(2);
-      for (const w of wheels) expect(Math.abs(w.b[3] - rail), `${where}: a wheel on the rail`).toBeLessThan(0.5);
-      for (const t of trucks) {
-        expect(Math.abs(t.b[3] - rail), `${where}: a truck on the rail`).toBeLessThan(0.5);
-        for (const d of doors) expect(t.b[2] <= d.b[0] || t.b[0] >= d.b[2], `${where}: a truck ${t.b.map(Math.round)} clear of the door ${d.b.map(Math.round)}`).toBe(true);
+      expect(trucks.length, `${where}: one truck`).toBe(1); expect(wheels.length, `${where}: two wheels`).toBe(2);
+      for (const w of wheels) {
+        expect(Math.abs(w.b[3] - rail), `${where}: a wheel on the rail`).toBeLessThan(0.5);
+        expect((rail - body[3]) / (w.b[3] - w.b[1]), `${where}: at least two-thirds of a wheel below the body`).toBeGreaterThanOrEqual(2 / 3);
       }
+      const t = trucks[0].b;
+      expect(Math.abs(t[3] - rail), `${where}: the truck on the rail`).toBeLessThan(0.5);
+      for (const d of doors) expect(t[2] <= d.b[0] || t[0] >= d.b[2], `${where}: the truck ${t.map(Math.round)} clear of the door ${d.b.map(Math.round)}`).toBe(true);
+      // the whole tram in frame (the stage, pinned to the viewport while the street shows), a clear margin on the left
+      const all = log.find((e) => e.k === 'tram-all')!.b;
+      for (const b of [all, t, ...wheels.map((w) => w.b)]) expect(b[0] >= 0 && b[1] >= 0 && b[2] <= vw && b[3] <= vh, `${where}: ${b.map(Math.round)} inside ${vw}x${vh}`).toBe(true);
+      expect(all[0] / vw, `${where}: the left margin`).toBeGreaterThanOrEqual(0.05); expect(all[0] / vw).toBeLessThanOrEqual(0.08);
+      // one roof line: the side's top edge runs the whole length (hood to front corner), the front end's top starts at that very point
+      // and runs toward the vanishing point (the middle of the stage)
+      const roof = log.filter((e) => e.k === 'roof'), end = log.find((e) => e.k === 'roof-end')!.b;
+      expect(roof.length, `${where}: one roof line`).toBe(1); const R = roof[0].b;
+      expect(R[1]).toBeCloseTo(R[3], 5); expect(R[0], `${where}: the roof over the far end`).toBeLessThanOrEqual(body[0]); expect(R[2]).toBeCloseTo(body[2], 5);
+      expect(Math.abs(end[0] - R[2]) + Math.abs(end[1] - R[3]), `${where}: the front end's top meets the roof`).toBeLessThan(0.5);
+      const vp = [vw / 2, vh / 2], cross = (end[2] - end[0]) * (vp[1] - end[1]) - (end[3] - end[1]) * (vp[0] - end[0]);
+      expect(Math.abs(cross) / Math.hypot(end[2] - end[0], end[3] - end[1]) / Math.hypot(vp[0] - end[0], vp[1] - end[1]), `${where}: the front end's top toward the vanishing point`).toBeLessThan(0.02);
     }
   }
+});
+
+// The sketch-to-painting crossfade: the street fades in over its sketch, but the tram (and the people) are drawn fully opaque, so at the
+// fade's midpoint nothing behind the tram shows through it: its body and wheels match the finished frame pixel for pixel, while the
+// street around it is visibly mid-fade (the check is not vacuous).
+test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__streetLog = true; });
+  await page.goto('/?tier=mid');
+  await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
+  const id = 'artc', at = (k: number) => page.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
+  await at(-0.3); await at(0.1);
+  await page.waitForFunction((id) => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith(id + '|') && P.ready && performance.now() - P.readyAt > 600), id, { timeout: 30000 });
+  await at(0.2 + 0.7 * 0.3); // stopped, the door open: the body still (no sway), the wheels at rest
+  await expect.poll(() => page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id)).toBeCloseTo(0.3, 2);
+  // snapshot the finished frame, then restart the fade 200 ms in (its midpoint) and compare two frames later
+  const r = await page.evaluate((id) => new Promise<{ fade: number; tram: number; street: number }>((ok) => {
+    const P = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1];
+    const two = (f: () => void) => requestAnimationFrame(() => requestAnimationFrame(f));
+    two(() => {
+      const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!, x = c.getContext('2d')!, d = c.width / P.W, A = x.getImageData(0, 0, c.width, c.height).data;
+      P.readyAt = performance.now() - 200;
+      two(() => {
+        const B = x.getImageData(0, 0, c.width, c.height).data, fade = P.log.find((e: any) => e.k === 'fade').b[0];
+        const body = P.log.find((e: any) => e.k === 'tram').b, wheels = P.log.filter((e: any) => e.k === 'wheel').map((e: any) => e.b);
+        const inTram = (px: number, py: number) => (px >= body[0] + 2 && px <= body[2] - 2 && py >= body[1] + 2 && py <= body[3] - 2)
+          || wheels.some((w: number[]) => Math.hypot(px - (w[0] + w[2]) / 2, py - (w[1] + w[3]) / 2) < ((w[2] - w[0]) / 2) * 0.85);
+        let tn = 0, td = 0, sn = 0, sd = 0;
+        for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) {
+          const k = (j * c.width + i) * 4, diff = Math.max(Math.abs(A[k] - B[k]), Math.abs(A[k + 1] - B[k + 1]), Math.abs(A[k + 2] - B[k + 2])) > 3;
+          if (inTram(i / d, j / d)) { tn++; if (diff) td++; } else { sn++; if (diff) sd++; }
+        }
+        ok({ fade, tram: td / tn, street: sd / sn });
+      });
+    });
+  }), id);
+  expect(r.fade, 'caught near the midpoint').toBeGreaterThan(0.3); expect(r.fade).toBeLessThan(0.8);
+  expect(r.street, 'the street is mid-fade').toBeGreaterThan(0.05);
+  expect(r.tram, 'the tram unchanged (opaque) mid-fade').toBeLessThan(0.002);
 });

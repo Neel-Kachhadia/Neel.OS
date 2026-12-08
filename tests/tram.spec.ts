@@ -94,7 +94,8 @@ test('the arrival runs by scroll and reverses on scroll up', async ({ page }) =>
   await at(page, id, 0.2); await expect.poll(() => arrive(page, id)).toBe(0);
   const marks = [0.3, 0.45, 0.6, 0.8] as const;
   for (const k of marks) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await keep(page, id, `down${k}`); }
-  for (let i = 1; i < marks.length; i++) expect(await diff(page, `down${marks[i - 1]}`, `down${marks[i]}`), `${marks[i - 1]} → ${marks[i]}: the arrival moves`).toBeGreaterThan(0.004);
+  // moves: more than the same-frame noise allowed below (0.2%); on phones he steps down at the small tram's scale, so 0.25%
+  for (let i = 1; i < marks.length; i++) expect(await diff(page, `down${marks[i - 1]}`, `down${marks[i]}`), `${marks[i - 1]} → ${marks[i]}: the arrival moves`).toBeGreaterThan(0.0025);
   await at(page, id, 0.88);
   // on the way up the same frame (a few scattered pixels of canvas resampling noise allowed: under 0.2%)
   for (const k of [...marks].reverse()) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await keep(page, id, `up${k}`); expect(await diff(page, `down${k}`, `up${k}`), `at ${k} on the way up`).toBeLessThan(0.002); }
