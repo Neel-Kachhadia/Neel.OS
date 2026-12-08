@@ -184,3 +184,42 @@ test('the tram hides everything behind it; its ad panel reads', async ({ page })
   // neighbouring stops carry boards of different colours
   for (let i = 1; i < STOPS.length; i++) expect(boards.filter((_, j) => j % 4 === 0)[i], `${STOPS[i - 1]} -> ${STOPS[i]}: different board colours`).not.toBe(boards.filter((_, j) => j % 4 === 0)[i - 1]);
 });
+
+// A stopped tram always shows its doors open. "Ride the tram" lands at Case No. 1's stop, the end of its ride, without a scroll: the
+// doorway's centre dark (the interior; window.__streetNoRider leaves out the Investigator, who waits there), and with him in it no
+// closed-door red across the opening; his step-down still to come. Each stop's section URL and its Cases menu link land in the
+// opened room, past the tram (the arrival skipped; tests/tram.spec.ts).
+test('the tram lands stopped with its doors open; jumps open the room', async ({ page }) => {
+  test.setTimeout(240000);
+  const look = (id: string) => page.evaluate((id) => {
+    const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1], c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!, d = c.width / P.W;
+    const D = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, px = (X: number, Y: number) => { const k = (Math.round(Y * d) * c.width + Math.round(X * d)) * 4; return [D[k], D[k + 1], D[k + 2]]; };
+    const dw = P.log.find((e: any) => e.k === 'doorway').b, lv = P.log.filter((e: any) => e.k === 'tram-door').map((e: any) => e.b), my = (lv[0][1] + lv[0][3]) / 2;
+    const row: number[][] = []; for (let X = dw[0] + 1; X < dw[1] - 1; X++) row.push(px(X, my));
+    return { centre: px((dw[0] + dw[1]) / 2, my), row, leaf: Math.max(...lv.map((b: number[]) => b[2] - b[0])) / ((dw[1] - dw[0]) / 2), arrive: parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')) };
+  }, id);
+  const lum = (c: number[]) => { const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ride = async (rider: boolean) => {
+    await page.goto('/'); await page.waitForTimeout(800);
+    await page.locator('.ticket-ride').click();
+    await page.waitForFunction(() => { const v = parseFloat(getComputedStyle(document.getElementById('artc')!).getPropertyValue('--arrive')); return v >= 0 && Math.abs(document.getElementById('artc')!.getBoundingClientRect().top + innerHeight * 0.2 + 2) < 2; }, null, { timeout: 15000 });
+    await page.waitForFunction(() => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith('artc|') && P.ready && performance.now() - P.readyAt > 1500), null, { timeout: 30000 });
+    await page.waitForTimeout(300);
+    const r = await look('artc');
+    expect(r.arrive, 'Ride the tram: landed at the stop, his step-down still to come').toBeLessThan(0.05);
+    expect(r.leaf, 'Ride the tram: the leaves folded back').toBeLessThan(0.25);
+    if (!rider) expect(lum(r.centre) < 0.06 && r.centre[0] - r.centre[1] < 30, `Ride the tram: the doorway's centre ${r.centre} dark`).toBe(true);
+    else expect(r.row.filter((c) => c[0] - c[1] > 60 && c[0] - c[2] > 50).length / r.row.length, 'Ride the tram: no closed-door red across the doorway').toBeLessThan(0.1);
+  };
+  // (the mid tier: Lite holds each stop's last frame, the Investigator already stepped down)
+  await page.addInitScript(() => { (window as any).__streetLog = true; localStorage.setItem('dsf-tier', 'mid'); });
+  await ride(true);
+  await page.addInitScript(() => { (window as any).__streetNoRider = true; });
+  await ride(false);
+  const room = (id: string) => expect.poll(() => page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--iris')), id).catch(() => 0), { timeout: 15000 }).toBe(1);
+  for (const id of STOPS) {
+    await page.goto(`/${id}`); await room(id);
+    await page.goto('/'); await page.waitForTimeout(300);
+    await page.locator('.topnav .menu summary').click(); await page.locator(`.topnav .menu a[href="/#${id}"]`).click(); await room(id);
+  }
+});

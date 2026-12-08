@@ -548,7 +548,8 @@ function buildingDoor(x: CanvasRenderingContext2D, P: Painted, a: number, slide:
 function tramDoor(x: CanvasRenderingContext2D, P: Painted, a: number, T: ReturnType<typeof tramAt>, ride = 1) {
   // open whenever the tram is stopped: the leaves fold back over the last of the ride (its final pixel of travel), closed while it moves
   const { U, W } = P, [x0, y0, x1, y1] = T.door, f = sm(cl((ride - 0.97) / 0.03)), big = W < 600 ? 1.3 : 1.15, hR = U * 0.145 * big; // his pavement size
-  if (a < 0.28 && f > 0.25) { x.save(); x.beginPath(); x.rect(x0, y0, x1 - x0, y1 - y0); x.clip(); person(x, (x0 + x1) / 2, y1, hR, INV); x.restore(); P.log?.push({ k: 'investigator-ride', b: fig((x0 + x1) / 2, y1, hR) }); }
+  // (window.__streetNoRider, tests only: leaves him out, so a test can see the doorway's centre)
+  if (a < 0.28 && f > 0.25 && !(globalThis as { __streetNoRider?: boolean }).__streetNoRider) { x.save(); x.beginPath(); x.rect(x0, y0, x1 - x0, y1 - y0); x.clip(); person(x, (x0 + x1) / 2, y1, hR, INV); x.restore(); P.log?.push({ k: 'investigator-ride', b: fig((x0 + x1) / 2, y1, hR) }); }
   const lw = ((x1 - x0) / 2) * (1 - 0.86 * f); // folded back against the frame
   for (const [l, r, mirror] of [[x0, x0 + lw, false], [x1 - lw, x1, true]] as [number, number, boolean][]) {
     if (P.ready && P.tleaf && P.tleafD) {

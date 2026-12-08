@@ -8,14 +8,14 @@ import { resume } from '../content/resume';
 const DROPPED = ['FAISS', 'Weaviate', 'TensorFlow', 'MongoDB', 'Firebase', 'GCP', 'Prisma', 'Framer Motion'];
 const phone = (name: string) => name === 'mobile-390';
 
-test('the tickets: ride the tram glides to the start of Case No. 1; open the ledger goes to /ledger', async ({ page }) => {
+test('the tickets: ride the tram glides to Case No. 1 stop (the end of its ride, doors open); open the ledger goes to /ledger', async ({ page }) => {
   await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' }); // before hydration the link opens the room (/#artc)
   const ride = page.locator('.ticket-ride'), ledger = page.locator('.ticket-ledger');
   await expect(ride).toHaveText(/Ride the tram\s*six cases/); await expect(ledger).toHaveText(/Open the ledger\s*the quick read/);
   for (const t of [ride, ledger]) expect((await t.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('.hero-card .plate')).toHaveCount(0); // the tickets replace the Résumé and Contact buttons
   await ride.click();
-  const target = await page.evaluate(() => document.getElementById('artc')!.offsetTop);
+  const target = await page.evaluate(() => document.getElementById('artc')!.offsetTop + innerHeight * 0.2 + 2); // the end of the ride (lib/engine RIDE)
   await expect.poll(() => page.evaluate(() => scrollY), { timeout: 8000 }).toBeGreaterThan(target - 3);
   expect(await page.evaluate(() => scrollY)).toBeLessThan(target + 3);
   expect(new URL(page.url()).pathname).toBe('/');
@@ -27,7 +27,7 @@ test('the tickets: ride the tram glides to the start of Case No. 1; open the led
 test('reduced motion: the ride ticket jumps', async ({ browser }) => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' }); await page.locator('.ticket-ride').click();
-  const [y, target] = await page.evaluate(() => [scrollY, document.getElementById('artc')!.offsetTop]);
+  const [y, target] = await page.evaluate(() => [scrollY, document.getElementById('artc')!.offsetTop + innerHeight * 0.2 + 2]);
   expect(Math.abs(y - target)).toBeLessThan(3);
   await page.close();
 });

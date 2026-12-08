@@ -302,6 +302,11 @@ Goal: PageSpeed TBT under 600 ms on mobile and under 200 ms on desktop, the site
 - [x] tests/doors.spec.ts: the doorway's centre dark at every stop after he steps down, the door red mid-ride; the board inside the panel with red on all sides, unlike the red, neighbours different, contrast >= 4.5:1, left and right text gaps within 2 px
 - Frames: review/tram/r6-artc/, r6-inferscale/, r6-fleetright/
 
+## Tram, round 7 (Neel, 2026-12-08; merged into main)
+- [x] "Ride the tram" glides to the end of Case No. 1's ride (it stopped 2% short of the end, the doors still shut): the tram stopped, its doors open, the Investigator inside; his step-down plays on scroll (components/IntroLife.tsx)
+- [x] Section URLs, the Cases menu and reloads land in the opened room as before (Neel's choice; tests/tram.spec.ts)
+- [x] tests/doors.spec.ts: Ride the tram lands with the doorway's centre dark (window.__streetNoRider, test only, leaves the Investigator out) and, with him in, no closed-door red across it, his step-down still to come; every stop's URL and Cases menu link open its room
+
 ## Final polish: performance (parked; Neel, 2026-12-07)
 - [ ] Desktop regression after Fix 2 (94 / 169 ms -> 74 / 564 ms in the slow state). Hypothesis: the next room's props and code are fetched and hydrated at idle right after load, inside Lighthouse's blocking window; try deferring it to the first interaction. Tried once, then parked: review/perf/approach-gate.patch (rooms in the approach zone and the next-room prefetch wait for the first interaction or 3 s after load; a visitor already scrolled opens it at once). Same fast CPU state: fix 3 mobile 63 / 1,059 ms, desktop 97 / 137 ms; with the gate mobile 68 / 573 ms, desktop 99 / 75 ms (a later batch: desktop 99 / 42 ms). Fix 3 measured again in that state scored 97 on desktop, so most of the "regression" may be the power state, not Fix 2. The headed first-interaction check passed with it (longest frame 41.6 ms); it first broke tags.spec under load (a scroll before hydration missed the gate; fixed in the patch).
 - [ ] Text-sized layout Fix 3 could not contain: the room panels, the Stock Register and the credits lay out at load (~1,075 ms of layout at 4x CPU on mobile, 420 ms with everything below the intro hidden).

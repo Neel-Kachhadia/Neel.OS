@@ -32,14 +32,15 @@ export function IntroLife() {
       sx.strokeStyle = C.ink; sx.lineWidth = 1.2 * k; sx.beginPath(); sx.moveTo(...pts[8]); sx.lineTo(...pts[9]); sx.stroke();
       sx.globalAlpha = 1;
     });
-    // "Ride the tram": glide to the start of Case No. 1's ride, the street filling the screen, so the visitor rides on from there
-    // (reduced motion: a jump). Focus stays on the ticket: the next Tab enters the room (Room focusRoom). Without JS, /#artc opens the room.
+    // "Ride the tram": glide to Case No. 1's stop, the end of its ride (20% of a screen past the section's top, lib/engine RIDE): the tram
+    // stopped, its doors open, the Investigator inside; his step-down plays as the visitor scrolls on (reduced motion: a jump). Focus
+    // stays on the ticket: the next Tab enters the room (Room focusRoom). Without JS, /#artc opens the room.
     const ride = document.querySelector<HTMLAnchorElement>('.ticket-ride'), sec = document.getElementById('artc');
     const go = (e: MouseEvent) => {
       if (!sec || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       const rm = document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-      scrollTo({ top: sec.getBoundingClientRect().top + scrollY, behavior: rm ? 'instant' : 'smooth' });
+      scrollTo({ top: sec.getBoundingClientRect().top + scrollY + innerHeight * 0.2 + 2, behavior: rm ? 'instant' : 'smooth' });
     };
     ride?.addEventListener('click', go); ride?.setAttribute('data-glide', '');
     return () => { engine.setPainter('intro', null); ride?.removeEventListener('click', go); };
