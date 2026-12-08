@@ -18,7 +18,7 @@ const css = (c: RGB) => `rgb(${c.map((v) => v | 0)})`;
 const K = { ink: hex('#13231C'), paper: hex('#D5DFCE'), ox: hex('#7B1F24'), brass: hex('#A9853F'), teal: hex('#1F4B55'), sky: hex('#3E7A80'), green: hex('#175C39'), celadon: hex('#C3D1BC') };
 const RIM = mix(K.brass, K.paper, 0.45), LIT = mix(K.brass, K.paper, 0.52), DARK = mix(K.teal, K.ink, 0.35), SHADE = mix(K.teal, K.ink, 0.25);
 /** the running gear's iron (truck, wheels, lifeguards, step): dark brown-bronze in shadow, never brass */
-const IRON = mix(mix(K.ink, K.ox, 0.28), K.brass, 0.08), IRON_LO = mix(IRON, K.ink, 0.6), IRON_HI = mix(IRON, K.paper, 0.17);
+const IRON = mix(mix(mix(K.ink, K.ox, 0.3), K.paper, 0.27), K.brass, 0.04), IRON_LO = mix(IRON, K.ink, 0.6), IRON_HI = mix(IRON, K.paper, 0.2);
 const WALLS = [K.celadon, K.paper, mix(K.brass, K.paper, 0.45), mix(K.teal, K.celadon, 0.45), mix(K.ox, K.paper, 0.55)];
 const rnd = (seed: number) => { let s = (Math.abs(seed | 0) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 let R = rnd(1);
@@ -279,7 +279,7 @@ function* paint(P: Painted, busy: boolean, stop: number) {
   grain(x); yield;
   // the running gear, painted once: a dark iron wheel, the truck (its long frame, leaf springs, axle boxes, brake rigging)
   const r = G.r; P.wheel = sprite(s, 2 * r, 2 * r, (x) => wheelArt(x, r));
-  P.truck = sprite(s, 2 * G.half, G.axleY - b0 + r * 0.7, (x) => truckArt(x, G));
+  P.truck = sprite(s, 2 * G.half, G.axleY - b0 + r * 0.8, (x) => truckArt(x, G));
 }
 
 /** A small canvas painted once at the street's scale, with the paper grain. */
@@ -316,28 +316,33 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     x.drawImage(P.near, X0 + slide, 0, P.near.width / s, H);
     x.globalAlpha = 1;
   }
-  const c = cast(P, a, slide, rock, busy);
+  const c = cast(P, a, slide, rock, busy), bob = a > 0 && a < 0.16 ? U * 0.004 * Math.sin((a / 0.16) * Math.PI * 3) * (1 - a / 0.16) : 0, T = tramAt(P, rock, bob);
+  // the platform's open front (the street shows through it): nobody walking behind the tram shows there, so the Investigator is the
+  // only figure on the platform (window.__streetNoPeople, tests only: nobody on the pavement at all)
+  const e2 = 2 / T.fw, open = [T.F(-e2, T.Y(0.13) - 2), T.F(1 + e2, T.Y(0.13) - 2), T.F(1 + e2, T.Y(0.62) + 2), T.F(-e2, T.Y(0.62) + 2)].map(([px, py]) => [px + rock, py + bob]); // (2 px wider all round: its anti-aliased edges)
+  const noPeople = typeof window !== 'undefined' && !!(window as unknown as { __streetNoPeople?: boolean }).__streetNoPeople;
   buildingDoor(x, P, a, slide, c.entering ? c.me : undefined);
+  x.save(); x.beginPath(); x.rect(0, 0, W, H); open.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.clip('evenodd');
   P.log?.push({ k: 'fade', b: [k] });
   // people on the pavement, in front of the doors: the walkers (busy streets; a little faster than the street slides), then the cast.
   // Foreground layers (people, the tram) are code-drawn or painted whole, so they stay fully opaque while the street crossfades.
-  if (busy) {
+  if (busy && !noPeople) {
     for (let i = 0; i < 7; i++) {
       const dir = i % 3 ? 1 : -1, wx = (((((i * 0.37 + 0.11) * W * 2.2 + slide + dir * t * U * 0.05) % (W * 1.4)) + W * 1.4) % (W * 1.4)) - W * 0.2, h = U * PED * (0.98 + (i % 3) * 0.02), wy = g + U * 0.042;
       person(x, wx, wy, h, { kind: KINDS[i], pose: 'walk', face: dir, phase: (t * 0.9 + i * 0.3) % 1, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t });
       P.log?.push({ k: 'person', b: fig(wx, wy, h) });
     }
   }
-  for (const [fx, fy, h, w, lift] of c.figs) {
+  for (const [fx, fy, h, w, lift] of noPeople ? [] : c.figs) {
     person(x, fx, fy, h, w); P.log?.push({ k: 'person', b: fig(fx, fy, h) });
     if (lift !== undefined) flutter(x, fx - h * 0.2, fy - h * (0.66 + 0.3 * lift), h * 0.36, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C');
   }
+  x.restore(); P.log?.push({ k: 'opening', b: [T.F(1e-4, T.Y(0.13)), T.F(1, T.Y(0.13)), T.F(1, T.Y(0.62)), T.F(1e-4, T.Y(0.62))].flatMap(([px, py]) => [px + rock, py + bob]) });
   // test only (tests/doors.spec.ts): everything behind the tram as one flat fill, to show that nothing of it shows inside the tram
   if (typeof window !== 'undefined' && (window as unknown as { __streetPlain?: boolean }).__streetPlain) { x.fillStyle = '#ff00ff'; x.fillRect(0, 0, W, H); }
   // the tram holds at the left (the camera rides it): its truck on the near rail, the wheels turning with the distance run (still once
   // it stops); the body over it on its springs, rocking as it settles. Fully opaque always: the painting once ready, until then the
   // sketch's flat inks (nothing behind it shows through during the crossfade)
-  const bob = a > 0 && a < 0.16 ? U * 0.004 * Math.sin((a / 0.16) * Math.PI * 3) * (1 - a / 0.16) : 0, T = tramAt(P, rock, bob);
   edge(x, [T.poleTop[0] + rock, T.poleTop[1] + bob], [T.poleTop[0] + rock - T.h * 1.1, H * 0.09], K.ink, 2); edge(x, [0, H * 0.09], [W, H * 0.09], mix(K.ink, K.teal, 0.3), 1.5);
   const axles = [T.truck - T.wb / 2, T.truck + T.wb / 2], turn = -slide / T.r;
   if (P.ready && P.wheel && P.truck) {
@@ -395,9 +400,9 @@ const TILT = Math.tan((11 * Math.PI) / 180); // the front face's top edge: a gen
  *  behind it (only their lower part shows). */
 function tramGeo(P: Painted) {
   const { W, U, g, dest } = P, ped = U * PED, h = (ped * 1.78) / 1.12; // rail to roof edge: 2r + gap + 0.835h = 1.12h
-  // the body's bottom 0.285h above the rail; the truck frame fills the space under it, the wheels (a fifth of the body's height across)
-  // mostly hidden behind the frame: it ends a tenth of a radius below the axles
-  const rail = g + U * 0.15, r = h * 0.1, axleY = rail - r, bottom = rail - h * 0.285, top = bottom - h * 0.905, frameB = axleY + r * 0.1;
+  // the body's bottom 0.285h above the rail; the truck's open frame under it, the wheels (a fifth of the body's height across) half
+  // hidden behind it: its lower member ends just above the axles, the hubs showing below
+  const rail = g + U * 0.15, r = h * 0.1, axleY = rail - r, bottom = rail - h * 0.285, top = bottom - h * 0.905, frameB = axleY - r * 0.04;
   const Y = (f: number) => top + h * f, rt = Y(0.07), e = 0.16; // the letterboard (eave) from the roof edge to e
   const ov = h * 0.05, lg = h * 0.12, edgeL = W * 0.065, left = edgeL + Math.max(ov, lg), fw = h * 0.55, dy = fw * TILT;
   const dw = Math.max(U * 0.1, 34), maxDX = dest.r - dw / 2 - U * 0.015;
@@ -464,39 +469,45 @@ function adBoard(x: CanvasRenderingContext2D, P: Painted, [name, slogan]: [strin
   x.restore();
   P.adPx = L.n * q; P.adLines = two ? 2 : 1; P.adBox = [bx, by, bx + bw, by + bh]; P.adText = [cx - L.w / 2, ty, cx + L.w / 2, ty + L.h]; P.adCol = [...bg, ...fg];
 }
-/** A wheel, dark iron: the disc, a darker tyre, a dull hub; no spokes, no brass. */
+/** A wheel, iron: the disc in shadow, a lit tyre edge round its rim, a hub with its boss; no spokes, no brass. */
 function wheelArt(x: CanvasRenderingContext2D, r: number) {
-  const ring = (k: number): Poly => Array.from({ length: 24 }, (_, i) => [r + Math.cos((i / 24) * Math.PI * 2) * r * k, r + Math.sin((i / 24) * Math.PI * 2) * r * k]);
-  dabs(x, ring(1), IRON_LO, IRON, (px, py) => 1 - Math.hypot(px - r, py - r) / r, 0.6, 2, 4, 1.5);
-  x.strokeStyle = css(mix(IRON_LO, K.ink, 0.5)); x.lineWidth = r * 0.16; x.beginPath(); x.arc(r, r, r * 0.92, 0, 7); x.stroke();
-  dabs(x, ring(0.22), mix(IRON, K.ink, 0.3), IRON, () => 0.5, 0.6, 1.2, 2, 1);
+  const ring = (k: number): Poly => Array.from({ length: 28 }, (_, i) => [r + Math.cos((i / 28) * Math.PI * 2) * r * k, r + Math.sin((i / 28) * Math.PI * 2) * r * k]);
+  dabs(x, ring(1), mix(IRON_LO, K.ink, 0.2), mix(IRON, IRON_LO, 0.3), (px, py) => 1 - Math.hypot(px - r, py - r) / r, 0.6, 2, 4, 1.5);
+  x.strokeStyle = css(mix(IRON_LO, K.ink, 0.5)); x.lineWidth = Math.max(1.2, r * 0.14); x.beginPath(); x.arc(r, r, r * 0.9, 0, 7); x.stroke(); // the tyre
+  x.strokeStyle = css(IRON_HI); x.lineWidth = Math.max(1, r * 0.07); x.beginPath(); x.arc(r, r, r * 0.97, 0, 7); x.stroke(); // its rim edge
+  x.strokeStyle = css(mix(IRON, IRON_LO, 0.5)); x.lineWidth = Math.max(0.8, r * 0.05); x.beginPath(); x.arc(r, r, r * 0.62, 0, 7); x.stroke(); // the web
+  dabs(x, ring(0.3), IRON, IRON_HI, (px, py) => 1 - Math.hypot(px - r, py - r) / (r * 0.3), 0.6, 1.2, 2, 1); // the hub
+  x.fillStyle = css(mix(IRON_LO, K.ink, 0.3)); x.beginPath(); x.arc(r, r, r * 0.12, 0, 7); x.fill(); // the axle end
 }
-/** The truck under the tram (0,0 at the body's bottom edge, `half` either side of its centre), drawn over the wheels: a long, dark
- *  side frame from the body down to just below the axles (top and bottom members, a recess between), a leaf spring over each axle,
- *  the axle boxes, hangers; below the frame between the wheels a hint of the brake rigging (hangers to the shoes, the pull rod).
- *  All dark brown-grey iron in shadow, no brass. */
+/** The truck under the tram (0,0 at the body's bottom edge, `half` either side of its centre), drawn over the wheels, open like the
+ *  photograph's (MOODBOARD 18): two separate members (top, bottom) with the street and shadow showing between them; at each axle an
+ *  axle box on the bottom member and a stack of five leaf-spring leaves above it, shackled to the top member; posts at the ends;
+ *  below, between the wheels, the brake rigging (hangers to the shoes, the pull rod). Mid brown-grey iron, darker shadow edges, no
+ *  brass. */
 function truckArt(x: CanvasRenderingContext2D, G: ReturnType<typeof tramGeo>) {
-  const { half, wb, r, h } = G, ay = G.axleY - G.bottom, fb = G.frameB - G.bottom, m = h * 0.035, rc = fb - h * 0.04;
-  const end = (d: number) => half + d * (half - 1);
-  const ch = Math.min(fb * 0.45, r * 0.9), shape: Poly = [[end(-1), 0], [end(1), 0], [end(1), fb - ch], [end(1) - ch, fb], [end(-1) + ch, fb], [end(-1), fb - ch]];
-  x.save(); x.beginPath(); shape.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.clip();
-  dabs(x, rect(end(-1), 0, end(1), fb), mix(IRON_LO, K.ink, 0.3), IRON_LO, (_, py) => 1 - py / fb, 0, 1.5, 4, 1.2); // the whole frame (its recess in deep shadow), opaque over the wheels
-  dabs(x, rect(end(-1), 0, end(1), m), mix(IRON, K.ink, 0.15), IRON_HI, () => 0.55, 0, 1.5, 4, 1.2); // the top member
-  dabs(x, rect(end(-1), rc, end(1), fb), mix(IRON, K.ink, 0.2), mix(IRON, IRON_HI, 0.5), () => 0.5, 0, 1.5, 4, 1.2); // the bottom member
-  edge(x, [end(-1), m], [end(1), m], IRON_HI, 1); edge(x, [end(-1), rc], [end(1), rc], IRON_HI, 1);
-  x.restore(); edge(x, [end(-1) + ch, fb], [end(-1), fb - ch], IRON_HI, 1); edge(x, [end(1) - ch, fb], [end(1), fb - ch], mix(IRON_LO, K.ink, 0.5), 1);
+  const { half, wb, r, h } = G, ay = G.axleY - G.bottom, fb = G.frameB - G.bottom, m = h * 0.03, bm = h * 0.028, rc = fb - bm;
+  const x0 = 1, x1 = 2 * half - 1, member = (y0: number, y1: number) => {
+    dabs(x, rect(x0, y0, x1, y1), IRON, IRON_HI, (_, py) => 1 - (py - y0) / (y1 - y0), 0, 1.5, 4, 1.2);
+    edge(x, [x0, y0 + 0.5], [x1, y0 + 0.5], IRON_HI, 1); edge(x, [x0, y1 - 0.5], [x1, y1 - 0.5], mix(IRON_LO, K.ink, 0.5), 1.2);
+  };
+  member(0, m); member(rc, fb); // the top and bottom members, open between
+  for (const ex of [x0 + r * 0.15, x1 - r * 0.15]) { dabs(x, rect(ex - r * 0.12, m, ex + r * 0.12, rc), IRON, IRON_HI, () => 0.5, Math.PI / 2, 1.2, 2.5, 1); edge(x, [ex + r * 0.12, m], [ex + r * 0.12, rc], mix(IRON_LO, K.ink, 0.5), 1); } // end posts
   for (const ax of [half - wb / 2, half + wb / 2]) {
-    // the leaf spring in the recess, bowed down onto the axle box, its shackles up to the top member
-    const sw = r * 1.15, st = m + h * 0.008, sb = rc - h * 0.004, lw = Math.max(1, (sb - st) / 5);
-    for (let i = 0; i < 4; i++) { const w = sw * (1 - i * 0.2), y = st + (sb - st) * (i / 5); x.strokeStyle = css(i ? mix(IRON, IRON_HI, 0.4) : IRON_HI); x.lineWidth = lw; x.beginPath(); x.moveTo(ax - w, y); x.quadraticCurveTo(ax, y + (sb - st) * 0.55, ax + w, y); x.stroke(); }
-    for (const sx of [ax - sw, ax + sw]) edge(x, [sx, m], [sx, st + 1], IRON_HI, 1.2);
-    // the axle box over the axle, on the bottom member
-    const bw = r * 0.32; dabs(x, rect(ax - bw, rc - h * 0.012, ax + bw, ay + r * 0.06), mix(IRON, K.ink, 0.1), IRON_HI, (_, py) => 1 - (py - rc) / (ay - rc + 1), Math.PI / 2, 1.2, 2.5, 1);
-    edge(x, [ax - bw, rc - h * 0.012], [ax + bw, rc - h * 0.012], IRON_HI, 1.1); edge(x, [ax + bw, rc - h * 0.012], [ax + bw, ay + r * 0.06], mix(IRON_LO, K.ink, 0.5), 1);
+    // the axle box: a block on the bottom member over the axle, lit on top, its shadow side dark
+    const bw = r * 0.36, bt = rc - h * 0.03, bb = fb + h * 0.004;
+    dabs(x, rect(ax - bw, bt, ax + bw, bb), mix(IRON, IRON_HI, 0.3), IRON_HI, (_, py) => 1 - (py - bt) / (bb - bt), Math.PI / 2, 1.2, 2.5, 1);
+    edge(x, [ax - bw, bt + 0.5], [ax + bw, bt + 0.5], mix(IRON_HI, K.paper, 0.2), 1.2); edge(x, [ax + bw, bt], [ax + bw, bb], mix(IRON_LO, K.ink, 0.5), 1.4); edge(x, [ax - bw, bt], [ax - bw, bb], IRON_LO, 1);
+    // the leaf spring over it: five leaves, longest on top, bowed down onto the box, each its own lit edge and shadow; the shackles
+    const sw = r * 1.2, st = m + h * 0.012, sb = bt - h * 0.004, n = 5, lw = Math.max(1.1, (sb - st) / (n + 2.5));
+    for (let i = 0; i < n; i++) { const w = sw * (1 - i * 0.16), y = st + i * lw * 1.15, bow = (sb - st) * 0.45; x.lineCap = 'round';
+      x.strokeStyle = css(mix(IRON_LO, K.ink, 0.4)); x.lineWidth = lw; x.beginPath(); x.moveTo(ax - w, y + 0.7); x.quadraticCurveTo(ax, y + bow + 0.7, ax + w, y + 0.7); x.stroke();
+      x.strokeStyle = css(i ? IRON : IRON_HI); x.lineWidth = lw * 0.7; x.beginPath(); x.moveTo(ax - w, y); x.quadraticCurveTo(ax, y + bow, ax + w, y); x.stroke(); }
+    x.lineCap = 'butt';
+    for (const sx of [ax - sw, ax + sw]) edge(x, [sx, m], [sx, st + 1], IRON_HI, Math.max(1.2, h * 0.009));
   }
-  // the brake rigging between the wheels: a hanger from the frame down to each shoe on the wheel's inner side, the pull rod across
-  const sy = fb + r * 0.45, a0 = half - wb / 2 + r * 0.95, a1 = half + wb / 2 - r * 0.95;
-  for (const [hx, sx] of [[a0 + r * 0.5, a0], [a1 - r * 0.5, a1]]) { edge(x, [hx, fb], [sx, sy], IRON_HI, Math.max(1, h * 0.008)); edge(x, [sx, sy - r * 0.3], [sx, sy + r * 0.15], mix(IRON, IRON_HI, 0.5), Math.max(1.4, h * 0.012)); }
+  // the brake rigging between the wheels: a hanger from the bottom member down to each shoe on the wheel's inner side, the pull rod
+  const sy = ay + r * 0.45, a0 = half - wb / 2 + r * 0.95, a1 = half + wb / 2 - r * 0.95;
+  for (const [hx, sx] of [[a0 + r * 0.5, a0], [a1 - r * 0.5, a1]]) { edge(x, [hx, fb], [sx, sy], IRON_HI, Math.max(1, h * 0.008)); edge(x, [sx, sy - r * 0.35], [sx, sy + r * 0.2], mix(IRON, IRON_HI, 0.5), Math.max(1.4, h * 0.012)); }
   edge(x, [a0, sy - r * 0.05], [a1, sy - r * 0.05], mix(IRON, IRON_HI, 0.6), Math.max(1, h * 0.007));
 }
 
@@ -618,7 +629,7 @@ function sketch(x: CanvasRenderingContext2D, P: Painted, slide: number, ride: nu
 function sketchTram(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tramAt>, rock: number, bob: number) {
   void P; x.fillStyle = css(mix(K.ink, K.teal, 0.3));
   x.fillStyle = css(IRON_LO); for (const ax of [T.truck - T.wb / 2, T.truck + T.wb / 2]) { x.beginPath(); x.arc(ax, T.axleY, T.r, 0, 7); x.fill(); }
-  x.fillStyle = css(IRON); x.fillRect(T.truck - T.half, T.bottom, 2 * T.half, T.frameB - T.bottom);
+  x.fillStyle = css(IRON); x.fillRect(T.truck - T.half, T.bottom, 2 * T.half, T.h * 0.03); x.fillRect(T.truck - T.half, T.frameB - T.h * 0.028, 2 * T.half, T.h * 0.028);
   x.save(); x.translate(rock, bob);
   const poly = (pts: number[][], c: RGB) => { x.fillStyle = css(c); x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.fill(); };
   poly([[T.left - T.ov, T.Y(T.e)], [T.left - T.ov, T.rt], T.Rf(T.left, 1), T.Rf(T.front + T.ov * 0.3, 1), T.F(1.04, T.rt), T.F(1.04, T.Y(0.16)), [T.front, T.Y(T.e)]], mix(K.ink, K.teal, 0.3));

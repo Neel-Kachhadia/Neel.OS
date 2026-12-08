@@ -457,7 +457,7 @@ class Engine {
       this.painted.set(pk, P); this.prepares.push(pk);
     }
     if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
-    const ride = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : performance.now() / 1000;
+    const ride = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : ((window as unknown as { __streetT?: number }).__streetT ?? performance.now() / 1000); // (__streetT: tests only, the walkers' clock)
     // the arrival by scroll position (never the clock): reversible; reduced motion and Still hold its last frame, at the open door
     const arrive = still || this.rm ? 1 : Math.max(0, Math.min(1, (-top - vh * RIDE) / (vh * ARRIVE)));
     if (s.arrive !== arrive) { s.arrive = arrive; s.section.style.setProperty('--arrive', arrive.toFixed(4)); }
