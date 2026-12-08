@@ -166,8 +166,7 @@ function* paint(P: Painted, busy: boolean, stop: number) {
   dabs(x, rect(left, Y(0.465), fx, Y(0.485)), mix(K.paper, K.brass, 0.35), mix(K.paper, RIM, 0.5), () => 0.6, 0, 2, 5, 1.5); edge(x, [left, Y(0.465)], [fx, Y(0.465)], RIM, 1.2);
   edge(x, [left, Y(0.16)], [left, b0], mix(K.ink, K.ox, 0.3), 1.5); // the far end's corner
   // windows along the side, up to the platform
-  const ww = h * 0.16, gap = h * 0.055;
-  for (let wx = left + h * 0.08; wx + ww < door[0] - h * 0.06; wx += ww + gap) { dabs(x, rect(wx, Y(0.21), wx + ww, Y(0.43)), mix(LIT, K.brass, 0.4), LIT, (_, py) => (py - Y(0.21)) / (h * 0.22), Math.PI / 2, 3, 4, 2); edge(x, [wx, Y(0.32)], [wx + ww, Y(0.32)], mix(K.paper, K.ink, 0.45), 1.2); }
+  for (const [wx, wr] of G.windows) { dabs(x, rect(wx, Y(0.21), wr, Y(0.43)), mix(LIT, K.brass, 0.4), LIT, (_, py) => (py - Y(0.21)) / (h * 0.22), Math.PI / 2, 3, 4, 2); edge(x, [wx, Y(0.32)], [wr, Y(0.32)], mix(K.paper, K.ink, 0.45), 1.2); }
   yield;
   // the roof, one piece: a single top line (Y 0.07) the full length, the raised centre deck under it, the eave below that; at the far
   // end it rounds down into a hood over the end, and at the front it turns onto the end face at exactly the same height (below)
@@ -201,7 +200,7 @@ function* paint(P: Painted, busy: boolean, stop: number) {
   // a lifeguard tray under each end platform: short, slatted, hung low just above the rail and nearly level, reaching G.lg past the
   // end (about a fifth of the car's width); two hangers up to the platform's underside
   for (const [e, d] of [[fx, 1], [left, -1]]) {
-    const ty0 = G.rail - h * 0.07, ty1 = G.rail - h * 0.035, i0 = e - d * G.lg * 0.35, o = e + d * G.lg, rise = h * 0.006;
+    const ty0 = G.rail - h * 0.11, ty1 = G.rail - h * 0.07, i0 = e - d * G.lg * 0.35, o = e + d * G.lg, rise = h * 0.006;
     for (const hx of [e - d * G.lg * 0.28, e - d * G.lg * 0.04]) { edge(x, [hx, b0], [hx, ty0], K.ink, Math.max(2, h * 0.012)); edge(x, [hx + d * 0.6, b0], [hx + d * 0.6, ty0], mix(RIM, K.ink, 0.55), 1); } // iron hangers, lit edge
     dabs(x, [[i0, ty0], [o, ty0 - rise], [o, ty1 - rise], [i0, ty1]], mix(K.ink, K.teal, 0.2), mix(K.brass, K.ink, 0.4), (_, py) => 1 - (py - ty0) / (ty1 - ty0), 0, 1.2, 2.5, 1);
     for (let i = 0; i <= 4; i++) { const sx = i0 + ((o - i0) * i) / 4, sr = (rise * i) / 4; edge(x, [sx, ty0 - sr], [sx, ty1 - sr], mix(K.brass, K.ink, 0.3), 1); }
@@ -299,6 +298,8 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     { k: 'tram-end', b: [T.front + rock, rt, Math.max(ends[0][0], T.front + T.lg) + rock, T.rail] },
     { k: 'tram-all', b: [T.left - Math.max(T.ov, T.lg) + rock, T.Y(0.04) + bob, Math.max(ends[0][0], T.front + T.lg) + rock, T.rail] },
     { k: 'truck', b: [T.truck - T.half, T.bottom, T.truck + T.half, T.rail] });
+  P.log?.push({ k: 'size', b: [T.h] });
+  for (const w of T.windows) P.log?.push({ k: 'window', b: [w[0] + rock, T.Y(0.21) + bob, w[1] + rock, T.Y(0.43) + bob] });
   for (const ax of axles) P.log?.push({ k: 'wheel', b: [ax - T.r, T.axleY - T.r, ax + T.r, T.axleY + T.r] });
   tramDoor(x, P, a, T);
   if (c.me && !c.entering) { const [fx, fy, h, w] = c.me; person(x, fx, fy, h, w); P.log?.push({ k: 'investigator', b: fig(fx, fy, h) }); }
@@ -306,20 +307,25 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
 }
 /** a figure's box (feet at x, y; h tall) */
 const fig = (fx: number, fy: number, h: number) => [fx - h * 0.3, fy - h, fx + h * 0.3, fy];
-/** The tram on screen (CSS px), fixed per stop: a single-truck car (Brill 21E style, as BEST ran), whole in the frame. Its front end
- *  and doorway stand where they always have (the arrival's walk starts there); the far end stops a clear margin (6.5% of the width)
- *  from the left edge, hood and lifeguard included. On phones the car (and the Investigator while he rides it) is 0.65x, so it stays
- *  longer than it is tall. The front end turns toward the street's vanishing point (F). One truck under the saloon, clear of the door;
- *  its wheels a third of the body's height across, nearly all of them below the body. */
+/** The tram on screen (CSS px), fixed per stop: a long, low single-deck car on one four-wheel truck (Brill 21E style), whole in the
+ *  frame. Its far end (hood and lifeguard included) stands 6.5% of the width from the left edge; its front end at the usual place on
+ *  phones, a little further right on wider screens (where the walk to the building's door has room). The car is sized to fit between
+ *  them at about 2.6 times as long as it is tall (never larger than it used to be): five or six saloon windows, then the doorway. The
+ *  Investigator rides at its scale (`ts`). Wheels a quarter of the body's height across, the skirt just above their tops, the truck's
+ *  frame and springs between. The front end turns toward the street's vanishing point (F). */
 function tramGeo(P: Painted) {
-  const { W, H, U, g } = P, ts = W < 600 ? 0.65 : 1, h = U * 0.36 * ts, tw0 = Math.min(W * 0.34, U * 0.58), sw0 = tw0 * 0.86;
-  const front = W * 0.03 + sw0, rail = g + U * 0.15, r = h / 6, axleY = rail - r, bottom = axleY - r * 0.92, top = bottom - h * 0.905;
-  const ov = h * 0.05, lg = h * 0.12, edgeL = W * 0.065, left = edgeL + Math.max(ov, lg), L = front - left, fw = tw0 * 0.14 * ts, vp = [W / 2, H * 0.5];
+  const { W, H, U, g } = P, tw0 = Math.min(W * 0.34, U * 0.58), sw0 = tw0 * 0.86, full = U * 0.36;
+  const front = W * 0.03 + sw0 + (W < 600 ? 0 : W * 0.066), edgeL = W * 0.065, h = Math.min(full, (front - edgeL) / 2.72), ts = h / full;
+  const rail = g + U * 0.15, r = h / 8, axleY = rail - r, gap = h * 0.035, bottom = axleY - r - gap, top = bottom - h * 0.905;
+  const ov = h * 0.05, lg = h * 0.12, left = edgeL + Math.max(ov, lg), L = front - left, fw = h * 0.21, vp = [W / 2, H * 0.5];
   const k = fw / Math.max(fw * 1.5, vp[0] - front), Y = (f: number) => top + h * f;
   const F = (u: number, y: number) => [front + (vp[0] - front) * k * u, y + (vp[1] - y) * k * u];
-  const door = [front - sw0 * 0.17, Y(0.19), front - sw0 * 0.045, bottom];
+  const door = [front - h * 0.2, Y(0.19), front - h * 0.04, bottom];
+  // the saloon windows, evenly spaced from the far end to the doorway
+  const w0 = left + h * 0.07, w1 = door[0] - h * 0.07, n = Math.max(5, Math.min(6, Math.floor((w1 - w0 + h * 0.07) / (h * 0.37)))), wg = h * 0.07, ww = (w1 - w0 - wg * (n - 1)) / n;
+  const windows = Array.from({ length: n }, (_, i) => [w0 + i * (ww + wg), w0 + i * (ww + wg) + ww]);
   const wb = Math.max(L / 3, r * 2.5), half = wb / 2 + r, truck = Math.min((left + front) / 2, door[0] - half - h * 0.01);
-  return { ts, h, L, left, edgeL, front, top, rail, bottom, Y, F, k, fw, r, wb, half, door, axleY, ov, lg, pole: front - L * 0.4, truck };
+  return { ts, h, L, left, edgeL, front, top, rail, bottom, Y, F, k, fw, r, wb, half, door, axleY, ov, lg, windows, pole: front - L * 0.4, truck };
 }
 /** This frame: the body (and its doorway) swayed by `rock` and lifted by `bob` on the springs; the truck stays on the rail. */
 function tramAt(P: Painted, rock: number, bob = 0) {

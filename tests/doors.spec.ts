@@ -4,8 +4,9 @@ import { test, expect } from '@playwright/test';
 // - no pedestrian (passer-by, cast or the Investigator on the pavement) is drawn under a building door layer (leaves, its light, the
 //   bank's grille): doors come first, people after. The Investigator stepping in is the one drawn in the doorway, by design.
 // - the tram door's leaves stay inside the tram's body (never past its bottom edge) and never cover a wheel.
-// - the tram stands on exactly one truck with two wheels, on the rail (the wheels' bottoms on it), clear of the door; at least the lower
-//   two-thirds of each wheel shows below the body.
+// - the tram stands on exactly one truck with two wheels, on the rail (the wheels' bottoms on it), clear of the door; each wheel about a
+//   quarter of the body's height across, at least its lower half below the body, the skirt just above its top (a small gap only).
+// - a long car: five or more saloon windows.
 // - the whole tram (both ends with their hoods and lifeguards, the truck, both wheels) is inside the frame, with 5-8% of the width clear
 //   on the left; the roof's top edge is one line the full length that turns onto the front end at exactly its height, toward the
 //   street's vanishing point.
@@ -42,8 +43,12 @@ test('doors: nobody drawn under a building door; the tram door inside its body, 
       expect(trucks.length, `${where}: one truck`).toBe(1); expect(wheels.length, `${where}: two wheels`).toBe(2);
       for (const w of wheels) {
         expect(Math.abs(w.b[3] - rail), `${where}: a wheel on the rail`).toBeLessThan(0.5);
-        expect((rail - body[3]) / (w.b[3] - w.b[1]), `${where}: at least two-thirds of a wheel below the body`).toBeGreaterThanOrEqual(2 / 3);
+        const D = w.b[3] - w.b[1], h = log.find((e) => e.k === 'size')!.b[0];
+        expect(D / h, `${where}: a wheel about a quarter of the body's height`).toBeGreaterThan(0.22); expect(D / h).toBeLessThan(0.28);
+        expect((rail - body[3]) / D, `${where}: at least the lower half of a wheel below the body`).toBeGreaterThanOrEqual(0.5);
+        expect(w.b[1] - body[3], `${where}: the skirt just above the wheel's top (a small gap only)`).toBeGreaterThanOrEqual(-0.5); expect((w.b[1] - body[3]) / h).toBeLessThan(0.06);
       }
+      expect(log.filter((e) => e.k === 'window').length, `${where}: five or more saloon windows`).toBeGreaterThanOrEqual(5);
       const t = trucks[0].b;
       expect(Math.abs(t[3] - rail), `${where}: the truck on the rail`).toBeLessThan(0.5);
       for (const d of doors) expect(t[2] <= d.b[0] || t[0] >= d.b[2], `${where}: the truck ${t.map(Math.round)} clear of the door ${d.b.map(Math.round)}`).toBe(true);
@@ -86,7 +91,7 @@ test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ pag
         const B = x.getImageData(0, 0, c.width, c.height).data, fade = P.log.find((e: any) => e.k === 'fade').b[0];
         const body = P.log.find((e: any) => e.k === 'tram').b, wheels = P.log.filter((e: any) => e.k === 'wheel').map((e: any) => e.b);
         const inTram = (px: number, py: number) => (px >= body[0] + 2 && px <= body[2] - 2 && py >= body[1] + 2 && py <= body[3] - 2)
-          || wheels.some((w: number[]) => Math.hypot(px - (w[0] + w[2]) / 2, py - (w[1] + w[3]) / 2) < ((w[2] - w[0]) / 2) * 0.85);
+          || wheels.some((w: number[]) => Math.hypot(px - (w[0] + w[2]) / 2, py - (w[1] + w[3]) / 2) < ((w[2] - w[0]) / 2) * 0.6); // inside the rim: a wheel's anti-aliased edge blends with the rail painted under it
         let tn = 0, td = 0, sn = 0, sd = 0;
         for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) {
           const k = (j * c.width + i) * 4, diff = Math.max(Math.abs(A[k] - B[k]), Math.abs(A[k + 1] - B[k + 1]), Math.abs(A[k + 2] - B[k + 2])) > 3;
