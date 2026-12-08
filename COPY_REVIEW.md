@@ -194,7 +194,7 @@ Figures in {braces} are README words through `part()`, kept verbatim.
 
 ## The tram's advertising board (one per stop) [DRAFT]
 
-Invented period ads matching each case (never a real brand), painted on the tram at that stop: on the roof's near edge on wide screens, on the side's letterboard on phones (where the full line would letter under 10 px, the name alone). The full text is also in the page for screen readers. Source: `ADS` in lib/street.ts.
+Invented period ads matching each case (never a real brand), lettered on the red lower panel of the tram's saloon at that stop: name and slogan on one line, or two lines where one would letter under 10 px (all six fit in full at 390 and 1440). The full text is also in the page for screen readers. Source: `ADS` in lib/street.ts.
 
 | id | current text | limit |
 |---|---|---|
@@ -203,7 +203,7 @@ Invented period ads matching each case (never a real brand), painted on the tram
 | ad.fleetright | [DRAFT] FLEET LODGE · Just Enough Rooms | — |
 | ad.kavachpay | [DRAFT] KAVACH BANK · Spend Only What's Signed | — |
 | ad.bharatterminal | [DRAFT] BHARAT QUOTATIONS · No Guesswork | — |
-| ad.neurofin | [DRAFT] ACCOUNTS & ADVICE · Every Rupee Sorted (name alone on phones) | — |
+| ad.neurofin | [DRAFT] ACCOUNTS & ADVICE · Every Rupee Sorted | — |
 
 ## Ending
 

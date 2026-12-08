@@ -6,7 +6,8 @@ import { test, expect } from '@playwright/test';
 // - the tram door's leaves stay inside the tram's body (never past its bottom edge) and never cover a wheel.
 // - the tram stands on exactly one truck with two wheels, on the rail (the wheels' bottoms on it), clear of the door; each wheel about a
 //   quarter of the body's height across, at least its lower half below the body, the skirt just above its top (a small gap only).
-// - a long car: five or more saloon windows.
+// - a long car: five or more saloon windows; the truck centred under the saloon (within 3% of its length); the doorway at least 1.4
+//   times the Investigator's shoulders; the ad inside the saloon's red lower panel, centred along it.
 // - the whole tram (both ends with their hoods and lifeguards, the truck, both wheels) is inside the frame, with 5-8% of the width clear
 //   on the left; the roof's near edge is one line the full length that turns onto the front end at exactly its height; the front
 //   face's top edge at 12 degrees or less.
@@ -52,6 +53,14 @@ test('doors: nobody drawn under a building door; the tram door inside its body, 
       }
       expect(log.filter((e) => e.k === 'window').length, `${where}: five or more saloon windows`).toBeGreaterThanOrEqual(5);
       const t = trucks[0].b;
+      // the truck centred under the saloon (equal overhang at both ends, the platform left out); the doorway wide enough for him
+      const sal = log.find((e) => e.k === 'saloon')!.b, dwy = log.find((e) => e.k === 'doorway')!.b, sho = log.find((e) => e.k === 'shoulder')!.b[0];
+      expect(Math.abs((t[0] + t[2]) / 2 - (sal[0] + sal[1]) / 2) / (sal[1] - sal[0]), `${where}: the truck centred under the saloon`).toBeLessThanOrEqual(0.03);
+      expect((dwy[1] - dwy[0]) / sho, `${where}: the doorway at least 1.4x the Investigator's shoulders`).toBeGreaterThanOrEqual(1.4);
+      // the ad on the red lower panel of the saloon, inside it, centred along it
+      const panel = log.find((e) => e.k === 'panel')!.b, ad = log.find((e) => e.k === 'ad')?.b ?? panel; // (the ad is painted with the tram)
+      expect(inside(ad, panel), `${where}: the ad ${ad.map(Math.round)} on the red panel ${panel.map(Math.round)}`).toBe(true);
+      expect(Math.abs((ad[0] + ad[2]) / 2 - (panel[0] + panel[2]) / 2)).toBeLessThan(1);
       expect(Math.abs(t[3] - rail), `${where}: the truck on the rail`).toBeLessThan(0.5);
       for (const d of doors) expect(t[2] <= d.b[0] || t[0] >= d.b[2], `${where}: the truck ${t.map(Math.round)} clear of the door ${d.b.map(Math.round)}`).toBe(true);
       // the whole tram in frame (the stage, pinned to the viewport while the street shows), a clear margin on the left
@@ -117,8 +126,9 @@ test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ pag
 
 // The tram is opaque within its outline (the side, the roof plane seen from above, the front face): with everything behind it replaced
 // by one flat fill (window.__streetPlain), nothing inside the outline changes, so no sprite, sign or building shows through it. Every
-// stop, three points of the arrival. Also: the ad board lettered at 10 px or more, and its text in the page for screen readers.
-test('the tram hides everything behind it; its ad board reads', async ({ page }) => {
+// stop, three points of the arrival. Also: the ad panel lettered at 10 px or more, in full (name and slogan), and its text in the page
+// for screen readers.
+test('the tram hides everything behind it; its ad panel reads', async ({ page }) => {
   test.setTimeout(150000);
   await page.addInitScript(() => { (window as any).__streetLog = true; });
   await page.goto('/?tier=mid');
@@ -128,10 +138,11 @@ test('the tram hides everything behind it; its ad board reads', async ({ page })
     await at(id, -0.3); await at(id, 0.1);
     await page.waitForFunction((id) => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith(id + '|') && P.ready && performance.now() - P.readyAt > 600), id, { timeout: 30000 });
     await expect(page.locator(`#${id} p.sr`)).toContainText('advertisement');
+    expect(await page.evaluate((id) => !![...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1].adBox, id), `${id}: the ad painted`).toBe(true);
     for (const a of [0, 0.3, 0.9]) {
       await at(id, 0.2 + 0.7 * a);
       await expect.poll(() => page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id)).toBeCloseTo(a, 2);
-      const r = await page.evaluate((id) => new Promise<{ n: number; bad: number[][]; adPx: number }>((ok) => {
+      const r = await page.evaluate((id) => new Promise<{ n: number; bad: number[][]; adPx: number; adLines: number }>((ok) => {
         const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1];
         const grab = (plain: boolean, f: (d: Uint8ClampedArray, c: HTMLCanvasElement) => void) => { w.__streetPlain = plain; w.__engine.stages.forEach((s: any) => (s.streetKey = '')); requestAnimationFrame(() => requestAnimationFrame(() => { const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!; f(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, c); })); };
         grab(false, (A) => grab(true, (B, c) => {
@@ -142,12 +153,13 @@ test('the tram hides everything behind it; its ad board reads', async ({ page })
           let n = 0; const bad: number[][] = [];
           for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) { const X = i / d, Y = j / d; if (!inside(X, Y)) continue; n++; const k = (j * c.width + i) * 4;
             if (Math.max(Math.abs(A[k] - B[k]), Math.abs(A[k + 1] - B[k + 1]), Math.abs(A[k + 2] - B[k + 2])) > 3 && bad.length < 5) bad.push([Math.round(X), Math.round(Y)]); }
-          ok({ n, bad, adPx: P.adPx });
+          ok({ n, bad, adPx: P.adPx, adLines: P.adLines });
         }));
       }), id);
       expect(r.n, `${id} at ${a}: the outline sampled`).toBeGreaterThan(200);
       expect(r.bad, `${id} at ${a}: something behind the tram shows inside its outline`).toEqual([]);
       expect(r.adPx, `${id}: the ad lettered at 10 px or more`).toBeGreaterThanOrEqual(10);
+      expect(r.adLines, `${id}: the ad in full (name and slogan, on one line or two)`).toBeGreaterThanOrEqual(1);
     }
   }
 });
