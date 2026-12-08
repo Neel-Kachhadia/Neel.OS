@@ -82,7 +82,7 @@ const arrive = (p: Page, id: string) => p.evaluate((id) => parseFloat(getCompute
 // keep a frame of the stop's canvas under a name; diff = the share of pixels that differ between two kept frames
 const keep = (p: Page, id: string, name: string) => p.evaluate(([id, name]) => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
   const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!; ((window as any).__frames ??= {})[name] = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-  const P = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))?.[1]; ((window as any).__who ??= {})[name] = (P?.log ?? []).filter((e: any) => ['tram', 'investigator-ride', 'investigator', 'investigator-in'].includes(e.k)).flatMap((e: any) => [e.k.length, ...e.b]); ok();
+  const P = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))?.[1]; ((window as any).__who ??= {})[name] = (P?.log ?? []).filter((e: any) => ['tram', 'bulkhead-door', 'investigator-saloon', 'investigator', 'investigator-in'].includes(e.k)).flatMap((e: any) => [e.k.length, ...e.b]); ok();
 }))), [id, name] as const);
 const diff = (p: Page, a: string, b: string) => p.evaluate(([a, b]) => { const A = (window as any).__frames[a], B = (window as any).__frames[b]; let n = 0; for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) n++; return n / (A.length / 4); }, [a, b] as const);
 

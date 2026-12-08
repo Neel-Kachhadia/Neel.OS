@@ -26,7 +26,7 @@ export function springEase(t: number, zeta = 0.45) {
 // ---------- period people (Bombay, 1950s-60s), flat inks: kurta and cap, bush shirt, sari, jacket and felt hat, messenger boy ----------
 export const SKIN = ['#6B4630', '#7A5236', '#5C3D2A', '#86603F'];
 export type Who = {
-  kind?: 'kurta' | 'shirt' | 'jacket' | 'sari' | 'boy'; pose?: 'stand' | 'hold' | 'walk' | 'sit' | 'read' | 'watch' | 'bag' | 'talk' | 'buried';
+  kind?: 'kurta' | 'shirt' | 'jacket' | 'sari' | 'boy' | 'conductor'; pose?: 'stand' | 'hold' | 'walk' | 'sit' | 'read' | 'watch' | 'bag' | 'talk' | 'buried';
   face?: number; cloth?: string; cloth2?: string; skin?: string; hair?: string;
   t?: number; seed?: number; phase?: number; mono?: string; chit?: string; seat?: boolean; // seat: false when the painting has the bench
   file?: string; // a case file carried under the near arm (the Investigator)
@@ -75,6 +75,11 @@ export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: num
   if (kind === 'kurta') { arm(far, shade(cloth)); legs(cloth2 === '#1F4B55' ? '#B9C4B0' : cloth2); torso(cloth, 0.3, 0.19, 0.25); arm(near, cloth); head(); poly([[-0.055, 0.955], [0.065, 0.955], [0.055, 1.0], [-0.045, 0.995]], C.paper); }
   else if (kind === 'shirt') { arm(far, shade(cloth), 0.04); legs(cloth2, 0.5, 0.066); torso(cloth, 0.45, 0.2, 0.2); arm(near, cloth, 0.042); head(); }
   else if (kind === 'jacket') { arm(far, shade(cloth2)); legs(shade(cloth2), 0.5, 0.064); torso(cloth2, 0.4, 0.21, 0.21); poly([[-0.012, 0.8], [0.024, 0.8], [0.006, 0.66]], C.paper); if (file) { poly([[-0.03, 0.69], [0.15, 0.67], [0.16, 0.52], [-0.02, 0.535]], C.ink); poly([[-0.02, 0.68], [0.14, 0.66], [0.15, 0.53], [-0.01, 0.545]], file); } arm(near, cloth2); head(); ell(0.012, 0.975, 0.095, 0.016, C.ink); poly([[-0.045, 0.975], [0.07, 0.975], [0.06, 1.04], [-0.035, 1.04]], C.ink); }
+  // the tram's conductor: a khaki tunic buttoned to the neck, belted, khaki trousers; a ticket bag on a strap across him; a peaked cap
+  else if (kind === 'conductor') { arm(far, shade(cloth)); legs(shade(cloth), 0.5, 0.064); torso(cloth, 0.42, 0.21, 0.21);
+    poly([[-0.105, 0.52], [0.105, 0.52], [0.105, 0.495], [-0.105, 0.495]], '#3A2A1C'); for (const v of [0.76, 0.68, 0.6]) ell(0.012, v, 0.008, 0.008, '#3A2A1C');
+    limb([0.07, 0.8], [-0.07, 0.52], 0.016, '#3A2A1C'); poly([[-0.13, 0.55], [-0.04, 0.55], [-0.035, 0.43], [-0.125, 0.43]], '#5E4B2A'); poly([[-0.13, 0.55], [-0.04, 0.55], [-0.045, 0.52], [-0.125, 0.52]], '#3A2A1C');
+    arm(near, cloth); head(); poly([[-0.052, 0.965], [0.062, 0.965], [0.07, 1.025], [-0.058, 1.02]], cloth2); poly([[-0.052, 0.965], [0.062, 0.965], [0.062, 0.978], [-0.052, 0.978]], C.ink); poly([[0.055, 0.975], [0.11, 0.968], [0.105, 0.958], [0.05, 0.962]], C.ink); }
   else if (kind === 'sari') { arm(far, skin, 0.038); poly([[-0.1, 0.52], [0.1, 0.52], [0.13, 0], [-0.12, 0]], cloth); torso(cloth2, 0.52, 0.17, 0.17); poly([[0.07, 0.81], [0.1, 0.79], [-0.03, 0.5], [-0.1, 0.52], [-0.09, 0.62]], cloth); poly([[-0.06, 0.8], [-0.015, 0.81], [-0.07, 0.44], [-0.11, 0.46]], shade(cloth)); arm(near, skin, 0.036); head(); ell(-0.05, 0.925, 0.03, 0.03, hair); }
   else { arm(far, skin, 0.04); legs(skin, 0.37, 0.055); poly([[-0.09, 0.5], [0.09, 0.5], [0.1, 0.36], [-0.1, 0.36]], cloth2); torso(cloth, 0.48, 0.18, 0.19); poly([[0.07, 0.8], [0.09, 0.78], [-0.07, 0.5], [-0.09, 0.52]], '#5E4B2A'); poly([[-0.13, 0.55], [-0.04, 0.55], [-0.04, 0.43], [-0.13, 0.43]], '#5E4B2A'); arm(near, skin, 0.04); head(); }
   if (pose === 'read') poly([[0.08, 0.55], [0.3, 0.57], [0.29, 0.8], [0.07, 0.78]], C.paper);
