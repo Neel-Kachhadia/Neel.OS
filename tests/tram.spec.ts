@@ -82,7 +82,7 @@ const arrive = (p: Page, id: string) => p.evaluate((id) => parseFloat(getCompute
 // keep a frame of the stop's canvas under a name; diff = the share of pixels that differ between two kept frames
 const keep = (p: Page, id: string, name: string) => p.evaluate(([id, name]) => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
   const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!; ((window as any).__frames ??= {})[name] = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-  const P = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))?.[1]; ((window as any).__who ??= {})[name] = (P?.log ?? []).filter((e: any) => ['tram', 'tram-door', 'investigator', 'investigator-in'].includes(e.k)).flatMap((e: any) => [e.k.length, ...e.b]); ok();
+  const P = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))?.[1]; ((window as any).__who ??= {})[name] = (P?.log ?? []).filter((e: any) => ['tram', 'investigator-ride', 'investigator', 'investigator-in'].includes(e.k)).flatMap((e: any) => [e.k.length, ...e.b]); ok();
 }))), [id, name] as const);
 const diff = (p: Page, a: string, b: string) => p.evaluate(([a, b]) => { const A = (window as any).__frames[a], B = (window as any).__frames[b]; let n = 0; for (let i = 0; i < A.length; i += 4) if (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) n++; return n / (A.length / 4); }, [a, b] as const);
 
@@ -96,7 +96,7 @@ test('the arrival runs by scroll and reverses on scroll up', async ({ page }) =>
   await at(page, id, 0.2); await expect.poll(() => arrive(page, id)).toBe(0);
   const marks = [0.3, 0.45, 0.6, 0.8] as const;
   for (const k of marks) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await keep(page, id, `down${k}`); }
-  // moves: the arrival's moving parts from the draw log (the body settling, the door's leaves, the Investigator) more than a pixel,
+  // moves: the arrival's moving parts from the draw log (the body settling, the Investigator) more than a pixel,
   // and the frame with them (on phones they are small: a share-of-pixels threshold cannot tell them from noise)
   const who = (n: string) => page.evaluate((n) => (window as any).__who[n] as number[], n), moved = (a: number[], b: number[]) => (a.length !== b.length ? Infinity : Math.max(0, ...a.map((v, i) => Math.abs(v - b[i]))));
   for (let i = 1; i < marks.length; i++) {
