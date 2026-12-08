@@ -150,6 +150,7 @@ const STOP_IDS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharattermin
 async function logAt(page: Page, id: string, a: number) {
   await at(page, id, 0.2 + 0.7 * a);
   await expect.poll(() => arrival(page, id)).toBeCloseTo(a, 2);
+  await page.waitForTimeout(400); // a figure settles to standing in ~0.12 s after the jump
   return page.evaluate((id) => new Promise<Entry[]>((ok) => { const w = window as any; w.__engine.stages.forEach((s: any) => (s.streetKey = '')); requestAnimationFrame(() => requestAnimationFrame(() => {
     const P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1]; ok(P.log.map((e: Entry) => ({ k: e.k, b: [...e.b] }))); })); }), id);
 }
@@ -232,7 +233,7 @@ test('no awning crosses a case building\'s doorway', async ({ page }) => {
   await openSnap(page);
   let awnings = 0;
   for (const id of STOP_IDS) {
-    await enter(page, id); const log = await logAt(page, id, 0.6), d = log.find((e) => e.k === 'doorway')!.b;
+    await enter(page, id); const log = await logAt(page, id, 0.6), d = log.find((e) => e.k === 'bld-doorway')!.b;
     for (const w of log.filter((e) => e.k === 'awning')) { awnings++; const over = w.b[2] > d[0] && w.b[0] < d[2] && w.b[3] > d[1] && w.b[1] < d[3]; expect(over, `${id}: an awning over the door`).toBe(false); }
   }
   expect(awnings, 'the shop has its awning').toBeGreaterThan(0);
@@ -245,11 +246,14 @@ test('the glide never speeds the ride up: the drawn ride and arrival never run a
   await at(page, 'artc', -1.3); await at(page, 'artc', -0.99); await ready(page, 'artc'); await page.waitForTimeout(500);
   await record(page, 'artc');
   await page.mouse.move(400, 400);
-  for (let i = 0; i < 24; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(70); }
-  await page.waitForTimeout(2000);
+  for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(70); } // into the stop's arrival, not past it
+  // let the glide catch up however slow the frames are (it trails, never leads)
+  await expect.poll(() => page.evaluate(() => { const P = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith('artc|'))[1]; const g = P.log?.find((e: any) => e.k === 'glide')?.b;
+    return g ? Math.abs(g[0] - g[1]) + Math.abs(g[2] - g[3]) : 1; }), { timeout: 30000 }).toBeLessThan(1e-3);
+  await page.waitForTimeout(200);
   const g = (await stopRec(page)).map((f) => f.log.find((e) => e.k === 'glide')?.b).filter(Boolean) as number[][];
   expect(g.length).toBeGreaterThan(10);
   for (const [rideTo, ride, arriveTo, arrive] of g) { expect(ride, 'the ride never ahead of the scroll').toBeLessThanOrEqual(rideTo + 1e-6); expect(arrive, 'nor the arrival').toBeLessThanOrEqual(arriveTo + 1e-6); }
   // and it ends where the scroll put it
-  const [rideTo, ride] = g.at(-1)!; expect(ride).toBeCloseTo(rideTo, 3);
+  const [rideTo, ride, arriveTo, arrive] = g.at(-1)!; expect(ride).toBeCloseTo(rideTo, 3); expect(arrive).toBeCloseTo(arriveTo, 3); expect(arriveTo, 'the scroll reached the arrival').toBeGreaterThan(0);
 });

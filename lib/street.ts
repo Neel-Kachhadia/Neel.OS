@@ -684,7 +684,7 @@ function cast(P: Painted, a: number, slide: number, rock: number, busy: boolean)
     const pk = (pts: number[][], u: number, h: number) => { const L = pts.slice(1).reduce((d, q, i) => d + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0), [px, py] = along(pts, u); return [px, py, (u * L) / (h * 0.85)]; };
     // out of the bulkhead door (in its doorway 0.24-0.3), forward onto the platform's floor (0.3-0.36), down onto the step (0.36-0.41),
     // then the road (0.41-0.45): beside the conductor, never through him
-    const door = [dc, T.F((T.bd[0] + T.bd[1]) / 2, T.bottom)[1]], plat = [dc, y1], stp = [dc, T.stepY], road = [dc + U * 0.04, yR];
+    const ox = dc - hR * 0.06, door = [ox, T.F((T.bd[0] + T.bd[1]) / 2, T.bottom)[1]], plat = [ox, y1], stp = [ox, T.stepY], road = [dc + U * 0.04, yR]; // a little left of the door's middle: clear of the conductor's hand on the pole
     const walk = [road, [(dc + dX) / 2, g + U * 0.06], [dX - dw * 0.6, g + U * 0.02]];
     let fx: number, fy: number, ph: number, h: number;
     if (a < 0.45) { const legs: [number, number, number[], number[]][] = [[0.24, 0.3, door, door], [0.3, 0.36, door, plat], [0.36, 0.41, plat, stp], [0.41, 0.45, stp, road]];
@@ -722,7 +722,7 @@ function buildingDoor(x: CanvasRenderingContext2D, P: Painted, a: number, slide:
   const { W, H, U, g } = P, k = P.dest.kind, B = (a0: number, a1: number) => cl((a - a0) / (a1 - a0));
   const dX = P.door[0] + slide, dw = Math.max(U * 0.1, 34), dh = U * 0.22, o = openOf(k, a), dl = (dw / 2) * (1 - 0.85 * o), L = dX - dw / 2, Rt = dX + dw / 2;
   // (for tests: the doorway with its frame, and any awning on the case building's front)
-  P.log?.push({ k: 'doorway', b: [L - 5, g - dh - 6, Rt + 5, g] }); for (const w of P.dest.awn ?? []) P.log?.push({ k: 'awning', b: [w[0] + slide, w[1], w[2] + slide, w[3]] });
+  P.log?.push({ k: 'bld-doorway', b: [L - 5, g - dh - 6, Rt + 5, g] }); for (const w of P.dest.awn ?? []) P.log?.push({ k: 'awning', b: [w[0] + slide, w[1], w[2] + slide, w[3]] });
   // the leaves fold back into the doorway (each hinged on its jamb); painted once (P.dleaf), the sketch's flat inks until then
   const leaves: [number, number, boolean][] = [[L, L + dl, false], [Rt - dl, Rt, true]];
   for (const [l, r, mirror] of leaves) {
