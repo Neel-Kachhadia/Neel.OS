@@ -8,8 +8,10 @@ import { test, expect } from '@playwright/test';
 //   quarter of the body's height across, at least its lower half below the body, the skirt just above its top (a small gap only).
 // - a long car: five or more saloon windows.
 // - the whole tram (both ends with their hoods and lifeguards, the truck, both wheels) is inside the frame, with 5-8% of the width clear
-//   on the left; the roof's top edge is one line the full length that turns onto the front end at exactly its height, toward the
-//   street's vanishing point.
+//   on the left; the roof's near edge is one line the full length that turns onto the front end at exactly its height; the front
+//   face's top edge at 12 degrees or less.
+// - sized against the people: rail to roof edge 1.6-1.8 standing pedestrians, nobody behind the tram above its roof edge, the
+//   Investigator one size throughout (riding, stepping down, on the pavement).
 // Every stop, through the whole arrival.
 const STOPS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin'];
 const POINTS = [0, 0.1, 0.16, 0.2, 0.28, 0.38, 0.5, 0.7, 0.85, 0.9, 0.95, 1];
@@ -17,14 +19,14 @@ type Entry = { k: string; b: number[] };
 const meets = (a: number[], b: number[]) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.5;
 const inside = (a: number[], b: number[]) => a[0] >= b[0] - 0.5 && a[1] >= b[1] - 0.5 && a[2] <= b[2] + 0.5 && a[3] <= b[3] + 0.5;
 
-test('doors: nobody drawn under a building door; the tram door inside its body, clear of the wheels; one truck on the rail, clear of the door; the whole tram in frame, one roof line', async ({ page }) => {
+test('doors: nobody drawn under a building door; the tram door inside its body, clear of the wheels; one truck on the rail, clear of the door; the whole tram in frame, one roof line; sized against the people', async ({ page }) => {
   test.setTimeout(150000);
   await page.addInitScript(() => { (window as any).__streetLog = true; });
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
   const at = (id: string, k: number) => page.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
   for (const id of STOPS) {
-    await at(id, -0.3); await at(id, 0.1);
+    await at(id, -0.3); await at(id, 0.1); let who: number | undefined;
     for (const a of POINTS) {
       await at(id, 0.2 + 0.7 * a);
       await expect.poll(() => page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id)).toBeCloseTo(a, 2);
@@ -62,8 +64,15 @@ test('doors: nobody drawn under a building door; the tram door inside its body, 
       expect(roof.length, `${where}: one roof line`).toBe(1); const R = roof[0].b;
       expect(R[1]).toBeCloseTo(R[3], 5); expect(R[0], `${where}: the roof over the far end`).toBeLessThanOrEqual(body[0]); expect(R[2]).toBeCloseTo(body[2], 5);
       expect(Math.abs(end[0] - R[2]) + Math.abs(end[1] - R[3]), `${where}: the front end's top meets the roof`).toBeLessThan(0.5);
-      const vp = [vw / 2, vh / 2], cross = (end[2] - end[0]) * (vp[1] - end[1]) - (end[3] - end[1]) * (vp[0] - end[0]);
-      expect(Math.abs(cross) / Math.hypot(end[2] - end[0], end[3] - end[1]) / Math.hypot(vp[0] - end[0], vp[1] - end[1]), `${where}: the front end's top toward the vanishing point`).toBeLessThan(0.02);
+      const slope = (Math.atan2(Math.abs(end[3] - end[1]), Math.abs(end[2] - end[0])) * 180) / Math.PI;
+      expect(slope, `${where}: the front face's top edge at a gentle angle`).toBeLessThanOrEqual(12);
+      // sized against the people: rail to roof edge 1.6-1.8 standing pedestrians; nobody behind the tram shows above its roof edge
+      const ped = log.find((e) => e.k === 'ped')!.b[0], ti = log.findIndex((e) => e.k === 'tram');
+      expect((rail - R[1]) / ped, `${where}: the tram's height against a pedestrian's`).toBeGreaterThanOrEqual(1.6); expect((rail - R[1]) / ped).toBeLessThanOrEqual(1.8);
+      // the outline's top at x: the roof edge along the side, then the front face's top edge rising toward its far side
+      const topAt = (x: number) => (x <= end[0] ? R[1] : end[1] + ((end[3] - end[1]) * Math.min(1, (x - end[0]) / (end[2] - end[0]))));
+      for (const q of log.slice(0, ti).filter((e) => e.k === 'person' && e.b[2] > all[0] && e.b[0] < end[2])) expect(q.b[1], `${where}: a pedestrian behind the tram ${q.b.map(Math.round)} below its roof edge`).toBeGreaterThanOrEqual(topAt(Math.max(q.b[0], all[0])) - 0.5);
+      if (a < 0.84) for (const q of log.filter((e) => e.k === 'investigator' || e.k === 'investigator-ride')) (who ??= q.b[3] - q.b[1], expect(q.b[3] - q.b[1], `${where}: the Investigator one size throughout (riding, stepping down, crossing; he steps back a little into the doorway after 0.84)`).toBeCloseTo(who, 1));
     }
   }
 });
@@ -104,4 +113,41 @@ test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ pag
   expect(r.fade, 'caught near the midpoint').toBeGreaterThan(0.3); expect(r.fade).toBeLessThan(0.8);
   expect(r.street, 'the street is mid-fade').toBeGreaterThan(0.05);
   expect(r.tram, 'the tram unchanged (opaque) mid-fade').toBeLessThan(0.002);
+});
+
+// The tram is opaque within its outline (the side, the roof plane seen from above, the front face): with everything behind it replaced
+// by one flat fill (window.__streetPlain), nothing inside the outline changes, so no sprite, sign or building shows through it. Every
+// stop, three points of the arrival. Also: the ad board lettered at 10 px or more, and its text in the page for screen readers.
+test('the tram hides everything behind it; its ad board reads', async ({ page }) => {
+  test.setTimeout(150000);
+  await page.addInitScript(() => { (window as any).__streetLog = true; });
+  await page.goto('/?tier=mid');
+  await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
+  const at = (id: string, k: number) => page.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
+  for (const id of STOPS) {
+    await at(id, -0.3); await at(id, 0.1);
+    await page.waitForFunction((id) => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith(id + '|') && P.ready && performance.now() - P.readyAt > 600), id, { timeout: 30000 });
+    await expect(page.locator(`#${id} p.sr`)).toContainText('advertisement');
+    for (const a of [0, 0.3, 0.9]) {
+      await at(id, 0.2 + 0.7 * a);
+      await expect.poll(() => page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id)).toBeCloseTo(a, 2);
+      const r = await page.evaluate((id) => new Promise<{ n: number; bad: number[][]; adPx: number }>((ok) => {
+        const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1];
+        const grab = (plain: boolean, f: (d: Uint8ClampedArray, c: HTMLCanvasElement) => void) => { w.__streetPlain = plain; w.__engine.stages.forEach((s: any) => (s.streetKey = '')); requestAnimationFrame(() => requestAnimationFrame(() => { const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!; f(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, c); })); };
+        grab(false, (A) => grab(true, (B, c) => {
+          w.__streetPlain = false; w.__engine.stages.forEach((s: any) => (s.streetKey = ''));
+          const d = c.width / P.W, polys = P.log.filter((e: any) => e.k === 'outline').map((e: any) => e.b);
+          const inPoly = (p: number[], px: number, py: number) => { let o = false; for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) { const [xi, yi, xj, yj] = [p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1]]; if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) o = !o; } return o; };
+          const inside = (px: number, py: number) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([ox, oy]) => polys.some((p: number[]) => inPoly(p, px + ox, py + oy)));
+          let n = 0; const bad: number[][] = [];
+          for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) { const X = i / d, Y = j / d; if (!inside(X, Y)) continue; n++; const k = (j * c.width + i) * 4;
+            if (Math.max(Math.abs(A[k] - B[k]), Math.abs(A[k + 1] - B[k + 1]), Math.abs(A[k + 2] - B[k + 2])) > 3 && bad.length < 5) bad.push([Math.round(X), Math.round(Y)]); }
+          ok({ n, bad, adPx: P.adPx });
+        }));
+      }), id);
+      expect(r.n, `${id} at ${a}: the outline sampled`).toBeGreaterThan(200);
+      expect(r.bad, `${id} at ${a}: something behind the tram shows inside its outline`).toEqual([]);
+      expect(r.adPx, `${id}: the ad lettered at 10 px or more`).toBeGreaterThanOrEqual(10);
+    }
+  }
 });

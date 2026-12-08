@@ -192,6 +192,19 @@ Figures in {braces} are README words through `part()`, kept verbatim.
 | neurofin.ledger (painted live) | columns Kind · Particulars · Rupees · Paid from; paid from: "spending tin", "goals tin", "savings (short)", "split 3 ways" (salary), "drawer", "into the drawer" (salary, one drawer) | 16 |
 | neurofin.advice card (painted live) | Advice: "Salary split three ways" · "Most spent on {kind}" · "Spending low: {n} days to payday" · "{festival}: the goals tin is ready" · "Short: the rest paid from savings"; under one drawer the card is stamped UNSORTED | 36 |
 
+## The tram's advertising board (one per stop) [DRAFT]
+
+Invented period ads matching each case (never a real brand), painted on the tram at that stop: on the roof's near edge on wide screens, on the side's letterboard on phones (where the full line would letter under 10 px, the name alone). The full text is also in the page for screen readers. Source: `ADS` in lib/street.ts.
+
+| id | current text | limit |
+|---|---|---|
+| ad.artc | [DRAFT] CENTRAL TELEGRAPH · Never Held Up | — |
+| ad.inferscale | [DRAFT] THE EVENING EDITION · First Word, First | — |
+| ad.fleetright | [DRAFT] FLEET LODGE · Just Enough Rooms | — |
+| ad.kavachpay | [DRAFT] KAVACH BANK · Spend Only What's Signed | — |
+| ad.bharatterminal | [DRAFT] BHARAT QUOTATIONS · No Guesswork | — |
+| ad.neurofin | [DRAFT] ACCOUNTS & ADVICE · Every Rupee Sorted (name alone on phones) | — |
+
 ## Ending
 
 | id | current text | limit |

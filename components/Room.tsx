@@ -4,6 +4,7 @@
 // Each case supplies its content, its controls and which tags its current state shows.
 import { useEffect, useState, type ReactNode } from 'react';
 import { engine, type Manifest } from '@/lib/engine';
+import { ADS } from '@/lib/street';
 import type { Seg } from '@/content/artc';
 import { Letter } from './Letter';
 import { Painting, RmPair } from './Painting';
@@ -55,6 +56,8 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [], lives 
             </div>
           </div>
         </div>
+        {/* the tram's advertising board at this stop, painted on the street canvas (aria-hidden), read here */}
+        {ADS[id] && <p className="sr">The tram at this stop carries an advertisement: {ADS[id][0]} · {ADS[id][1]}</p>}
       </div>
 
       <div className="panel">
