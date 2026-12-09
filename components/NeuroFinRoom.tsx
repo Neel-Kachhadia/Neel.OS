@@ -122,7 +122,7 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
       const last = v.entries.filter((e) => !e.writing).slice(-1)[0];
       if (last && last.id !== ev.rung) { ev.rung = last.id; ev.ringAt = now; if (last.kind === 'salary') engine.push('neurofin', 'atTill', 0.1); }
       const ring = now - ev.ringAt, flag = quad(A.flag as Pt[], map);
-      if (last) { const up = ring < 0.5 ? springEase(ring / 0.5, 0.35) : 1; sx.save(); path(sx, flag); sx.clip(); sx.translate(0, (1 - up) * (flag[3][1] - flag[0][1])); sx.fillStyle = PAPER; path(sx, flag); sx.fill(); ink(sx, sub(flag, 0.05, 0.1, 0.95, 0.9), `₹${rs(last.amount)}`, INKC, 'center'); sx.restore(); }
+      if (last) { const up = ring < 0.5 ? springEase(ring / 0.5, 0.35) : 1; sx.save(); path(sx, flag); sx.clip(); sx.translate(0, (1 - up) * (flag[3][1] - flag[0][1])); sx.fillStyle = PAPER; path(sx, flag); sx.fill(); ink(sx, sub(flag, 0.05, 0.1, 0.95, 0.9), `Rs. ${rs(last.amount)}`, INKC, 'center'); sx.restore(); }
       const keys = quad(A.keys as Pt[], map), kd = ring < 0.35 ? Math.sin((ring / 0.35) * Math.PI) : 0;
       if (kd > 0 && last) { const kx = Math.floor(hash(last.id, 2) * 5), [X, Y] = bil(keys, 0.12 + kx * 0.19, 0.25); sx.fillStyle = '#D8BF79'; sx.beginPath(); sx.ellipse(X, Y - kd * 4 * k, 6 * k, 5 * k, 0, 0, 7); sx.fill(); }
       open.target = v.mode === 'drawer' ? 1 : 0; step(open, dt);
@@ -177,7 +177,7 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
         rx.strokeStyle = C.line; rx.lineWidth = 1.6 * k; path(rx, f); rx.stroke();
         const notes = Math.min(5, Math.ceil(amt / 1500)); for (let j = 0; j < notes; j++) { const q = sub(f, 0.12, 0.62 - j * 0.1, 0.88, 0.7 - j * 0.1); rx.fillStyle = C.line; path(rx, q); rx.fill(); rx.fillStyle = C.uv; path(rx, sub(f, 0.6, 0.63 - j * 0.1, 0.84, 0.69 - j * 0.1)); rx.fill(); }
         // shoved together under one drawer they overlap: the labels give way to one line for the three
-        if (as < 0.3) { text(rx, sub(f, 0.02, 0.06, 0.98, 0.24), tin === 'goals' ? festRef.current.toUpperCase() : tin.toUpperCase(), C.uv, 0.9, 700); text(rx, sub(f, 0.02, 0.76, 0.98, 0.96), `₹${rs(amt)}`, C.uv, 0.9, 700); }
+        if (as < 0.3) { text(rx, sub(f, 0.02, 0.06, 0.98, 0.24), tin === 'goals' ? festRef.current.toUpperCase() : tin.toUpperCase(), C.uv, 0.9, 700); text(rx, sub(f, 0.02, 0.76, 0.98, 0.96), `Rs. ${rs(amt)}`, C.uv, 0.9, 700); }
         rx.restore(); });
       if (shown('tins') && as >= 0.3) { const a0 = tinAt(0).f, a2 = tinAt(2).f; text(rx, [[a0[3][0], a0[3][1] + 4 * k], [a2[2][0], a2[2][1] + 4 * k], [a2[2][0], a2[2][1] + 20 * k], [a0[3][0], a0[3][1] + 20 * k]], 'THREE TINS, ALL EMPTY', C.line, 0.9, 700); }
       // ---- reveal, the paper under infrared: the README's own line

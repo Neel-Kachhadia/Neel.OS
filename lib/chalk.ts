@@ -39,12 +39,13 @@ export function chalkSprite(s: string, col: string, aspect: number, { k = 0.66, 
   let size = SH * k; x.font = `700 ${size}px ${fam}`;
   let ws = chars.map((ch) => x.measureText(ch).width), tot = ws.reduce((p, q) => p + q, 0) + trk * size * (chars.length - 1);
   if (tot > w * 0.92) { const f = (w * 0.92) / tot; size *= f; x.font = `700 ${size}px ${fam}`; ws = chars.map((ch) => x.measureText(ch).width); tot *= f; }
-  let cx = (w - tot) / 2; x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle';
+  let cx = (w - tot) / 2; x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; const sp: number[][] = [];
   chars.forEach((ch, i) => {
     const r = (j: number) => rnd(s, seed, i * 4 + j) - 0.5, sc = 1 + r(2) * 0.1 * jit;
     x.save(); x.translate(cx + ws[i] / 2, SH / 2 + size * 0.1 + r(0) * size * 0.1 * jit); x.rotate(r(1) * 0.14 * jit); x.scale(sc, sc * (1 + r(3) * 0.08 * jit)); x.fillText(ch, 0, 0); x.restore();
-    cx += ws[i] + trk * size;
+    sp.push([(cx - size * 0.06) / w, (cx + ws[i] + size * 0.06) / w]); cx += ws[i] + trk * size;
   });
+  spans.set(cv, sp);
   if (rub > 0) { x.globalCompositeOperation = 'destination-out'; x.globalAlpha = rub; const o = rnd(s, seed, 99) * 64; x.translate(-o, -o); x.fillStyle = x.createPattern(grainCanvas(), 'repeat')!; x.fillRect(0, 0, w + 64, SH + 64); }
   cache.set(key, cv); if (cache.size > LIMIT) cache.delete(cache.keys().next().value!);
   return cv;
@@ -61,7 +62,23 @@ export function smudgeSprite(col: string, aspect: number, seed: number) {
   cache.set(key, cv); return cv;
 }
 
+// each sprite's characters, left to right, as shares of its width (for writing it on stroke by stroke)
+const spans = new WeakMap<HTMLCanvasElement, number[][]>();
 type Q = [number, number][];
+/** Write a sprite on by hand: character by character, each drawn down from its top with a slight slant (strokes), `p` 0..1 of the
+ *  whole. Returns where the chalk is (screen px), for the hand holding it. */
+export function drawChalking(x: CanvasRenderingContext2D, q: Q, cv: HTMLCanvasElement | null | undefined, p: number): [number, number] {
+  const [tl, tr, , bl] = q, at = (u: number, v: number): [number, number] => [tl[0] + (tr[0] - tl[0]) * u + (bl[0] - tl[0]) * v, tl[1] + (tr[1] - tl[1]) * u + (bl[1] - tl[1]) * v];
+  if (!cv) return at(0.1, 0.5);
+  const sp = spans.get(cv) ?? [[0.05, 0.95]], n = sp.length, w = cv.width, h = cv.height, f = Math.max(0, Math.min(1, p)) * n, k = Math.min(n - 1, Math.floor(f)), loc = f - k;
+  x.save(); x.transform((tr[0] - tl[0]) / w, (tr[1] - tl[1]) / w, (bl[0] - tl[0]) / h, (bl[1] - tl[1]) / h, tl[0], tl[1]);
+  x.beginPath();
+  for (let i = 0; i < n; i++) { const l = Math.max(0, i < k ? 1 : i === k ? loc : 0); if (l <= 0) continue; const [a, b] = sp[i];
+    // a character's strokes come down from its top, the front edge slanting like a hand's: done, it is whole
+    const y = l >= 1 ? h : h * (0.1 + 0.95 * l), sl = l >= 1 ? 0 : h * 0.18; x.moveTo(a * w, 0); x.lineTo(b * w, 0); x.lineTo(b * w, Math.max(0, y - sl)); x.lineTo(a * w, y); x.closePath(); }
+  x.clip(); x.drawImage(cv, 0, 0); x.restore();
+  const [a, b] = sp[k]; return at(a + (b - a) * (0.3 + 0.4 * Math.sin(loc * Math.PI * 3) ** 2), 0.2 + 0.6 * loc);
+}
 /** Blit a sprite into a painted quad (TL, TR, BR, BL; affine fit). `reveal` 0..1 writes it on left to right. */
 export function drawSprite(x: CanvasRenderingContext2D, q: Q, cv: HTMLCanvasElement | null | undefined, reveal = 1) {
   if (!cv) return;

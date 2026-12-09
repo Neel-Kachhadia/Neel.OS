@@ -233,7 +233,10 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 
 /* hero: one plain line for a recruiter, and the contact links, on a solid plate */
 .hero-card { width: min(30vw, 440px); margin-top: 1.8vw; background: var(--ink); color: var(--paper); padding: 14px 16px; }
-.js .hero-card { animation: ink .67s 1.6s var(--ink-in) both; }
+/* the card inks in through a mask, not a clip-path: a clipped element takes no clicks, a masked one does, so the tickets work from the
+   first moment they are on screen (a click while the card is still inking in lands on its ticket) */
+.js .hero-card { -webkit-mask-image: linear-gradient(90deg, #000 50%, transparent 50%); mask-image: linear-gradient(90deg, #000 50%, transparent 50%); -webkit-mask-size: 230% 100%; mask-size: 230% 100%; animation: ink-mask .67s 1.6s var(--ink-in) both; }
+@keyframes ink-mask { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 .summary { font-size: 16px; line-height: 1.4; }
 .tickets { display: flex; gap: 10px; margin-top: 12px; }
 /* the poster's two tickets: tram tickets with punched sides and a perforated stub; the ride in oxblood, the ledger on paper */

@@ -44,6 +44,8 @@ One scroll, eight scenes (case questions are [DRAFT] for Neel to rewrite):
 - Every interaction carries "A simulation of how <project> works. Real results below."
 - Layer 1 per project: 3–5 word headline, one plain sentence, one link. Technical terms live in layer 2.
 - Neel writes his own positioning, role, bio and case questions. Drafts are marked [DRAFT]; never ship a draft or placeholder.
+- Scenery boards may show real period company names (companies that traded in Bombay in the 1950s–60s and are still listed, each sourced in COPY_REVIEW.md), chalked or lettered by hand. Never real brands' logos or trademarks, and never real prices: prices stay invented and say so (the "PRICES INVENTED · NOT MARKET DATA" plate).
+- Period-correct throughout: nothing in a scene later than the 1950s–60s (no ₹ sign, which dates from 2010: write "Rs." or nothing; no index or options terms on period boards; times like "10.45").
 - Credit collaborators (verified with git shortlog). KavachPay is a team project: Neel = interface and experience layer (+ voice-to-mandate extraction); Arnav Bhandari = authorization core, Attack Lab scenario isolation, child mandates; NASHG80 = Razorpay payments layer; Kalp Rambhia = dashboard, Mandate Studio, Attack Lab page.
 - Represent results as the READMEs do: InferScale = trade-off, development evidence; FleetRight costs = simulated, synthetic; ARTC headline = one-hour soak, hedging = one exploratory trial; BharatTerminal price path = simulated. Projects without measured figures show mechanisms only.
 
