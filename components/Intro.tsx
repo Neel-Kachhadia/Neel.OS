@@ -36,12 +36,13 @@ export function Intro({ m }: { m: Manifest }) {
             <p className="summary">{hero.summary}</p>
             <HeroTickets />
           </div>
-        </div>
-        <div className="billing">
-          <p className="by">{b.by}<b>{b.name}</b></p>
-          <p className="cast">{b.cast.map((c, i) => <span key={c}>{i ? <i aria-hidden="true"> · </i> : null}{c}</span>)}</p>
-          <p className="with">{b.with}</p>
-          <p className="tagline">{b.tag}</p>
+          {/* in the same column as the title and card, at its foot: it can never sit on top of the card (app/globals.css) */}
+          <div className="billing">
+            <p className="by">{b.by}<b>{b.name}</b></p>
+            <p className="cast">{b.cast.map((c, i) => <span key={c}>{i ? <i aria-hidden="true"> · </i> : null}{c}</span>)}</p>
+            <p className="with">{b.with}</p>
+            <p className="tagline">{b.tag}</p>
+          </div>
         </div>
       </div>
       <p id="clock-text" className="sr">{intro.objects.clock.text}</p>
