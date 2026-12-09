@@ -351,7 +351,7 @@ Goal: PageSpeed TBT under 600 ms on mobile and under 200 ms on desktop, the site
 - [x] Period check: NeuroFin's painted cash register writes "Rs." (₹ dates from 2010); CLAUDE.md content rules updated (real period company names allowed on scenery boards; no logos, no real prices)
 - [x] Tests: motion.spec (conductor pose at every stop riding and stopped, Investigator facing and lean, papers within 2 px of a hand, the handover paced ~1 s with the slip always in a hand, no awning over a doorway, the glide never ahead of the scroll, walkers drawn every frame); doors.spec (walkers visible through the opening); bharatterminal-sim.spec (period board, by-hand changes, never past their time, reduced motion); artc.spec (the room's board changes by hand, slips on their floors)
 
-## Hero fit (Neel, 2026-12-10; branch `hero-fit`, not merged; GATE: Neel checks the preview)
+## Hero fit (Neel, 2026-12-10; checked by Neel at 1280x633, one-line billing on short windows kept; merged into main 2026-12-10)
 - [x] Bug: at 1280x633 (and 1024x600, 1366x633) the billing sat on the hero card, both tickets hidden and unclickable; at 360x640 the card fell below the first screen
 - [x] Title, card and billing are one column (components/Intro.tsx: the billing moved into .intro-title, at its foot), so they cannot overlap; the title is set in a unit that shrinks on a short window (never under 60%; 88% at 1280x633, full size from 1440x900 up)
 - [x] Billing: one line ("Written, directed and built by Neel Kachhadia") on a short window; the full block where it fits with the title at 85% or more (unchanged at 1440x900, 1920x1080, 2560x1440)
