@@ -303,7 +303,8 @@ class Engine {
     if (this.phone?.matches && s.panel && s.vr.objects.length) {
       const vh = innerHeight, B = Math.round(vh * 0.4); let y0 = Infinity, y1 = -Infinity;
       for (const o of s.vr.objects) { y0 = Math.min(y0, s.map.p(o.box)[1]); y1 = Math.max(y1, s.map.p([0, o.box[1] + o.box[3]])[1]); }
-      top = Math.max(0, Math.min(vh - B, (y0 + y1) / 2 - B / 2)); bottom = top + B; nx0 = -1e4; nx1 = 1e4;
+      // the band as bandOf slides it with the room pinned (T = 0), the signs' rule included, so the tags land where the band is seen
+      top = this.signSafe(s, 0, Math.max(0, Math.min(vh - B, (y0 + y1) / 2 - B / 2)), vh - B); bottom = top + B; nx0 = -1e4; nx1 = 1e4;
     }
     const clamp = (g: (typeof G)[number]) => {
       g.x = Math.max(g.w / 2 + M, Math.min(r.width - g.w / 2 - M, g.x));
@@ -386,13 +387,17 @@ class Engine {
    * Phone rooms: as the panel rises, the scene keeps the top 40% of the screen (slid up so its objects stay in view)
    * and the panel is cut at the band's edge, so the scene and the controls beneath it are visible together.
    */
-  /** The band's slide `d`, capped so that no painted sign is ever carried under the navbar: the slide eases from 0 toward it as the
-   *  panel rises, so the cap holds at every point of the way (a sign already below the bar stays below it, never sweeps through). */
-  signSafe(s: Stage, T: number, d: number) {
+  /** The band's slide `d`, adjusted so that at rest no painted sign sits partly under the navbar: each sign is either clear below
+   *  the bar or carried wholly off the top of the screen. Of the slides that allow this, the one nearest `d` (which centres the
+   *  case's objects); if none does, `d` itself, so the objects always come first. */
+  signSafe(s: Stage, T: number, d: number, max: number) {
     const signs = s.loaded ? (s.vr.anchors.signs as number[][][] | undefined) : undefined, bar = navBox(); if (!signs?.length || !bar) return d;
-    const safe = bar.height + SAFE_GAP; let cap = d;
-    for (const q of signs) { const top = T + Math.min(...q.map((p) => s.map.p(p)[1])) - safe; if (top >= 0) cap = Math.min(cap, top); }
-    return Math.max(0, cap);
+    const safe = bar.height + SAFE_GAP, spans = signs.map((q) => { const ys = q.map((p) => T + s.map.p(p)[1]); return [Math.min(...ys), Math.max(...ys)]; });
+    const ok = (x: number) => spans.every(([t, b]) => t - x >= safe || b - x <= 0);
+    if (ok(d)) return d;
+    let best = d, gap = Infinity;
+    for (const [t, b] of spans) for (const x of [t - safe, b]) if (x >= 0 && x <= max && ok(x) && Math.abs(x - d) < gap) { best = x; gap = Math.abs(x - d); }
+    return best;
   }
 
   bandOf(s: Stage) {
@@ -404,7 +409,7 @@ class Engine {
       if (t > 0 && sec.bottom > 0 && sec.top < vh) {
         // centre the band on the objects (their union), never past the stage's own edges
         let y0 = 0, y1 = vh; if (s.loaded && s.vr.objects.length) { y0 = Infinity; y1 = -Infinity; for (const o of s.vr.objects) { y0 = Math.min(y0, s.map.p(o.box)[1]); y1 = Math.max(y1, s.map.p([0, o.box[1] + o.box[3]])[1]); } }
-        const d = t * this.signSafe(s, T, Math.max(0, Math.min(vh - B, (y0 + y1) / 2 - B / 2))), edge = T + Math.max(B, rel);
+        const d = t * this.signSafe(s, T, Math.max(0, Math.min(vh - B, (y0 + y1) / 2 - B / 2)), vh - B), edge = T + Math.max(B, rel);
         tr = `translateY(${-d.toFixed(1)}px)`; cut = `inset(${Math.max(0, edge - p).toFixed(1)}px 0 0 0)`; line = `${(edge - T + d).toFixed(1)}px`;
       }
     }
