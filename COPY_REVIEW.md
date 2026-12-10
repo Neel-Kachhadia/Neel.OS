@@ -10,7 +10,7 @@ Still open: the résumé PDF (hidden until Neel supplies a new one) and the thre
 
 | id | current text | limit |
 |---|---|---|
-| hero.summary | Neel Kachhadia, a B.Tech student in Mumbai (2024–2028), builds backends that stay correct under load: schedulers, payment limits, market data. Every figure links to its source. | 180 |
+| hero.summary | Neel Kachhadia, a B.Tech student in Mumbai (2024–2028), builds backends that stay correct under load: schedulers, payment limits, market data. Every figure links to its source. **Moved (Neel, 2026-12-10, branch hero-credits): no longer on the poster; it is the site's meta description and share text (/, every section URL, /ledger) and the first paragraph of /ledger.** | 180 |
 | hero.tagline | Six cases where milliseconds and money matter | 48 |
 | links.confirm | Email neel1234kachhadia@gmail.com · résumé is the /resume web page; the PDF stays hidden until Neel supplies a new one · LinkedIn /in/neelkachhadia | — |
 

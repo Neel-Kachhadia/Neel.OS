@@ -1,7 +1,7 @@
 // Every section has its own URL and share image: /artc, /inferscale, ... /contact render the one page and open at that section.
 import type { Metadata } from 'next';
 import Home from '../page';
-import { CASES } from '@/content/site';
+import { CASES, hero } from '@/content/site';
 
 const SECTIONS = [...CASES.map((c) => ({ slug: c.slug, name: `${c.caseNo}: ${c.project.repo}`, alt: `${c.caseNo}: ${c.question.join(' ')}` })), { slug: 'contact', name: 'Case closed', alt: 'Case closed: contact Neel Kachhadia' }];
 type P = { params: Promise<{ section: string }> };
@@ -12,7 +12,7 @@ export const generateStaticParams = () => SECTIONS.map((s) => ({ section: s.slug
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { section } = await params;
   const s = SECTIONS.find((x) => x.slug === section)!, title = `${s.name} · Neel Kachhadia in The Dalal Street Ledger`, images = [{ url: `/share/${s.slug}.png`, width: 1200, height: 630, alt: s.alt }];
-  return { title, alternates: { canonical: '/' }, openGraph: { title, url: `/${s.slug}`, images }, twitter: { card: 'summary_large_image', title, images } };
+  return { title, alternates: { canonical: '/' }, openGraph: { title, description: hero.summary, url: `/${s.slug}`, images }, twitter: { card: 'summary_large_image', title, description: hero.summary, images } };
 }
 
 export default async function Section({ params }: P) {

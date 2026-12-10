@@ -1,33 +1,41 @@
 import { test, expect } from '@playwright/test';
+import { hero } from '../content/site';
+import { intro } from '../content/artc';
 
-// The intro card and both tickets fit and take clicks on first view at every size; the title, card and credits never overlap
-// (a 1280x633 laptop window once had the credits over the card, the tickets hidden and unclickable)
+// The poster: the title, then the two tickets on their own, then the full credit block directly below them, at every size.
+// Both tickets fit and take clicks on first view; the block never overlaps the title or the tickets and never sits beside or above
+// them; on desktop all three are on the first screen; on a phone the block follows the first screen. (A 1280x633 laptop window once
+// had the credits over the tickets, hidden and unclickable.) The one-line summary left the poster: it is the meta description and
+// opens /ledger.
 const DESKTOP = [[1024, 600], [1280, 633], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]];
 const PHONE = [[390, 844], [360, 640]];
-const HERO = ['.t-name', '.t-in', '.t-1', '.t-2', '.t-deva', '.hero-card', '.billing'];
+const TITLE = ['.t-name', '.t-in', '.t-1', '.t-2', '.t-deva'];
 
 for (const [w, h] of [...DESKTOP, ...PHONE]) {
-  test(`hero fits at ${w}x${h}: both tickets in view and clickable, nothing overlaps`, async ({ page }, info) => {
-    test.skip((w < 600) !== (info.project.name === 'mobile-390'), 'each size on its own project');
+  test(`hero at ${w}x${h}: title, tickets, then the full credits; tickets clickable, nothing overlaps`, async ({ page }, info) => {
+    const phone = w < 600;
+    test.skip(phone !== (info.project.name === 'mobile-390'), 'each size on its own project');
     await page.setViewportSize({ width: w, height: h });
     await page.goto('/');
-    await page.waitForTimeout(4000); // the title painted (to 2.75 s), the card inked (to 2.3 s), the billing printed (to 3.5 s)
-    const r = await page.evaluate((sel) => {
+    await page.waitForTimeout(4000); // the title painted (to 2.75 s), the tickets inked (to 2.3 s), the billing printed (to 3.5 s)
+    const r = await page.evaluate((title) => {
       const box = (e: Element) => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; };
-      const tickets = [...document.querySelectorAll('.hero-card .ticket')].map((t) => {
+      const tickets = [...document.querySelectorAll('.hero-tickets .ticket')].map((t) => {
         const b = box(t), hit = document.elementFromPoint((b.x + b.r) / 2, (b.y + b.b) / 2);
         return { name: t.textContent, ...b, self: !!hit && t.contains(hit), hit: hit ? `${hit.tagName}.${hit.className} "${hit.textContent?.slice(0, 40)}"` : null };
       });
-      // a box shown on screen: rendered, and at least partly inside the viewport (the credits may wait below the fold)
-      const shown = sel.map((s) => { const e = document.querySelector(s); if (!e || !(e as HTMLElement).offsetParent && getComputedStyle(e).position !== 'fixed') return null; const b = box(e); return b.r > b.x && b.b > b.y && b.y < innerHeight && b.b > 0 ? { s, ...b } : null; }).filter(Boolean) as { s: string; x: number; y: number; r: number; b: number }[];
-      const overlaps: string[] = [];
-      for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
-        const a = shown[i], c = shown[j];
-        if (Math.min(a.r, c.r) - Math.max(a.x, c.x) > 0.5 && Math.min(a.b, c.b) - Math.max(a.y, c.y) > 0.5) overlaps.push(`${a.s} / ${c.s}`);
-      }
-      const name = document.querySelector('.t-name')!.getBoundingClientRect().height;
-      return { tickets, overlaps, vw: innerWidth, vh: innerHeight, name, shown };
-    }, HERO);
+      const shown = [...document.querySelectorAll<HTMLElement>('.billing')].filter((e) => e.getClientRects().length);
+      const bill = shown[0];
+      return {
+        tickets, vw: innerWidth, vh: innerHeight, billings: shown.length,
+        title: title.map((s) => ({ s, ...box(document.querySelector(s)!) })),
+        row: box(document.querySelector('.hero-tickets')!),
+        bill: bill && { ...box(bill), text: bill.innerText, cast: [...bill.querySelectorAll('.cast > span')].map((c) => c.textContent!.replace(/\s*·\s*/, '').trim()) },
+        summaryOnPoster: !!document.querySelector('#intro .summary') || (document.getElementById('intro')!.textContent ?? '').includes('B.Tech'),
+        meta: [...document.querySelectorAll('meta[name=description], meta[property="og:description"], meta[name="twitter:description"]')].map((m) => m.getAttribute('content')),
+      };
+    }, TITLE);
+
     for (const t of r.tickets) {
       expect.soft(t.x, `${t.name} left`).toBeGreaterThanOrEqual(0);
       expect.soft(t.y, `${t.name} top`).toBeGreaterThanOrEqual(0);
@@ -36,8 +44,41 @@ for (const [w, h] of [...DESKTOP, ...PHONE]) {
       expect.soft(t.self, `${t.name} takes the click at its centre (got ${t.hit})`).toBe(true);
     }
     expect(r.tickets).toHaveLength(2);
-    expect.soft(r.overlaps, 'hero elements overlapping').toEqual([]);
-    // the title stays on screen horizontally
-    for (const b of r.shown.filter((b) => b.s !== '.billing')) expect.soft(b.r, `${b.s} right edge`).toBeLessThanOrEqual(r.vw);
+    // the title stays on screen horizontally and above the tickets
+    for (const b of r.title) {
+      expect.soft(b.r, `${b.s} right edge`).toBeLessThanOrEqual(r.vw);
+      expect.soft(b.b, `${b.s} above the tickets`).toBeLessThanOrEqual(r.row.y + 0.5);
+    }
+
+    // the full credit block: one copy displayed, complete, directly below the tickets (never beside or above), overlapping nothing
+    expect(r.billings, 'one credit block displayed').toBe(1);
+    const b = r.bill!;
+    expect(b.cast).toEqual(intro.billing.cast);
+    for (const line of [intro.billing.by, intro.billing.name, intro.billing.with, intro.billing.tag]) expect.soft(b.text.replace(/\s+/g, ' ')).toContain(line);
+    expect.soft(b.y, 'credits start below the tickets').toBeGreaterThanOrEqual(r.row.b - 0.5);
+    for (const o of [...r.title, { s: 'tickets', ...r.row }]) {
+      const overlap = Math.min(o.r, b.r) - Math.max(o.x, b.x) > 0.5 && Math.min(o.b, b.b) - Math.max(o.y, b.y) > 0.5;
+      expect.soft(overlap, `credits overlap ${o.s}`).toBe(false);
+    }
+    if (!phone) {
+      // desktop and laptop: all three on the first screen
+      expect.soft(b.y, 'credits top on screen').toBeGreaterThanOrEqual(0);
+      expect.soft(b.b, 'credits fully on the first screen').toBeLessThanOrEqual(r.vh);
+      expect.soft(b.r, 'credits right edge').toBeLessThanOrEqual(r.vw);
+    } else {
+      // phone: title and tickets fill the first screen; the block follows as you scroll
+      expect.soft(b.r - b.x, 'credits fit the phone width').toBeLessThanOrEqual(r.vw + 0.5);
+    }
+
+    // the one-line summary is gone from the poster and is the page's description and share text
+    expect.soft(r.summaryOnPoster, 'summary not on the poster').toBe(false);
+    expect.soft(r.meta).toEqual([hero.summary, hero.summary, hero.summary]);
   });
 }
+
+test('/ledger opens with the one-line summary', async ({ page }) => {
+  await page.goto('/ledger');
+  await expect(page.locator('meta[name=description]')).toHaveAttribute('content', hero.summary);
+  const first = page.locator('main p:not(.back)').first();
+  await expect(first).toHaveText(hero.summary);
+});
