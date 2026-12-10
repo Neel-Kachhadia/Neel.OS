@@ -48,8 +48,8 @@ a{color:var(--ticker);text-underline-offset:.18em;text-decoration-thickness:1.5p
 :focus-visible{outline:3px solid var(--uv);outline-offset:3px;box-shadow:0 0 0 6px var(--ink)}
 [hidden]{display:none!important}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip{position:fixed;left:12px;top:-60px;z-index:30;background:var(--ink);color:var(--paper);padding:10px 14px;font-weight:600}.skip:focus{top:12px}
-.topnav{position:fixed;top:0;right:0;z-index:20;display:flex;align-items:center;gap:4px;background:var(--ink);color:var(--paper);padding:0 8px 0 12px;font:600 15px/1 var(--body)}
-.topnav>a,.menu>summary,.more>summary{color:var(--paper);text-decoration:none;padding:0 9px;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;list-style:none}
+.topnav{position:fixed;top:0;right:0;z-index:20;display:flex;align-items:center;gap:2px;background:rgb(19 35 28/.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--paper);padding:0 4px 0 6px;font:600 15px/1 var(--body)}
+.topnav>a,.menu>summary,.more>summary{color:var(--paper);text-decoration:none;padding:0 8px;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;list-style:none}
 .menu>summary::-webkit-details-marker,.more>summary::-webkit-details-marker{display:none}
 .topnav>a:hover,.menu>summary:hover,.more>summary:hover{color:var(--rise)}
 .menu>summary::after{content:' \\25BE'}

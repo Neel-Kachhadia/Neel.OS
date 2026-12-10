@@ -261,7 +261,15 @@ class Engine {
   /** Cover-fit the variant's crop into the stage; place DOM attachments (tags, ticker, object buttons). */
   layout(s: Stage) {
     const r = s.el.getBoundingClientRect(), [cx, cy, cw, ch] = s.vr.crop, [W, H] = s.vr.size;
-    const k = Math.max(r.width / cw, r.height / ch), ox = cx + cw / 2 - r.width / 2 / k, oy = cy + ch / 2 - r.height / 2 / k;
+    const k = Math.max(r.width / cw, r.height / ch), ox = cx + cw / 2 - r.width / 2 / k; let oy = cy + ch / 2 - r.height / 2 / k;
+    // the top safe area: no painted sign or heading under the navbar. A cover-fit that crops the top (a window wider than the painting)
+    // slides down just enough to keep every sign the bar spans below it, never past the painting's top
+    const signs = s.vr.anchors.signs as number[][][] | undefined, bar = navBox();
+    if (signs?.length && bar) {
+      const x0 = bar.left - r.left, x1 = bar.right - r.left, safe = bar.height + SAFE_GAP;
+      let top = Infinity; for (const q of signs) { const sx = q.map((p) => (p[0] - ox) * k); if (Math.max(...sx) > x0 && Math.min(...sx) < x1) top = Math.min(top, ...q.map((p) => p[1])); }
+      if (top < Infinity && (top - oy) * k < safe) oy = Math.max(cy, top - safe / k);
+    }
     s.map = { p: (pt) => [(pt[0] - ox) * k, (pt[1] - oy) * k], k, w: r.width, h: r.height };
     s.uMap = [ox / W, oy / H, r.width / k / W, r.height / k / H];
     s.el.style.setProperty('--k', String(k));
@@ -378,6 +386,15 @@ class Engine {
    * Phone rooms: as the panel rises, the scene keeps the top 40% of the screen (slid up so its objects stay in view)
    * and the panel is cut at the band's edge, so the scene and the controls beneath it are visible together.
    */
+  /** The band's slide `d`, capped so that no painted sign is ever carried under the navbar: the slide eases from 0 toward it as the
+   *  panel rises, so the cap holds at every point of the way (a sign already below the bar stays below it, never sweeps through). */
+  signSafe(s: Stage, T: number, d: number) {
+    const signs = s.loaded ? (s.vr.anchors.signs as number[][][] | undefined) : undefined, bar = navBox(); if (!signs?.length || !bar) return d;
+    const safe = bar.height + SAFE_GAP; let cap = d;
+    for (const q of signs) { const top = T + Math.min(...q.map((p) => s.map.p(p)[1])) - safe; if (top >= 0) cap = Math.min(cap, top); }
+    return Math.max(0, cap);
+  }
+
   bandOf(s: Stage) {
     if (!s.panel) return;
     let tr = '', cut = '', line = '';
@@ -387,7 +404,7 @@ class Engine {
       if (t > 0 && sec.bottom > 0 && sec.top < vh) {
         // centre the band on the objects (their union), never past the stage's own edges
         let y0 = 0, y1 = vh; if (s.loaded && s.vr.objects.length) { y0 = Infinity; y1 = -Infinity; for (const o of s.vr.objects) { y0 = Math.min(y0, s.map.p(o.box)[1]); y1 = Math.max(y1, s.map.p([0, o.box[1] + o.box[3]])[1]); } }
-        const d = t * Math.max(0, Math.min(vh - B, (y0 + y1) / 2 - B / 2)), edge = T + Math.max(B, rel);
+        const d = t * this.signSafe(s, T, Math.max(0, Math.min(vh - B, (y0 + y1) / 2 - B / 2))), edge = T + Math.max(B, rel);
         tr = `translateY(${-d.toFixed(1)}px)`; cut = `inset(${Math.max(0, edge - p).toFixed(1)}px 0 0 0)`; line = `${(edge - T + d).toFixed(1)}px`;
       }
     }
@@ -502,6 +519,10 @@ class Engine {
 }
 
 /** Map an element (its own box) onto a screen quad with a homography, so it sits on a painted face in perspective. */
+/** The navbar's box as it stands when shown (it may be slid up out of view while scrolling down; it comes back on scroll up or focus). */
+const SAFE_GAP = 8;
+function navBox() { const n = document.querySelector<HTMLElement>('.topnav'); if (!n) return null; const b = n.getBoundingClientRect(); return { left: b.left, right: b.right, height: n.offsetHeight }; }
+
 function quad(el: HTMLElement, q: [number, number][]) {
   el.hidden = false; // measure visible
   const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q, dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3, den = dx1 * dy2 - dx2 * dy1;

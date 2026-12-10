@@ -151,6 +151,17 @@ The simulation line "What the README guarantees is below." is approved and not l
 | bharatterminal.lamp.wallclock | The clock's movement: a wheel that turns once for each option-chain fetch. When the exchange refuses a fetch, the wheel runs down and the option rows go blank. |
 | bharatterminal.lamp.almirah | The steel cupboard, X-rayed: three drawers for the three local stores (live prices, history, alerts) and a locked box for the broker keys. Nothing in it leaves the room. |
 
+**Scenery: the trading ring** (bazaar-atmosphere, 2026-12-10; painted into the scene; all new, all [DRAFT]):
+
+| where | current text |
+|---|---|
+| notice board by RECORDS, heading | [DRAFT] BHAV COPY |
+| bhav copy rows | [DRAFT] TISCO 212.50 · BOM. DYEING 487.25 · A.C.C. 268.00 · TATA POWER 148.75 · BOM. BURMAH 331.50 · MAHINDRA 96.25 (the board's own invented Prev figures; the scrips are the board's, already sourced above) |
+| bhav copy footer | [DRAFT] PRICES INVENTED |
+| scene description (alt text) | [DRAFT] Painted trading hall of a Bombay share bazaar by day, seen from a gallery … (components/BharatTerminalRoom.tsx `ALT`; describes the ring, the jobbers, the one board clerk, the bench clerks with red books, the kerb traders, the bhav copy) |
+
+No dates, trading hours or historical claims appear on any new sign. The handshake under a cloth (two brokers by the ring's far corner) is painted but not yet pointed to; it is a Phase 3 easter-egg candidate.
+
 ## Case No. 6 · NeuroFin
 
 Figures in {braces} are README words through `part()`, kept verbatim.

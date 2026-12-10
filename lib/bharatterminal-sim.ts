@@ -139,10 +139,13 @@ export function createSim(inp: SimInput) {
 /** How long a figure takes to chalk (s): 0.6 s, a little longer for a longer figure, at most 1 s. */
 export const chalkTime = (s: string) => Math.min(1, 0.6 + 0.06 * Math.max(0, s.length - 3));
 export const WIPE = 0.3, FADE = 0.25;
-/** The two clerks and the columns they keep: one on the ladder between the middle and right panels (LAST, CHANGE), one on the
- *  ladder at the right end (AT). PREV is yesterday's close, painted up before the session. */
-export const CLERKS = [{ slot: 2, cols: [3, 4] }, { slot: 3, cols: [5] }] as const;
-const CLIMB = 3.2; // rows a second up or down the ladder
+/** The one board clerk (an exchange employee) and his two ladders: the one between the middle and right panels for LAST and CHANGE,
+ *  the one at the right end for AT. PREV is yesterday's close, painted up before the session. */
+export const LADDERS = [{ slot: 2, cols: [3, 4] }, { slot: 3, cols: [5] }] as const;
+/** He brings a figure up to date by hand only now and then, as boards were (the busiest prices rewritten every half hour or so):
+ *  one figure, then a rest of 20-40 s. A figure that has gone blank (its time ran out) he chalks again as soon as he can. */
+export const PACE: [number, number] = [20, 40];
+const CLIMB = 0.4, WALK = 0.7; // ladder shares a second; ladders (slots) a second along the floor
 
 export type BoardTile = {
   /** what is chalked up now (null: blank or a haze); for a guess, its GUESSED stamp shows with it */
@@ -152,61 +155,80 @@ export type BoardTile = {
   /** until when what is shown is vouched for (sim time) */
   until: number; wiped: number;
 };
-export type Clerk = { slot: number; row: number; tile: number; at: number };
+/** The clerk: at ladder `pos` (a slot index; between two while he walks the floor), `up` the share of the ladder he has climbed. */
+export type Clerk = { pos: number; up: number; tile: number; at: number; walked: number; rest: number; routine: boolean };
 
 /**
- * The painted board's state, stepped with the sim's view each frame. Rules: a figure changes only by hand, one figure per clerk at a
- * time (so at most two at once), each chalked over 0.6-1 s after its old figure is wiped; reduced motion crossfades instead. A figure
- * whose time runs out (or that the sim no longer has) is wiped at once, never left up past its time.
+ * The painted board's state, stepped with the sim's view each frame. Rules: a figure changes only by hand, one figure at a time (one
+ * clerk), wiped and then chalked over 0.6-1 s; reduced motion crossfades instead. A figure stays up while its source still vouches
+ * for that tile (the latest price may have moved on: the board lags, as hand-kept boards did); a figure whose source has run out
+ * is wiped at once, never left up past its time. Price changes are brought up one every 20-40 s; blanks are filled first.
  */
-export function createBoard(tiles: Tile[], rm = false) {
+export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7], seed = 3) {
   // it starts as the sim stands: the board painted up before the visitor arrives
   const B: BoardTile[] = tiles.map((x) => ({ shown: x.text, guessed: x.guessed, up: x.up, job: null, until: x.until, wiped: -1e9 }));
-  const clerks: Clerk[] = CLERKS.map((c) => ({ slot: c.slot, row: 4, tile: -1, at: 0 }));
-  let last = -1;
+  const clerk: Clerk = { pos: LADDERS[0].slot, up: 0, tile: -1, at: 0, walked: 0, rest: 0, routine: false };
+  let s0 = seed >>> 0; const rnd = () => { s0 = (Math.imul(s0, 1664525) + 1013904223) >>> 0; return s0 / 4294967296; };
+  const log: { t: number; tile: number; kind: 'wipe' | 'chalk' | 'fade'; routine: boolean }[] = [];
+  let last = -1, nextFade = 0;
+  const slotOf = (col: number) => LADDERS.find((l) => (l.cols as readonly number[]).includes(col))?.slot ?? LADDERS[0].slot;
   function step(view: Tile[], t: number, reduced = rm) {
     const dt = last < 0 ? 0 : Math.max(0, Math.min(0.25, t - last)); last = t;
+    if (!clerk.rest) clerk.rest = t + PACE[0] * rnd();
     view.forEach((v, i) => {
       const b = B[i], j = b.job;
+      // the source still vouches for this tile: what is up may stay (even if the latest price has moved on since)
+      if (b.shown !== null && v.text !== null && !v.guessed && !b.guessed && v.source === view[i].source) b.until = Math.max(b.until, v.until);
+      if (v.text === b.shown && v.guessed === b.guessed) { b.until = v.until; b.up = v.up; }
       // the rule first: a figure no longer vouched for goes at once (not even a frame late), and a guess goes once guessing is off
       if (b.shown !== null && (t > b.until || (b.guessed && !v.guessed))) {
         b.shown = null; b.wiped = t;
         if (j?.kind === 'wipe') b.job = j.to === null ? null : { ...j, kind: 'chalk', p: 0, was: null, dur: chalkTime(j.to) };
         else if (j?.kind === 'fade') j.was = null;
       }
-      if (v.text === b.shown && v.guessed === b.guessed) { b.until = v.until; b.up = v.up; }
     });
-    const wants = (i: number) => { const v = view[i], b = B[i]; return v.text !== null && !(v.text === b.shown && v.guessed === b.guessed); };
-    // reduced motion: a quick crossfade in place
-    if (reduced) view.forEach((v, i) => { const b = B[i]; if (!b.job && wants(i)) b.job = { kind: 'fade', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: FADE }; });
-    else for (const c of clerks) {
-      const mine = CLERKS.find((k) => k.slot === c.slot)!.cols as readonly number[];
+    const blank = (i: number) => view[i].text !== null && B[i].shown === null, stale = (i: number) => view[i].text !== null && B[i].shown !== null && !(view[i].text === B[i].shown && view[i].guessed === B[i].guessed);
+    // a guess must show as guessed, and guessing switched on or off changes a figure at once: those are urgent too
+    const urgent = (i: number) => blank(i) || (stale(i) && view[i].guessed !== B[i].guessed);
+    const wants = (i: number) => blank(i) || stale(i);
+    // reduced motion: a quick crossfade in place, one figure at a time, at the same pace
+    if (reduced) {
+      if (!B.some((b) => b.job)) { const pick = view.findIndex((_, i) => urgent(i)), i = pick >= 0 ? pick : t >= nextFade ? view.findIndex((_, k) => wants(k)) : -1;
+        if (i >= 0) { const v = view[i], b = B[i]; b.job = { kind: 'fade', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: FADE }; log.push({ t, tile: i, kind: 'fade', routine: pick < 0 }); if (pick < 0) nextFade = t + PACE[0] + (PACE[1] - PACE[0]) * rnd(); } }
+    } else {
+      const c = clerk;
       // what he is putting up has changed on the way (or run out): he leaves it (blank rather than stale) and takes the next
       if (c.tile >= 0) { const b = B[c.tile], j = b.job, v = view[c.tile];
         if (!j) { if (!wants(c.tile)) c.tile = -1; }
         else if (j.to !== v.text || j.guessed !== v.guessed) { if (j.kind === 'chalk' || v.text === null) { b.job = j.kind === 'wipe' ? b.job : null; if (j.kind === 'chalk') c.tile = -1; } if (j.kind === 'wipe') { j.to = v.text; j.guessed = v.guessed; j.up = v.up; } } }
       if (c.tile < 0) {
-        // the nearest waiting figure in his columns; one about to run out first
-        let best = -1, d = Infinity;
-        view.forEach((v, i) => { if (!mine.includes(v.col) || B[i].job || !wants(i) || clerks.some((o) => o.tile === i)) return;
-          // (a stale figure to dust off comes before a blank to chalk: he dusts a row's old figures first, then writes the new ones)
-          const dd = Math.abs(v.row - c.row) - (B[i].shown !== null ? 0.5 + (B[i].until - t < 1 ? 10 : 0) : 0); if (dd < d) { d = dd; best = i; } });
-        if (best < 0) continue; c.tile = best; c.at = t;
+        // blanks first (nearest), then, once his rest is over, the next figure to bring up to date
+        let best = -1, d = Infinity, isRoutine = false;
+        const here = (i: number) => Math.abs(slotOf(view[i].col) - c.pos) * 3 + Math.abs(feet[view[i].row] - c.up) * 4;
+        view.forEach((v, i) => { if (!LADDERS.some((l) => (l.cols as readonly number[]).includes(v.col)) || B[i].job || !urgent(i)) return; const dd = here(i); if (dd < d) { d = dd; best = i; } });
+        if (best < 0 && t >= c.rest) view.forEach((v, i) => { if (!LADDERS.some((l) => (l.cols as readonly number[]).includes(v.col)) || B[i].job || !wants(i)) return; const dd = here(i) - (B[i].until - t < 1 ? 10 : 0); if (dd < d) { d = dd; best = i; isRoutine = true; } });
+        if (best >= 0) { c.tile = best; c.at = t; c.routine = isRoutine; }
       }
-      const i = c.tile, b = B[i], v = view[i];
-      if (Math.abs(c.row - v.row) > 1e-3) { const s = Math.sign(v.row - c.row); c.row += s * Math.min(Math.abs(v.row - c.row), CLIMB * dt); }
-      if (!b.job && Math.abs(c.row - v.row) <= 1e-3 && v.text !== null)
-        b.job = b.shown !== null ? { kind: 'wipe', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: WIPE } : { kind: 'chalk', p: 0, was: null, to: v.text, guessed: v.guessed, up: v.up, dur: chalkTime(v.text) };
+      if (c.tile >= 0) {
+        const i = c.tile, b = B[i], v = view[i], slot = slotOf(v.col), foot = feet[v.row];
+        // down the ladder, along the floor to the other ladder, up to the row
+        if (Math.abs(c.pos - slot) > 1e-3) { if (c.up > 1e-3) c.up = Math.max(0, c.up - CLIMB * dt); else { const m = Math.min(Math.abs(slot - c.pos), WALK * dt); c.pos += Math.sign(slot - c.pos) * m; c.walked += m; } }
+        else if (Math.abs(c.up - foot) > 1e-3) { c.pos = slot; const m = Math.min(Math.abs(foot - c.up), CLIMB * dt); c.up += Math.sign(foot - c.up) * m; }
+        else if (!b.job && v.text !== null) {
+          b.job = b.shown !== null ? { kind: 'wipe', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: WIPE } : { kind: 'chalk', p: 0, was: null, to: v.text, guessed: v.guessed, up: v.up, dur: chalkTime(v.text) };
+          log.push({ t, tile: i, kind: b.job.kind, routine: c.routine });
+        }
+      }
     }
     B.forEach((b, i) => {
       const j = b.job; if (!j) return;
-      if (j.kind !== 'fade' && !clerks.some((c) => c.tile === i)) { b.job = null; return; }
+      if (j.kind !== 'fade' && clerk.tile !== i) { b.job = null; return; }
       j.p = Math.min(1, j.p + dt / j.dur);
       if (j.p < 1) return;
-      if (j.kind === 'wipe') { b.shown = null; b.wiped = t; b.job = null; clerks.forEach((c) => { if (c.tile === i) c.tile = -1; }); return; } // dusted: he chalks it once the row's old figures are off
-      b.job = null; clerks.forEach((c) => { if (c.tile === i) c.tile = -1; });
+      if (j.kind === 'wipe') { b.shown = null; b.wiped = t; b.job = null; return; } // dusted: he chalks it at once (it is a blank now, and he is there)
+      b.job = null; if (clerk.tile === i) { clerk.tile = -1; if (clerk.routine) clerk.rest = t + PACE[0] + (PACE[1] - PACE[0]) * rnd(); }
       const v = view[i]; if (v.text === j.to && v.guessed === j.guessed) { b.shown = j.to; b.guessed = j.guessed; b.up = j.up; b.until = v.until; }
     });
   }
-  return { tiles: B, clerks, step };
+  return { tiles: B, clerk, clerks: [clerk], step, log };
 }
