@@ -13,7 +13,7 @@ test('the tickets: ride the tram glides to Case No. 1 stop (the end of its ride,
   const ride = page.locator('.ticket-ride'), ledger = page.locator('.ticket-ledger');
   await expect(ride).toHaveText(/Ride the tram\s*six cases/); await expect(ledger).toHaveText(/Open the ledger\s*the quick read/);
   for (const t of [ride, ledger]) expect((await t.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await expect(page.locator('.hero-card .plate')).toHaveCount(0); // the tickets replace the Résumé and Contact buttons
+  await expect(page.locator('.hero-tickets .plate')).toHaveCount(0); // the tickets replace the Résumé and Contact buttons
   await ride.click();
   const target = await page.evaluate(() => document.getElementById('artc')!.offsetTop + innerHeight * 0.2 + 2); // the end of the ride (lib/engine RIDE)
   await expect.poll(() => page.evaluate(() => scrollY), { timeout: 8000 }).toBeGreaterThan(target - 3);

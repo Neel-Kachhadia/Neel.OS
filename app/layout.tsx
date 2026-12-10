@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
+import { hero } from '@/content/site';
 
 // Fonts are served from fixed paths in public/fonts (@font-face in globals.css), the same files /ledger uses, so the browser
 // fetches them once for both; Rozha is split by unicode-range so /ledger never loads the Devanagari half.
 const FONTS = ['rozha-latin', 'rozha-deva', 'mukta-regular-latin', 'mukta-semibold-latin'];
 
-const TITLE = 'Neel Kachhadia in The Dalal Street Ledger', DESC = 'Systems software where milliseconds and money matter.';
+const TITLE = 'Neel Kachhadia in The Dalal Street Ledger', DESC = hero.summary; // the one-line summary (no longer on the poster): description and share text
 // share URLs resolve against the live domain; NEXT_PUBLIC_SITE_URL overrides once Neel picks one
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://neelkachhadia.vercel.app'),

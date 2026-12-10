@@ -100,12 +100,13 @@ html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([dat
 @media (max-aspect-ratio: 1/1) { .rm-pair .painting { aspect-ratio: 390 / 844; } }
 
 /* intro: a painted poster; title lettered on, billing block like a one-sheet's credits */
-/* Title, card and billing are one column from 7.5vh to 30px off the foot, the billing pushed to its foot, so they never overlap. The
-   title is set in --u (1vw at full size), which shrinks on a short window so the column fits (never below .6vw, 60%): the title is
-   ~27.6u tall with the card's top margin; the rest is the card (~185px), the gaps and the billing. The billing is one line (needs 275px)
-   unless the window is tall enough for the full block (191px, needs 425px) with the title at 85% or more (FULL below). */
-.intro-title { position: absolute; left: 4.5vw; top: 7.5vh; bottom: 30px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start;
-  --u: clamp(.6vw, calc((92.5vh - 275px) / 27.6), 1vw); }
+/* Title, tickets and the full credit block are one column from 7.5vh to 30px off the foot, in that order, the block pushed to the foot,
+   so they never overlap. Both scale with the window's height, together: the title is set in --u (1vw at full size, ~25.8u tall plus
+   1.8u above the tickets), the block in --b (1px at full size: it is ~BH px tall), and the tickets (~52px + 16px) do not scale. On a
+   short window the title gives up to 10% first, then both shrink together: the block to 75% (--b .75px), the title to 60% (.6vw). */
+.intro-title { --bh: 196; position: absolute; left: 4.5vw; top: 7.5vh; bottom: 30px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start;
+  --b: clamp(.75px, calc((92.5vh - 98px - 24.84vw) / var(--bh)), 1px);
+  --u: clamp(.6vw, calc((92.5vh - 98px - var(--bh) * var(--b)) / 27.6), 1vw); }
 .intro-title > * { flex-shrink: 0; }
 .intro-title h1 { display: flex; flex-direction: column; align-items: flex-start; font-weight: 400; }
 .t-name { font-size: calc(3.6 * var(--u)); }
@@ -114,23 +115,17 @@ html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([dat
 /* the two title lines set to one width, as a poster's billing is (THE DALAL larger, STREET LEDGER smaller), clear of the clock tower */
 .t-big.t-1 { font-size: calc(8.7 * var(--u)); } .t-big.t-2 { font-size: calc(6.05 * var(--u)); }
 .t-deva { font-size: calc(3.2 * var(--u)); margin-top: calc(1.4 * var(--u)); }
-/* a one-sheet's credit block, on its own ink, at the column's foot (1vw left of the title, as the poster sets it). On a short window,
-   one line: the credit itself (the cast and the KavachPay team are in the nav, each case file and the end credits) */
-.billing { position: relative; margin: auto 0 0 -1vw; max-width: 52vw; color: var(--paper); text-align: center; background: var(--ink); padding: 7px 14px 8px; }
-.billing .by { font: 400 15px/1.2 var(--body); }
-.billing .by b { font: 600 17px/1.2 var(--body); margin-left: .3em; }
-.billing .cast { font: 600 19px/1.3 var(--body); color: #D9C9A0; }
+/* a one-sheet's credit block, on its own ink, at the column's foot (1vw left of the title, as the poster sets it), set in --b */
+.billing { --b: 1px; position: relative; color: var(--paper); text-align: center; background: var(--ink); padding: calc(14 * var(--b)) calc(18 * var(--b)) calc(16 * var(--b)); }
+.billing-col { --b: inherit; margin: auto 0 0 -1vw; width: 52vw; }
+.billing .by { font: 400 calc(15 * var(--b))/1.2 var(--body); }
+.billing .by b { display: block; font: 600 calc(30 * var(--b))/1.05 var(--body); margin: calc(4 * var(--b)) 0 calc(10 * var(--b)); }
+.billing .cast { font: 600 calc(19 * var(--b))/1.3 var(--body); color: #D9C9A0; }
 .billing .cast i { font-style: normal; color: var(--paper); }
-.billing .with { font: 400 15px/1.5 var(--body); margin-top: 8px; }
-.billing .tagline { display: inline-block; font: 600 15px/1.5 var(--body); margin-top: 10px; padding-top: 8px; border-top: 1.5px solid currentColor; }
-.billing > p:not(.by) { display: none; } /* after the lines' own displays: one line unless FULL */
-/* FULL: the whole credit block, where the title keeps 85% or more ((92.5vh - 425px) / 27.6 >= .85vw, in three steps of shape) */
-@media (min-height: 880px) and (max-aspect-ratio: 8/5), (min-height: 1050px) and (max-aspect-ratio: 16/9), (min-height: 1300px) and (max-aspect-ratio: 2/1) {
-  .intro-title { --u: clamp(.6vw, calc((92.5vh - 425px) / 27.6), 1vw); }
-  .billing { width: 52vw; padding: 14px 18px 16px; }
-  .billing > p.cast, .billing > p.with { display: block; } .billing > p.tagline { display: inline-block; }
-  .billing .by b { display: block; font-size: 30px; line-height: 1.05; margin: 4px 0 10px; }
-}
+.billing .with { font: 400 calc(15 * var(--b))/1.5 var(--body); margin-top: calc(8 * var(--b)); }
+.billing .tagline { display: inline-block; font: 600 calc(15 * var(--b))/1.5 var(--body); margin-top: calc(10 * var(--b)); padding-top: calc(8 * var(--b)); border-top: 1.5px solid currentColor; }
+.billing p { text-wrap: balance; }
+.billing-after { display: none; }
 .ticker { position: absolute; left: 0; top: 0; width: 360px; height: 22px; overflow: hidden; transform-origin: 0 0; background: var(--ink); color: var(--rise); font: 600 15px/22px var(--body); letter-spacing: .06em; white-space: nowrap; z-index: 1; }
 .ticker-run { display: inline-flex; animation: run 24s var(--ink-in) infinite; }
 /* the board steps on and settles, a stretch at a time (each step: move 28%, hold 72% of 3 s) */
@@ -247,13 +242,14 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .tier { display: flex; align-items: center; gap: 6px; padding-left: 8px; border-left: 1px solid var(--teal); margin-left: 4px; }
 .tier select { font: 600 15px/1 var(--body); min-height: 44px; background: var(--ink); color: var(--paper); border: 1.5px solid var(--teal); padding: 6px 4px; border-radius: 2px; }
 
-/* hero: one plain line for a recruiter, and the contact links, on a solid plate */
-.hero-card { width: clamp(380px, 30vw, 440px); margin: calc(1.8 * var(--u)) 0 16px; background: var(--ink); color: var(--paper); padding: 14px 16px; }
-/* the card inks in through a mask, not a clip-path: a clipped element takes no clicks, a masked one does, so the tickets work from the
-   first moment they are on screen (a click while the card is still inking in lands on its ticket) */
-.js .hero-card { -webkit-mask-image: linear-gradient(90deg, #000 50%, transparent 50%); mask-image: linear-gradient(90deg, #000 50%, transparent 50%); -webkit-mask-size: 230% 100%; mask-size: 230% 100%; animation: ink-mask .67s 1.6s var(--ink-in) both; }
+/* hero: the two tickets on their own over the painting, a soft shadow under them (a drop-shadow on the row: the tickets' punched
+   masks would cut a box-shadow) so their edges hold against any part of the scene */
+.hero-tickets { width: clamp(348px, 28vw, 408px); margin: calc(1.8 * var(--u)) 0 16px; }
+.hero-tickets .tickets { margin-top: 0; filter: drop-shadow(0 3px 8px rgb(8 14 11 / .55)) drop-shadow(0 1px 2px rgb(8 14 11 / .5)); }
+/* the tickets ink in through a mask, not a clip-path: a clipped element takes no clicks, a masked one does, so the tickets work from
+   the first moment they are on screen (a click while they are still inking in lands on its ticket) */
+.js .hero-tickets { -webkit-mask-image: linear-gradient(90deg, #000 50%, transparent 50%); mask-image: linear-gradient(90deg, #000 50%, transparent 50%); -webkit-mask-size: 230% 100%; mask-size: 230% 100%; animation: ink-mask .67s 1.6s var(--ink-in) both; }
 @keyframes ink-mask { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
-.summary { font-size: 16px; line-height: 1.4; }
 .tickets { display: flex; gap: 10px; margin-top: 12px; }
 /* the poster's two tickets: tram tickets with punched sides and a perforated stub; the ride in oxblood, the ledger on paper */
 .ticket { --n: 6px; position: relative; flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; min-height: 52px; padding: 8px 12px 7px 22px; background: var(--paper); color: var(--ink); text-decoration: none; transition: transform .3s var(--stamp);
@@ -264,7 +260,6 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .ticket:hover b { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .ticket:active { transform: translateY(1px) scale(.98); } /* punched */
 a.plate { text-decoration: none; }
-.hero-card .plate { background: var(--paper); border-color: var(--paper); padding: 9px 14px 8px; }
 
 /* the clock's hint: brass ticks around the face, turning like a second hand */
 .clock-hint { position: absolute; z-index: 1; width: calc(var(--ar, 30px) * 2 + 14px); height: calc(var(--ar, 30px) * 2 + 14px); transform: translate(-50%, -50%); border-radius: 50%; border: 2px dashed var(--brass); pointer-events: none; opacity: 0; transition: opacity .4s var(--ink-in); }
@@ -338,9 +333,11 @@ a.plate { text-decoration: none; }
   .scene-room .bench .controls { margin: 4px 0 6px; gap: 8px; } .scene-room .bench .plate { padding: 10px 11px 9px; }
   .scene-room .bench .live { margin-top: 4px; font-size: 15px; }
   .intro-title { top: 58px; }
-  .hero-card { width: auto; align-self: stretch; margin-top: 12px; padding: 10px 12px; } .summary { font-size: 15px; } .tickets { margin-top: 8px; gap: 8px; } .ticket { padding: 7px 8px 6px 19px; } .ticket::before { left: 10px; } .ticket b { font-size: 16px; }
-  /* phone poster: the name is already at the top; the cast is in the nav and each case file credits its team */
-  .billing { display: none; }
+  .hero-tickets { width: auto; align-self: stretch; margin: 16px 0 0; } .tickets { gap: 8px; } .ticket { padding: 7px 8px 6px 19px; } .ticket::before { left: 10px; } .ticket b { font-size: 16px; }
+  /* phone poster: the stage is one screen, the title and tickets on it; the full credit block follows the stage */
+  .billing-col { display: none; }
+  .billing-after { display: block; margin: 0; padding: 22px 18px 26px; border-top: 3px solid var(--ink); }
+  .billing-after .cast { line-height: 1.45; }
   .topnav { left: 0; justify-content: flex-end; padding: 0 4px; font-size: 15px; } .topnav > a, .menu > summary { padding: 0 7px; }
   .tier { padding-left: 6px; margin-left: 2px; gap: 4px; } .tier select { font-size: 15px; padding: 6px 2px; max-width: 8.6em; }
   .nav-now { display: none; }

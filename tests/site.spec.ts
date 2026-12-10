@@ -8,10 +8,9 @@ test('nav, hero links and end card reach résumé and contact; every section has
   await expect(nav.getByRole('link', { name: /Résumé/ })).toHaveAttribute('href', '/resume');
   await expect(nav.getByRole('link', { name: 'Contact' })).toBeVisible();
   await expect(nav.getByRole('combobox')).toBeVisible(); // Effects, reachable from the top
-  await expect(page.locator('.hero-card .summary')).toBeVisible();
-  // the poster's tickets: the film, or the quick read
-  await expect(page.locator('.hero-card').getByRole('link', { name: /Ride the tram/ })).toHaveAttribute('href', '/#artc');
-  await expect(page.locator('.hero-card').getByRole('link', { name: /Open the ledger/ })).toHaveAttribute('href', '/ledger');
+  // the poster's tickets: the film, or the quick read (the one-line summary is the meta description, tests/hero-fit.spec.ts)
+  await expect(page.locator('.hero-tickets').getByRole('link', { name: /Ride the tram/ })).toHaveAttribute('href', '/#artc');
+  await expect(page.locator('.hero-tickets').getByRole('link', { name: /Open the ledger/ })).toHaveAttribute('href', '/ledger');
   for (const name of [/Email/, /Résumé/, /GitHub/, /LinkedIn/]) await expect(page.locator('#contact').getByRole('link', { name })).toBeVisible();
   // the PDF is withheld until there is one without the phone number: no file, no Download PDF button
   expect((await request.get('/resume.pdf')).status()).toBe(404);

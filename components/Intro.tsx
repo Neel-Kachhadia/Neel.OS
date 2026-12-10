@@ -5,12 +5,24 @@ import { Painting, RmPair } from './Painting';
 import { Segs } from './Segs';
 import { IntroLife } from './IntroLife';
 import { HeroTickets } from './Site';
-import { hero } from '@/content/site';
 
 const ALT = 'Painted film poster: Dalal Street at dusk, an Art Deco exchange tower with a clock, a tram and people heading home.';
 
-export function Intro({ m }: { m: Manifest }) {
+/** The poster's full credit block. Rendered in two places, only one ever displayed (display: none keeps the other out of the
+ *  accessibility tree): in the title column below the tickets (desktop), after the stage (phone). */
+function Billing({ where }: { where: 'col' | 'after' }) {
   const b = intro.billing;
+  return (
+    <div className={`billing billing-${where}`}>
+      <p className="by">{b.by}<b>{b.name}</b></p>
+      <p className="cast">{b.cast.map((c, i) => <span key={c}>{i ? <i aria-hidden="true"> · </i> : null}{c}</span>)}</p>
+      <p className="with">{b.with}</p>
+      <p className="tagline">{b.tag}</p>
+    </div>
+  );
+}
+
+export function Intro({ m }: { m: Manifest }) {
   return (
     <section id="intro" className="scene scene-intro" aria-labelledby="intro-h">
       <div className="stage" data-stage="intro">
@@ -32,19 +44,14 @@ export function Intro({ m }: { m: Manifest }) {
             <Letter text="STREET LEDGER" className="t-big t-2" paint={[1.3, 2.0]} />
           </h1>
           <Letter text={'दलाल स्ट्रीट का बही-खाता'} tone="deva" className="t-deva" lang="hi" paint={[2.15, 2.75]} by="word" />
-          <div className="hero-card">
-            <p className="summary">{hero.summary}</p>
-            <HeroTickets />
-          </div>
-          {/* in the same column as the title and card, at its foot: it can never sit on top of the card (app/globals.css) */}
-          <div className="billing">
-            <p className="by">{b.by}<b>{b.name}</b></p>
-            <p className="cast">{b.cast.map((c, i) => <span key={c}>{i ? <i aria-hidden="true"> · </i> : null}{c}</span>)}</p>
-            <p className="with">{b.with}</p>
-            <p className="tagline">{b.tag}</p>
-          </div>
+          {/* the two tickets stand on their own over the painting (the one-line summary is the page's meta description and opens /ledger) */}
+          <div className="hero-tickets"><HeroTickets /></div>
+          {/* the full credit block, in the same column directly below the tickets: it can never sit beside or on top of them (app/globals.css) */}
+          <Billing where="col" />
         </div>
       </div>
+      {/* on a phone the stage is one screen and the title and tickets fill it: the same block follows it, the column's copy hidden */}
+      <Billing where="after" />
       <p id="clock-text" className="sr">{intro.objects.clock.text}</p>
       <RmPair m={m} alt={ALT} revealAlt={`Under the lamp: ${intro.objects.clock.text}`} />
     </section>
