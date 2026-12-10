@@ -102,3 +102,27 @@ test('rooms flung past load in idle time after, nearest first', async ({ page })
   expect(skipped).toEqual(['neurofin', 'bharatterminal', 'kavachpay', 'fleetright'].filter((k) => !near.includes(k)));
   expect(near, 'the end card is in the approach zone').toContain('contact');
 });
+
+// Each painting's alt text lives in its content (content/<id>.ts) and reaches the client with the room's props (/props/<id>.json), not its code.
+// A screen reader must still get it in every room: in the server HTML, once the room has hydrated, and in the reduced-motion pair.
+test('every room: the painting is announced by its alt text, before and after hydration and in reduced motion', async ({ page, request }) => {
+  test.setTimeout(120000);
+  // the alt text as the client receives it: the room's props (/props/<id>.json), field c.alt
+  const ALT: Record<string, string> = {};
+  for (const id of ROOMS) ALT[id] = (await (await request.get(`/props/${id}.json`)).json()).c.alt;
+  const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+  const html = await (await request.get('/')).text();
+  for (const id of ROOMS) {
+    expect(ALT[id].length, `${id}: alt text`).toBeGreaterThan(40);
+    const at = html.indexOf(`<section id="${id}"`), next = html.indexOf('<section id=', at + 1);
+    expect(html.slice(at, next < 0 ? undefined : next), `${id}: alt in the server HTML`).toContain(`alt="${attr(ALT[id])}"`);
+  }
+  for (const rm of [false, true]) {
+    if (rm) await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const id of ROOMS) {
+      await page.goto(`/#${id}`);
+      await page.waitForFunction((id) => id in ((window as any).__rooms?.live ?? {}), id, { timeout: 20000 });
+      await expect(page.locator(`#${id}`).getByRole('img', { name: ALT[id], exact: true }).first(), `${id}${rm ? ' (reduced motion)' : ''}: announced`).toBeAttached();
+    }
+  }
+});
