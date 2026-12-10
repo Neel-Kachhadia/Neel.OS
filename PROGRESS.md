@@ -376,6 +376,10 @@ Goal: PageSpeed TBT under 600 ms on mobile and under 200 ms on desktop, the site
 - [x] Image budget: the scene grew by ~20 KB at 1x (crowd baked into cast for Still); no new images
 - [x] JS per visit went 221.9 -> 225.9 KB gzip (the ring, the board clerk), over the 225 KB guardrail: every room's alt text moved from its code into its content (it reaches the client in /props/<id>.json, not the JS), ~0.8 KB gzip off this room alone (to be measured)
 - [x] Navbar at 44 px, no hide-on-scroll; bhav copy and alt text approved as drafts (Neel, 2026-12-10)
+- [x] Alt-text move measured: JS per visit 224.2 KB gzip (225 limit), first load 188.5 KB (190); no ring trim needed. tests/rooms.spec.ts: every room's painting is announced by its alt text (read from /props/<id>.json) in the server HTML, once live, and in reduced motion, both widths
+- [x] Navbar case name 4.07:1 on the translucent bar (readability, 1440): the bar's greens are a lighter board rise, nav rise #B0DFC0, 4.69:1 with the bar over white (PALETTE.md)
+- [x] Phone band: the sign cap held ARTC's band at 0 slide while its tags were laid out for the centred band, so under Reveal all no ARTC tag showed (tags.spec, phone). Tags now use the band as slid; signs at rest are either clear below the bar or wholly off the top, at the slide nearest the one that centres the objects (ARTC, KavachPay, NeuroFin centre on their objects again)
+- [x] Full suite on the final build, three batches at 2 workers (all 35 spec files; navbar and ring added to batch 2): 93 + 153 + 90 passed, 18 skipped by design, 0 failed; hero tests (hero-fit) all passed
 - [ ] Neel: check the Vercel preview, then merge
 
 ## Final polish: performance (parked; Neel, 2026-12-07)
