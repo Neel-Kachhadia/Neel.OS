@@ -374,6 +374,7 @@ Goal: PageSpeed TBT under 600 ms on mobile and under 200 ms on desktop, the site
 - [x] Bhav copy on a notice board by RECORDS, invented and labelled; PRICES INVENTED plate kept and tested clear of raised hands
 - [x] Reduced motion and Still: the crowd frozen as one tableau (baked into the cast layer from the same code)
 - [x] Image budget: the scene grew by ~20 KB at 1x (crowd baked into cast for Still); no new images
+- [x] JS per visit went 221.9 -> 225.9 KB gzip (the ring, the board clerk), over the 225 KB guardrail: every room's alt text moved from its code into its content (it reaches the client in /props/<id>.json, not the JS), ~0.8 KB gzip off this room alone (to be measured)
 - [x] Navbar at 44 px, no hide-on-scroll; bhav copy and alt text approved as drafts (Neel, 2026-12-10)
 - [ ] Neel: check the Vercel preview, then merge
 

@@ -10,6 +10,8 @@ const SIM = 'Simulated · synthetic costs';
 const refused = (why: string) => ['Plan refused', why] as Seg[];
 
 export const fleetright = {
+  /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
+  alt: 'Painted street at dusk: the Fleet Lodge, a five-storey Art Deco lodging house with two wings of rooms around a stair tower, a reception window on the left, an inspector\'s booth by the door and a tariff board on the right.',
   caseNo: 'Case No. 3',
   question: ['How many rooms', 'is just enough?'],
   headline: 'Just enough servers, checked twice',

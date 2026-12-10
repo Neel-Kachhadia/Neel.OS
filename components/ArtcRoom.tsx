@@ -7,7 +7,6 @@ import { Room } from './Room';
 import { C, along, hash, slip, crowd, birds, squash, springEase, type Pt, type Anchor, type Figs } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
 
-const ALT = 'Painted street scene: the Central Telegraph Exchange with three counters, A1, A2 and A3, under striped awnings. A queue waits at A2 and runs out across the pavement; a news stand, a lamp post and a bicycle stand in the foreground.';
 const WARM = '#CDAE62';
 
 /** A counter's window light: a pendant bulb and the warm glass around the clerk, at `level` (0 off .. 1 on). Flat inks. */
@@ -77,7 +76,7 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
 
   const state = !stalled ? 'healthy' : copies ? 'stalledCopies' : 'stalledNoCopies';
   return (
-    <Room id="artc" m={m} alt={ALT} c={artc} live={artc.live[state]} shows={(show) => show === state || (show === 'stalled' && stalled)}
+    <Room id="artc" m={m} alt={artc.alt} c={artc} live={artc.live[state]} shows={(show) => show === state || (show === 'stalled' && stalled)}
       states={[['A2', stalled ? 'stalled' : 'healthy'], ['Backup copies', copies ? 'on' : 'off']]} controls={<>
       {/* the button names the action; the state reads beside the controls */}
       <button className="plate" onClick={() => setStalled(!stalled)}>{stalled ? 'Recover A2' : 'Stall A2'}</button>

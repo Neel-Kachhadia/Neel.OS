@@ -12,7 +12,6 @@ import { loadLedger, inkSprite, inkBudget } from '@/lib/ledger';
 import { Room, Segmented } from './Room';
 import type { Seg } from '@/content/artc';
 
-const ALT = 'Painted account shop in the evening, seen across the counter: in the middle the clerk\'s sloped desk with a large open ledger, ruled in four columns (kind, particulars, rupees, paid from) and written in ink; beside it the merchant\'s spike and a cash register with brass keys; behind, three tins lettered savings, spending and goals on a ledge, the evening paper folded over the shelf rail and a wall calendar; over the shelves a sign, Accounts & Advice, with the firm\'s name in Gujarati beneath. The clerk, the merchant and the cashier stand behind the counter; errand boys bring bills in from the street.';
 const BRASS = '#A9853F', INKC = '#142232', OX = '#6A161B', PAPER = '#E4E9D8', HEAD = '#4A5560', ROUTE = '#2C4A4E';
 const NF = new Intl.NumberFormat('en-IN');
 const rs = (v: number) => NF.format(Math.round(v));
@@ -189,7 +188,7 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
   const shows = (show: string) => show === 'any' || show === (mode === 'sorted' ? 'sorted' : 'drawer');
   const fill = (l: Seg[]): Seg[] => l.map((sg) => (typeof sg === 'string' ? sg.replace('{festival}', fest) : sg)), live = fill(c.live[view.state]);
   return (
-    <Room id="neurofin" m={m} alt={ALT} c={c} live={live} lives={Object.values(c.live).map(fill)} shows={shows} states={[['Day', `${view.day} of 30`]]} controls={<>
+    <Room id="neurofin" m={m} alt={c.alt} c={c} live={live} lives={Object.values(c.live).map(fill)} shows={shows} states={[['Day', `${view.day} of 30`]]} controls={<>
       <Segmented label={c.controls.mode} value={mode} onChange={setMode} options={c.modes} />
       <span className="seg" role="group" aria-label={c.controls.hand}>
         <span className="seg-l" aria-hidden="true">{c.controls.hand}</span>

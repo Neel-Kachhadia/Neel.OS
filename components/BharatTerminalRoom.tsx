@@ -9,7 +9,6 @@ import { spring, step } from '@/lib/spring';
 import { Room, Segmented } from './Room';
 import { loadChalk, chalkSprite, chalkBudget, smudgeSprite, drawSprite, drawChalking, aspectOf } from '@/lib/chalk';
 
-const ALT = 'Painted trading hall of a Bombay share bazaar by day, seen from a gallery: tall windows letting in shafts of daylight, slow ceiling fans, dust in the light. On the far wall a slate quote board in three panels lists six Bombay scrips by their old short names (TISCO, Bom. Dyeing, A.C.C., Tata Power, Bom. Burmah, Mahindra) with columns Prev, Last, Change and At, the prices chalked by hand; a hanging sign reads Bhav, Quotations, in rupees, and a brass plate under the middle panel says the prices are invented and not market data. One clerk on a ladder chalks a figure now and then. Below the board, inside a wooden rail, a crowd of brokers in white shirts, dhotis and Gandhi caps, a few in dark coats and caps, each with a small exchange badge, gather around three jobbers with their arms raised, signalling with their palms and fingers and calling out bids; after a deal they scribble on small pads, and torn slips litter the floor. Two clerks on a bench at the edge copy deals into small red books. Three traders talk quietly by the door. A brass-rimmed wall clock, a steel cupboard marked Records with a printed Bhav Copy pinned beside it (its prices invented and labelled so), and the feed\'s ticker machine under a glass dome on a pedestal. In the foreground, the gallery\'s desk with a folded paper and a coil of ticker tape.';
 const BRASS = '#A9853F', RISE = '#6FC58C', FALL = '#E27A78', CHALK = '#E3EADC';
 
 type Q = [number, number][];
@@ -177,7 +176,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
 
   const shows = (show: string) => show === 'any' || show === view.board || show === view.feed || show === view.chain;
   return (
-    <Room id="bharatterminal" m={m} alt={ALT} c={c} live={c.live[view.state]} shows={shows} states={[['Feed', cut ? 'cut' : 'live'], ['Option chain', view.limited ? 'refused' : 'fetched']]} controls={<>
+    <Room id="bharatterminal" m={m} alt={c.alt} c={c} live={c.live[view.state]} shows={shows} states={[['Feed', cut ? 'cut' : 'live'], ['Option chain', view.limited ? 'refused' : 'fetched']]} controls={<>
       <Segmented label={c.controls.mode} value={mode} onChange={setMode} options={c.modes} />
       <button className="plate" onClick={() => setCut(!cut)}>{cut ? c.controls.restore : c.controls.cut}</button>
       {/* fires once: stamped while the exchange refuses */}
