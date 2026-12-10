@@ -337,7 +337,11 @@ a.plate { text-decoration: none; }
   /* phone poster: the stage is one screen, the title and tickets on it; the full credit block follows the stage */
   .billing-col { display: none; }
   .billing-after { display: block; margin: 0; padding: 22px 18px 26px; border-top: 3px solid var(--ink); }
-  .billing-after .cast { line-height: 1.45; }
+  /* whole pixels only: this block is in the page's flow, and a fractional height would put every section after it off the pixel grid
+     (the tram's stops are measured from the sections' offsets) */
+  .billing-after .by { line-height: 18px; } .billing-after .by b { line-height: 32px; }
+  .billing-after .cast { line-height: 28px; } .billing-after .with { line-height: 22px; }
+  .billing-after .tagline { display: table; margin-left: auto; margin-right: auto; line-height: 22px; border-top-width: 2px; }
   .topnav { left: 0; justify-content: flex-end; padding: 0 4px; font-size: 15px; } .topnav > a, .menu > summary { padding: 0 7px; }
   .tier { padding-left: 6px; margin-left: 2px; gap: 4px; } .tier select { font-size: 15px; padding: 6px 2px; max-width: 8.6em; }
   .nav-now { display: none; }
