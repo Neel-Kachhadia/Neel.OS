@@ -119,19 +119,30 @@ test('with the feed live the board is updated rarely: one routine figure every 2
   for (let i = 1; i < routine.length; i++) expect(routine[i] - routine[i - 1], `chalkings at ${routine[i - 1].toFixed(1)} and ${routine[i].toFixed(1)} s`).toBeGreaterThanOrEqual(PACE[0]);
 });
 
-test('the board never shows a figure past its time, even while a clerk is on his way to it', () => {
-  const { F } = run(120, (s, t) => { if (Math.abs(t - 12) < 1e-9) s.set({ feed: 'cut' }); if (Math.abs(t - 20) < 1e-9) s.rateLimit(); if (Math.abs(t - 70) < 1e-9) s.set({ feed: 'live' }); });
-  const late: string[] = []; for (const f of F) for (let i = 0; i < f.b.length; i++) { const b = f.b[i]; if (b.shown !== null && f.t > b.until + 1e-9) late.push(`tile ${i} shown past its time at ${f.t.toFixed(2)}`); }
-  expect(late.slice(0, 5)).toEqual([]);
+test('nothing leaves the board on its own: a run-out figure stays until the clerk wipes it, within a few seconds, and is never chalked again', () => {
+  const { F, log } = run(120, (s, t) => { if (Math.abs(t - 12) < 1e-9) s.set({ feed: 'cut' }); if (Math.abs(t - 20) < 1e-9) s.rateLimit(); if (Math.abs(t - 70) < 1e-9) s.set({ feed: 'live' }); });
+  const bad: string[] = []; let overdue = 0, wipedByHand = 0;
+  for (let f = 1; f < F.length; f++) for (let i = 0; i < F[f].b.length; i++) { const a = F[f - 1].b[i], b = F[f].b[i];
+    // a figure only goes under the clerk's duster (or a reduced-motion fade): never by itself
+    if (a.shown !== null && b.shown === null) { if (a.job !== 'wipe') bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: vanished without a wipe`); else wipedByHand++; }
+    // past its time it is wiped soon: he climbs down, walks over and up (under 10 s even from the far ladder)
+    if (b.shown !== null && F[f].t > b.until + 10) bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: left up ${(F[f].t - b.until).toFixed(1)} s past its time`);
+    if (b.shown !== null && F[f].t > b.until) overdue++;
+    // and a figure is chalked only from a source that vouches for it now
+    if (a.job === 'chalk' && a.shown === null && b.shown !== null && F[f].t > b.until) bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: chalked a figure already past its time`);
+  }
+  expect(bad.slice(0, 5)).toEqual([]);
+  expect(wipedByHand, 'the cut feed\'s figures were wiped by hand').toBeGreaterThan(0); expect(overdue).toBeGreaterThan(0);
+  expect(log.some((e) => e.kind === 'wipe')).toBe(true);
 });
 
-test('reduced motion: a figure changes by a quick crossfade, one at a time, routine ones 20-40 s apart, still never past its time', () => {
+test('reduced motion: a figure changes by a quick crossfade, one at a time, routine ones 20-40 s apart, nothing vanishing on its own', () => {
   const { F, log } = run(100, () => {}, true); let fades = 0; const bad: string[] = [];
   for (let f = 1; f < F.length; f++) for (let i = 0; i < F[f].b.length; i++) { const a = F[f - 1].b[i], b = F[f].b[i];
-    if (a.shown !== null && b.shown !== null && a.shown !== b.shown && a.job !== 'fade') bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: changed without a fade`);
+    if (a.shown !== b.shown && a.job !== 'fade') bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: changed without a fade`);
     if (b.job === 'fade' && a.job !== 'fade') fades++; }
   for (const f of F) { if (f.writing) bad.push(`at ${f.t.toFixed(2)}: chalking under reduced motion`); if (f.b.filter((b) => b.job).length > 1) bad.push(`at ${f.t.toFixed(2)}: two fades at once`);
-    for (let i = 0; i < f.b.length; i++) if (f.b[i].shown !== null && f.t > f.b[i].until + 1e-9) bad.push(`tile ${i} shown past its time at ${f.t.toFixed(2)}`); }
+    for (let i = 0; i < f.b.length; i++) if (f.b[i].shown !== null && f.t > f.b[i].until + 2) bad.push(`tile ${i} left up past its time at ${f.t.toFixed(2)}`); }
   expect(bad.slice(0, 5)).toEqual([]);
   expect(fades).toBeGreaterThanOrEqual(2); expect(FADE).toBeLessThanOrEqual(0.3);
   const routine = log.filter((e) => e.routine).map((e) => e.t); for (let i = 1; i < routine.length; i++) expect(routine[i] - routine[i - 1]).toBeGreaterThanOrEqual(PACE[0]);

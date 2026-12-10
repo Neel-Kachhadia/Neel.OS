@@ -93,7 +93,7 @@ The simulation line "What the README guarantees is below." is approved and not l
 | bharatterminal.caption | [DRAFT] Time runs 6 times faster and every price is invented. The README keeps the latest NIFTY tick for {15–60 s} (here, the shortest) and an option chain for {15 s}. {BharatTerminal does not place live broker orders and is not financial advice.} | 280 |
 | bharatterminal.live.live | [DRAFT] The feed is live. The top row is chalked up by hand from the ticks, and the other rows are fetched again before their time runs out. Every price here is invented. | 180 |
 | bharatterminal.live.live-guess | Guessing is on, but nothing has run out yet: every price on the board still came from a source. | 180 |
-| bharatterminal.live.cut-wait | [DRAFT] The feed is cut. The top row’s last prices stay up only until their time runs out; then they are wiped. | 180 |
+| bharatterminal.live.cut-wait | [DRAFT] The feed is cut. The top row’s last prices stay up only until their time runs out; then the clerk wipes them off. | 180 |
 | bharatterminal.live.cut-blank | [DRAFT] The feed is cut and its last prices have run out, so the top row is blank. Nothing is guessed in their place. | 180 |
 | bharatterminal.live.cut-guess | The feed is cut and its last prices have run out. The board now shows guesses that look like prices, each stamped GUESSED. This is what BharatTerminal's rule forbids. | 180 |
 | bharatterminal.live.limited-blank | [DRAFT] The exchange is refusing option-chain requests. The board’s other rows ran out and stay blank until a request succeeds. | 180 |
