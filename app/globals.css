@@ -100,13 +100,13 @@ html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([dat
 @media (max-aspect-ratio: 1/1) { .rm-pair .painting { aspect-ratio: 390 / 844; } }
 
 /* intro: a painted poster; title lettered on, billing block like a one-sheet's credits */
-/* Title, tickets and the full credit block are one column from 7.5vh to 30px off the foot, in that order, the block pushed to the foot,
+/* Title, tickets and the full credit block are one column from 7.5vh to 30px off the foot (70px on a tall window, --e), in that order, the block pushed to the foot,
    so they never overlap. Both scale with the window's height, together: the title is set in --u (1vw at full size, ~25.8u tall plus
-   1.8u above the tickets), the block in --b (1px at full size: it is ~BH px tall), and the tickets (~52px + 16px) do not scale. On a
+   1.8u above the tickets), the block in --b (1px at full size: it is ~BH px tall), and the tickets (~74px + 12px, --tk) do not scale. On a
    short window the title gives up to 10% first, then both shrink together: the block to 75% (--b .75px), the title to 60% (.6vw). */
-.intro-title { --bh: 196; position: absolute; left: 4.5vw; top: 7.5vh; bottom: 30px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start;
-  --b: clamp(.75px, calc((92.5vh - 98px - 24.84vw) / var(--bh)), 1px);
-  --u: clamp(.6vw, calc((92.5vh - 98px - var(--bh) * var(--b)) / 27.6), 1vw); }
+.intro-title { --bh: 196; --tk: 86px; --e: clamp(0px, calc(100vh - 760px), 40px); position: absolute; left: 4.5vw; top: 7.5vh; bottom: calc(30px + var(--e)); z-index: 2; display: flex; flex-direction: column; align-items: flex-start;
+  --b: clamp(.75px, calc((92.5vh - 30px - var(--e) - var(--tk) - 24.84vw) / var(--bh)), 1px);
+  --u: clamp(.6vw, calc((92.5vh - 30px - var(--e) - var(--tk) - var(--bh) * var(--b)) / 27.6), 1vw); }
 .intro-title > * { flex-shrink: 0; }
 .intro-title h1 { display: flex; flex-direction: column; align-items: flex-start; font-weight: 400; }
 .t-name { font-size: calc(3.6 * var(--u)); }
@@ -244,7 +244,10 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 
 /* hero: the two tickets on their own over the painting, a soft shadow under them (a drop-shadow on the row: the tickets' punched
    masks would cut a box-shadow) so their edges hold against any part of the scene */
-.hero-tickets { width: clamp(348px, 28vw, 408px); margin: calc(1.8 * var(--u)) 0 16px; }
+/* the tickets keep their size on any window (~74 px tall + 12 px below = --tk); the title gives way first */
+.hero-tickets { width: clamp(440px, 41vw, 600px); margin: calc(1.8 * var(--u)) 0 12px; }
+.hero-tickets .ticket { min-height: 74px; padding: 10px 16px 9px 30px; } .hero-tickets .ticket::before { left: 16px; top: 9px; bottom: 9px; }
+.hero-tickets .ticket b { font-size: 24px; } .hero-tickets .ticket span { font-size: 16px; }
 .hero-tickets .tickets { margin-top: 0; filter: drop-shadow(0 3px 8px rgb(8 14 11 / .55)) drop-shadow(0 1px 2px rgb(8 14 11 / .5)); }
 /* the tickets ink in through a mask, not a clip-path: a clipped element takes no clicks, a masked one does, so the tickets work from
    the first moment they are on screen (a click while they are still inking in lands on its ticket) */
@@ -333,7 +336,7 @@ a.plate { text-decoration: none; }
   .scene-room .bench .controls { margin: 4px 0 6px; gap: 8px; } .scene-room .bench .plate { padding: 10px 11px 9px; }
   .scene-room .bench .live { margin-top: 4px; font-size: 15px; }
   .intro-title { top: 58px; }
-  .hero-tickets { width: auto; align-self: stretch; margin: 16px 0 0; } .tickets { gap: 8px; } .ticket { padding: 7px 8px 6px 19px; } .ticket::before { left: 10px; } .ticket b { font-size: 16px; }
+  .hero-tickets { width: auto; align-self: stretch; margin: 16px 0 0; } .tickets { gap: 8px; } .hero-tickets .ticket { min-height: 64px; padding: 8px 8px 7px 21px; } .hero-tickets .ticket::before { left: 11px; } .hero-tickets .ticket b { font-size: 20px; } .hero-tickets .ticket span { font-size: 15px; }
   /* phone poster: the stage is one screen, the title and tickets on it; the full credit block follows the stage */
   .billing-col { display: none; }
   .billing-after { display: block; margin: 0; padding: 22px 18px 26px; border-top: 3px solid var(--ink); }
