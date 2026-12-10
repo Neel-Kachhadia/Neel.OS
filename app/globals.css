@@ -216,7 +216,7 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .skip:focus { top: 12px; }
 /* compact and light: dark ink at 74% with a slight blur, so the scene shows through (74%: paper text keeps 4.5:1 over the palest paint);
    44 px tall for its touch targets, no taller. Every scene keeps a safe area under it (lib/engine.ts layout, anchors.signs) */
-.topnav { position: fixed; top: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 2px; background: rgb(19 35 28 / .74); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--paper); padding: 0 4px 0 6px; font: 600 15px/1 var(--body); }
+.topnav { --rise: #B0DFC0; /* board rise lightened for the translucent bar: 4.69:1 with the bar over white (the worst case), 4.5 needed */ position: fixed; top: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 2px; background: rgb(19 35 28 / .74); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--paper); padding: 0 4px 0 6px; font: 600 15px/1 var(--body); }
 .topnav > a, .menu > summary { color: var(--paper); text-decoration: none; padding: 0 8px; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .topnav > a:hover, .menu > summary:hover { color: var(--rise); }
 .menu { position: relative; } .menu > summary { list-style: none; } .menu > summary::-webkit-details-marker { display: none; }
