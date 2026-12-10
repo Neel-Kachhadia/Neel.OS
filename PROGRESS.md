@@ -362,6 +362,8 @@ Goal: PageSpeed TBT under 600 ms on mobile and under 200 ms on desktop, the site
 - [x] The intro paragraph and its dark card left the hero: the title and the two tickets stand on their own over the painting, a soft drop shadow under them. The paragraph is the meta description and share text (/, every section URL, /ledger) and opens /ledger (already its first paragraph); COPY_REVIEW.md marks the move
 - [x] The full credit block at every size, the one-line version gone. Order always title, tickets, credits directly below. Title (--u, not under 60%) and block (--b, not under 75%) scale with the window's height together (app/globals.css .intro-title): at 1280x633 title ~90%, block 87%; full size from 1366x768 up. Phone: title and tickets fill the first screen; the same block follows the stage (rendered twice, one displayed)
 - [x] tests/hero-fit.spec.ts at the eight sizes: tickets inside the viewport and clickable at their centres; the full block (six cases, KavachPay line, tagline) present once, below the tickets, overlapping neither title nor tickets; fully on the first screen at desktop sizes; summary gone from the hero, present in the meta tags and opening /ledger
+- [x] The phone credit block keeps whole-pixel line heights, so the sections after the intro stay on the pixel grid (the tram's arrival test caught a 0.0012 offset)
+- [x] Full suite, three batches at 2 workers: 91 + 102 + 88 passed, 13 skipped by design, 0 failed
 - [ ] Neel: check the Vercel preview, then merge
 
 ## Final polish: performance (parked; Neel, 2026-12-07)
