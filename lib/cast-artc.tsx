@@ -46,6 +46,8 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CastCopy & { lines: 
   }
 
   function scene(qi: number): Scene {
+    // (on the Still tier nothing is painted: the painting's own anchors and map)
+    const s0 = stage(); if (!A.people && s0?.vr?.anchors) { A = s0.vr.anchors; const mp = s0.map; P = (p) => mp.p(p); k = mp.k; }
     const ps = people(), q = ps[qi], st = sim.state, out: Outcome = !st.stalled ? 'healthy' : st.hedging ? 'hedged' : 'waits';
     const [w2x, w2y, w2w] = sill(2), [w3x, w3y, w3w] = sill(3), bi = role('boy'), c2 = role('clerk.A2'), c3 = role('clerk.A3'), boy = ps[bi];
     const me = (last = { q: qi, out });
