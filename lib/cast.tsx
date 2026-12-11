@@ -15,6 +15,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { engine } from './engine';
 
 export type Beat = [start: number, end: number, pose: (e: number) => void];
 export type Cue = [at: number, fire: () => void];
@@ -31,7 +32,8 @@ export type Cast = {
 };
 export type CastCopy = {
   group: string; label: string; hint: string; start: string; frames: string[]; captions: Record<string, string>; link: { href: string; text: string };
-  slip: { title: string; head: string; no: string; give: string; close: string; note: string };
+  /** the order slip's words (a room whose people take no order, `fields` empty, has none: pressed, one plays the scene at once) */
+  slip?: { title: string; head: string; no: string; give: string; close: string; note: string };
 };
 
 const ease = (e: number) => (e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e));
@@ -88,7 +90,12 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       if (A.length !== btns.current.size || A.some((a) => !btns.current.has(a.id))) setIds((o) => { const n = [...A].sort((p, q) => p.x - q.x).map((a) => a.id); return o.join() === n.join() ? o : n; });
       for (const a of A) { const e = btns.current.get(a.id); if (e) put(e, a); }
       const me = A.find((a) => a.id === anchor), g = at.current; if (!g || !me) return;
-      g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`); };
+      g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`);
+      // the caption and the still card, measured on screen (the camera scales them) and moved back inside the stage and the window
+      const st = host.parentElement; g.querySelectorAll<HTMLElement>('.cast-cap, .cast-still').forEach((c) => { if (!st) return; c.style.translate = '';
+        const r = c.getBoundingClientRect(), S = st.getBoundingClientRect(), sc = r.width / Math.max(1, c.offsetWidth), le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8, lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8;
+        const dx = r.right > ri ? ri - r.right : r.left < le ? le - r.left : 0, dy = r.bottom > hi ? hi - r.bottom : r.top < lo ? lo - r.top : 0;
+        if (dx || dy) c.style.translate = `${(dx / sc).toFixed(1)}px ${(dy / sc).toFixed(1)}px`; }); };
     place(); return () => cancelAnimationFrame(raf);
   }, [host, cast, anchor]);
 
@@ -124,6 +131,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const press = (b: number) => {
     if (run.busy || fr >= 0 || busy) return; // presses during a scene are ignored
     setHint(-1); hinted.add(id); used.add(id); setCur(b); setWho(b);
+    if (!cast.fields.length) { give(b, {}); return; }
     if (open === b) { close(true); return; }
     setOpen(b); cast.hold(b); setSerial(String(1000 + Math.floor(Math.random() * 9000)));
   };
@@ -158,10 +166,10 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   if (!host) return null;
   return createPortal(<div ref={box} className="cast" hidden>
     <div role="group" aria-label={copy.group}>
-      {ids.map((b, i) => <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
+      {ids.map((b, i) => <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); engine.quiet = false; return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
         aria-label={`${fill(copy.label, { n: String(i + 1), total: String(ids.length) })}${b === tab && !used.has(id) ? ` (${copy.hint})` : ''}`}
-        aria-disabled={busy} aria-expanded={open === b} aria-controls={open === b ? `${id}-slip` : undefined} data-busy={busy} data-id={b}
-        onClick={() => press(b)} onKeyDown={(e) => key(e, b)} onPointerEnter={() => cast.lamp(b)} onPointerLeave={() => cast.lamp(null)} onFocus={() => cast.lamp(b)} onBlur={() => cast.lamp(null)} />)}
+        aria-disabled={busy} aria-expanded={cast.fields.length ? open === b : undefined} aria-controls={open === b ? `${id}-slip` : undefined} data-busy={busy} data-id={b}
+        onClick={() => press(b)} onKeyDown={(e) => key(e, b)} onPointerEnter={() => { cast.lamp(b); engine.quiet = true; }} onPointerLeave={() => { cast.lamp(null); engine.quiet = false; }} onFocus={() => cast.lamp(b)} onBlur={() => cast.lamp(null)} />)}
     </div>
     <div ref={at} className="cast-at">
       {hint >= 0 && hint === anchor && <p className="cast-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4 6 18m0-8v8h8" /></svg>{copy.hint}</p>}
@@ -171,7 +179,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     {/* the scene's words, announced (its own polite region, apart from the room's status line) */}
     <p className="cast-say" aria-live="polite">{say}</p>
     {host.parentElement && createPortal(<>
-      {open >= 0 && <form ref={slip} id={`${id}-slip`} className="cast-slip" role="dialog" aria-labelledby={`${id}-slip-h`}
+      {open >= 0 && copy.slip && <form ref={slip} id={`${id}-slip`} className="cast-slip" role="dialog" aria-labelledby={`${id}-slip-h`}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } }} onSubmit={(e) => { e.preventDefault(); give(open, order); }}>
         {/* the printed head: the slip's name and its serial number (a new one each slip); its accessible name is the title */}
         <p className="cast-slip-h" id={`${id}-slip-h`}><span className="sr">{copy.slip.title}</span><span aria-hidden="true">{copy.slip.head}</span><span className="cast-slip-no" aria-hidden="true">{copy.slip.no} {serial}</span></p>

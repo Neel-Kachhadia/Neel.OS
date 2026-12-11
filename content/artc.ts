@@ -39,6 +39,27 @@ export const artc = {
     stalledNoCopies: ['A2 stalled, no copies. Every slip sent to A2 waits in the pile.'] as Seg[],
     healthy: ['All three counters healthy. Slips are answered as they arrive.'] as Seg[],
   },
+  // the people in A2's queue a visitor can call on (lib/cast-artc): the group's and each button's name, the one-time hint, what each
+  // still frame shows for each outcome, and the ending in the project's terms with a link to the case below; {n} {total}: the
+  // person's place in the queue. No figures here: they live on the cards
+  cast: {
+    group: 'The queue at counter A2: pick someone to hand in a telegram form',
+    label: 'Person {n} of {total} in the queue: hand in a form',
+    hint: 'try one',
+    start: 'A form is handed in at counter A2.',
+    frames: ['{f0}', '{f1}', '{f2}'],
+    lines: {
+      healthy: ['The form goes on A2’s sill.', 'A2’s clerk takes it and sends it at once.', 'Sent: the next in the queue steps up.'],
+      hedged: ['The form goes on A2’s sill, but A2 is stalled.', 'The routing boy makes a carbon copy and runs it to A3.', 'A3 sends it first; A2’s copy goes on the spike.'],
+      waits: ['The form goes on A2’s sill, but A2 is stalled.', 'Copies are off, so nobody takes it anywhere else.', 'It waits in A2’s pile until A2 recovers.'],
+    } as Record<'healthy' | 'hedged' | 'waits', [string, string, string]>,
+    captions: {
+      healthy: 'All three counters are healthy: A2 sent the form as soon as it came in.',
+      hedged: 'A2 was stalled, so a copy went to A3, which sent it first; A2’s copy was cancelled on the spike. That is hedging.',
+      waits: 'A2 is stalled and copies are off: the form waits in A2’s pile. Turn copies on to see it routed round.',
+    } as Record<string, string>,
+    link: { href: '#artc-how', text: 'How it works ↓' },
+  },
   // the case, closed: the final beat after the interaction
   verdict: ['Counter A2 held up request #4,812.', 'A copy sent to A3 answered first.'],
   // hand-lettered tags in the X-ray, placed at the painting's attachment points; `for` is the object that reveals them

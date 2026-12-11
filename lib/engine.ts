@@ -104,6 +104,8 @@ class Engine {
   woke = false; gpuWaiters = new Set<() => void>();
   renderer?: Renderer; gl?: WebGL2RenderingContext; mesh?: Mesh; program?: Program; empty?: Texture;
   canvas?: HTMLCanvasElement; lamp = { x: -1e4, y: -1e4, on: false, touch: false }; focus: string | null = null;
+  /** a living room's person under the pointer (lib/cast): the lamp lights him, and X-rays nothing behind him */
+  quiet = false;
   scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0;
   manual = false; phone = typeof window !== 'undefined' ? matchMedia('(max-aspect-ratio: 1/1)') : null; frames: number[] = []; listeners = new Set<(t: Tier) => void>();
   /** every automatic step down, with its reason (also logged to the console) */
@@ -363,7 +365,7 @@ class Engine {
       if (s.section.dataset.iris !== undefined) this.stop(s, dt);
       const vis = r.bottom > 0 && r.top < innerHeight; if (!vis || !s.loaded) continue;
       this.camera(s, dt, gpu);
-      const hit = this.lamp.on ? this.hitAt(s, this.lamp.x, this.lamp.y) : -1;
+      const hit = this.lamp.on && !this.quiet ? this.hitAt(s, this.lamp.x, this.lamp.y) : -1;
       for (const o of s.objs) {
         const want = o.pinned || this.focus === o.id || hit === o.k;
         if (want && !o.was && o.e.x < 0.05) { const lx = this.lamp.on || this.lamp.touch ? this.lamp.x : r.left + r.width / 2, ly = this.lamp.on || this.lamp.touch ? this.lamp.y : r.top + r.height / 2; o.o = this.toImg(s, lx, ly); }

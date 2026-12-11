@@ -30,6 +30,22 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 | artc.verdict.1 | Counter A2 held up request #4,812. | 90 |
 | artc.verdict.2 | A copy sent to A3 answered first. | 90 |
 
+**The queue you can call on** (living rooms, step 2, 2026-12-11: content/artc.ts `cast`; all [DRAFT]. The scene follows the room's switches: A2 healthy, A2 stalled with copies on, A2 stalled with copies off. No figures in it.)
+
+| id | current text |
+|---|---|
+| artc.cast.group (the queue's group name) | [DRAFT] The queue at counter A2: pick someone to hand in a telegram form |
+| artc.cast.label (each person's button) | [DRAFT] Person {n} of {total} in the queue: hand in a form |
+| artc.cast.hint (once per visit, by the nearest in the queue; in the keyboard stop's name until the first press) | [DRAFT] try one |
+| artc.cast.start (announced) | [DRAFT] A form is handed in at counter A2. |
+| artc.cast.lines.healthy (the three still frames, A2 healthy) | [DRAFT] The form goes on A2’s sill. / A2’s clerk takes it and sends it at once. / Sent: the next in the queue steps up. |
+| artc.cast.lines.hedged (A2 stalled, copies on) | [DRAFT] The form goes on A2’s sill, but A2 is stalled. / The routing boy makes a carbon copy and runs it to A3. / A3 sends it first; A2’s copy goes on the spike. |
+| artc.cast.lines.waits (A2 stalled, copies off) | [DRAFT] The form goes on A2’s sill, but A2 is stalled. / Copies are off, so nobody takes it anywhere else. / It waits in A2’s pile until A2 recovers. |
+| artc.cast.captions.healthy | [DRAFT] All three counters are healthy: A2 sent the form as soon as it came in. |
+| artc.cast.captions.hedged | [DRAFT] A2 was stalled, so a copy went to A3, which sent it first; A2’s copy was cancelled on the spike. That is hedging. |
+| artc.cast.captions.waits | [DRAFT] A2 is stalled and copies are off: the form waits in A2’s pile. Turn copies on to see it routed round. |
+| artc.cast.link | [DRAFT] How it works ↓ |
+
 ## Case No. 2 · InferScale
 
 | id | current text | limit |

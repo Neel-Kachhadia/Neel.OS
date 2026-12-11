@@ -4,8 +4,9 @@ import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim } from '@/lib/artc-sim';
 import type { artc as Artc, artcSimInput as ArtcInput } from '@/content/artc';
 import { Room } from './Room';
-import { C, along, hash, slip, crowd, birds, squash, springEase, type Pt, type Anchor, type Figs } from '@/lib/sprites';
+import { C, along, hash, slip, crowd, birds, squash, springEase, type Pt, type Anchor, type Figs, type Who } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
+import type { CastARTC } from '@/lib/cast-artc';
 
 const WARM = '#CDAE62';
 
@@ -25,6 +26,14 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
   const sim = useRef((() => { const x = createSim(artcSimInput); x.advance(12); return x; })()); // already busy when the iris opens
   // what the painter needs to stage each change as an event: when it happened
   const ev = useRef({ stalled: true, tStall: -10, copies: true, tCopies: -10 });
+  // the cast (lib/cast-artc, its own chunk): the people in A2's queue a visitor can call on and the street's extras, fetched once the
+  // room is on screen (it is the first room: with any margin it would come with the first load)
+  const castR = useRef<CastARTC | null>(null), [cast, setCast] = useState<CastARTC | null>(null);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect();
+      import('@/lib/cast-artc').then((x) => { castR.current = x.createCast({ sim: sim.current, copy: artc.cast }); setCast(castR.current); (window as unknown as { __cast?: unknown }).__cast = castR.current; }); }, { rootMargin: '0px 0px -10% 0px' }); // (an edge touching counts as intersecting: the section starts at the first screen's foot)
+    io.observe(document.getElementById('artc')!); return () => io.disconnect();
+  }, [artc]);
   useEffect(() => {
     sim.current.set({ stalled, hedging: copies }); const e = ev.current, now = performance.now() / 1000;
     if (stalled !== e.stalled) { Object.assign(e, { stalled, tStall: now }); engine.push('artc', 'sill.A2'); }
@@ -42,13 +51,16 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
       // people: clerks breathing at their windows; the queue at A2 grows with its pile (people walk in, or drift away when it clears)
       const want = !e.stalled ? 1 : Math.max(3, Math.min(6, 2 + Math.round(v.queues[1] / 2)));
       queue.forEach((q, i) => { q.target = i < want ? 1 : 0; step(q, dt); });
-      crowd(sx, A.people as Anchor[], P, k, now, (a, i) => {
-        if (a.role === 'clerk.A2' && e.stalled) return { pose: 'buried' }; // at A2 the clerk is snowed under
+      const cr = castR.current; cr?.begin(sx, A, P, k, dt, now);
+      crowd(sx, A.people as Anchor[], P, k, now, (a, i) => { const o = room(a, i); return cr ? cr.each(a, i, o) : o; }, A.figures as Figs);
+      cr?.front(sx);
+      function room(a: Anchor, i: number): (Partial<Who> & { dx?: number; alpha?: number; hide?: boolean }) | undefined {
+        if (a.role === 'clerk.A2' && e.stalled) return { pose: 'buried' as const }; // at A2 the clerk is snowed under
         if (a.role === 'boy') return { pose: 'stand' };
         if (a.role === 'walk.a1') { const u = now * 0.22; return { dx: Math.sin(u) * 60, face: Math.cos(u) > 0 ? 1 : -1, phase: now * 1.15 }; }
         if (a.role?.startsWith('queue.')) { const p = queue[+a.role.slice(6)].x, moving = Math.abs(queue[+a.role.slice(6)].v) > 0.02;
           return { dx: (1 - p) * 90, alpha: Math.max(0, Math.min(1, p * 1.4)), hide: p < 0.02, ...(moving ? { pose: 'walk' as const, phase: now * 1.6 + i, face: queue[+a.role.slice(6)].target ? -1 : 1 } : {}) }; }
-      }, A.figures as Figs);
+      }
       // surface: telegrams come up the street on the wires, then wait on each counter's sill
       v.wire.forEach((w) => { const [X, Y, a] = at((A.wires as Pt[][])[w.id % 4], w.p); slip(sx, X, Y, a, 5 * k, C.paper, C.ox); });
       v.queues.forEach((n, c) => { const [x, y, w] = sill(c); const [X, Y] = P([x, y]), W = w * k;
@@ -78,6 +90,7 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
   return (
     <Room id="artc" m={m} alt={artc.alt} c={artc} live={artc.live[state]} shows={(show) => show === state || (show === 'stalled' && stalled)}
       states={[['A2', stalled ? 'stalled' : 'healthy'], ['Backup copies', copies ? 'on' : 'off']]} controls={<>
+      {cast && <cast.UI />}{/* (portaled into the scene, over the queue) */}
       {/* the button names the action; the state reads beside the controls */}
       <button className="plate" onClick={() => setStalled(!stalled)}>{stalled ? 'Recover A2' : 'Stall A2'}</button>
       <button className="plate" onClick={() => setCopies(!copies)}>{copies ? 'Turn copies off' : 'Turn copies on'}</button>
