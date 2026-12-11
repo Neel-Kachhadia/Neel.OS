@@ -368,7 +368,7 @@ class Engine {
         const want = o.pinned || this.focus === o.id || hit === o.k;
         if (want && !o.was && o.e.x < 0.05) { const lx = this.lamp.on || this.lamp.touch ? this.lamp.x : r.left + r.width / 2, ly = this.lamp.on || this.lamp.touch ? this.lamp.y : r.top + r.height / 2; o.o = this.toImg(s, lx, ly); }
         o.was = want; o.e.target = want ? 1 : 0; if (this.rm) o.e.x = o.e.target; else step(o.e, dt);
-        const on = o.e.x > 0.6; if (on !== o.on) { o.on = on; if (on) visit.revealed(o.id, (s.vr.objects.find((x) => x.id === o.id) as { lamp?: string } | undefined)?.lamp); s.el.querySelectorAll(`[data-for="${o.id}"]`).forEach((n) => { n.classList.toggle('on', on); if (on) n.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.src = i.dataset.src!; i.removeAttribute('data-src'); }); }); }
+        const on = o.e.x > 0.6; if (on !== o.on) { o.on = on; if (on) visit.revealed(o.id, (s.vr.objects.find((x) => x.id === o.id) as { lamp?: string } | undefined)?.lamp); s.el.querySelectorAll(`[data-for="${o.id}"]`).forEach((n) => { n.classList.toggle('on', on); if (on) { n.querySelectorAll<HTMLElement>('[data-mask]').forEach((d) => { const u = `url(${d.dataset.mask})`; d.style.maskImage = u; d.style.setProperty('-webkit-mask-image', u); d.removeAttribute('data-mask'); }); n.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.src = i.dataset.src!; i.removeAttribute('data-src'); }); } }); }
       }
       if (!gpu || !s.tex.front) continue;
       const p = this.painters.get(s.scene);

@@ -1,0 +1,196 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { bharatterminal as bt } from '../content/bharatterminal';
+import { createRing, project, type RingGeo } from '../lib/ring';
+
+// The living rooms' cast (lib/cast), on BharatTerminal: the trading ring behind a low brass rail with wide openings, and every broker
+// in it a visitor can call on. One is found (a one-time hint by the nearest, also in his button's name), takes an order on a sauda
+// slip (a labelled form, by mouse, tap or keyboard; Esc or a tap outside closes it), acts it out with the matching hand signs, and
+// the board shows the deal (feed live) or stays blank (feed cut); the caption names the order and never shows before the board does.
+type Tile = { shown: string | null; guessed: boolean; job: unknown };
+type W = Window & { __cast?: { run: { busy: boolean }; last: { b: number; row: number; side: number; q: number; price: number | null; key: string | null } | null };
+  __btBoard?: { tiles: Tile[] }; __ring?: { people: { id: number; role: string; cue: number; act: { palm?: string; fingers?: number; raise?: number } | null }[] }; __capLog?: string[] };
+const m = JSON.parse(readFileSync('public/scenes/bharatterminal/manifest.json', 'utf8'));
+const brokers = (p: Page) => p.locator('#bharatterminal .cast-who');
+const fmt = (v: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+
+async function open(page: Page, tier = 'high') {
+  // the hint shows for a few seconds as the ring comes into view: recorded when it first appears (with the keyboard stop then), so a
+  // slow machine cannot miss it
+  // (measured every frame while it shows, the last kept: the brokers' buttons are rebuilt when the painted crowd hands over to the
+  // live one, and stand at the stage's corner for that one frame)
+  await page.addInitScript(() => { let on = false; const mo = new MutationObserver(() => { if (on || !document.querySelector('#bharatterminal .cast-hint')) return; on = true;
+    const look = () => { const h = document.querySelector('#bharatterminal .cast-hint'); if (!h) return;
+      const r = h.getBoundingClientRect(), b = document.querySelector<HTMLElement>('#bharatterminal .cast-who[tabindex="0"]'), q = b?.getBoundingClientRect();
+      (window as unknown as { __hint?: unknown }).__hint = { text: h.textContent, r: [r.x, r.y, r.width, r.height], b: q ? [q.x, q.y, q.width, q.height] : null, label: b?.getAttribute('aria-label') }; requestAnimationFrame(look); };
+    requestAnimationFrame(look); });
+    addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true })); });
+  await page.goto(`/bharatterminal?tier=${tier}`);
+  await page.waitForFunction(() => !!(window as W).__cast, null, { timeout: 30000 });
+  await page.mouse.move(4, 300); await page.mouse.wheel(0, 1); // the first interaction starts the scene's GL
+  await expect.poll(() => brokers(page).count(), { timeout: 15000 }).toBeGreaterThan(10);
+  await expect.poll(async () => (await brokers(page).first().boundingBox())?.y ?? -1, { message: 'placed over their figures' }).toBeGreaterThan(0);
+  home = await page.evaluate(() => scrollY);
+}
+/** Back to the ring, as it stood when opened (after using the room's controls below it). */
+let home = 0;
+const toRing = async (page: Page) => { if (await page.evaluate(() => scrollY) === home) return; await page.evaluate((y) => scrollTo(0, y), home); await page.waitForTimeout(1200); };
+const busy = (p: Page) => p.evaluate(() => !!(window as W).__cast?.run.busy);
+/** The broker whose button is on top at its own middle (nothing over it), nearest the middle of the ring. */
+async function clear(page: Page) {
+  return page.evaluate(() => { const all = [...document.querySelectorAll<HTMLElement>('#bharatterminal .cast-who')].map((e) => ({ e, r: e.getBoundingClientRect() }))
+    .filter(({ e, r }) => r.y > 60 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height * 0.45) === e).sort((a, b) => Math.abs(a.r.x - innerWidth / 2) - Math.abs(b.r.x - innerWidth / 2));
+    const { e, r } = all[0]; return { id: +e.dataset.id!, x: r.x + r.width / 2, y: r.y + r.height * 0.45 }; });
+}
+/** Opens the slip on a broker by a real click or tap at him (or by keyboard), fills it and gives the order. */
+async function order(page: Page, o: { scrip: string; side: 'Buy' | 'Sell'; qty: string }, by: 'mouse' | 'keyboard' = 'mouse') {
+  await toRing(page); const b = await clear(page);
+  if (by === 'mouse') { if ((page.viewportSize()?.width ?? 1440) < 500) await page.touchscreen.tap(b.x, b.y); else await page.mouse.click(b.x, b.y); }
+  else { await page.locator(`#bharatterminal .cast-who[data-id="${b.id}"]`).focus(); await page.keyboard.press('Enter'); }
+  const slip = page.getByRole('dialog', { name: bt.cast.slip.title });
+  await expect(slip).toBeVisible();
+  await slip.getByLabel(bt.cast.slip.scrip).selectOption({ label: o.scrip });
+  await slip.getByRole('radio', { name: o.side }).check({ force: true }); await slip.getByRole('radio', { name: o.qty, exact: true }).check({ force: true });
+  if (by === 'keyboard') { await slip.getByRole('button', { name: bt.cast.slip.give }).focus(); await page.keyboard.press('Enter'); } else await slip.getByRole('button', { name: bt.cast.slip.give }).click();
+  await expect(slip).toHaveCount(0);
+  return b.id;
+}
+/** Records, every frame, any caption shown while the board's row does not show what it says. */
+async function watchCaption(page: Page) {
+  await page.evaluate(() => { const w = window as W; w.__capLog = [];
+    const f = () => { const cap = document.querySelector('#bharatterminal .cast-cap'), l = w.__cast?.last, B = w.__btBoard; if (cap && l && B) {
+      const t = B.tiles[l.row * 4 + 1], ok = l.key === 'feed' || l.key === 'sheet' || l.key === 'sheet-cut' ? l.price !== null && t.shown === new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(l.price) && !t.job
+        : l.key === 'blank' || l.key === 'refused' ? t.shown === null : l.key === 'guess' ? t.guessed : true;
+      if (!ok) w.__capLog!.push(`${l.key}: row shows ${t.shown} (job ${!!t.job})`); }
+      requestAnimationFrame(f); }; requestAnimationFrame(f); });
+}
+
+test('the ring: a low brass rail (knee high) with two or three wide openings; some brokers stand outside it or in an opening', () => {
+  for (const v of ['desktop', 'phone']) {
+    const A = m.variants[v].anchors, geo = A.ring as RingGeo;
+    expect(geo.rail / geo.hm, `${v}: knee high to the brokers`).toBeLessThan(0.36);
+    expect(geo.rail / geo.hm).toBeGreaterThan(0.2);
+    expect(geo.gaps.length).toBeGreaterThanOrEqual(2); expect(geo.gaps.length).toBeLessThanOrEqual(3);
+    for (const g of geo.gaps) expect(Math.abs(g[2] - g[1]), `${v}: a wide opening`).toBeGreaterThanOrEqual(1);
+    const r = createRing(geo, { brokers: A.brokers }); for (let i = 0; i < 12 * 30; i++) r.step(1 / 30);
+    const out = r.people.filter((p) => p.role === 'broker' && (p.z < geo.z0 + 0.15 || p.x < geo.x0 + 0.15 || p.x > geo.x1 - 0.15));
+    expect(out.length, `${v}: the crowd spills past the rail line`).toBeGreaterThanOrEqual(2);
+    // every broker as painted (the Still tier's buttons) stands where the live crowd starts
+    const brk = r.people.filter((p) => p.role === 'broker');
+    expect(A.cast.length).toBe(brk.length);
+    for (const [id, x, y] of A.cast as number[][]) { const p = r.people[id], [fx, fy] = project(geo.cam, p.x, 0, p.z); expect(p.role).toBe('broker'); expect(Math.hypot(fx - x, fy - y), `${v}: broker ${id}`).toBeLessThan(1); }
+  }
+});
+
+test('any broker: every one is a button over his figure, one keyboard stop for them all (arrows move along), the lamp lights the one under it; the hint once, by the nearest', async ({ page }) => {
+  test.setTimeout(60000);
+  await open(page);
+  const n = await brokers(page).count(), v = (page.viewportSize()?.width ?? 1440) < 500 ? 'phone' : 'desktop';
+  expect(n).toBe(m.variants[v].anchors.cast.length);
+  await expect(page.locator('#bharatterminal .cast-who[tabindex="0"]')).toHaveCount(1);
+  await expect(page.getByRole('group', { name: bt.cast.group })).toBeAttached();
+  // the hint, by a broker (the keyboard stop), and in that stop's name until the first press
+  const hint = page.locator('#bharatterminal .cast-hint');
+  await page.waitForFunction(() => (window as unknown as { __hint?: unknown }).__hint, null, { timeout: 15000 }); await page.waitForTimeout(400);
+  const seen = await page.evaluate(() => (window as unknown as { __hint?: unknown }).__hint) as { text: string; r: number[]; b: number[] | null; label: string };
+  expect(seen.text).toContain(bt.cast.hint); expect(seen.b).not.toBeNull();
+  const [hx, hy, , hh] = seen.r, [bx, by, bw, bh] = seen.b!; expect(Math.hypot(hx - (bx + bw), hy + hh - by - bh * 0.2), 'the hint by him').toBeLessThan(120);
+  const first = page.locator('#bharatterminal .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', new RegExp(`\\(${bt.cast.hint}\\)$`));
+  // arrows move along the crowd, the focused one lit
+  await first.focus(); const id0 = +(await first.getAttribute('data-id'))!;
+  await page.keyboard.press('ArrowRight'); const id1 = await page.evaluate(() => +(document.activeElement as HTMLElement).dataset.id!);
+  expect(id1).not.toBe(id0); await expect(page.locator(`#bharatterminal .cast-who[data-id="${id1}"]`)).toHaveAttribute('tabindex', '0');
+  await expect.poll(() => page.evaluate((i) => (window as W).__ring?.people[i].cue, id1)).toBe(1);
+  await page.keyboard.press('ArrowLeft'); expect(await page.evaluate(() => +(document.activeElement as HTMLElement).dataset.id!)).toBe(id0);
+  // the lamp: the broker under the cursor is lit
+  if (v === 'desktop') { const b = await clear(page); await page.mouse.move(b.x, b.y);
+    await expect.poll(() => page.evaluate((i) => (window as W).__ring!.people.filter((p) => p.cue).map((p) => p.id).includes(i), b.id)).toBe(true); }
+  // once pressed, the hint is gone for the visit
+  await page.locator(`#bharatterminal .cast-who[data-id="${id0}"]`).focus(); await page.keyboard.press('Enter'); await expect(hint).toHaveCount(0); await page.keyboard.press('Escape');
+  await expect(page.locator('#bharatterminal .cast-who[tabindex="0"]')).not.toHaveAttribute('aria-label', new RegExp(bt.cast.hint));
+});
+
+test('the sauda slip: a labelled form with big targets; Esc and a tap outside close it; focus comes back to the broker', async ({ page }) => {
+  test.setTimeout(60000);
+  await open(page);
+  const b = await clear(page), btn = page.locator(`#bharatterminal .cast-who[data-id="${b.id}"]`);
+  await btn.focus(); await page.keyboard.press('Enter');
+  const slip = page.getByRole('dialog', { name: bt.cast.slip.title }); await expect(slip).toBeVisible(); await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  const scrip = slip.getByLabel(bt.cast.slip.scrip); await expect(scrip).toBeFocused();
+  expect(await scrip.locator('option').allTextContents()).toEqual(['TISCO', 'BOM. DYEING', 'A.C.C.', 'TATA POWER', 'BOM. BURMAH', 'MAHINDRA']);
+  await expect(slip.getByRole('group', { name: bt.cast.slip.side }).getByRole('radio')).toHaveCount(2);
+  await expect(slip.getByRole('group', { name: bt.cast.slip.qty }).getByRole('radio')).toHaveCount(4);
+  for (const q of ['50', '100', '500', '1,000']) await expect(slip.getByRole('radio', { name: q, exact: true })).toHaveCount(1);
+  await expect(slip).toContainText(bt.cast.slip.note);
+  // every target at least 44 px, and the slip inside the window
+  const boxes = await slip.locator('select, .cast-opt, button').evaluateAll((es) => es.map((e) => e.getBoundingClientRect()).map((r) => [r.width, r.height]));
+  for (const [w, h] of boxes) { expect(w).toBeGreaterThanOrEqual(44); expect(h).toBeGreaterThanOrEqual(43.5); }
+  const sb = (await slip.boundingBox())!, vp = page.viewportSize()!; expect(sb.x).toBeGreaterThanOrEqual(0); expect(sb.x + sb.width).toBeLessThanOrEqual(vp.width); expect(sb.y + sb.height).toBeLessThanOrEqual(vp.height);
+  // keyboard: across the choices
+  await page.keyboard.press('Tab'); await expect(slip.getByRole('radio', { name: bt.cast.slip.buy })).toBeFocused();
+  await page.keyboard.press('ArrowRight'); await expect(slip.getByRole('radio', { name: bt.cast.slip.sell })).toBeChecked();
+  await page.keyboard.press('Escape'); await expect(slip).toHaveCount(0); await expect(btn).toBeFocused();
+  expect(await busy(page)).toBe(false);
+  // a tap outside closes it
+  await btn.focus(); await page.keyboard.press('Enter'); await expect(slip).toBeVisible();
+  if (vp.width < 500) await page.touchscreen.tap(vp.width - 10, vp.height - 30); else await page.mouse.click(vp.width - 30, vp.height - 30);
+  await expect(slip).toHaveCount(0);
+});
+
+test('the order played: matching hand signs, the deal on the board (a buy up, a sell down, by a step that grows with quantity); the caption names it and never shows before the board does', async ({ page }) => {
+  test.setTimeout(120000);
+  await open(page); await watchCaption(page);
+  // a sell of 500 A.C.C. (off the exchange's sheet), by mouse or tap
+  const was = await page.evaluate(() => (window as W).__btBoard!.tiles[2 * 4 + 1].shown);
+  // every hand sign as it is made, recorded in the page each frame (the signal lasts under a second: a slow machine's polls can miss it)
+  await page.evaluate(() => { const w = window as W & { __signs?: Record<number, string> }, signs: Record<number, string> = (w.__signs = {});
+    const look = () => { w.__ring?.people.forEach((p, i) => { const a = p.act; if (a && (a.raise ?? 0) > 0.5 && !signs[i]) signs[i] = `${a.palm} ${a.fingers}`; }); requestAnimationFrame(look); }; look(); });
+  const id = await order(page, { scrip: 'A.C.C.', side: 'Sell', qty: '500' });
+  await expect.poll(() => busy(page)).toBe(true);
+  await expect.poll(() => page.evaluate((i) => (window as W & { __signs?: Record<number, string> }).__signs![i] ?? null, id), { timeout: 15000 }).toBe('out 3');
+  // presses during the scene are ignored
+  await brokers(page).nth(0).dispatchEvent('click'); await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
+  const cap = page.locator('#bharatterminal .cast-cap');
+  await expect(cap).toContainText('Your sell of 500 A.C.C.'); await expect(cap).toContainText('so the board moved');
+  await expect(cap.getByRole('link', { name: bt.cast.link.text })).toHaveAttribute('href', bt.cast.link.href);
+  const after = await page.evaluate(() => (window as W).__btBoard!.tiles[2 * 4 + 1].shown);
+  expect(+after!.replace(/,/g, '')).toBeCloseTo(+was!.replace(/,/g, '') - 0.75);
+  // replayed, by keyboard: a buy of 50 TISCO (off the feed), a quarter up
+  const t0 = await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown);
+  await order(page, { scrip: 'TISCO', side: 'Buy', qty: '50' }, 'keyboard');
+  await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
+  await expect(cap).toContainText('Your buy of 50 TISCO came through the feed');
+  expect(await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown)).toBe(fmt(+t0!.replace(/,/g, '') + 0.25));
+  expect(await page.evaluate(() => (window as W).__capLog)).toEqual([]);
+});
+
+test('the feed cut: the deal is struck, and TISCO\'s row stays blank; the caption says so only once the row is blank', async ({ page }) => {
+  test.setTimeout(120000);
+  await open(page); await watchCaption(page);
+  await page.getByRole('button', { name: bt.controls.cut }).click();
+  await expect.poll(() => page.evaluate(() => (window as W).__btBoard!.tiles[1].shown), { timeout: 40000 }).toBeNull();
+  await order(page, { scrip: 'TISCO', side: 'Buy', qty: '1,000' });
+  await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
+  await expect(page.locator('#bharatterminal .cast-cap')).toContainText('Your buy of 1,000 TISCO was struck, but the feed is cut');
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown)).toBeNull();
+  expect(await page.evaluate(() => (window as W).__capLog)).toEqual([]);
+});
+
+for (const mode of ['reduced', 'still'] as const) test(`${mode === 'reduced' ? 'reduced motion' : 'the Still tier'}: an order plays as three still frames, then the caption`, async ({ browser }) => {
+  test.setTimeout(90000);
+  const ctx = await browser.newContext({ reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference' }); // (the project's own device and viewport)
+  const page = await ctx.newPage();
+  // each frame as it shows (recorded in the page: on a slow machine the first can be gone before the test looks)
+  await page.addInitScript(() => { const seen: string[] = ((window as unknown as { __frames: string[] }).__frames = []);
+    const mo = new MutationObserver(() => { const m = document.querySelector('#bharatterminal .cast-still')?.textContent?.match(/(\d) \/ 3/); if (m && seen.at(-1) !== m[1]) seen.push(m[1]); });
+    addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true, characterData: true })); });
+  await open(page, mode === 'still' ? 'lite' : 'high');
+  await order(page, { scrip: 'MAHINDRA', side: 'Buy', qty: '100' }, 'keyboard');
+  const card = page.locator('#bharatterminal .cast-still');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __frames: string[] }).__frames.join(' ')), { timeout: 15000 }).toBe('1 2 3');
+  await expect(page.locator('#bharatterminal .cast-cap')).toContainText('Your buy of 100 MAHINDRA', { timeout: 20000 });
+  await expect(card).toHaveCount(0);
+  await ctx.close();
+});

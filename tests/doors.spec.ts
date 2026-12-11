@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+// CI runs without a GPU (software GL, 2 workers per shard): the long scroll-through tests get three times as long there
+const SLOW = process.env.CI ? 3 : 1;
 // the ride and the arrival drawn exactly where the scroll puts them (no glide): these tests read a frame right after a jump (motion.spec covers the glide)
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => { (window as any).__streetSnap = true; }); });
 
@@ -25,7 +27,7 @@ type Entry = { k: string; b: number[] };
 const meets = (a: number[], b: number[]) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.5;
 
 test('doors: nobody drawn under a building door; an open platform, no tram door; one truck on the rail, its wheels mostly behind the frame; the whole tram in frame, one roof line; sized against the people', async ({ page }) => {
-  test.setTimeout(150000);
+  test.setTimeout(150000 * SLOW);
   await page.addInitScript(() => { (window as any).__streetLog = true; });
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
@@ -167,7 +169,7 @@ test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ pag
 // board in its own colour (neighbouring stops differ), lettered at 10 px or more in full at 4.5:1 or more, its text in the page for
 // screen readers.
 test('the tram hides everything behind it; its platform is open; its truck dark iron; its ad panel reads', async ({ page }) => {
-  test.setTimeout(150000);
+  test.setTimeout(150000 * SLOW);
   await page.addInitScript(() => { (window as any).__streetLog = true; });
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
@@ -237,7 +239,7 @@ test('the tram hides everything behind it; its platform is open; its truck dark 
 // beside the bulkhead door, not body red; window.__streetNoRider leaves them both out to look). Each
 // stop's section URL and its Cases menu link land in the opened room, past the tram (the arrival skipped; tests/tram.spec.ts).
 test('Ride the tram lands with the Investigator in the saloon, the conductor on the platform; jumps open the room', async ({ page }) => {
-  test.setTimeout(240000);
+  test.setTimeout(240000 * SLOW);
   const look = (id: string) => page.evaluate((id) => {
     const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1], c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!, d = c.width / P.W;
     const D = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, px = (X: number, Y: number) => { const k = (Math.round(Y * d) * c.width + Math.round(X * d)) * 4; return [D[k], D[k + 1], D[k + 2]]; };
@@ -276,7 +278,7 @@ test('Ride the tram lands with the Investigator in the saloon, the conductor on 
 // (window.__streetT) and the riders left out (window.__streetNoRider), each frame is drawn with the pavement's people and without
 // them (window.__streetNoPeople): where a walker's box crosses the opening, the two differ inside it.
 test('a walker passing behind the tram shows in the platform opening wherever nothing is in front, and is never left out', async ({ page }) => {
-  test.setTimeout(240000);
+  test.setTimeout(240000 * SLOW);
   await page.addInitScript(() => { (window as any).__streetLog = true; (window as any).__streetNoRider = true; });
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);

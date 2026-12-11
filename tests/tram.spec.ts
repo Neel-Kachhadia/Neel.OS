@@ -146,7 +146,7 @@ test('reduced motion: one frame at the open door, then the crossfade', async ({ 
 // size while it is near: a slow scroll through every stop prepares none twice; back at ARTC (re-prepared once, it had been left
 // far behind), the panel sliding up and down over the open room prepares nothing more.
 test('no stop prepared twice', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(process.env.CI ? 600000 : 120000); // (about 400 scroll steps: 4-6 min on CI's software GL)
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0 && (window as any).__engine.frames.length > 2);
   const log = () => page.evaluate(() => (window as any).__engine.prepares.splice(0) as string[]), twice = (p: string[]) => p.filter((k, i) => p.indexOf(k) !== i);

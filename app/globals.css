@@ -21,7 +21,7 @@ html { background: var(--celadon); color: var(--ink); font: 400 17px/1.5 var(--b
 body { overflow-x: clip; }
 a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 :focus-visible { outline: 3px solid var(--uv); outline-offset: 3px; box-shadow: 0 0 0 6px var(--ink); }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sr, .cast-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* WebGL draws behind the page; everything readable is DOM above it */
 canvas.gl { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; display: none; }
@@ -416,3 +416,63 @@ a.plate { text-decoration: none; }
 
 /* a case room hydrates as its own island (components/RoomIsland.tsx); the wrapper takes no box */
 .island { display: contents; }
+
+/* the living rooms' cast (lib/cast): the people a visitor can call on (each button over his figure, moved with him: translate, width
+   and height set each frame, >= 44 px), the one-time hint, the sauda slip, the still frames and the payoff caption. .cast-at stands
+   on the feet of the one they belong to (--h his height, --w a body's width) */
+.cast { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.cast-who { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.cast-who[data-busy="true"] { cursor: progress; }
+.cast-at { position: absolute; width: 0; height: 0; z-index: 2000; }
+.cast-hint { position: absolute; left: calc(var(--w) / 2 + 2px); bottom: calc(var(--h) * .82); margin: 0; display: flex; align-items: flex-end; gap: 2px; padding: 3px 8px; background: var(--paper); color: var(--ink); font: 600 15px/1.2 var(--body); white-space: nowrap; transform: rotate(-4deg); box-shadow: 2px 2px 0 var(--ink); animation: cast-hint 5s var(--ink-in) both; }
+.cast-hint svg { width: 16px; height: 16px; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes cast-hint { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; } }
+/* the sauda slip: a broker's deal pad, printed on thin off-white paper with a faint grain and blue-grey rules, its head printed by the
+   exchange's press, the visitor's choices circled or ticked in pencil (Kalam) and given with an inked stamp. Underneath it is a real
+   form: labelled controls, focus outlines, every target >= 44 px; text >= 4.5:1 on the paper (ink 13.6:1, graphite 8.7:1, oxblood 8.5:1) */
+@font-face { font-family: 'SlipPencil'; src: url(/fonts/kalam-board.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+.cast-slip { --sheet: #E9ECE0; --rule: rgb(31 75 85 / .2); --lead: #39423F; position: absolute; z-index: 6; width: 272px; margin: 0; padding: 0 14px 12px; color: var(--ink); font: 500 15px/1.3 var(--body); pointer-events: auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(transparent 0 25px, var(--rule) 25px 26px) 0 58px / 100% calc(100% - 58px) no-repeat, var(--sheet);
+  box-shadow: 1px 1px 0 #B9C2B0, 4px 5px 0 rgb(19 35 28 / .35); transform: rotate(-.6deg); animation: cast-in .25s var(--ink-in) both; }
+/* the printed head: SAUDA in the display face between double rules, the serial number in red */
+.cast-slip-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0 -14px 8px; padding: 10px 14px 5px; border-bottom: 3px double var(--ink); font: 400 22px/1 var(--display); letter-spacing: .14em; }
+.cast-slip-no { font: 600 13px/1 var(--body); letter-spacing: .06em; color: var(--oxblood); }
+/* field labels in small print */
+.cast-field { display: block; margin: 0 0 6px; padding: 0; border: 0; }
+.cast-field, .cast-field legend { font: 600 12px/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; }
+.cast-field legend { padding: 0; margin-bottom: 2px; }
+/* the scrip pencilled on its line */
+.cast-field select { display: block; width: 100%; min-height: 44px; margin-top: 2px; padding: 4px 28px 0 2px; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; appearance: none; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.8 7 7.2l5.6-5.9' fill='none' stroke='%2339423F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 6px center / 14px 9px no-repeat, transparent;
+  color: var(--lead); font: 700 19px/1 'SlipPencil', var(--body); letter-spacing: .02em; text-transform: none; }
+.cast-field select option { font: 600 16px var(--body); color: var(--ink); background: #fff; }
+/* printed choices; the chosen one circled in pencil */
+.cast-opts { display: flex; gap: 2px; }
+.cast-opt { flex: 1; position: relative; display: flex; }
+.cast-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; z-index: 1; }
+.cast-opt span { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 4px; font: 600 16px var(--body); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.cast-opt input:checked + span::after { content: ''; position: absolute; inset: 7px 3px 6px; border: 2px solid var(--lead); border-radius: 52% 48% 55% 45% / 58% 50% 50% 42%; transform: rotate(-4deg); }
+.cast-opt input:checked + span::before { content: ''; position: absolute; inset: 9px 6px 8px 4px; border: 1.2px solid var(--lead); border-radius: 46% 54% 44% 56% / 50% 44% 56% 50%; transform: rotate(3deg); opacity: .55; }
+.cast-opt input:focus-visible + span { outline: 3px solid var(--uv); outline-offset: 1px; box-shadow: 0 0 0 5px var(--ink); }
+.cast-field select:focus-visible { outline: 3px solid var(--uv); outline-offset: 2px; box-shadow: 0 0 0 6px var(--ink); }
+/* the order as pencilled across the foot, a tick before it */
+.cast-slip-pencil { margin: 2px 0 2px; min-height: 26px; color: var(--lead); font: 700 18px/26px 'SlipPencil', var(--body); transform: rotate(-1.5deg); white-space: pre; }
+.cast-slip-pencil::before { content: ''; display: inline-block; width: 12px; height: 7px; margin: 0 8px 4px 2px; border: solid var(--lead); border-width: 0 0 2.4px 2.4px; transform: rotate(-48deg); }
+.cast-slip-note { margin: 2px 0 10px; font: 600 14px/1.35 var(--body); color: var(--ink); }
+.cast-slip-go { display: flex; gap: 8px; align-items: center; }
+/* the stamp: an oxblood rubber stamp's double frame, inked solid as it is pressed */
+.cast-stamp { flex: 1; min-height: 46px; padding: 6px 10px; border: 2.5px double var(--oxblood); outline: 1.5px solid var(--oxblood); outline-offset: -7px; background: transparent; color: var(--oxblood);
+  font: 400 17px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transform: rotate(-1.2deg); transition: background-color .2s var(--ink-in), color .2s var(--ink-in), transform .3s var(--stamp); }
+.cast-stamp:hover { background: rgb(123 31 36 / .08); }
+.cast-stamp:active { background: var(--oxblood); color: var(--sheet); outline-color: var(--sheet); transform: rotate(-1.2deg) scale(.97); }
+.cast-stamp:focus-visible { outline: 3px solid var(--uv); outline-offset: 2px; box-shadow: 0 0 0 6px var(--ink); }
+.cast-x { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--ink); font: 600 24px/1 var(--body); cursor: pointer; }
+.cast-still { position: absolute; left: -120px; bottom: calc(var(--h) + 12px); width: 240px; padding: 6px 6px 4px; background: var(--ink); color: var(--paper); font: 600 15px/1 var(--body); text-align: right; box-shadow: 3px 3px 0 rgba(0, 0, 0, .35); }
+.cast-still canvas { display: block; width: 240px; height: 160px; }
+.cast-still span { display: block; padding-top: 4px; }
+.cast-cap { position: absolute; left: calc(var(--w) / 2 + 8px); bottom: calc(var(--h) * .35); width: max-content; max-width: min(320px, 46vw); margin: 0; padding: 8px 10px; background: var(--paper); color: var(--ink); font: 600 15px/1.35 var(--body); box-shadow: 3px 3px 0 var(--ink); pointer-events: auto; animation: cast-in .4s var(--ink-in) both; }
+@keyframes cast-in { from { opacity: 0; } }
+.cast-cap a { color: var(--oxblood); display: inline-block; min-height: 44px; line-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .cast-hint, .cast-cap, .cast-slip { animation: none; } }
+.rm .cast-hint, .rm .cast-cap, .rm .cast-slip { animation: none; }

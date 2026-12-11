@@ -7,6 +7,7 @@ Task list and current status: **PROGRESS.md** (read it first in a new session, u
 - `npm run dev` · `npm run build` (prebuild runs the source check; the build fails on any quote mismatch)
 - `npm run sources` regenerates CONTENT_SOURCES.md · `npm run readmes` re-downloads pinned READMEs (`-- --head` re-pins)
 - `npm test` (Playwright, projects `desktop-1440` and `mobile-390`)
+- Standard test procedure (Neel, 2026-12-11): (1) commit and push first; (2) locally run only the specs you changed, with `--workers=1`, against a production build (`npm run build`, then `npx next start -p 3100`); (3) wait for the GitHub Actions run on that commit (`gh run watch`; .github/workflows/test.yml runs the full suite, both projects, in 4 shards of 2 workers, on every push to any branch) and report its result. A branch is ready only when CI is green; never merge with a red CI run. Fixes go in as new commits, pushed.
 - Style frames: `DISPLAY=:1 node mockups/shoot.mjs` → `mockups/shots/` (gitignored)
 - Judge visuals in a **headed** browser on the real GPU (RTX 4060 Laptop, DISPLAY=:1). Headless software GL misrepresents shaders and fps.
 
@@ -55,6 +56,7 @@ One scroll, eight scenes (case questions are [DRAFT] for Neel to rewrite):
 - Reveal rendering: per-object masks + a WebGL mask shader over aligned layers; layers load per room as the visitor approaches.
 - Tiers chosen automatically (load benchmark + GPU/device hints, adaptive downgrade, manual override): High full effects; Mid reduced; Lite static scenes, < 2 MB total.
 - Server-rendered, readable with JS off. Keyboard nav, visible focus, SR labels, live regions for interaction results, reduced-motion version of every animation.
+- JS budgets (tests/budget.spec.ts): first load <= 190 KB gzip; full visit <= 275 KB, interim while the living rooms are built (each room's crowd and micro-interaction, lib/cast, its own chunk loaded on approach, never on first load); at the end set to the measured size + 10%.
 - 60 fps on mid-range laptop and phone. Springs, every animation interruptible, no layout shift, next scene prepared before it's reached. Every section has a URL and a share image.
 
 ## Defaults to avoid (state which each proposal avoids; extend if a mockup drifts)

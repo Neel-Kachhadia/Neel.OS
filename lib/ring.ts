@@ -14,8 +14,10 @@ import { person, hash, dust, STRIDE, SKIN, C, type Who } from './sprites';
 
 export type Cam3 = number[];
 /** The ring and its neighbours, from the painting (anchors.ring): the ring's floor (x0..x1 across, z0 near .. z1 far), the door
- *  where the kerb traders stand, the clerks' bench, the people's height in metres (with the poster's licence) and the camera. */
-export type RingGeo = { x0: number; x1: number; z0: number; z1: number; door: [number, number]; bench: [number, number]; hm: number; cam: Cam3; rail: number; gap: [number, number] };
+ *  where the kerb traders stand, the clerks' bench, the people's height in metres (with the poster's licence) and the camera.
+ *  `rail`: the low brass rail's height (knee high); `gaps`: its wide openings, each a side (n near, l left, r right, f far) and the
+ *  stretch of that side left open (x for n/f, z for l/r). */
+export type RingGeo = { x0: number; x1: number; z0: number; z1: number; door: [number, number]; bench: [number, number]; hm: number; cam: Cam3; rail: number; gaps: [string, number, number][] };
 
 export const project = (M: Cam3, X: number, Y: number, Z: number): [number, number, number] => {
   const w = M[8] * X + M[9] * Y + M[10] * Z + M[11];
@@ -28,11 +30,17 @@ export type Person = {
   // where he is going (walking), how far he has walked (drives the legs), and which dealer he is working
   tx: number; tz: number; walked: number; walking: boolean; jobber: number; slot: number; leaveAt: number;
   // the signal: the arm's spring (raise toward goal), when the next bid or deal comes, the shout, the lean in, the pad
+  sx?: number; sy?: number; sh?: number; // where he was last drawn (screen px: feet, height)
   raise: number; rv: number; goal: number; nextBid: number; mouth: number; lean: number; scribbleUntil: number;
   palm: 'in' | 'out'; fingers: number;
   /** his own way of doing it (seeded, so no two neighbours move alike): height (0.92-1.02), how he signals (STYLE), his tempo,
    *  and the neighbour he talks to or leans on */
   hs: number; st: number; tempo: number; mate: number;
+  /** a scene playing, or an order slip open on him (lib/cast): what it overrides of how he is drawn (his own behaviour waits
+   *  meanwhile); `meet`: the person whose hand his near hand shakes */
+  act: (Partial<Who> & { meet?: number }) | null;
+  /** the lamp over him, or his button focused (lib/cast): a pool of light at his feet */
+  cue: number;
 };
 /** How a broker works the dealer: arm high, arm half up, pointing at him, a hand on a neighbour's shoulder, writing on his pad, or
  *  arms down, talking it over with the man behind him. The arm's height when he bids, for each. */
@@ -55,13 +63,20 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
   const W = geo.x1 - geo.x0, D = geo.z1 - geo.z0, at = (u: number, v: number): [number, number] => [geo.x0 + u * W, geo.z0 + v * D];
   // the dealers, each with the places around him a broker can stand in (packed: shoulder to shoulder, two deep on the near side)
   const JOB = [at(0.2, 0.55), at(0.5, 0.7), at(0.8, 0.5)].map(([x, z]) => ({ x, z }));
+  // (the crowd spills a little past the low rail: places just outside it, at the sides and the near side, are taken too)
   const slots = JOB.map((j) => { const out: { x: number; z: number; taken: number }[] = [];
     for (const [r, n, a0] of [[0.75, 7, 0.25], [1.3, 9, 0.1]] as const) for (let i = 0; i < n; i++) { const a = a0 + (i / n) * Math.PI * 2; out.push({ x: j.x + Math.cos(a) * r * 1.15, z: j.z + Math.sin(a) * r * 0.75, taken: -1 }); }
-    return out.filter((s) => s.x > geo.x0 + 0.35 && s.x < geo.x1 - 0.35 && s.z > geo.z0 + 0.3 && s.z < geo.z1 - 0.25); });
+    return out.filter((s) => s.x > geo.x0 - 0.45 && s.x < geo.x1 + 0.45 && s.z > geo.z0 - 0.55 && s.z < geo.z1 - 0.25); });
+  // and places at the rail itself: in each opening and just outside the sides, each given to the nearest dealer (`spill`: the first
+  // of these a broker is sent to, now and then, so the crowd always spills a little past the rail line)
+  const spill: { j: number; k: number }[] = [];
+  const edge = (x: number, z: number) => { const j = JOB.reduce((b, q, n) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(JOB[b].x - x, JOB[b].z - z) ? n : b), 0); spill.push({ j, k: slots[j].length }); slots[j].push({ x, z, taken: -1 }); };
+  for (const [side, a, b] of geo.gaps ?? []) { const c = (a + b) / 2; if (side === 'n') edge(c, geo.z0 + 0.05); else if (side === 'r') edge(geo.x1 + 0.05, c); else if (side === 'l') edge(geo.x0 - 0.05, c); }
+  edge(geo.x0 - 0.3, geo.z0 + D * 0.55); edge(geo.x1 + 0.3, geo.z0 + D * 0.3);
   const people: Person[] = [];
   const base = (role: Role, x: number, z: number, dress: Who): Person => ({ id: people.length, role, x, z, face: 1, dress, tx: x, tz: z, walked: 0, walking: false, jobber: -1, slot: -1, leaveAt: 1e9,
     raise: 0, rv: 0, goal: 0, nextBid: R(0, 3), mouth: 0, lean: 0, scribbleUntil: 0, palm: rnd() < 0.5 ? 'in' : 'out', fingers: 1 + Math.floor(rnd() * 4),
-    hs: 0.92 + hash(people.length, 33) * 0.1, st: 0, tempo: 0.7 + hash(people.length, 35) * 0.65, mate: -1 });
+    hs: 0.92 + hash(people.length, 33) * 0.1, st: 0, tempo: 0.7 + hash(people.length, 35) * 0.65, mate: -1, act: null, cue: 0 });
   const dressOf = (i: number, extra: Partial<Who> = {}): Who => { const d = BROKER_DRESS[Math.floor(hash(i, 31) * BROKER_DRESS.length)];
     return { ...d, cloth: d.kind === 'jacket' ? '#2A2F2C' : SHIRT[i % SHIRT.length], skin: SKIN[Math.floor(hash(i, 32) * SKIN.length)], seed: 100 + i, ...extra }; };
   // the dealers stand their ground, facing the crowd
@@ -70,7 +85,9 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
   const take = (p: Person, j: number) => { const free = slots[j].map((s, k) => [s, k] as const).filter(([s]) => s.taken < 0); if (!free.length) return false;
     const [s, k] = free[Math.floor(rnd() * free.length)]; if (p.slot >= 0 && p.jobber >= 0) slots[p.jobber][p.slot].taken = -1; s.taken = p.id; p.jobber = j; p.slot = k; p.tx = s.x + R(-0.08, 0.08); p.tz = s.z + R(-0.05, 0.05); return true; };
   for (let i = 0; i < brokers; i++) { const st = (i + Math.floor(i / STYLE.length)) % STYLE.length, p = base('broker', 0, 0, dressOf(i, { badge: BADGE, pad: st === PAD || rnd() < 0.4 ? C.paper : undefined })); p.st = st;
-    people.push(p); if (!take(p, i % JOB.length) && !take(p, (i + 1) % JOB.length)) take(p, (i + 2) % JOB.length);
+    people.push(p); const sp = i % 5 === 2 ? spill.find((q) => slots[q.j][q.k].taken < 0) : undefined;
+    if (sp) { const q = slots[sp.j][sp.k]; q.taken = p.id; p.jobber = sp.j; p.slot = sp.k; p.tx = q.x; p.tz = q.z; }
+    else if (!take(p, i % JOB.length) && !take(p, (i + 1) % JOB.length)) take(p, (i + 2) % JOB.length);
     p.x = p.tx; p.z = p.tz; p.leaveAt = R(4, 26); }
   // two brokers at the ring's near edge, settling a price with their hands under a cloth (the bazaar's old secret hand language)
   { const [cx, cz] = at(0.07, 0.18), gap = 0.42;
@@ -87,6 +104,7 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
   function step(dt: number) {
     dt = Math.max(0, Math.min(0.1, dt)); t += dt;
     for (const p of people) {
+      if (p.act) continue; // a scene has him
       // the arm: a spring toward its goal (eased up and down, a little overshoot, never a snap)
       const k = 60 * p.tempo * p.tempo, c = 2 * 0.7 * Math.sqrt(k); p.rv += (k * (p.goal - p.raise) - c * p.rv) * dt; p.raise += p.rv * dt;
       p.mouth += ((p.goal > 0.5 || (p.st === TALK && p.goal) ? 0.55 + 0.45 * Math.abs(Math.sin(t * 7 + p.id)) : 0) - p.mouth) * Math.min(1, dt * 10);
@@ -125,19 +143,29 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
     const writing = t < p.scribbleUntil || (p.st === PAD && p.goal > 0), walk = p.walking, own = p.st === POINT || p.st === SHOULDER || p.st === TALK;
     return { ...p.dress, face: p.face, t: clock, seed: p.dress.seed ?? p.id, pose: p.dress.pose ?? (walk ? 'walk' : (p.role === 'kerb' || p.st === TALK) && p.goal ? 'talk' : 'stand'),
       phase: walk ? p.walked / (STRIDE * geo.hm) : 0, gait: walk ? 1 : 0, lean: p.lean, raise: writing || own ? 0 : p.raise, palm: p.palm, fingers: p.fingers, mouth: p.mouth,
-      pad: writing || p.role === 'clerk' ? p.dress.pad : undefined, scribble: writing ? 1 : 0 };
+      pad: writing || p.role === 'clerk' ? p.dress.pad : undefined, scribble: writing ? 1 : 0, ...p.act };
   }
 
-  /** Draw everybody, far to near, through `P` (image px to screen) at `k` screen px per image px. */
+  /** The low rail in pieces (each a stretch between two posts, less its openings), to be drawn among the people by depth. */
+  const rail = railPieces(geo);
+  /** Draw everybody and the rail, far to near, through `P` (image px to screen) at `k` screen px per image px. */
   function draw(x: CanvasRenderingContext2D, P: (p: number[]) => [number, number], k: number, clock: number) {
     const at = people.map((p) => { const w = project(geo.cam, p.x, 0, p.z), f = p.role === 'clerk' ? 0.8 : 1, head = project(geo.cam, p.x, geo.hm * f, p.z), [X, Y] = P([w[0], w[1]]);
       return { p, w, X, Y, h: ((w[1] - head[1]) / f) * k * p.hs }; });
-    for (const { p, X, Y, h } of [...at].sort((a, b) => b.w[2] - a.w[2])) {
-      const o = who(p, clock), m = at[p.mate], e = Math.max(0, Math.min(1, p.raise)), fc = p.face;
+    const items: { d: number; i: number }[] = [...at.map((a, i) => ({ d: a.w[2], i })), ...rail.map((r, i) => ({ d: r.d, i: -1 - i }))].sort((a, b) => b.d - a.d);
+    for (const { i } of items) {
+      if (i < 0) { drawPiece(x, geo, rail[-1 - i], P); continue; }
+      const { p, X, Y, h } = at[i], o = who(p, clock), m = at[p.mate], e = Math.max(0, Math.min(1, p.raise)), fc = o.face ?? p.face, a = p.act, n = a?.meet === undefined ? null : at[a.meet];
+      p.sx = X; p.sy = Y; p.sh = h;
+      // the lamp over him: a pool of light at his feet
+      if (p.cue) { x.globalAlpha = 0.45 * p.cue; x.fillStyle = '#F2E8C8'; x.beginPath(); x.ellipse(X, Y, h * 0.32, h * 0.07, 0, 0, 7); x.fill(); x.globalAlpha = 1; }
+      // a handshake: the two near hands meet between them, pumping
+      if (n) o.grip = [(X + fc * h * 0.2 + n.X + (n.p.act?.face ?? n.p.face) * n.h * 0.2) / 2, (Y + n.Y) / 2 - (h + n.h) * 0.27 + Math.sin(clock * 14) * h * 0.012];
+      else
       // pointing at the dealer: the arm swings up from his side to straight out at the shoulder
-      if (p.st === POINT && !p.walking && e > 0.05) o.grip = [X + fc * h * (0.05 + 0.27 * e), Y - h * (0.5 + 0.28 * e)];
+      if (p.st === POINT && !p.walking && e > 0.05 && !a) o.grip = [X + fc * h * (0.05 + 0.27 * e), Y - h * (0.5 + 0.28 * e)];
       // a hand on the shoulder of the man beside him (only while that man is in his place, within reach)
-      else if (p.st === SHOULDER && !p.walking && m && !m.p.walking && Math.hypot(m.X - X, m.Y - Y) < h * 0.45) o.grip = [m.X - m.p.face * m.h * 0.02, m.Y - m.h * 0.8];
+      else if (p.st === SHOULDER && !p.walking && !a && m && !m.p.walking && Math.hypot(m.X - X, m.Y - Y) < h * 0.45) o.grip = [m.X - m.p.face * m.h * 0.02, m.Y - m.h * 0.8];
       person(x, X, Y, h, o);
     }
   }
@@ -146,23 +174,37 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
 }
 export type Ring = ReturnType<typeof createRing>;
 
-/** The ring's rails (the near and side rails go in front of the crowd, the far one behind), as screen polylines with their posts. */
-export function drawRail(x: CanvasRenderingContext2D, geo: RingGeo, P: (p: number[]) => [number, number], k: number, which: 'far' | 'near') {
-  const S = (X: number, Y: number, Z: number) => { const [a, b] = project(geo.cam, X, Y, Z); return P([a, b]); }, H = geo.rail;
-  const runs: [number, number, number, number][] = which === 'far' ? [[geo.x0, geo.z1, geo.x1, geo.z1]]
-    : [[geo.x0, geo.z1, geo.x0, geo.z0], [geo.x1, geo.z1, geo.x1, geo.z0], [geo.x0, geo.z0, geo.gap[0], geo.z0], [geo.gap[1], geo.z0, geo.x1, geo.z0]];
-  for (const [ax, az, bx, bz] of runs) {
-    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.1));
-    // posts: a dark turned upright every metre or so, as thick as the depth allows
-    x.fillStyle = '#4A3624';
-    for (let i = 0; i <= n; i++) { const u = i / n, X = ax + (bx - ax) * u, Z = az + (bz - az) * u, [p0, q0] = S(X, 0, Z), [, q1] = S(X, H, Z), wd = Math.max(1.5, (q0 - q1) * 0.07); x.fillRect(p0 - wd / 2, q1, wd, q0 - q1); }
-    // the top rail (polished, caught by the light) and a lower bar, each a band as thick as its depth
-    for (const [y, c, th] of [[H, '#7A5A36', 0.08], [H * 0.45, '#4A3624', 0.045]] as const) {
-      const [a0, b0] = S(ax, y, az), [a1, b1] = S(bx, y, bz), [, c0] = S(ax, y - th, az), [, c1] = S(bx, y - th, bz);
-      x.fillStyle = c; x.beginPath(); x.moveTo(a0, b0); x.lineTo(a1, b1); x.lineTo(a1, Math.max(c1, b1 + 1.2)); x.lineTo(a0, Math.max(c0, b0 + 1.2)); x.closePath(); x.fill();
-    }
+type Piece = { a: [number, number]; b: [number, number]; d: number; post0: boolean; post1: boolean };
+/** The ring's low brass rail, knee high: four sides less their wide openings, cut into pieces of a metre or less (posts at the ends
+ *  of a run and between pieces), each with its depth for drawing among the people. */
+function railPieces(geo: RingGeo): Piece[] {
+  const { x0, x1, z0, z1 } = geo, out: Piece[] = [];
+  const sides: [string, [number, number], [number, number]][] = [['n', [x0, z0], [x1, z0]], ['r', [x1, z0], [x1, z1]], ['f', [x1, z1], [x0, z1]], ['l', [x0, z1], [x0, z0]]];
+  for (const [side, A, B] of sides) {
+    const horiz = side === 'n' || side === 'f', u0 = horiz ? A[0] : A[1], u1 = horiz ? B[0] : B[1], lo = Math.min(u0, u1), hi = Math.max(u0, u1);
+    // the open stretches of this side, as runs of rail between them
+    const cuts = (geo.gaps ?? []).filter((g) => g[0] === side).map((g) => [Math.max(lo, Math.min(g[1], g[2])), Math.min(hi, Math.max(g[1], g[2]))]).sort((a, b) => a[0] - b[0]);
+    let from = lo; const runs: [number, number][] = [];
+    for (const [c0, c1] of cuts) { if (c0 > from) runs.push([from, c0]); from = Math.max(from, c1); }
+    if (hi > from) runs.push([from, hi]);
+    const pt = (u: number): [number, number] => (horiz ? [u, A[1]] : [A[0], u]);
+    for (const [r0, r1] of runs) { const n = Math.max(1, Math.round((r1 - r0) / 0.9));
+      for (let i = 0; i < n; i++) { const a = pt(r0 + ((r1 - r0) * i) / n), b = pt(r0 + ((r1 - r0) * (i + 1)) / n), d = project(geo.cam, (a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2)[2];
+        out.push({ a, b, d, post0: true, post1: i === n - 1 }); } }
   }
-  void k;
+  return out;
+}
+/** One piece of the rail: short turned posts and the polished brass top rail on them. */
+function drawPiece(x: CanvasRenderingContext2D, geo: RingGeo, r: Piece, P: (p: number[]) => [number, number]) {
+  const S = (X: number, Y: number, Z: number) => { const [a, b] = project(geo.cam, X, Y, Z); return P([a, b]); }, H = geo.rail;
+  x.fillStyle = '#5A4528';
+  for (const [on, [X, Z]] of [[r.post0, r.a], [r.post1, r.b]] as const) { if (!on) continue; const [p0, q0] = S(X, 0, Z), [, q1] = S(X, H, Z), wd = Math.max(1.5, (q0 - q1) * 0.1);
+    x.fillRect(p0 - wd / 2, q1, wd, q0 - q1); x.beginPath(); x.ellipse(p0, q1, wd * 0.8, wd * 0.45, 0, 0, 7); x.fill(); }
+  // the top rail: brass, lit along its top, a darker underside
+  for (const [y, c, th] of [[H, '#A9853F', 0.05], [H - 0.05, '#6B5330', 0.025]] as const) {
+    const [a0, b0] = S(r.a[0], y, r.a[1]), [a1, b1] = S(r.b[0], y, r.b[1]), [, c0] = S(r.a[0], y - th, r.a[1]), [, c1] = S(r.b[0], y - th, r.b[1]);
+    x.fillStyle = c; x.beginPath(); x.moveTo(a0, b0); x.lineTo(a1, b1); x.lineTo(a1, Math.max(c1, b1 + 1.2)); x.lineTo(a0, Math.max(c0, b0 + 1.2)); x.closePath(); x.fill();
+  }
 }
 
 /**

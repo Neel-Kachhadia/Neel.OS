@@ -4,7 +4,7 @@ import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, createBoard, type Mode } from '@/lib/bharatterminal-sim';
 import type { bharatterminal as Content, BtState } from '@/content/bharatterminal';
 import { C, along, hash, crowd, fan, springEase, figure, STRIDE, type Pt, type Anchor, type Figs } from '@/lib/sprites';
-import { createRing, drawRail, beam, drawBeam, type Ring, type RingGeo, type Beam } from '@/lib/ring';
+import type { CastBT } from '@/lib/cast-bt';
 import { spring, step } from '@/lib/spring';
 import { Room, Segmented } from './Room';
 import { loadChalk, chalkSprite, chalkBudget, smudgeSprite, drawSprite, drawChalking, aspectOf } from '@/lib/chalk';
@@ -40,6 +40,13 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
   const clock = useRef({ base: 0, last: 0 });
   const tick = () => { const k = clock.current, now = performance.now() / 1000; if (!k.last) k.base = now - sim.current.t; else if (now - k.last > 2) k.base += now - k.last; k.last = now; sim.current.advance(Math.max(sim.current.t, now - k.base)); };
   const guessedAtRestore = useRef(false), first = useRef(true);
+  // the cast (lib/cast-bt, its own chunk): fetched once the room is within half a screen, never with the first load
+  const boardR = useRef<ReturnType<typeof createBoard> | null>(null), castR = useRef<CastBT | null>(null), [cast, setCast] = useState<CastBT | null>(null);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting || !boardR.current) return; io.disconnect();
+      import('@/lib/cast-bt').then((x) => { castR.current = x.createCast({ sim: sim.current, board: boardR.current!, copy: c.cast }); setCast(castR.current); (window as unknown as { __cast?: unknown }).__cast = castR.current; }); }, { rootMargin: '50% 0px' });
+    io.observe(document.getElementById('bharatterminal')!); return () => io.disconnect();
+  }, [c]);
   useEffect(() => { sim.current.set({ mode }); if (!first.current) engine.push('bharatterminal', (m.variants.desktop.anchors.tiles as number[][][])[8][0], 0.08); }, [mode, m]);
   useEffect(() => { const s = sim.current; if (!cut) guessedAtRestore.current = s.view().guesses > 0 && s.view().feed === 'cut'; s.set({ feed: cut ? 'cut' : 'live' }); if (!first.current) engine.push('bharatterminal', 'ticker'); first.current = false; }, [cut]);
   // the live line and the tags follow the simulation, on change only
@@ -61,11 +68,11 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
     const lever = spring(1, 120, 0.45), ev = { wasCut: false, cutAt: -1e9, wasExpired: false, wasLimited: false, limitAt: -1e9, wheel: 0, tape: 0 };
     // the board as painted up: what is chalked, and the two clerks who change it by hand (lib/bharatterminal-sim createBoard)
     const board = createBoard(sim.current.view().tiles, false, (m.variants.desktop.anchors.rowFeet as number[]) ?? undefined), sprites: (HTMLCanvasElement | null)[] = [];
-    // the trading ring below the boards (lib/ring.ts): one crowd per painting variant (its camera), stepped while the room is drawn;
-    // under reduced motion it is never stepped, so it stands as a still tableau (the same one the Still views bake)
-    const rings = new Map<unknown, Ring>(), beams = new Map<unknown, Beam[]>(), TABLEAU = 12;
+    // the ring's crowd, the daylight and the broker a visitor can call on are the room's cast (lib/cast-bt), loaded as it approaches;
+    // under reduced motion the crowd is never stepped, so it stands as a still tableau (the same one the Still views bake)
+    const TABLEAU = 12; boardR.current = board;
     const reduced = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    (window as unknown as { __btBoard?: unknown }).__btBoard = board;
+    (window as unknown as { __btBoard?: unknown; __btSim?: unknown }).__btBoard = board; (window as unknown as { __btSim?: unknown }).__btSim = sim.current;
     // the board's chalk font is fetched only when the board is drawn live (idle time on a WebGL tier, or here on a switch from Still;
     // the Still views have their prices baked)
     let chalk = false;
@@ -78,18 +85,10 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
       if (v.limited && !ev.wasLimited) { ev.limitAt = now; engine.push('bharatterminal', 'clock'); } ev.wasLimited = v.limited;
       // the hall alive: daylight through the tall windows in slow shafts with dust turning in them, the fans, the ring
       const still = reduced(), clockT = still ? TABLEAU : now;
-      // (soft beams from the windows, painted once per painting variant: lib/ring beam; the motes turn inside them)
-      let bm = beams.get(A); if (!bm) beams.set(A, (bm = ((A.shafts as { q: Pt[]; l: number[] }[] | undefined) ?? []).map((o) => beam(o))));
-      bm.forEach((o, i) => drawBeam(sx, o, P, k, 1 + (still ? 0 : 0.2 * Math.sin(now * 0.21 + i * 1.7)), clockT + i * 7));
+      castR.current?.back(sx, A, P, k, still, now, clockT);
       (A.fans as Pt[] | undefined)?.forEach(([x, y, r], i) => { const [X, Y] = P([x, y]); fan(sx, X, Y, r * k, clockT * 0.3 + i); });
       crowd(sx, A.people as Anchor[], P, k, clockT, undefined, A.figures as Figs);
-      const geo = A.ring as RingGeo | undefined;
-      if (geo) {
-        let ring = rings.get(A); if (!ring) { ring = createRing(geo, { brokers: (A.brokers as number) ?? 24 }); for (let i = 0; i < TABLEAU * 30; i++) ring.step(1 / 30); rings.set(A, ring); }
-        if (!still) ring.step(dt);
-        drawRail(sx, geo, P, k, 'far'); ring.draw(sx, P, k, clockT); drawRail(sx, geo, P, k, 'near');
-        (window as unknown as { __ring?: Ring }).__ring = ring;
-      }
+      castR.current?.front(sx, A, P, k, dt, still, clockT);
 
       // the board: prices chalked into the windows under the painted headings, changed only by hand. A figure whose time runs out is
       // wiped into a haze at once (never left up stale); a new figure waits for its clerk, who climbs to its row, wipes the old one with
@@ -178,6 +177,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
   const shows = (show: string) => show === 'any' || show === view.board || show === view.feed || show === view.chain;
   return (
     <Room id="bharatterminal" m={m} alt={c.alt} c={c} live={c.live[view.state]} shows={shows} states={[['Feed', cut ? 'cut' : 'live'], ['Option chain', view.limited ? 'refused' : 'fetched']]} controls={<>
+      {cast && <cast.UI />}{/* (portaled into the scene, over the broker) */}
       <Segmented label={c.controls.mode} value={mode} onChange={setMode} options={c.modes} />
       <button className="plate" onClick={() => setCut(!cut)}>{cut ? c.controls.restore : c.controls.cut}</button>
       {/* fires once: stamped while the exchange refuses */}

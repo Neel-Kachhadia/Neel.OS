@@ -1,7 +1,8 @@
 // Still (Lite) budget: everything a visit to the bottom of the page transfers stays under 2 MB, measured (the gate). The projection
 // (each room at the heaviest room's cost) is reported only. Reveal images load only when an object is revealed.
 // JS: gzip JS at first load at most 190 KB (every script requested before the first idle prefetch of a room's code: the main
-// bundle and the rooms within 2.5 screens); per visit at most 225 KB. LCP is reported against its ceilings (500 ms at 1440, 600 ms at 390); headless and
+// bundle and the rooms within 2.5 screens); per visit at most 275 KB (interim while the living rooms are built; Neel, 2026-12-11: it is set
+// to the measured size + 10% once all six rooms have their cast). The cast (lib/cast, lib/ring, each room's cast) is never in the first load. LCP is reported against its ceilings (500 ms at 1440, 600 ms at 390); headless and
 // parallel runs make it too noisy to gate here, so the headed recordings (scripts/record.mjs) report it against the same ceilings.
 import { test, expect } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
@@ -25,7 +26,7 @@ test('Still tier: under 2 MB for the whole visit, measured', async ({ page }) =>
   expect(Object.keys(scene)).toContain('fleetright');
 });
 
-test('JS per visit: at most 225 KB gzip; LCP reported against its ceiling', async ({ page }, info) => {
+test('JS per visit: at most 275 KB gzip (interim); LCP reported against its ceiling', async ({ page }, info) => {
   test.setTimeout(90000);
   await page.addInitScript(() => { (window as unknown as { __lcp: number }).__lcp = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) (window as unknown as { __lcp: number }).__lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); });
   await page.goto('/?tier=high'); // every room's painter and the poster's code load on a WebGL tier: the heaviest visit
@@ -40,7 +41,7 @@ test('JS per visit: at most 225 KB gzip; LCP reported against its ceiling', asyn
   const seen = urls;
   info.annotations.push({ type: 'lcp', description: `${Math.round(lcp)} ms (ceiling ${ceiling} ms${lcp > ceiling ? ', OVER' : ''})` });
   console.log(`js: ${seen.length} files, ${(js / 1024).toFixed(1)} KB gzip per visit; LCP ${Math.round(lcp)} ms (ceiling ${ceiling} ms)`);
-  expect(js / 1024).toBeLessThanOrEqual(225);
+  expect(js / 1024).toBeLessThanOrEqual(275);
 });
 
 test('JS at first load: at most 190 KB gzip (the rooms load as they approach)', async ({ page }) => {
@@ -52,4 +53,21 @@ test('JS at first load: at most 190 KB gzip (the rooms load as they approach)', 
   let js = 0; for (const u of urls) js += gzipSync(await (await page.request.get(u)).body()).length;
   console.log(`js first load: ${urls.length} files, ${(js / 1024).toFixed(1)} KB gzip`);
   expect(js / 1024).toBeLessThanOrEqual(190);
+});
+
+// the living rooms' cast is its own chunk, fetched as its room approaches: none of it rides the first load. Two of its own words mark it
+// (the person's button class, from lib/cast; the crowd's scribble timer, from lib/ring), and both are seen once the room is reached
+test('the cast (crowds and micro-interactions) is not in the first load, and loads when its room approaches', async ({ page }) => {
+  test.setTimeout(90000);
+  const MARKS = ['cast-who', 'scribbleUntil'];
+  await page.goto('/?tier=high', { waitUntil: 'load' });
+  await page.waitForFunction(() => Object.keys((window as unknown as { __rooms?: { fetch: object } }).__rooms?.fetch ?? {}).length > 0, null, { timeout: 15000 });
+  const first = await page.evaluate(() => { const at = Math.min(...Object.values((window as unknown as { __rooms: { fetch: Record<string, number> } }).__rooms.fetch));
+    return [...new Set(performance.getEntriesByType('resource').filter((e) => e.startTime < at).map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]; });
+  for (const u of first) { const body = (await (await page.request.get(u)).body()).toString(); for (const m of MARKS) expect(body.includes(m), `${m} in first-load ${u}`).toBe(false); }
+  await page.goto('/bharatterminal?tier=high');
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as { __cast?: unknown }).__cast), { timeout: 20000 }).toBe(true);
+  const all = await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]);
+  const bodies = await Promise.all(all.map(async (u) => (await (await page.request.get(u)).body()).toString()));
+  for (const m of MARKS) expect(bodies.some((b) => b.includes(m)), `${m} loaded with the room`).toBe(true);
 });
