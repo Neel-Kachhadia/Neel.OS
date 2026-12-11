@@ -1,6 +1,4 @@
 import { test, expect, type Page } from '@playwright/test';
-// CI runs without a GPU (software GL, 2 workers per shard): the long scroll-through tests get three times as long there
-const SLOW = process.env.CI ? 3 : 1;
 // the ride and the arrival drawn exactly where the scroll puts them (no glide): these tests read a frame right after a jump (motion.spec covers the glide)
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => { (window as any).__streetSnap = true; }); });
 
