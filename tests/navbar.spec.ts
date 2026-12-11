@@ -1,0 +1,64 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// The navbar never covers a scene's signs: every painted sign, board heading and lettered plate (anchors.signs, read from the
+// painting's mockup by scripts/sign-anchors.mjs) and the case's title board at its tram stop stay clear of the bar's box, at every
+// stop and in every room, on both widths. The bar itself is compact and lets the scene show through.
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => { (window as unknown as { __streetSnap: boolean }).__streetSnap = true; }); });
+const ROOMS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin'];
+const at = (p: Page, id: string, k: number) => p.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
+type Box = { x: number; y: number; r: number; b: number };
+const hits = (a: Box, n: Box) => Math.min(a.r, n.r) - Math.max(a.x, n.x) > 0.5 && Math.min(a.b, n.b) - Math.max(a.y, n.y) > 0.5;
+
+/** The painted signs of a room, where they are on screen now: a probe at each corner inside the camera layer, so the stage's and the
+ *  camera's transforms are both taken into account. Only what is on screen and not under the room's panel counts. */
+const signs = (p: Page, id: string) => p.evaluate((id) => {
+  const e = (window as unknown as { __engine: { stages: { scene: string; map: { p: (q: number[]) => [number, number] }; vr: { anchors: Record<string, unknown> }; camEl: HTMLElement }[] } }).__engine;
+  const s = e.stages.find((x) => x.scene === id)!, q = (s.vr.anchors.signs as number[][][]) ?? [];
+  const panel = document.querySelector<HTMLElement>(`#${id} > .panel`), cut = panel && panel.style.clipPath.startsWith('inset(') ? parseFloat(panel.style.clipPath.slice(6)) + panel.getBoundingClientRect().top : innerHeight;
+  const probe = (pt: number[]) => { const [x, y] = s.map.p(pt), d = document.createElement('i'); d.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:0;height:0`; s.camEl.appendChild(d); const b = d.getBoundingClientRect(); d.remove(); return [b.left, b.top]; };
+  return { total: q.length, boxes: q.map((quad) => { const c = quad.map(probe), xs = c.map((v) => v[0]), ys = c.map((v) => v[1]); return { x: Math.min(...xs), y: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) }; })
+    .filter((b) => b.r > 0 && b.x < innerWidth && b.b > 0 && b.y < Math.min(innerHeight, cut)) };
+}, id);
+const navBox = (p: Page) => p.evaluate(() => { const b = document.querySelector('.topnav')!.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; });
+
+test('the navbar is compact and lets the scene through', async ({ page }) => {
+  await page.goto('/');
+  const s = await page.evaluate(() => { const n = document.querySelector<HTMLElement>('.topnav')!, c = getComputedStyle(n); return { h: n.offsetHeight, bg: c.backgroundColor, blur: c.backdropFilter || (c as unknown as { webkitBackdropFilter: string }).webkitBackdropFilter }; });
+  expect(s.h).toBeLessThanOrEqual(46); // the touch targets' 44 px, no more
+  const alpha = Number(s.bg.match(/[\d.]+(?=\)$)/)?.[0] ?? 1); expect(alpha).toBeLessThan(1); expect(alpha).toBeGreaterThanOrEqual(0.7); // translucent, still 4.5:1
+  expect(s.blur).toContain('blur');
+});
+
+for (const id of ROOMS) test(`${id}: no sign or title under the navbar, at its stop and in the room`, async ({ page }, info) => {
+  test.setTimeout(60000);
+  const phone = info.project.name === 'mobile-390';
+  await page.goto('/');
+  // the stop: the tram at the case's building, its title board on the signboard
+  await at(page, id, 0.2); await page.waitForTimeout(500);
+  const nav = await navBox(page);
+  const board = await page.evaluate((id) => [...document.querySelectorAll(`#${id} .tc-board > *`)].map((e) => { const b = e.getBoundingClientRect(); return { t: e.textContent, x: b.left, y: b.top, r: b.right, b: b.bottom }; }).filter((b) => b.r > b.x), id);
+  expect(board.length).toBeGreaterThan(0);
+  for (const b of board) expect.soft(hits(b, nav), `${id} stop: "${b.t}" under the navbar`).toBe(false);
+  // the room
+  if (phone) await page.locator(`#${id} .bench`).evaluate((b) => scrollTo(0, scrollY + b.getBoundingClientRect().top - innerHeight * 0.42));
+  else await at(page, id, 1.7);
+  await expect(page.locator(`#${id} [data-stage]`)).toHaveAttribute('data-loaded', 'on', { timeout: 20000 });
+  await page.waitForTimeout(900);
+  const r = await signs(page, id), nav2 = await navBox(page);
+  expect(r.total, 'the painting lists its signs').toBeGreaterThan(0);
+  for (const b of r.boxes) expect.soft(hits(b, nav2), `${id} room: a sign at ${Math.round(b.x)},${Math.round(b.y)}-${Math.round(b.r)},${Math.round(b.b)} under the navbar ${JSON.stringify(nav2)}`).toBe(false);
+});
+
+// windows of every shape on the desktop: the cover-fit crops the painting's top on a wide window; the safe area keeps the signs clear
+for (const [w, h] of [[1024, 600], [1280, 633], [1920, 1080], [2560, 1080], [2560, 1440]]) test(`rooms at ${w}x${h}: no sign under the navbar`, async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile-390', 'desktop sizes');
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: w, height: h }); await page.goto('/');
+  for (const id of ROOMS) {
+    await at(page, id, 1.7);
+    await expect(page.locator(`#${id} [data-stage]`)).toHaveAttribute('data-loaded', 'on', { timeout: 20000 });
+    await page.waitForTimeout(700);
+    const r = await signs(page, id), nav = await navBox(page);
+    for (const b of r.boxes) expect.soft(hits(b, nav), `${id} at ${w}x${h}: a sign at ${Math.round(b.x)},${Math.round(b.y)}-${Math.round(b.r)},${Math.round(b.b)} under the navbar`).toBe(false);
+  }
+});

@@ -6,7 +6,6 @@ import type { fleetright as Content, FrState } from '@/content/fleetright';
 import { C, along, hash, figure, crowd, birds, squash, SKIN, type Pt, type Anchor, type Who, type Figs } from '@/lib/sprites';
 import { Room } from './Room';
 
-const ALT = 'Painted street at dusk: the Fleet Lodge, a five-storey Art Deco lodging house with two wings of rooms around a stair tower, a reception window on the left, an inspector\'s booth by the door and a tariff board on the right.';
 const LIT = '#CDAE62', CLOTH = [C.ox, '#1F4B55', C.ink, '#175C39'], STYLE = 1.35; // street people a third larger than life, as in the painting
 const OUT = 2; // "Close floor 3"
 
@@ -86,7 +85,7 @@ export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content }) {
 
   const pct = Math.round(load * 100);
   return (
-    <Room id="fleetright" m={m} alt={ALT} c={c} live={c.live[state]} shows={(show) => show === 'any' || show === verdict} states={[['Floor 3', out ? 'closed' : 'open']]} controls={<>
+    <Room id="fleetright" m={m} alt={c.alt} c={c} live={c.live[state]} shows={(show) => show === 'any' || show === verdict} states={[['Floor 3', out ? 'closed' : 'open']]} controls={<>
       <label className="range"><span>{c.controls.crowd}</span><input type="range" min={0} max={100} value={pct} aria-valuetext={`${pct}% of the street`} onChange={(e) => setLoad(+e.target.value / 100)} /></label>
       <button className="plate" onClick={() => setOut(!out)}>{out ? c.controls.reopen : c.controls.floor}</button>
       {/* fires once: stamped while the inspector's verdict shows, then ready again */}

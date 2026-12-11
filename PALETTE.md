@@ -14,6 +14,7 @@ Warm painted world on top, cold forensic truth underneath. The switch between th
 | dusk teal | `#1F4B55` | cinema shadows, building shade, dark text panels |
 | sky teal | `#3E7A80` | painted dusk sky, distance; graphic only |
 | board rise | `#6FC58C` | lit "up" figures on the dark ticker board |
+| nav rise | `#B0DFC0` | board rise lightened for the translucent navbar (case name, current page, hover) |
 | board fall | `#E27A78` | lit "down" figures on the dark ticker board (ink ground only) |
 
 ## Underneath: "Forensic"
@@ -45,6 +46,7 @@ Body text needs 4.5:1, large text (≥ 24 px, or ≥ 18.7 px bold) and UI marks 
 | board rise on ledger ink | 7.81 | body |
 | board fall on ledger ink | 5.67 | body |
 | board rise on dusk teal | 4.57 | body |
+| nav rise on the navbar (74% ledger ink over white, worst case) | 4.69 | body |
 | X-ray line on X-ray ground | 15.52 | body |
 | UV mark on X-ray ground | 13.78 | body |
 | X-ray mid on X-ray ground | 7.98 | body |

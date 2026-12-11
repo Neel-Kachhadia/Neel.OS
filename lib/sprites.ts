@@ -32,8 +32,23 @@ export type Who = {
   file?: string; // a case file carried under the near arm (the Investigator)
   /** walking: how far into the stride (1 = full stride, 0 = standing, feet together); settles between the two in a few frames */
   gait?: number;
-  /** headwear over the head: a pheta (turban) or a black topi */
-  hat?: 'pheta' | 'topi';
+  /** headwear over the head: a pheta (turban), a black topi, a white Gandhi cap, or a Parsi broker's dark cap */
+  hat?: 'pheta' | 'topi' | 'gandhi' | 'parsi';
+  /** the trading ring's hand signals: the near arm raised (0 down .. 1 high over the head), the palm turned in (buy) or out (sell),
+   *  and how many fingers are held up (quantity or price) */
+  raise?: number; palm?: 'in' | 'out'; fingers?: number;
+  /** the mouth open mid-shout (0 shut .. 1 wide) */
+  mouth?: number;
+  /** a small exchange badge pinned on the chest (its colour) */
+  badge?: string;
+  /** a small pad held at the chest in the far hand, the near hand writing on it (`scribble` > 0: the pen moving); its colour
+   *  (paper for a broker's deal pad, oxblood for a clerk's sauda book) */
+  pad?: string; scribble?: number;
+  /** a dhoti (its colour) below the kurta or shirt, the shins bare under it */
+  dhoti?: string;
+  /** hands clasped under a cloth (its colour): the near hand forward at the waist, a cloth hanging over it, stirring as the fingers
+   *  talk underneath */
+  veil?: string;
   /** the upper body's lean about the hips (radians; + toward `face`): the feet stay where they are */
   lean?: number;
   /** where the near hand goes (screen px): holding a pole, reaching for a paper; the arm bends to it */
@@ -84,10 +99,26 @@ export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: num
   const ell = (u: number, v: number, ru: number, rv: number, c: string) => { const [a, b] = S(u, v); x.fillStyle = col(c); x.beginPath(); x.ellipse(a, b, ru * h, rv * h * (v > 0.45 ? 1 + breath : 1), 0, 0, 7); x.fill(); };
   const limb = (a: number[], b: number[], wd: number, c: string) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * wd / 2, ny = (dx / L) * wd / 2; poly([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], c); };
   let [far, near] = HANDS[pose] ?? HANDS.stand; if (walk) { far = [far[0] + sw * 0.09, far[1]]; near = [near[0] - sw * 0.09, near[1]]; }
+  // a pad at the chest: the far hand holds it, the near hand writes (the pen's small loops while scribbling)
+  const sc = w.scribble ?? 0;
+  if (w.pad) { far = seated ? [0.24, 0.6] : [0.15, 0.62]; near = [far[0] + 0.01 + 0.025 * Math.sin(t * 9 + seed) * sc, far[1] + 0.03 + 0.012 * Math.sin(t * 13 + seed * 2) * sc]; }
+  if (w.veil) near = [0.2, 0.55];
+  // a raised arm: the hand eased from where it was to high over the head, a little in front
+  const ra = Math.max(0, Math.min(1, w.raise ?? 0)); if (ra > 0) near = [near[0] + (0.13 - near[0]) * ra, near[1] + (1.15 - near[1]) * ra];
   // V lifts what is above the hips with the breath: undo it so the hand lands on the point (the hand is drawn 0.006 h low)
   if (w.grip) { const [gu, g0] = body(w.grip), gv = g0 - bob; near = [gu, gv > 0.45 ? 0.45 + (gv - 0.45) / (1 + breath) : gv]; }
   // a hand: a palm and a thumb on the side facing forward
-  const hand = (u: number, v: number) => { ell(u, v - 0.006, 0.021, 0.027, skin); ell(u + 0.016, v + 0.004, 0.009, 0.013, skin); };
+  const hand = (u: number, v: number) => {
+    // a signalling hand, open and held up: palm out (sell) shows its paler palm, tipped forward; palm in (buy) its back, tipped toward
+    // the face; the fingers held up count
+    if (ra > 0.6 && (u === near[0] && v === near[1])) {
+      const out = w.palm === 'out', tip = out ? 0.012 : -0.012, n = Math.max(0, Math.min(5, w.fingers ?? 5));
+      ell(u + tip * 0.5, v, 0.022, 0.024, out ? mixHex(skin, '#E8C9A8', 0.35) : skin);
+      for (let i = 0; i < n; i++) { const fu = u + tip - 0.016 + i * 0.008; limb([fu, v + 0.012], [fu + tip, v + 0.05 - Math.abs(i - 1.5) * 0.006], 0.0065, skin); }
+      if (n < 5) ell(u - 0.012, v + 0.014, 0.008, 0.01, shade(skin)); // the folded fingers' knuckles
+      return;
+    }
+    ell(u, v - 0.006, 0.021, 0.027, skin); ell(u + 0.016, v + 0.004, 0.009, 0.013, skin); };
   const arm = (hd: number[], c: string, wd = 0.045) => { const sh = [hd[0] > 0 ? 0.03 : -0.03, 0.79], el = w.grip && hd === near ? [(sh[0] + hd[0]) / 2 + 0.02 * Math.sign(hd[0] || 1), (sh[1] + hd[1]) / 2 - 0.05] : hd[1] > 0.95 ? [hd[0] * 0.6 + 0.05, 0.96] : hd[1] > 0.6 ? [hd[0] * 0.35 + 0.04, 0.64] : [hd[0] * 0.5, 0.65]; ell(sh[0], 0.78, wd * 0.62, wd * 0.62, c); limb(sh, el, wd, c); limb(el, hd, wd * 0.85, c); hand(hd[0], hd[1]); };
   const legs = (c: string, top = 0.5, wd = 0.062) => {
     // seated: a stool under the hips, thighs forward to the knee, shins down to the feet (a clerk behind a sill is clipped above them)
@@ -104,10 +135,14 @@ export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: num
   const head = () => { poly([[-0.022, 0.83], [0.022, 0.83], [0.02, 0.87], [-0.02, 0.87]], shade(skin)); ell(0.012, 0.915, 0.055, 0.064, skin);
     poly([[0.062, 0.93], [0.08, 0.905], [0.062, 0.9]], skin); ell(-0.012, 0.912, 0.011, 0.016, shade(skin));
     poly([[-0.05, 0.93], [0.06, 0.95], [0.06, 0.975], [0, 0.985], [-0.05, 0.965]], hair);
-    if (!mono) { ell(0.04, 0.922, 0.0075, 0.006, C.ink); poly([[0.032, 0.936], [0.054, 0.94], [0.052, 0.945], [0.03, 0.942]], hair); if (man) poly([[0.03, 0.886], [0.07, 0.888], [0.066, 0.878], [0.034, 0.877]], hair); } };
-  if (kind === 'kurta') { arm(far, shade(cloth)); legs(cloth2 === '#1F4B55' ? '#B9C4B0' : cloth2); torso(cloth, 0.3, 0.19, 0.25); arm(near, cloth); head(); poly([[-0.055, 0.955], [0.065, 0.955], [0.055, 1.0], [-0.045, 0.995]], C.paper); }
-  else if (kind === 'shirt') { arm(far, shade(cloth), 0.04); legs(cloth2, 0.5, 0.066); torso(cloth, 0.45, 0.2, 0.2); arm(near, cloth, 0.042); head(); }
-  else if (kind === 'jacket') { arm(far, shade(cloth2)); legs(shade(cloth2), 0.5, 0.064); torso(cloth2, 0.4, 0.21, 0.21); poly([[-0.012, 0.8], [0.024, 0.8], [0.006, 0.66]], C.paper); if (file) { poly([[-0.03, 0.69], [0.15, 0.67], [0.16, 0.52], [-0.02, 0.535]], C.ink); poly([[-0.02, 0.68], [0.14, 0.66], [0.15, 0.53], [-0.01, 0.545]], file); } arm(near, cloth2); head(); ell(0.012, 0.975, 0.095, 0.016, C.ink); poly([[-0.045, 0.975], [0.07, 0.975], [0.06, 1.04], [-0.035, 1.04]], C.ink); }
+    if (!mono) { ell(0.04, 0.922, 0.0075, 0.006, C.ink); poly([[0.032, 0.936], [0.054, 0.94], [0.052, 0.945], [0.03, 0.942]], hair); if (man) poly([[0.03, 0.886], [0.07, 0.888], [0.066, 0.878], [0.034, 0.877]], hair);
+      // mid-shout: the jaw drops and the mouth opens dark under the moustache
+      const mo = Math.max(0, Math.min(1, w.mouth ?? 0)); if (mo > 0.05) ell(0.05, 0.87 - mo * 0.008, 0.013, 0.004 + mo * 0.012, '#2A1512'); } };
+  // a dhoti: the cloth from the waist to the shins, gathered between the legs, the shins bare below
+  const dhoti = () => { if (!w.dhoti || seated) return; const fF = ft ? ft.near.u : 0.04, bF = ft ? ft.far.u : -0.024; poly([[-0.085, 0.52], [0.085, 0.52], [Math.max(fF, bF) + 0.06, 0.13], [(fF + bF) / 2, 0.2], [Math.min(fF, bF) - 0.05, 0.13]], w.dhoti); poly([[-0.02, 0.48], [0.03, 0.48], [0.05, 0.16], [0.0, 0.16]], shade(w.dhoti)); };
+  if (kind === 'kurta') { arm(far, shade(cloth)); legs(w.dhoti ? skin : cloth2 === '#1F4B55' ? '#B9C4B0' : cloth2); dhoti(); torso(cloth, 0.3, 0.19, 0.25); arm(near, cloth); head(); if (!w.hat) poly([[-0.055, 0.955], [0.065, 0.955], [0.055, 1.0], [-0.045, 0.995]], C.paper); }
+  else if (kind === 'shirt') { arm(far, shade(cloth), 0.04); legs(w.dhoti ? skin : cloth2, 0.5, w.dhoti ? 0.05 : 0.066); dhoti(); torso(cloth, 0.45, 0.2, 0.2); arm(near, cloth, 0.042); head(); }
+  else if (kind === 'jacket') { arm(far, shade(cloth2)); legs(shade(cloth2), 0.5, 0.064); torso(cloth2, 0.4, 0.21, 0.21); poly([[-0.012, 0.8], [0.024, 0.8], [0.006, 0.66]], C.paper); if (file) { poly([[-0.03, 0.69], [0.15, 0.67], [0.16, 0.52], [-0.02, 0.535]], C.ink); poly([[-0.02, 0.68], [0.14, 0.66], [0.15, 0.53], [-0.01, 0.545]], file); } arm(near, cloth2); head(); if (!w.hat) { ell(0.012, 0.975, 0.095, 0.016, C.ink); poly([[-0.045, 0.975], [0.07, 0.975], [0.06, 1.04], [-0.035, 1.04]], C.ink); } }
   // the tram's conductor: a khaki tunic buttoned to the neck, belted, khaki trousers; a ticket bag on a strap across him; a peaked cap
   else if (kind === 'conductor') { arm(far, shade(cloth)); legs(shade(cloth), 0.5, 0.064); torso(cloth, 0.42, 0.21, 0.21);
     poly([[-0.105, 0.52], [0.105, 0.52], [0.105, 0.495], [-0.105, 0.495]], '#3A2A1C'); for (const v of [0.76, 0.68, 0.6]) ell(0.012, v, 0.008, 0.008, '#3A2A1C');
@@ -117,6 +152,18 @@ export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: num
   else { arm(far, skin, 0.04); legs(skin, 0.37, 0.055); poly([[-0.09, 0.5], [0.09, 0.5], [0.1, 0.36], [-0.1, 0.36]], cloth2); torso(cloth, 0.48, 0.18, 0.19); poly([[0.07, 0.8], [0.09, 0.78], [-0.07, 0.5], [-0.09, 0.52]], '#5E4B2A'); poly([[-0.13, 0.55], [-0.04, 0.55], [-0.04, 0.43], [-0.13, 0.43]], '#5E4B2A'); arm(near, skin, 0.04); head(); }
   if (w.hat === 'pheta') { ell(0.0, 0.975, 0.072, 0.042, cloth2); poly([[-0.07, 0.96], [0.07, 0.965], [0.06, 1.0], [-0.06, 1.0]], cloth2); poly([[-0.07, 0.975], [-0.13, 0.9], [-0.1, 0.89], [-0.055, 0.96]], cloth2); }
   if (w.hat === 'topi') poly([[-0.055, 0.955], [0.065, 0.955], [0.055, 1.0], [-0.045, 0.995]], C.ink);
+  // the Gandhi cap: white khadi, a boat shape with a crease along its crown
+  if (w.hat === 'gandhi') { poly([[-0.06, 0.95], [0.07, 0.952], [0.06, 1.0], [-0.05, 0.998]], C.paper); poly([[-0.05, 0.99], [0.06, 0.992], [0.06, 1.0], [-0.05, 0.998]], shade(C.paper)); }
+  // a Parsi broker's cap: tall, dark, its crown sloping back
+  if (w.hat === 'parsi') { poly([[-0.058, 0.952], [0.066, 0.952], [0.05, 1.05], [-0.07, 1.035]], '#1B1414'); poly([[-0.058, 0.952], [0.066, 0.952], [0.066, 0.966], [-0.058, 0.966]], '#3A2A24'); }
+  // the exchange badge, pinned on the chest's near side
+  if (w.badge) { const [bx, by] = [0.045, 0.7]; poly([[bx - 0.018, by + 0.016], [bx + 0.018, by + 0.016], [bx + 0.018, by - 0.016], [bx - 0.018, by - 0.016]], w.badge); ell(bx, by, 0.006, 0.006, C.ink); }
+  // the pad or the sauda book, in the far hand at the chest (drawn over the near arm's sleeve, under the writing hand)
+  if (w.pad) { const [pu, pv] = far; poly([[pu - 0.035, pv - 0.035], [pu + 0.055, pv - 0.03], [pu + 0.055, pv + 0.05], [pu - 0.035, pv + 0.045]], w.pad); if (w.pad !== C.paper) poly([[pu - 0.035, pv - 0.035], [pu - 0.02, pv - 0.034], [pu - 0.02, pv + 0.046], [pu - 0.035, pv + 0.045]], shade(w.pad));
+    for (let i = 0; i < 3; i++) poly([[pu - 0.02, pv + 0.025 - i * 0.018], [pu + 0.04, pv + 0.026 - i * 0.018], [pu + 0.04, pv + 0.022 - i * 0.018], [pu - 0.02, pv + 0.021 - i * 0.018]], w.pad === C.paper ? '#55604F' : '#D9C9A0');
+    hand(near[0], near[1]); poly([[near[0] - 0.004, near[1] + 0.03], [near[0] + 0.004, near[1] + 0.03], [near[0] + 0.012, near[1] - 0.01], [near[0] + 0.006, near[1] - 0.012]], C.ink); }
+  // hands clasped under a cloth: the cloth hangs over the near hand (and the other's, met at the same place), stirring
+  if (w.veil) { const st = Math.sin(t * 2.3 + seed) * 0.008, [cu, cv] = near; poly([[cu - 0.07, cv + 0.06], [cu + 0.08, cv + 0.065 + st], [cu + 0.1 + st, cv - 0.09], [cu + 0.01, cv - 0.11 - st], [cu - 0.08, cv - 0.08]], w.veil); poly([[cu - 0.07, cv + 0.06], [cu + 0.08, cv + 0.065 + st], [cu + 0.075, cv + 0.045], [cu - 0.065, cv + 0.04]], shade(w.veil)); }
   if (pose === 'read') poly([[0.08, 0.55], [0.3, 0.57], [0.29, 0.8], [0.07, 0.78]], C.paper);
   if (pose === 'bag') poly([[0, 0.4], [0.1, 0.4], [0.1, 0.49], [0, 0.49]], '#4A2226');
   const out: Drawn = { near: S(near[0], near[1]), far: S(far[0], far[1]), papers: [] };

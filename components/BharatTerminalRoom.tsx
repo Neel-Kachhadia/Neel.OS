@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, createBoard, type Mode } from '@/lib/bharatterminal-sim';
 import type { bharatterminal as Content, BtState } from '@/content/bharatterminal';
-import { C, along, hash, crowd, dust, springEase, figure, type Pt, type Anchor, type Figs } from '@/lib/sprites';
+import { C, along, hash, crowd, fan, springEase, figure, STRIDE, type Pt, type Anchor, type Figs } from '@/lib/sprites';
+import { createRing, drawRail, beam, drawBeam, type Ring, type RingGeo, type Beam } from '@/lib/ring';
 import { spring, step } from '@/lib/spring';
 import { Room, Segmented } from './Room';
 import { loadChalk, chalkSprite, chalkBudget, smudgeSprite, drawSprite, drawChalking, aspectOf } from '@/lib/chalk';
 
-const ALT = 'Painted quote hall of a Dalal Street broker\'s office in the evening: a slate quote board in three panels listing six Bombay scrips by their old short names (TISCO, Bom. Dyeing, A.C.C., Tata Power, Bom. Burmah, Mahindra) with columns Prev, Last, Change and At, the prices chalked by hand, a hanging sign reading Bhav, Quotations, in rupees, a brass plate under the middle panel saying the prices are invented and not market data, ladders standing between the panels, two clerks on the right-hand ladders wiping and chalking figures, a brass-rimmed wall clock, a steel cupboard marked Records, the feed\'s ticker machine under a glass dome on a pedestal with its cable running to the wall, a window onto the building across the street at dusk, a broker reading the evening paper by it, clerks at two desks of ticker machines and telephones, and in the foreground a desk with the evening paper and a coil of ticker tape.';
 const BRASS = '#A9853F', RISE = '#6FC58C', FALL = '#E27A78', CHALK = '#E3EADC';
 
 type Q = [number, number][];
@@ -60,7 +60,10 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
     // events as motion: the feed lever on a spring, the boy's ladder rolling to the wipe, a refused card swinging under the clock, chalk written on
     const lever = spring(1, 120, 0.45), ev = { wasCut: false, cutAt: -1e9, wasExpired: false, wasLimited: false, limitAt: -1e9, wheel: 0, tape: 0 };
     // the board as painted up: what is chalked, and the two clerks who change it by hand (lib/bharatterminal-sim createBoard)
-    const board = createBoard(sim.current.view().tiles), sprites: (HTMLCanvasElement | null)[] = [];
+    const board = createBoard(sim.current.view().tiles, false, (m.variants.desktop.anchors.rowFeet as number[]) ?? undefined), sprites: (HTMLCanvasElement | null)[] = [];
+    // the trading ring below the boards (lib/ring.ts): one crowd per painting variant (its camera), stepped while the room is drawn;
+    // under reduced motion it is never stepped, so it stands as a still tableau (the same one the Still views bake)
+    const rings = new Map<unknown, Ring>(), beams = new Map<unknown, Beam[]>(), TABLEAU = 12;
     const reduced = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
     (window as unknown as { __btBoard?: unknown }).__btBoard = board;
     // the board's chalk font is fetched only when the board is drawn live (idle time on a WebGL tier, or here on a switch from Still;
@@ -73,23 +76,33 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
       // the moment the last tick runs out, the camera goes to the board
       if (v.spotExpired && !ev.wasExpired && v.feed === 'cut') engine.push('bharatterminal', (A.tiles as number[][][])[3][0], 0.12); ev.wasExpired = v.spotExpired;
       if (v.limited && !ev.wasLimited) { ev.limitAt = now; engine.push('bharatterminal', 'clock'); } ev.wasLimited = v.limited;
-      // the hall alive: dust in the lamplight, the clerks and the broker breathing, the runner crossing in front of the feed
-      (A.dust as Pt[] | undefined)?.forEach(([x, y, rx0, ry0], i) => { const [X, Y] = P([x, y]); dust(sx, X, Y, rx0 * k, ry0 * k, now + i * 7, 10, '#E8E2C4', 1.6 * k); });
-      const walk = A.walk as Pt[];
-      crowd(sx, A.people as Anchor[], P, k, now, (a) => { if (a.role === 'walk.r') { const u = (now * 0.05) % 1, e = u < 0.5 ? u * 2 : 2 - u * 2, x = walk[0][0] + (walk[1][0] - walk[0][0]) * (e * e * (3 - 2 * e)); return { dx: x - a.x, phase: now * 1.3, face: u < 0.5 ? 1 : -1, pose: 'walk' }; } }, A.figures as Figs);
+      // the hall alive: daylight through the tall windows in slow shafts with dust turning in them, the fans, the ring
+      const still = reduced(), clockT = still ? TABLEAU : now;
+      // (soft beams from the windows, painted once per painting variant: lib/ring beam; the motes turn inside them)
+      let bm = beams.get(A); if (!bm) beams.set(A, (bm = ((A.shafts as { q: Pt[]; l: number[] }[] | undefined) ?? []).map((o) => beam(o))));
+      bm.forEach((o, i) => drawBeam(sx, o, P, k, 1 + (still ? 0 : 0.2 * Math.sin(now * 0.21 + i * 1.7)), clockT + i * 7));
+      (A.fans as Pt[] | undefined)?.forEach(([x, y, r], i) => { const [X, Y] = P([x, y]); fan(sx, X, Y, r * k, clockT * 0.3 + i); });
+      crowd(sx, A.people as Anchor[], P, k, clockT, undefined, A.figures as Figs);
+      const geo = A.ring as RingGeo | undefined;
+      if (geo) {
+        let ring = rings.get(A); if (!ring) { ring = createRing(geo, { brokers: (A.brokers as number) ?? 24 }); for (let i = 0; i < TABLEAU * 30; i++) ring.step(1 / 30); rings.set(A, ring); }
+        if (!still) ring.step(dt);
+        drawRail(sx, geo, P, k, 'far'); ring.draw(sx, P, k, clockT); drawRail(sx, geo, P, k, 'near');
+        (window as unknown as { __ring?: Ring }).__ring = ring;
+      }
 
       // the board: prices chalked into the windows under the painted headings, changed only by hand. A figure whose time runs out is
       // wiped into a haze at once (never left up stale); a new figure waits for its clerk, who climbs to its row, wipes the old one with
       // his duster and chalks the new one stroke by stroke (0.6-1 s). Reduced motion: a quick crossfade. A guess is chalked like a
       // price, its band stamped GUESSED for as long as it shows.
       const tiles = A.tiles as number[][][], names = A.names as number[][][], cols = (A.tileGrid as number[])[1];
-      board.step(v.tiles, s.t, reduced()); chalkBudget(8);
+      board.step(v.tiles, s.t, still); chalkBudget(8);
       const colOf = (t: { col: number; up?: boolean }) => (t.col === 4 && t.up !== undefined ? (t.up ? RISE : FALL) : CHALK);
       const sprite = (i: number, s2: string | null, guessed: boolean, up?: boolean) => { if (s2 === null) return null; const c = guessed ? CHALK : colOf({ col: v.tiles[i].col, up }), sp = chalkSprite(s2, c, asp(i), { seed: i, rub: 0.3 }); return sp ?? sprites[i]; };
       const winOf = (i: number) => quad(tiles[v.tiles[i].row * cols + v.tiles[i].col], map), asp = (i: number) => aspectOf(winOf(i));
-      const hands: ([number, number] | null)[] = board.clerks.map(() => null);
+      const hands: ([number, number] | null)[] = [null];
       v.tiles.forEach((t, i) => {
-        const b = board.tiles[i], j = b.job, win = winOf(i), ci = board.clerks.findIndex((c) => c.tile === i);
+        const b = board.tiles[i], j = b.job, win = winOf(i), ci = board.clerk.tile === i ? 0 : -1;
         if (b.guessed || j?.guessed) { const strip = quad(names[t.row * cols + t.col], map); sx.fillStyle = C.ox; path(sx, strip); sx.fill(); text(sx, strip, 'GUESSED', C.paper, 0.78); }
         if (b.shown !== null && !j) { sprites[i] = sprite(i, b.shown, b.guessed, b.up); drawSprite(sx, win, sprites[i]); return; }
         if (!j) { if (b.wiped > -1e9) drawSprite(sx, win, smudgeSprite(CHALK, asp(i), i)); return; }
@@ -104,18 +117,16 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
         drawSprite(sx, win, smudgeSprite(CHALK, asp(i), i)); const sp = sprite(i, j.to, j.guessed, j.up), tip = drawChalking(sx, win, sp, j.p);
         sx.fillStyle = C.paper; sx.fillRect(tip[0] - 1.2 * k, tip[1] - 3.5 * k, 2.4 * k, 4 * k); if (ci >= 0) hands[ci] = tip;
       });
-      // the clerks on their ladders (the two at the right: LAST and CHANGE from the third, AT from the fourth), climbing to the row they
-      // work; the hand at work holds the duster or the chalk. Behind the clerks' desk and the feed's pedestal (cut out)
-      { const slots = A.slots as number[][], feet = A.rowFeet as number[], hC = ((A.clerkH as number) ?? (A.boyH as number) * 1.25) * k;
-        sx.save(); sx.beginPath(); sx.rect(-1e4, -1e4, 2e4, 2e4); for (const o of [A.desk, A.pedestal]) if (o) { quad(o as Pt[], map).forEach(([a, b], j) => (j ? sx.lineTo(a, b) : sx.moveTo(a, b))); sx.closePath(); } sx.clip('evenodd');
-        board.clerks.forEach((c, n) => {
-          const sl = slots[c.slot], r0 = Math.floor(c.row), r1 = Math.min(feet.length - 1, r0 + 1), y = feet[r0] + (feet[r1] - feet[r0]) * (c.row - r0);
-          const [X, Y] = P([sl[0] + (sl[2] - sl[0]) * y, sl[1] + (sl[3] - sl[1]) * y]), hd = hands[n], face = hd ? Math.sign(hd[0] - X) || -1 : -1;
-          // leaning off the ladder toward the figure, as far as it takes (at most 0.35 rad)
-          const lean = hd ? Math.min(0.35, Math.max(0, (Math.abs(hd[0] - X) - hC * 0.3) / (hC * 0.6))) : 0;
-          figure(sx, A.figures as Figs, 'clerk', X, Y, hC, { kind: 'shirt', pose: 'stand', face, lean, grip: hd ?? undefined, skin: n ? '#8A5A3A' : '#7A5236', cloth: n ? '#C9B78A' : C.paper, cloth2: '#1F4B55', t: now, seed: 41 + n });
-        });
-        sx.restore(); }
+      // the board clerk, an exchange employee: up his ladder to the row he works, down and along the floor to the other ladder (his legs
+      // driven by the distance walked: no sliding); the hand at work holds the duster or the chalk
+      { const slots = A.slots as number[][], hC = ((A.clerkH as number) ?? (A.boyH as number) * 1.25) * k, c = board.clerk, hd = hands[0];
+        const s0 = Math.floor(c.pos), s1 = Math.min(slots.length - 1, s0 + 1), f = c.pos - s0, sl = slots[s0].map((v, j) => v + (slots[s1][j] - v) * f);
+        const [X, Y] = P([sl[0] + (sl[2] - sl[0]) * c.up, sl[1] + (sl[3] - sl[1]) * c.up]), walking = c.up < 1e-3 && Math.abs(c.pos - Math.round(c.pos)) > 1e-3;
+        const toSlot = c.tile >= 0 ? (v.tiles[c.tile].col === 5 ? 3 : 2) : c.pos, face = walking ? (toSlot > c.pos ? 1 : -1) : hd ? Math.sign(hd[0] - X) || -1 : -1;
+        const lean = hd ? Math.min(0.35, Math.max(0, (Math.abs(hd[0] - X) - hC * 0.3) / (hC * 0.6))) : 0;
+        const gap = Math.abs(P([slots[s1][0], slots[s1][1]])[0] - P([slots[s0][0], slots[s0][1]])[0]) || 1;
+        figure(sx, A.figures as Figs, 'clerk', X, Y, hC, { kind: 'shirt', pose: walking ? 'walk' : 'stand', phase: walking ? (c.walked * gap) / (STRIDE * hC) : 0, gait: walking ? 1 : 0, face, lean, grip: hd ?? undefined, skin: '#7A5236', cloth: C.paper, cloth2: '#1F4B55', badge: '#A9853F', t: clockT, seed: 41 });
+      }
 
       // the clock: hours and minutes of the (compressed) session; while the exchange refuses, a card swings under it
       { const [cx, cy, cr] = A.clock as number[], [X, Y] = P([cx, cy]), R = cr * k, sec = v.session, hand = (a: number, l: number, w: number) => { sx.strokeStyle = C.ink; sx.lineWidth = w; sx.lineCap = 'round'; sx.beginPath(); sx.moveTo(X, Y); sx.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); sx.stroke(); };
@@ -166,7 +177,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
 
   const shows = (show: string) => show === 'any' || show === view.board || show === view.feed || show === view.chain;
   return (
-    <Room id="bharatterminal" m={m} alt={ALT} c={c} live={c.live[view.state]} shows={shows} states={[['Feed', cut ? 'cut' : 'live'], ['Option chain', view.limited ? 'refused' : 'fetched']]} controls={<>
+    <Room id="bharatterminal" m={m} alt={c.alt} c={c} live={c.live[view.state]} shows={shows} states={[['Feed', cut ? 'cut' : 'live'], ['Option chain', view.limited ? 'refused' : 'fetched']]} controls={<>
       <Segmented label={c.controls.mode} value={mode} onChange={setMode} options={c.modes} />
       <button className="plate" onClick={() => setCut(!cut)}>{cut ? c.controls.restore : c.controls.cut}</button>
       {/* fires once: stamped while the exchange refuses */}

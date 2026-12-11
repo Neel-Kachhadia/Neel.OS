@@ -25,6 +25,8 @@ const unhedged = part('artc.trial.unhedged', '154.111 ms'), hedged = part('artc.
 const attempts = part('artc.attempts', 'at most two active attempts and three total attempts');
 
 export const artc = {
+  /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
+  alt: 'Painted street scene: the Central Telegraph Exchange with three counters, A1, A2 and A3, under striped awnings. A queue waits at A2 and runs out across the pavement; a news stand, a lamp post and a bicycle stand in the foreground.',
   caseNo: 'Case No. 1',
   question: ['Who held up', 'request #4,812?'],
   headline: 'Traffic that routes around trouble',

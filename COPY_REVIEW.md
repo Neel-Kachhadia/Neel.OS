@@ -93,7 +93,7 @@ The simulation line "What the README guarantees is below." is approved and not l
 | bharatterminal.caption | [DRAFT] Time runs 6 times faster and every price is invented. The README keeps the latest NIFTY tick for {15–60 s} (here, the shortest) and an option chain for {15 s}. {BharatTerminal does not place live broker orders and is not financial advice.} | 280 |
 | bharatterminal.live.live | [DRAFT] The feed is live. The top row is chalked up by hand from the ticks, and the other rows are fetched again before their time runs out. Every price here is invented. | 180 |
 | bharatterminal.live.live-guess | Guessing is on, but nothing has run out yet: every price on the board still came from a source. | 180 |
-| bharatterminal.live.cut-wait | [DRAFT] The feed is cut. The top row’s last prices stay up only until their time runs out; then they are wiped. | 180 |
+| bharatterminal.live.cut-wait | [DRAFT] The feed is cut. The top row’s last prices stay up only until their time runs out; then the clerk wipes them off. | 180 |
 | bharatterminal.live.cut-blank | [DRAFT] The feed is cut and its last prices have run out, so the top row is blank. Nothing is guessed in their place. | 180 |
 | bharatterminal.live.cut-guess | The feed is cut and its last prices have run out. The board now shows guesses that look like prices, each stamped GUESSED. This is what BharatTerminal's rule forbids. | 180 |
 | bharatterminal.live.limited-blank | [DRAFT] The exchange is refusing option-chain requests. The board’s other rows ran out and stay blank until a request succeeds. | 180 |
@@ -150,6 +150,17 @@ The simulation line "What the README guarantees is below." is approved and not l
 | bharatterminal.lamp.ticker | The ticker machine, opened: its type wheel prints each NIFTY tick onto the tape, and each tick is marked with how long it may be kept. A tick past its time is torn off, never printed again. |
 | bharatterminal.lamp.wallclock | The clock's movement: a wheel that turns once for each option-chain fetch. When the exchange refuses a fetch, the wheel runs down and the option rows go blank. |
 | bharatterminal.lamp.almirah | The steel cupboard, X-rayed: three drawers for the three local stores (live prices, history, alerts) and a locked box for the broker keys. Nothing in it leaves the room. |
+
+**Scenery: the trading ring** (bazaar-atmosphere, 2026-12-10; painted into the scene; all new, all [DRAFT]):
+
+| where | current text |
+|---|---|
+| notice board by RECORDS, heading | [DRAFT] BHAV COPY |
+| bhav copy rows | [DRAFT] TISCO 212.50 · BOM. DYEING 487.25 · A.C.C. 268.00 · TATA POWER 148.75 · BOM. BURMAH 331.50 · MAHINDRA 96.25 (the board's own invented Prev figures; the scrips are the board's, already sourced above) |
+| bhav copy footer | [DRAFT] PRICES INVENTED |
+| scene description (alt text) | [DRAFT] Painted trading hall of a Bombay share bazaar by day, seen from a gallery … (components/BharatTerminalRoom.tsx `ALT`; describes the ring, the jobbers, the one board clerk, the bench clerks with red books, the kerb traders, the bhav copy) |
+
+No dates, trading hours or historical claims appear on any new sign. The handshake under a cloth (two brokers by the ring's far corner) is painted but not yet pointed to; it is a Phase 3 easter-egg candidate.
 
 ## Case No. 6 · NeuroFin
 

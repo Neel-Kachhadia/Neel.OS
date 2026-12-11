@@ -11,6 +11,8 @@ const TTL = 'Design statement · a typical cache time, not a measurement';
 export type BtState = 'live' | 'live-guess' | 'cut-wait' | 'cut-blank' | 'cut-guess' | 'limited-blank' | 'limited-guess' | 'back' | 'back-guess';
 
 export const bharatterminal = {
+  /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
+  alt: 'Painted trading hall of a Bombay share bazaar by day, seen from a gallery: tall windows letting in shafts of daylight, slow ceiling fans, dust in the light. On the far wall a slate quote board in three panels lists six Bombay scrips by their old short names (TISCO, Bom. Dyeing, A.C.C., Tata Power, Bom. Burmah, Mahindra) with columns Prev, Last, Change and At, the prices chalked by hand; a hanging sign reads Bhav, Quotations, in rupees, and a brass plate under the middle panel says the prices are invented and not market data. One clerk on a ladder chalks a figure now and then. Below the board, inside a wooden rail, a crowd of brokers in white shirts, dhotis and Gandhi caps, a few in dark coats and caps, each with a small exchange badge, gather around three jobbers with their arms raised, signalling with their palms and fingers and calling out bids; after a deal they scribble on small pads, and torn slips litter the floor. Two clerks on a bench at the edge copy deals into small red books. Three traders talk quietly by the door. A brass-rimmed wall clock, a steel cupboard marked Records with a printed Bhav Copy pinned beside it (its prices invented and labelled so), and the feed\'s ticker machine under a glass dome on a pedestal. In the foreground, the gallery\'s desk with a folded paper and a coil of ticker tape.',
   caseNo: 'Case No. 5',
   question: ['The vanishing', 'data'],
   headline: 'Missing data stays missing',
@@ -26,7 +28,7 @@ export const bharatterminal = {
   live: {
     live: ['The feed is live. The top row is chalked up by hand from the ticks, and the other rows are fetched again before their time runs out. Every price here is invented.'] as Seg[],
     'live-guess': ['Guessing is on, but nothing has run out yet: every price on the board still came from a source.'] as Seg[],
-    'cut-wait': ['The feed is cut. The top row’s last prices stay up only until their time runs out; then they are wiped.'] as Seg[],
+    'cut-wait': ['The feed is cut. The top row’s last prices stay up only until their time runs out; then the clerk wipes them off.'] as Seg[],
     'cut-blank': ['The feed is cut and its last prices have run out, so the top row is blank. Nothing is guessed in their place.'] as Seg[],
     'cut-guess': ['The feed is cut and its last prices have run out. The board now shows guesses that look like prices, each stamped GUESSED. This is what BharatTerminal\'s rule forbids.'] as Seg[],
     'limited-blank': ['The exchange is refusing option-chain requests. The board’s other rows ran out and stay blank until a request succeeds.'] as Seg[],

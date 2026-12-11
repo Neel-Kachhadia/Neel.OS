@@ -13,6 +13,8 @@ export type NfState = 'sorted' | 'sorted-payday' | 'sorted-low' | 'sorted-festiv
 export const KINDS: Record<Kind, string> = { salary: 'salary', groceries: 'groceries', travel: 'travel', rent: 'rent', bills: 'bills', festival: 'festival' };
 
 export const neurofin = {
+  /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
+  alt: 'Painted account shop in the evening, seen across the counter: in the middle the clerk\'s sloped desk with a large open ledger, ruled in four columns (kind, particulars, rupees, paid from) and written in ink; beside it the merchant\'s spike and a cash register with brass keys; behind, three tins lettered savings, spending and goals on a ledge, the evening paper folded over the shelf rail and a wall calendar; over the shelves a sign, Accounts & Advice, with the firm\'s name in Gujarati beneath. The clerk, the merchant and the cashier stand behind the counter; errand boys bring bills in from the street.',
   caseNo: 'Case No. 6',
   question: ['Follow the', 'money'],
   headline: 'Every rupee sorted first',

@@ -7,7 +7,6 @@ import { C, along, hash, slip, crowd, dust, fan, flutter, type Pt, type Anchor, 
 import { spring, step, type Spring } from '@/lib/spring';
 import { Room, Segmented } from './Room';
 
-const ALT = 'Painted newsroom: a copy desk with a rack marked CHAT and BATCH, a teleprinter printing four lines of copy at once, a "held over" basket, and an edition board with a clock on the back wall. In the foreground, the night editor\'s desk with a typewriter and a spike.';
 
 export function InferScaleRoom({ m, c: inferscale, input: isSimInput }: { m: Manifest; c: typeof IS; input: typeof ISInput }) {
   const [policy, setPolicy] = useState<Policy>('fifo');
@@ -61,7 +60,7 @@ export function InferScaleRoom({ m, c: inferscale, input: isSimInput }: { m: Man
   }, []);
 
   return (
-    <Room id="inferscale" m={m} alt={ALT} c={inferscale} live={inferscale.live[policy]} shows={(show) => show === policy || show === 'any'} controls={
+    <Room id="inferscale" m={m} alt={inferscale.alt} c={inferscale} live={inferscale.live[policy]} shows={(show) => show === policy || show === 'any'} controls={
       <Segmented label="Queue order" value={policy} onChange={setPolicy} options={inferscale.policies} />
     } />
   );

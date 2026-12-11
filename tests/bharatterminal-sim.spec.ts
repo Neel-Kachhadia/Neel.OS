@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createSim, createBoard, seconds, clock, chalkTime, SPEED, SCRIPS, WIPE, FADE, type Tile } from '../lib/bharatterminal-sim';
+import { createSim, createBoard, seconds, clock, chalkTime, SPEED, SCRIPS, WIPE, FADE, PACE, type Tile } from '../lib/bharatterminal-sim';
 import { bharatterminal } from '../content/bharatterminal';
 
 const make = () => createSim(bharatterminal.simInput);
@@ -14,6 +14,21 @@ test('the times come from the README cells as quoted', () => {
   const s = make(); expect(s.tickTtl * SPEED).toBeCloseTo(15); expect(s.chainTtl * SPEED).toBeCloseTo(15);
 });
 
+test('an unchanged price shows a plain dash in neutral chalk; a rise is +, green, a fall is −, red', () => {
+  let flat = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const s = createSim({ ...bharatterminal.simInput, seed });
+    for (let k = 1; k <= 30; k++) { s.advance(k * 0.5); const v = s.view();
+      for (let r = 0; r < SCRIPS.length; r++) {
+        const at = (n: string) => v.tiles.find((x) => x.row === r && x.name === n)!, last = at('LAST'), ch = at('CHANGE');
+        if (last.text === null) { expect(ch.text).toBeNull(); continue; }
+        if (last.text === at('PREV').text) { flat++; expect(ch.text).toBe('—'); expect(ch.up).toBeUndefined(); expect(last.up).toBeUndefined(); }
+        else { expect(ch.up).toBe(ch.text!.startsWith('+')); expect(ch.text).not.toBe('—'); }
+      } }
+  }
+  expect(flat).toBeGreaterThan(0); // the case comes up (TISCO showed +0.00 in green)
+});
+
 test('the board is period-correct: six scrips, PREV / LAST / CHANGE / AT, two decimals, times like 10.45, nothing from options', () => {
   const s = make(); s.advance(8); const v = s.view();
   expect(SCRIPS.map((x) => x.name)).toEqual(['TISCO', 'BOM. DYEING', 'A.C.C.', 'TATA POWER', 'BOM. BURMAH', 'MAHINDRA']);
@@ -23,7 +38,7 @@ test('the board is period-correct: six scrips, PREV / LAST / CHANGE / AT, two de
     expect(x.name).not.toMatch(/NIFTY|STRIKE|CALL|PUT|IV|EXPIRY/);
     if (x.text === null) continue;
     if (x.name === 'AT') expect(x.text).toMatch(/^\d{1,2}\.\d{2}$/);
-    else if (x.name === 'CHANGE') expect(x.text).toMatch(/^[+−][\d,]+\.\d{2}$/);
+    else if (x.name === 'CHANGE') expect(x.text).toMatch(/^([+−][\d,]+\.\d{2}|—)$/);
     else expect(x.text).toMatch(/^[\d,]+\.\d{2}$/);
     expect(x.text).not.toMatch(/₹|%|:/);
   }
@@ -86,42 +101,64 @@ test('the invented path is seeded: the same seed gives the same board', () => {
 
 /** Run the sim and its painted board together at 60 frames a second, recording every frame. */
 function run(secs: number, script: (s: ReturnType<typeof make>, t: number) => void = () => {}, rm = false) {
-  const s = make(); s.advance(6); const board = createBoard(s.view().tiles, rm); const frames: { t: number; tiles: Tile[]; b: { shown: string | null; job: string | null; p: number; until: number }[]; writing: number }[] = [];
+  const s = make(); s.advance(6); const board = createBoard(s.view().tiles, rm); const frames: { t: number; tiles: Tile[]; b: { shown: string | null; job: string | null; p: number; until: number }[]; writing: number; clerk: { pos: number; up: number } }[] = [];
   for (let f = 0; f < secs * 60; f++) { const t = 6 + f / 60; script(s, t); s.advance(t); const v = s.view(); board.step(v.tiles, s.t, rm);
-    frames.push({ t: s.t, tiles: v.tiles, b: board.tiles.map((x) => ({ shown: x.shown, job: x.job?.kind ?? null, p: x.job?.p ?? 0, until: x.until })), writing: board.tiles.filter((x) => x.job && x.job.kind !== 'fade').length }); }
-  return frames;
+    frames.push({ t: s.t, tiles: v.tiles, b: board.tiles.map((x) => ({ shown: x.shown, job: x.job?.kind ?? null, p: x.job?.p ?? 0, until: x.until })), writing: board.tiles.filter((x) => x.job && x.job.kind !== 'fade').length, clerk: { pos: board.clerk.pos, up: board.clerk.up } }); }
+  return { F: frames, log: board.log, clerks: board.clerks.length };
 }
 
-test('the board changes by hand: a figure is wiped and then chalked over 0.6-1 s, never swapped in an instant; at most two at once, a few seconds apart', () => {
-  const F = run(40); let changes = 0; const chalks: number[] = [];
-  for (let f = 1; f < F.length; f++) for (let i = 0; i < F[f].b.length; i++) {
-    const a = F[f - 1].b[i], b = F[f].b[i];
-    // what is shown only ever goes from a figure to nothing (wiped) or from nothing to a figure (chalked), never figure to figure
-    if (a.shown !== null && b.shown !== null) expect(b.shown, `tile ${i} at ${F[f].t.toFixed(2)}: swapped in an instant`).toBe(a.shown);
-    if (a.shown === null && b.shown !== null) { changes++; expect(a.job, `tile ${i}: a figure appeared without being chalked`).toBe('chalk'); }
-    if (b.job === 'chalk' && a.job !== 'chalk') chalks.push(f);
+test('one exchange clerk chalks the board, a figure at a time, by hand: wiped, then chalked over 0.6-1 s, never swapped in an instant', () => {
+  const { F, clerks } = run(150); let changes = 0; const bad: string[] = [];
+  expect(clerks, 'one clerk, never several').toBe(1);
+  for (let f = 1; f < F.length; f++) {
+    for (let i = 0; i < F[f].b.length; i++) {
+      const a = F[f - 1].b[i], b = F[f].b[i];
+      // what is shown only ever goes from a figure to nothing (wiped) or from nothing to a figure (chalked), never figure to figure
+      if (a.shown !== null && b.shown !== null && b.shown !== a.shown) bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: swapped in an instant`);
+      if (a.shown === null && b.shown !== null) { changes++; if (a.job !== 'chalk') bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: appeared without being chalked`); }
+    }
+    if (F[f].writing > 1) bad.push(`at ${F[f].t.toFixed(2)}: ${F[f].writing} figures in hand`);
+    // he moves along the floor and up and down the ladders, never jumps
+    if (Math.abs(F[f].clerk.pos - F[f - 1].clerk.pos) >= 0.05 || Math.abs(F[f].clerk.up - F[f - 1].clerk.up) >= 0.05) bad.push(`at ${F[f].t.toFixed(2)}: the clerk jumps`);
   }
-  for (const f of F) expect(f.writing, `at ${f.t.toFixed(2)}: more than two figures in hand`).toBeLessThanOrEqual(2);
-  // with the feed live, the clerks reach a changed figure and dust it off before its time runs out (the rule's instant haze is rare)
-  let hazed = 0; for (let f = 1; f < F.length; f++) for (let i = 0; i < F[f].b.length; i++) if (F[f - 1].b[i].shown !== null && F[f].b[i].shown === null && F[f - 1].b[i].job !== 'wipe') hazed++;
-  expect(hazed, `${hazed} of ${changes} changes hazed by the rule before a clerk got there`).toBeLessThanOrEqual(Math.ceil(changes * 0.15));
-  expect(changes, 'figures were changed by hand').toBeGreaterThan(5);
+  expect(bad.slice(0, 5)).toEqual([]);
+  expect(changes, 'figures were changed by hand').toBeGreaterThanOrEqual(3);
   // each chalking takes 0.6-1 s, and the wipe before it 0.3 s
   expect(chalkTime('214.75')).toBeGreaterThanOrEqual(0.6); expect(chalkTime('1,214.75')).toBeLessThanOrEqual(1); expect(WIPE).toBeGreaterThan(0.2);
-  // changes come a few seconds apart: the market trades one scrip every 2.5-5 s
-  const starts = [...new Set(chalks.map((f) => Math.floor(F[f].t / 2.5)))]; expect(starts.length).toBeLessThan(40 / 2.5 + 1);
 });
 
-test('the board never shows a figure past its time, even while a clerk is on his way to it', () => {
-  const F = run(30, (s, t) => { if (Math.abs(t - 12) < 1e-9) s.set({ feed: 'cut' }); if (Math.abs(t - 20) < 1e-9) s.rateLimit(); });
-  for (const f of F) for (let i = 0; i < f.b.length; i++) { const b = f.b[i]; if (b.shown !== null) expect(f.t, `tile ${i} shown past its time`).toBeLessThanOrEqual(b.until + 1e-9); }
+test('with the feed live the board is updated rarely: one routine figure every 20-40 s', () => {
+  const { log } = run(200); const routine = log.filter((e) => e.routine && e.kind === 'chalk').map((e) => e.t);
+  expect(routine.length, 'routine chalkings in 200 s').toBeGreaterThanOrEqual(4);
+  expect(routine.length).toBeLessThanOrEqual(Math.ceil(200 / PACE[0]) + 1);
+  for (let i = 1; i < routine.length; i++) expect(routine[i] - routine[i - 1], `chalkings at ${routine[i - 1].toFixed(1)} and ${routine[i].toFixed(1)} s`).toBeGreaterThanOrEqual(PACE[0]);
 });
 
-test('reduced motion: a figure changes by a quick crossfade, still never past its time', () => {
-  const F = run(20, () => {}, true); let fades = 0;
+test('nothing leaves the board on its own: a run-out figure stays until the clerk wipes it, within a few seconds, and is never chalked again', () => {
+  const { F, log } = run(120, (s, t) => { if (Math.abs(t - 12) < 1e-9) s.set({ feed: 'cut' }); if (Math.abs(t - 20) < 1e-9) s.rateLimit(); if (Math.abs(t - 70) < 1e-9) s.set({ feed: 'live' }); });
+  const bad: string[] = []; let overdue = 0, wipedByHand = 0;
   for (let f = 1; f < F.length; f++) for (let i = 0; i < F[f].b.length; i++) { const a = F[f - 1].b[i], b = F[f].b[i];
-    if (a.shown !== null && b.shown !== null && a.shown !== b.shown) expect(a.job).toBe('fade');
+    // a figure only goes under the clerk's duster (or a reduced-motion fade): never by itself
+    if (a.shown !== null && b.shown === null) { if (a.job !== 'wipe') bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: vanished without a wipe`); else wipedByHand++; }
+    // past its time it is wiped soon: he climbs down, walks over and up (under 10 s even from the far ladder)
+    if (b.shown !== null && F[f].t > b.until + 10) bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: left up ${(F[f].t - b.until).toFixed(1)} s past its time`);
+    if (b.shown !== null && F[f].t > b.until) overdue++;
+    // and a figure is chalked only from a source that vouches for it now
+    if (a.job === 'chalk' && a.shown === null && b.shown !== null && F[f].t > b.until) bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: chalked a figure already past its time`);
+  }
+  expect(bad.slice(0, 5)).toEqual([]);
+  expect(wipedByHand, 'the cut feed\'s figures were wiped by hand').toBeGreaterThan(0); expect(overdue).toBeGreaterThan(0);
+  expect(log.some((e) => e.kind === 'wipe')).toBe(true);
+});
+
+test('reduced motion: a figure changes by a quick crossfade, one at a time, routine ones 20-40 s apart, nothing vanishing on its own', () => {
+  const { F, log } = run(100, () => {}, true); let fades = 0; const bad: string[] = [];
+  for (let f = 1; f < F.length; f++) for (let i = 0; i < F[f].b.length; i++) { const a = F[f - 1].b[i], b = F[f].b[i];
+    if (a.shown !== b.shown && a.job !== 'fade') bad.push(`tile ${i} at ${F[f].t.toFixed(2)}: changed without a fade`);
     if (b.job === 'fade' && a.job !== 'fade') fades++; }
-  expect(fades).toBeGreaterThan(2); expect(FADE).toBeLessThanOrEqual(0.3);
-  for (const f of F) expect(f.writing).toBe(0);
+  for (const f of F) { if (f.writing) bad.push(`at ${f.t.toFixed(2)}: chalking under reduced motion`); if (f.b.filter((b) => b.job).length > 1) bad.push(`at ${f.t.toFixed(2)}: two fades at once`);
+    for (let i = 0; i < f.b.length; i++) if (f.b[i].shown !== null && f.t > f.b[i].until + 2) bad.push(`tile ${i} left up past its time at ${f.t.toFixed(2)}`); }
+  expect(bad.slice(0, 5)).toEqual([]);
+  expect(fades).toBeGreaterThanOrEqual(2); expect(FADE).toBeLessThanOrEqual(0.3);
+  const routine = log.filter((e) => e.routine).map((e) => e.t); for (let i = 1; i < routine.length; i++) expect(routine[i] - routine[i - 1]).toBeGreaterThanOrEqual(PACE[0]);
 });

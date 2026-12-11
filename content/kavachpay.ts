@@ -10,6 +10,8 @@ const GUARANTEE = 'Design guarantee · the README gives no load-test figure';
 export type KpState = 'steady' | 'naive' | 'burst-wall' | 'burst-naive' | 'burst-full' | 'stepup' | 'revoked' | 'restored';
 
 export const kavachpay = {
+  /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
+  alt: 'Painted banking hall at closing time: a framed mandate on an easel, a teller\'s cage with a brass grille and a limit dial on its crest, a receipt desk with a seal press and a spike, the round door of the strong room with a peon on his stool, customers by the waiting bench, and in the foreground a writing desk with an inkwell, a passbook and deposit slips.',
   caseNo: 'Case No. 4',
   question: ['The overspending', 'agent'],
   headline: 'Spending only what was signed for',

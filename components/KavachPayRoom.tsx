@@ -7,7 +7,6 @@ import { C, along, hash, slip, figure, crowd, dust, fan, flutter, springEase, SK
 import { spring, step } from '@/lib/spring';
 import { Room, Segmented } from './Room';
 
-const ALT = 'Painted banking hall at closing time: a framed mandate on an easel, a teller\'s cage with a brass grille and a limit dial on its crest, a receipt desk with a seal press and a spike, the round door of the strong room with a peon on his stool, customers by the waiting bench, and in the foreground a writing desk with an inkwell, a passbook and deposit slips.';
 const BRASS = '#A9853F', TEAL = '#1F4B55', TICKER = '#175C39', CLOTH = ['#2B3A44', TEAL, '#5E4B2A'];
 const MARK = { ALLOW: TICKER, STEP_UP: BRASS, DENY: C.ox } as const;
 
@@ -107,7 +106,7 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
 
   const shows = (show: string) => show === 'any' || show === view.vault || show === view.cage;
   return (
-    <Room id="kavachpay" m={m} alt={ALT} c={c} live={c.live[view.state]} shows={shows} states={[['Mandate', revoked ? 'revoked' : 'in force']]} controls={<>
+    <Room id="kavachpay" m={m} alt={c.alt} c={c} live={c.live[view.state]} shows={shows} states={[['Mandate', revoked ? 'revoked' : 'in force']]} controls={<>
       <Segmented label={c.controls.check} value={mode} onChange={setMode} options={c.modes} />
       {/* fires once: stamped while the chits are in the air and until the limit has room again */}
       <button className="plate once" aria-disabled={view.bursting} data-stamped={view.bursting} onClick={() => { if (view.bursting) return; sim.current.burst(); engine.push('kavachpay', 'window'); setView((o) => ({ ...o, bursting: true })); }}>{c.controls.burst}</button>

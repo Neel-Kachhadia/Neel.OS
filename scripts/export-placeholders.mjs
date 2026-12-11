@@ -4,6 +4,13 @@
 import { root, fileUrl, launch } from './browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+
+// the site's own sprite code (lib/sprites.ts, lib/ring.ts), types stripped, for the scenes whose Still views bake what the site
+// animates with it (BharatTerminal's trading ring): window.RINGLIB in the mockup
+const strip = (f) => stripTypeScriptTypes(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).replace(/^import [^;]*;$/gm, '').replace(/^export (?=const|function|let)/gm, '');
+const RINGLIB = `(() => {\n${strip('lib/sprites.ts')}\n${strip('lib/ring.ts')}\nwindow.RINGLIB = { createRing, drawRail, fan, beam };\n})();`;
 
 const scenes = process.argv.slice(2).length ? process.argv.slice(2) : ['intro', 'artc', 'inferscale'];
 const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
@@ -20,6 +27,7 @@ for (const scene of scenes) {
   for (const [variant, viewport] of Object.entries(VARIANTS)) {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
+    await page.addInitScript(RINGLIB);
     page.on('pageerror', (e) => { throw e; });
     await page.goto(`${fileUrl('mockups/dalal.html')}?scene=${scene}&still=1&export=1`);
     await page.waitForFunction(() => window.EXPORT_DATA, null, { timeout: 120000 });
@@ -38,7 +46,7 @@ for (const scene of scenes) {
       size: [out.W, out.H],
       crop: CROP[scene]?.[variant]?.(out) ?? [0, 0, out.W, out.H],
       // cast: the people (and the intro's tram) the site animates, baked on a transparent layer for the still views only; WebGL skips it
-      surface: (() => { const ls = out.layers.map((l, i) => ({ id: names[i], depth: DEPTH[i], src: src(names[i], l) })); if (out.anchors.people || out.anchors.tram) ls.splice(2, 0, { id: 'cast', depth: 1, still: true, src: src('cast', out.cast) }); return ls; })(),
+      surface: (() => { const ls = out.layers.map((l, i) => ({ id: names[i], depth: DEPTH[i], src: src(names[i], l) })); if (out.anchors.people || out.anchors.tram || out.anchors.ring) ls.splice(2, 0, { id: 'cast', depth: 1, still: true, src: src('cast', out.cast) }); return ls; })(),
       reveal: [{ id: 'reveal', depth: 1, src: src('reveal', out.reveal) }],
       // lamp: the forensic technique the object's reveal uses (xray, uv, infrared, mechanism, spotlight, warm), for the lamp modes
       objects: out.objects.map((o) => ({ id: o.id, ...(o.lamp ? { lamp: o.lamp } : {}), mask: save(`mask-${o.id}.png`, o.mask), box: [o.box.x, o.box.y, o.box.w, o.box.h].map(Math.round) })),
