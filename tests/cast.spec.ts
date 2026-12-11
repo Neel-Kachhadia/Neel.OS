@@ -20,7 +20,11 @@ async function open(page: Page, tier = 'high') {
   await page.mouse.move(4, 300); await page.mouse.wheel(0, 1); // the first interaction starts the scene's GL
   await expect.poll(() => brokers(page).count(), { timeout: 15000 }).toBeGreaterThan(10);
   await expect.poll(async () => (await brokers(page).first().boundingBox())?.y ?? -1, { message: 'placed over their figures' }).toBeGreaterThan(0);
+  home = await page.evaluate(() => scrollY);
 }
+/** Back to the ring, as it stood when opened (after using the room's controls below it). */
+let home = 0;
+const toRing = async (page: Page) => { if (await page.evaluate(() => scrollY) === home) return; await page.evaluate((y) => scrollTo(0, y), home); await page.waitForTimeout(1200); };
 const busy = (p: Page) => p.evaluate(() => !!(window as W).__cast?.run.busy);
 /** The broker whose button is on top at its own middle (nothing over it), nearest the middle of the ring. */
 async function clear(page: Page) {
@@ -30,7 +34,7 @@ async function clear(page: Page) {
 }
 /** Opens the slip on a broker by a real click or tap at him (or by keyboard), fills it and gives the order. */
 async function order(page: Page, o: { scrip: string; side: 'Buy' | 'Sell'; qty: string }, by: 'mouse' | 'keyboard' = 'mouse') {
-  const b = await clear(page);
+  await toRing(page); const b = await clear(page);
   if (by === 'mouse') { if ((page.viewportSize()?.width ?? 1440) < 500) await page.touchscreen.tap(b.x, b.y); else await page.mouse.click(b.x, b.y); }
   else { await page.locator(`#bharatterminal .cast-who[data-id="${b.id}"]`).focus(); await page.keyboard.press('Enter'); }
   const slip = page.getByRole('dialog', { name: bt.cast.slip.title });

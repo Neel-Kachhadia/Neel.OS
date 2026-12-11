@@ -136,9 +136,10 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   useEffect(() => { const t = setInterval(() => { if (run.busy && performance.now() - run.last > 1000) run.finish(); }, 500); return () => clearInterval(t); }, [run]);
   const follow = () => { const t = document.querySelector<HTMLElement>(copy.link.href); if (t instanceof HTMLDetailsElement) t.open = true; };
 
-  // one keyboard stop for the crowd: the arrow keys move along it (left to right as they stand now), Home and End to its ends
+  // one keyboard stop for the crowd: the arrow keys move along it in its numbered order (left to right as they first stood: people
+  // move, the order does not), Home and End to its ends
   const key = (e: KeyboardEvent, b: number) => {
-    const A = cast.actors().sort((p, q) => p.x - q.x), i = A.findIndex((a) => a.id === b); if (i < 0) return;
+    const A = ids.map((k) => ({ id: k })), i = A.findIndex((a) => a.id === b); if (i < 0) return;
     const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? A[(i + 1) % A.length] : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? A[(i - 1 + A.length) % A.length] : e.key === 'Home' ? A[0] : e.key === 'End' ? A[A.length - 1] : null;
     if (!to) return; e.preventDefault(); setCur(to.id); btns.current.get(to.id)?.focus();
   };
