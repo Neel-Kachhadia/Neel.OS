@@ -34,7 +34,8 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
     if (!r) { r = createRing(geo, { brokers: (A.brokers as number) ?? 24 }); for (let i = 0; i < TABLEAU * 30; i++) r.step(1 / 30); rings.set(A, r); } return r; };
   // (the ring counts as drawn for a while after its last frame: a slow device's frames come far apart, and the crowd must not flap
   // between the live ring and the painted one, which rebuilds the brokers' buttons)
-  const drawing = () => performance.now() - painted < 1500;
+  // (never on the Still tier: there the order plays as still frames, whatever was last drawn)
+  const drawing = () => document.documentElement.dataset.tier !== 'lite' && performance.now() - painted < 1500;
 
   const fields: Field[] = [
     { name: 'scrip', label: copy.slip.scrip, kind: 'select', options: SCRIPS.map((s, i) => [String(i), s.name]), value: '0' },
