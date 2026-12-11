@@ -162,3 +162,19 @@ test('reduced motion: a figure changes by a quick crossfade, one at a time, rout
   expect(fades).toBeGreaterThanOrEqual(2); expect(FADE).toBeLessThanOrEqual(0.3);
   const routine = log.filter((e) => e.routine).map((e) => e.t); for (let i = 1; i < routine.length; i++) expect(routine[i] - routine[i - 1]).toBeGreaterThanOrEqual(PACE[0]);
 });
+
+test('a deal in the ring (the cast): with the feed live the clerk puts it up within seconds; with the feed cut the board stays blank', () => {
+  for (const feed of ['live', 'cut'] as const) {
+    const s = make(); s.advance(6); const b = createBoard(s.view().tiles); let t = 6;
+    const run = (secs: number) => { for (const end = t + secs; t < end; t += 1 / 30) { s.advance(t); b.step(s.view().tiles, t); } };
+    run(2); if (feed === 'cut') { s.set({ feed: 'cut' }); run(3); } // the cut feed's last price runs out and is wiped first
+    b.aim(1); run(1.5);
+    const before = s.truth()[0], at = s.t, now = s.deal(1); expect(now).toBe(before + 0.5); b.rush(1, 2); run(0.1);
+    expect(b.settled).toBe(false);
+    run(7);
+    expect(b.settled, 'the rushed figures are done within ~7 s').toBe(true);
+    if (feed === 'live') { expect(b.tiles[1].shown).toBe(fmtPrice(now)); expect(b.tiles[2].up).toBe(now > SCRIPS[0].prev ? true : now < SCRIPS[0].prev ? false : undefined); }
+    else { expect(b.tiles[1].shown).toBeNull(); expect(s.ticks().every((k) => k.t < at), 'no tick after the deal reached the terminal').toBe(true); }
+  }
+});
+const fmtPrice = (v: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);

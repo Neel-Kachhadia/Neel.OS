@@ -23,6 +23,21 @@ export const bharatterminal = {
   // the sim reads both times from the README cells: a tick is kept for the shortest of its range, the chain for its 15 s
   simInput: { tickTtl: seconds(fig('bt.tick.ttl').quote)[0], chainTtl: seconds(fig('bt.chain.ttl').quote)[0] },
   caption: [`Time runs ${SPEED} times faster and every price is invented. The README keeps the latest NIFTY tick for `, TICK, ' (here, the shortest) and an option chain for ', CHAIN, '. ', part('bt.scope', 'BharatTerminal does not place live broker orders and is not financial advice.')] as Seg[],
+  // the broker a visitor can call on (lib/cast-bt): his button's name, the one-time hint, what each still frame shows, and the ending
+  // in the project's terms, with a link to the case below
+  cast: {
+    label: 'A broker at the middle jobber: watch him strike a deal',
+    hint: 'try him',
+    start: 'The broker signals a bid to the jobber; they shake on it, and the board clerk climbs to TISCO’s row.',
+    frames: ['The broker signals his bid: palm and two fingers.', 'The jobber takes it, and they shake on the deal.', 'The board clerk chalks what the feed reports.'],
+    captions: {
+      live: 'The deal came through the feed, so the board moved: TISCO now shows the price just traded (invented).',
+      blank: 'The deal was struck, but the feed is cut: the board stays blank rather than guess.',
+      guess: 'The deal was struck with the feed cut: the board shows only a guess, stamped GUESSED.',
+      stale: 'The deal was struck, but the feed is cut: the board keeps its last price only until that price runs out.',
+    } as Record<string, string>,
+    link: { href: '#bharatterminal-how', text: 'How it works ↓' },
+  },
   controls: { mode: 'When a price runs out', cut: 'Cut the feed', restore: 'Restore the feed', limit: 'Exchange rate-limits' },
   modes: { blank: 'Leave it blank (BharatTerminal)', guess: 'Guess a price' },
   live: {

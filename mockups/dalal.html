@@ -1209,7 +1209,9 @@ function bharatterminal() {
     // animates, drawn by its own code: lib/ring.ts, injected as window.RINGLIB by scripts/export-placeholders.mjs; without it the ring is left empty)
     { const [fx, fy] = ANCH.slots[2]; figure(c, fx + ANCH.clerkH * .2, fy, ANCH.clerkH, { kind: 'shirt', pose: 'stand', face: -1, skin: SKIN[1], cloth: mix(K.paper, K.celadon, .15), light: 'side' }); }
     if (window.RINGLIB) { const RL = window.RINGLIB; ANCH.shafts.forEach((q) => { const o = RL.beam(q); c.drawImage(o.c, o.x, o.y, o.w, o.h); }); // (the beams; no motes in a still)
-      const ring = RL.createRing(ANCH.ring, { brokers: ANCH.brokers }); for (let i = 0; i < 12 * 30; i++) ring.step(1 / 30); const id = (p) => p;
+      const ring = RL.createRing(ANCH.ring, { brokers: ANCH.brokers, hero: true }); for (let i = 0; i < 12 * 30; i++) ring.step(1 / 30); const id = (p) => p;
+      // the broker a visitor can call on (lib/cast-bt): his feet and height, for his button
+      { const h = ring.people.find((p) => p.role === 'broker' && p.leaveAt === Infinity), [fx, fy] = RL.project(ANCH.ring.cam, h.x, 0, h.z), [, hy] = RL.project(ANCH.ring.cam, h.x, ANCH.ring.hm, h.z); ANCH.cast = [Math.round(fx * 10) / 10, Math.round(fy * 10) / 10, Math.round((fy - hy) * h.hs * 10) / 10]; }
       RL.drawRail(c, ANCH.ring, id, 1, 'far'); ring.draw(c, id, 1, 12); RL.drawRail(c, ANCH.ring, id, 1, 'near'); ANCH.fans.forEach(([fx, fy, fr], i) => RL.fan(c, fx, fy, fr, 3.6 + i)); } }
 
   // ---------------- nearest the camera: the end of a desk, the tape spilling off it, the evening paper (it lifts off to become Case 6's)

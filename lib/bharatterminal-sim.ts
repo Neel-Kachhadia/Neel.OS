@@ -65,7 +65,8 @@ export function createSim(inp: SimInput) {
   type Sheet = { at: number; rows: { price: number; traded: number }[] };
   let sheet: Sheet | null = null; const polls: { t: number; ok: boolean }[] = [];
 
-  const trade = () => { const i = rnd() < 0.3 ? 0 : 1 + Math.floor(rnd() * (SCRIPS.length - 1)), d = STEP * (1 + Math.floor(rnd() * 4)) * (rnd() < 0.5 ? -1 : 1);
+  let hold = -1; // after a deal in the ring, TISCO trades at that price for a while (so the board shows the deal, not the next trade)
+  const trade = () => { const i = rnd() < 0.3 && t >= hold ? 0 : 1 + Math.floor(rnd() * (SCRIPS.length - 1)), d = STEP * (1 + Math.floor(rnd() * 4)) * (rnd() < 0.5 ? -1 : 1);
     truth[i] = Math.max(STEP * 4, truth[i] + d); traded[i] = t; };
 
   function advance(to: number) {
@@ -118,6 +119,15 @@ export function createSim(inp: SimInput) {
     set(o: { feed?: 'live' | 'cut'; mode?: Mode }) {
       if (o.feed && o.feed !== feed) { feed = o.feed; if (feed === 'cut') cutAt = t; else { backAt = t; nextTick = t; } }
       if (o.mode) mode = o.mode;
+    },
+    /** A deal struck in the ring (the visitor's broker, lib/cast-bt): TISCO trades `q` quarter rupees up or down (invented, like
+     *  every price here). With the feed live it comes off the ticker at once and so reaches the board; with the feed cut the market
+     *  moves all the same, and the terminal never sees it. `from`: the price it trades away from (the board's, so the move shows).
+     *  Returns the new (invented) price. */
+    deal(dir: 1 | -1, q = 2, from = truth[0]) {
+      truth[0] = Math.max(STEP * 4, from + dir * STEP * q); traded[0] = t; hold = t + 10;
+      if (feed === 'live') { ticks.push({ id: n++, t, price: truth[0] }); if (ticks.length > 60) ticks.shift(); nextTick = t + TICK_EVERY; }
+      return truth[0];
     },
     /** The exchange refuses fetches for a while (`bt.ratelimit`). */
     rateLimit() { limitedUntil = t + LIMITED_FOR; },
@@ -174,7 +184,7 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
   const clerk: Clerk = { pos: LADDERS[0].slot, up: 0, tile: -1, at: 0, walked: 0, rest: 0, routine: false };
   let s0 = seed >>> 0; const rnd = () => { s0 = (Math.imul(s0, 1664525) + 1013904223) >>> 0; return s0 / 4294967296; };
   const log: { t: number; tile: number; kind: 'wipe' | 'chalk' | 'fade'; routine: boolean }[] = [];
-  let last = -1, nextFade = 0;
+  let last = -1, nextFade = 0, aim = -1; const rush = new Map<number, number>(); // rushed tile -> when (board time)
   const slotOf = (col: number) => LADDERS.find((l) => (l.cols as readonly number[]).includes(col))?.slot ?? LADDERS[0].slot;
   function step(view: Tile[], t: number, reduced = rm) {
     const dt = last < 0 ? 0 : Math.max(0, Math.min(0.25, t - last)); last = t;
@@ -189,7 +199,7 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
     const expired = (i: number) => B[i].shown !== null && (t > B[i].until || (B[i].guessed && !view[i].guessed));
     const blank = (i: number) => view[i].text !== null && B[i].shown === null, stale = (i: number) => view[i].text !== null && B[i].shown !== null && !(view[i].text === B[i].shown && view[i].guessed === B[i].guessed);
     // a guess must show as guessed, and guessing switched on or off changes a figure at once: those are urgent too
-    const urgent = (i: number) => expired(i) || blank(i) || (stale(i) && view[i].guessed !== B[i].guessed);
+    const urgent = (i: number) => expired(i) || blank(i) || (stale(i) && view[i].guessed !== B[i].guessed) || (rush.has(i) && stale(i));
     const wants = (i: number) => expired(i) || blank(i) || stale(i);
     // reduced motion: a quick crossfade in place, one figure at a time, at the same pace
     if (reduced) {
@@ -210,17 +220,21 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
         if (best < 0 && t >= c.rest) view.forEach((v, i) => { if (!LADDERS.some((l) => (l.cols as readonly number[]).includes(v.col)) || B[i].job || !wants(i)) return; const dd = here(i) - (B[i].until - t < 1 ? 10 : 0); if (dd < d) { d = dd; best = i; isRoutine = true; } });
         if (best >= 0) { c.tile = best; c.at = t; c.routine = isRoutine; }
       }
-      if (c.tile >= 0) {
-        const i = c.tile, b = B[i], v = view[i], slot = slotOf(v.col), foot = feet[v.row];
+      // nothing to do, but a deal is being struck in the ring: he goes up to the row it will change, ready
+      const go = c.tile >= 0 ? c.tile : aim;
+      if (go >= 0) {
+        const i = go, b = B[i], v = view[i], slot = slotOf(v.col), foot = feet[v.row];
         // down the ladder, along the floor to the other ladder, up to the row
         if (Math.abs(c.pos - slot) > 1e-3) { if (c.up > 1e-3) c.up = Math.max(0, c.up - CLIMB * dt); else { const m = Math.min(Math.abs(slot - c.pos), WALK * dt); c.pos += Math.sign(slot - c.pos) * m; c.walked += m; } }
         else if (Math.abs(c.up - foot) > 1e-3) { c.pos = slot; const m = Math.min(Math.abs(foot - c.up), CLIMB * dt); c.up += Math.sign(foot - c.up) * m; }
-        else if (!b.job && (v.text !== null || b.shown !== null)) {
+        else if (c.tile >= 0 && !b.job && (v.text !== null || b.shown !== null)) {
           b.job = b.shown !== null ? { kind: 'wipe', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: WIPE } : { kind: 'chalk', p: 0, was: null, to: v.text, guessed: v.guessed, up: v.up, dur: chalkTime(v.text ?? '') };
           log.push({ t, tile: i, kind: b.job.kind, routine: c.routine });
         }
       }
     }
+    // a rushed figure is done once it is up to date and his hand is off it (given half a second for the new price to reach the board)
+    rush.forEach((at, i) => { if (t - at > 0.5 && !stale(i) && !B[i].job) rush.delete(i); });
     B.forEach((b, i) => {
       const j = b.job; if (!j) return;
       if (j.kind !== 'fade' && clerk.tile !== i) { b.job = null; return; }
@@ -231,5 +245,9 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
       const v = view[i]; if (v.text === j.to && v.guessed === j.guessed) { b.shown = j.to; b.guessed = j.guessed; b.up = j.up; b.until = v.until; }
     });
   }
-  return { tiles: B, clerk, clerks: [clerk], step, log };
+  return { tiles: B, clerk, clerks: [clerk], step, log,
+    /** A deal in the ring (lib/cast-bt): he makes for tile `i`'s row now (-1: as he was), and `rushed` tiles are his next jobs. */
+    aim(i: number) { aim = i; }, rush(...i: number[]) { i.forEach((k) => rush.set(k, Math.max(0, last))); },
+    /** Whether every rushed figure is up (or could not be: blank, it stays blank). */
+    get settled() { return rush.size === 0; } };
 }

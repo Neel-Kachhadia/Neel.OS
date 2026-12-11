@@ -28,11 +28,15 @@ export type Person = {
   // where he is going (walking), how far he has walked (drives the legs), and which dealer he is working
   tx: number; tz: number; walked: number; walking: boolean; jobber: number; slot: number; leaveAt: number;
   // the signal: the arm's spring (raise toward goal), when the next bid or deal comes, the shout, the lean in, the pad
+  sx?: number; sy?: number; sh?: number; // where he was last drawn (screen px: feet, height)
   raise: number; rv: number; goal: number; nextBid: number; mouth: number; lean: number; scribbleUntil: number;
   palm: 'in' | 'out'; fingers: number;
   /** his own way of doing it (seeded, so no two neighbours move alike): height (0.92-1.02), how he signals (STYLE), his tempo,
    *  and the neighbour he talks to or leans on */
   hs: number; st: number; tempo: number; mate: number;
+  /** a scene playing (lib/cast): what it overrides of how he is drawn (his own behaviour waits meanwhile); `meet`: the person whose
+   *  hand his near hand shakes; `cue`: the hover cue's strength under his feet */
+  act: (Partial<Who> & { meet?: number; cue?: number }) | null;
 };
 /** How a broker works the dealer: arm high, arm half up, pointing at him, a hand on a neighbour's shoulder, writing on his pad, or
  *  arms down, talking it over with the man behind him. The arm's height when he bids, for each. */
@@ -50,7 +54,7 @@ const SPEED = 0.85; // m/s, picking a way through the crowd
 /** A seeded random stream (the same as the painting's). */
 function stream(seed: number) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
+export function createRing(geo: RingGeo, { brokers = 24, seed = 7, hero = false } = {}) {
   const rnd = stream(seed), R = (a: number, b: number) => a + (b - a) * rnd();
   const W = geo.x1 - geo.x0, D = geo.z1 - geo.z0, at = (u: number, v: number): [number, number] => [geo.x0 + u * W, geo.z0 + v * D];
   // the dealers, each with the places around him a broker can stand in (packed: shoulder to shoulder, two deep on the near side)
@@ -61,7 +65,7 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
   const people: Person[] = [];
   const base = (role: Role, x: number, z: number, dress: Who): Person => ({ id: people.length, role, x, z, face: 1, dress, tx: x, tz: z, walked: 0, walking: false, jobber: -1, slot: -1, leaveAt: 1e9,
     raise: 0, rv: 0, goal: 0, nextBid: R(0, 3), mouth: 0, lean: 0, scribbleUntil: 0, palm: rnd() < 0.5 ? 'in' : 'out', fingers: 1 + Math.floor(rnd() * 4),
-    hs: 0.92 + hash(people.length, 33) * 0.1, st: 0, tempo: 0.7 + hash(people.length, 35) * 0.65, mate: -1 });
+    hs: 0.92 + hash(people.length, 33) * 0.1, st: 0, tempo: 0.7 + hash(people.length, 35) * 0.65, mate: -1, act: null });
   const dressOf = (i: number, extra: Partial<Who> = {}): Who => { const d = BROKER_DRESS[Math.floor(hash(i, 31) * BROKER_DRESS.length)];
     return { ...d, cloth: d.kind === 'jacket' ? '#2A2F2C' : SHIRT[i % SHIRT.length], skin: SKIN[Math.floor(hash(i, 32) * SKIN.length)], seed: 100 + i, ...extra }; };
   // the dealers stand their ground, facing the crowd
@@ -71,7 +75,14 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
     const [s, k] = free[Math.floor(rnd() * free.length)]; if (p.slot >= 0 && p.jobber >= 0) slots[p.jobber][p.slot].taken = -1; s.taken = p.id; p.jobber = j; p.slot = k; p.tx = s.x + R(-0.08, 0.08); p.tz = s.z + R(-0.05, 0.05); return true; };
   for (let i = 0; i < brokers; i++) { const st = (i + Math.floor(i / STYLE.length)) % STYLE.length, p = base('broker', 0, 0, dressOf(i, { badge: BADGE, pad: st === PAD || rnd() < 0.4 ? C.paper : undefined })); p.st = st;
     people.push(p); if (!take(p, i % JOB.length) && !take(p, (i + 1) % JOB.length)) take(p, (i + 2) % JOB.length);
-    p.x = p.tx; p.z = p.tz; p.leaveAt = R(4, 26); }
+    p.x = p.tx; p.z = p.tz; p.leaveAt = R(4, 26);
+    // the one a visitor can call on (lib/cast): in front of the middle dealer, to his left, facing him; he works that dealer only
+    if (hero && !i) { const j = JOB[1], k = slots[1].reduce((b, q, n) => (Math.hypot(q.x - j.x + 0.55, q.z - j.z + 0.4) < Math.hypot(slots[1][b].x - j.x + 0.55, slots[1][b].z - j.z + 0.4) ? n : b), 0);
+      if (p.jobber >= 0) slots[p.jobber][p.slot].taken = -1; const q = slots[1][k];
+      // nobody stands in front of him (nearer the gallery, within a body's width or so): he and the dealer stay in sight
+      for (const L of slots) for (const o of L) if (o.taken < 0 && o.z < q.z + 0.05 && Math.abs(o.x - q.x) < 0.7) o.taken = p.id;
+      q.taken = p.id; p.jobber = 1; p.slot = k; p.x = p.tx = q.x; p.z = p.tz = q.z; p.leaveAt = Infinity; p.st = 0;
+      p.dress = { ...p.dress, kind: 'jacket', cloth2: '#5A3424', hat: 'gandhi', pad: C.paper }; } } // a brown coat: he is found at a glance
   // two brokers at the ring's near edge, settling a price with their hands under a cloth (the bazaar's old secret hand language)
   { const [cx, cz] = at(0.07, 0.18), gap = 0.42;
     for (const s of [-1, 1]) { const p = base('cloth', cx + s * gap / 2, cz + s * 0.02, dressOf(60 + s, { badge: BADGE, veil: s > 0 ? '#C9B78A' : undefined, kind: s > 0 ? 'kurta' : 'shirt', hat: 'gandhi' })); p.face = -s; people.push(p); } }
@@ -87,6 +98,7 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
   function step(dt: number) {
     dt = Math.max(0, Math.min(0.1, dt)); t += dt;
     for (const p of people) {
+      if (p.act) continue; // a scene has him
       // the arm: a spring toward its goal (eased up and down, a little overshoot, never a snap)
       const k = 60 * p.tempo * p.tempo, c = 2 * 0.7 * Math.sqrt(k); p.rv += (k * (p.goal - p.raise) - c * p.rv) * dt; p.raise += p.rv * dt;
       p.mouth += ((p.goal > 0.5 || (p.st === TALK && p.goal) ? 0.55 + 0.45 * Math.abs(Math.sin(t * 7 + p.id)) : 0) - p.mouth) * Math.min(1, dt * 10);
@@ -125,7 +137,7 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
     const writing = t < p.scribbleUntil || (p.st === PAD && p.goal > 0), walk = p.walking, own = p.st === POINT || p.st === SHOULDER || p.st === TALK;
     return { ...p.dress, face: p.face, t: clock, seed: p.dress.seed ?? p.id, pose: p.dress.pose ?? (walk ? 'walk' : (p.role === 'kerb' || p.st === TALK) && p.goal ? 'talk' : 'stand'),
       phase: walk ? p.walked / (STRIDE * geo.hm) : 0, gait: walk ? 1 : 0, lean: p.lean, raise: writing || own ? 0 : p.raise, palm: p.palm, fingers: p.fingers, mouth: p.mouth,
-      pad: writing || p.role === 'clerk' ? p.dress.pad : undefined, scribble: writing ? 1 : 0 };
+      pad: writing || p.role === 'clerk' ? p.dress.pad : undefined, scribble: writing ? 1 : 0, ...p.act };
   }
 
   /** Draw everybody, far to near, through `P` (image px to screen) at `k` screen px per image px. */
@@ -133,7 +145,13 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
     const at = people.map((p) => { const w = project(geo.cam, p.x, 0, p.z), f = p.role === 'clerk' ? 0.8 : 1, head = project(geo.cam, p.x, geo.hm * f, p.z), [X, Y] = P([w[0], w[1]]);
       return { p, w, X, Y, h: ((w[1] - head[1]) / f) * k * p.hs }; });
     for (const { p, X, Y, h } of [...at].sort((a, b) => b.w[2] - a.w[2])) {
-      const o = who(p, clock), m = at[p.mate], e = Math.max(0, Math.min(1, p.raise)), fc = p.face;
+      const o = who(p, clock), m = at[p.mate], e = Math.max(0, Math.min(1, p.raise)), fc = o.face ?? p.face, a = p.act, n = a?.meet === undefined ? null : at[a.meet];
+      p.sx = X; p.sy = Y; p.sh = h;
+      // the hover cue: a pool of light at his feet
+      if (a?.cue) { x.globalAlpha = 0.4 * a.cue; x.fillStyle = '#F2E8C8'; x.beginPath(); x.ellipse(X, Y, h * 0.32, h * 0.07, 0, 0, 7); x.fill(); x.globalAlpha = 1; }
+      // a handshake: the two near hands meet between them, pumping
+      if (n) o.grip = [(X + fc * h * 0.2 + n.X + (n.p.act?.face ?? n.p.face) * n.h * 0.2) / 2, (Y + n.Y) / 2 - (h + n.h) * 0.27 + Math.sin(clock * 14) * h * 0.012];
+      else
       // pointing at the dealer: the arm swings up from his side to straight out at the shoulder
       if (p.st === POINT && !p.walking && e > 0.05) o.grip = [X + fc * h * (0.05 + 0.27 * e), Y - h * (0.5 + 0.28 * e)];
       // a hand on the shoulder of the man beside him (only while that man is in his place, within reach)

@@ -162,6 +162,20 @@ The simulation line "What the README guarantees is below." is approved and not l
 
 No dates, trading hours or historical claims appear on any new sign. The handshake under a cloth (two brokers by the ring's far corner) is painted but not yet pointed to; it is a Phase 3 easter-egg candidate.
 
+**The broker you can call on** (living rooms, step 1, 2026-12-11; content/bharatterminal.ts `cast`; all [DRAFT]):
+
+| id | current text |
+|---|---|
+| bharatterminal.cast.label (his button's name) | [DRAFT] A broker at the middle jobber: watch him strike a deal |
+| bharatterminal.cast.hint (pencilled by him, once per visit; also in the button's name until then) | [DRAFT] try him |
+| bharatterminal.cast.start (announced) | [DRAFT] The broker signals a bid to the jobber; they shake on it, and the board clerk climbs to TISCO’s row. |
+| bharatterminal.cast.frames (still frames, announced) | [DRAFT] The broker signals his bid: palm and two fingers. · The jobber takes it, and they shake on the deal. · The board clerk chalks what the feed reports. |
+| bharatterminal.cast.captions.live | [DRAFT] The deal came through the feed, so the board moved: TISCO now shows the price just traded (invented). |
+| bharatterminal.cast.captions.blank | [DRAFT] The deal was struck, but the feed is cut: the board stays blank rather than guess. |
+| bharatterminal.cast.captions.guess | [DRAFT] The deal was struck with the feed cut: the board shows only a guess, stamped GUESSED. |
+| bharatterminal.cast.captions.stale | [DRAFT] The deal was struck, but the feed is cut: the board keeps its last price only until that price runs out. |
+| bharatterminal.cast.link | [DRAFT] How it works ↓ (opens the case's How it works) |
+
 ## Case No. 6 · NeuroFin
 
 Figures in {braces} are README words through `part()`, kept verbatim.
