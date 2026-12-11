@@ -27,7 +27,7 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
   const rings = new Map<unknown, Ring>(), beams = new Map<unknown, Beam[]>(), run = player();
   let ring: Ring | null = null, painted = 0, lampId = -1, holdId = -1;
   /** the scene last started, for its still frames and the tests */
-  let last: { b: number; row: number; side: 1 | -1; q: number; price: number | null; key: string | null } | null = null;
+  let last: { b: number; row: number; side: 1 | -1; q: number; from: number | null; price: number | null; key: string | null } | null = null;
   const reduced = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = () => engine.stages.find((x) => x.scene === ID);
   const ringOf = (A: Record<string, unknown> | undefined) => { const geo = A?.ring as RingGeo | undefined; if (!A || !geo) return null; let r = rings.get(A);
@@ -60,7 +60,7 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
     const b: Person | null = r?.people[bid] ?? null, j = r && b ? r.people.find((p) => p.role === 'jobber' && p.jobber === Math.max(0, b.jobber)) ?? null : null, clerk = r?.people.find((p) => p.role === 'clerk') ?? null;
     const row = Math.max(0, Math.min(SCRIPS.length - 1, +o.scrip || 0)), side: 1 | -1 = o.side === 'sell' ? -1 : 1, qty = +o.qty || 100, q = Math.max(1, QTY.indexOf(qty) + 1), L = row * 4 + 1, CH = L + 1;
     const vars = { scrip: SCRIPS[row].name, side: side > 0 ? copy.slip.buy.toLowerCase() : copy.slip.sell.toLowerCase(), qty: qty.toLocaleString('en-IN') };
-    const me = (last = { b: bid, row, side, q, price: null as number | null, key: null as string | null });
+    const me = (last = { b: bid, row, side, q, from: null as number | null, price: null as number | null, key: null as string | null });
     // he steps up to his jobber (to within arm's reach), then back to his place after
     const x0 = b?.x ?? 0, z0 = b?.z ?? 0, dx = x0 - (j?.x ?? x0), dz = z0 - (j?.z ?? z0), d = Math.hypot(dx, dz), reach = 0.62;
     const x1 = j && d > reach + 0.08 ? j.x + (dx / d) * reach : x0, z1 = j && d > reach + 0.08 ? j.z + (dz / d) * reach : z0, walk = Math.hypot(x1 - x0, z1 - z0);
@@ -90,7 +90,7 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
       // the camera goes to him, then to the scrip's row as the deal is struck; the deal trades away from the price chalked up, so it shows
       cues: [[0, () => { board.aim(L); if (b && geo) { const [X, Y] = project(geo.cam, x0, geo.hm * 0.6, z0); engine.push(ID, [X, Y], 0.1); } }],
         [3.3, () => { const up = drawing() ? board.tiles[L].shown : sim.view().tiles[L].text;
-          me.price = sim.deal(row, side, q, up ? +up.replace(/,/g, '') : undefined); board.rush(L, CH);
+          me.from = up ? +up.replace(/,/g, '') : sim.truth()[row]; me.price = sim.deal(row, side, q, up ? +up.replace(/,/g, '') : undefined); board.rush(L, CH);
           const t = (stage()?.vr?.anchors.tiles as number[][][] | undefined)?.[row * 6 + 3]; if (t) engine.push(ID, t[0], 0.1); }]],
       len: 5.2, max: 24, // (time for a slow device's clerk to reach the row; past it the caption says he has not yet)
       // the ending, named only once the board shows it (the board as drawn; on the Still tier, what the sim sends the terminal)

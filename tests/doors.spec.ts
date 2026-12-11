@@ -157,7 +157,8 @@ test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ pag
       });
     });
   }), id);
-  expect(r.fade, 'caught near the midpoint').toBeGreaterThan(0.3); expect(r.fade).toBeLessThan(0.8);
+  // (CI's software GL draws its two frames later: caught a little further on there)
+  expect(r.fade, 'caught near the midpoint').toBeGreaterThan(0.3); expect(r.fade).toBeLessThan(process.env.CI ? 0.92 : 0.8);
   expect(r.street, 'the street is mid-fade').toBeGreaterThan(0.05);
   expect(r.tram, 'the tram unchanged (opaque) mid-fade').toBeLessThan(0.002);
 });

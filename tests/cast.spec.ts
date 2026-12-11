@@ -8,7 +8,7 @@ import { createRing, project, type RingGeo } from '../lib/ring';
 // slip (a labelled form, by mouse, tap or keyboard; Esc or a tap outside closes it), acts it out with the matching hand signs, and
 // the board shows the deal (feed live) or stays blank (feed cut); the caption names the order and never shows before the board does.
 type Tile = { shown: string | null; guessed: boolean; job: unknown };
-type W = Window & { __cast?: { run: { busy: boolean }; last: { b: number; row: number; side: number; q: number; price: number | null; key: string | null } | null };
+type W = Window & { __cast?: { run: { busy: boolean }; last: { b: number; row: number; side: number; q: number; from: number | null; price: number | null; key: string | null } | null };
   __btBoard?: { tiles: Tile[] }; __ring?: { people: { id: number; role: string; cue: number; act: { palm?: string; fingers?: number; raise?: number } | null }[] }; __capLog?: string[] };
 const m = JSON.parse(readFileSync('public/scenes/bharatterminal/manifest.json', 'utf8'));
 const brokers = (p: Page) => p.locator('#bharatterminal .cast-who');
@@ -154,14 +154,17 @@ test('the order played: matching hand signs, the deal on the board (a buy up, a 
   const cap = page.locator('#bharatterminal .cast-cap');
   await expect(cap).toContainText('Your sell of 500 A.C.C.'); await expect(cap).toContainText('so the board moved');
   await expect(cap.getByRole('link', { name: bt.cast.link.text })).toHaveAttribute('href', bt.cast.link.href);
-  const after = await page.evaluate(() => (window as W).__btBoard!.tiles[2 * 4 + 1].shown);
-  expect(+after!.replace(/,/g, '')).toBeCloseTo(+was!.replace(/,/g, '') - 0.75);
+  // (the deal trades away from the price chalked up when it is struck: a routine trade may have moved it since the slip was read)
+  const deal = async () => page.evaluate(() => (window as W).__cast!.last!);
+  let l = await deal(); expect(l.price! - l.from!).toBeCloseTo(-0.75); expect(Math.abs(l.from! - +was!.replace(/,/g, ''))).toBeLessThan(5);
+  expect(await page.evaluate(() => (window as W).__btBoard!.tiles[2 * 4 + 1].shown)).toBe(fmt(l.price!));
   // replayed, by keyboard: a buy of 50 TISCO (off the feed), a quarter up
   const t0 = await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown);
   await order(page, { scrip: 'TISCO', side: 'Buy', qty: '50' }, 'keyboard');
   await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
   await expect(cap).toContainText('Your buy of 50 TISCO came through the feed');
-  expect(await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown)).toBe(fmt(+t0!.replace(/,/g, '') + 0.25));
+  l = await deal(); expect(l.price! - l.from!).toBeCloseTo(0.25); expect(Math.abs(l.from! - +t0!.replace(/,/g, ''))).toBeLessThan(5);
+  expect(await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown)).toBe(fmt(l.price!));
   expect(await page.evaluate(() => (window as W).__capLog)).toEqual([]);
 });
 
