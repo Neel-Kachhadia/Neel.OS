@@ -7,7 +7,7 @@ Task list and current status: **PROGRESS.md** (read it first in a new session, u
 - `npm run dev` · `npm run build` (prebuild runs the source check; the build fails on any quote mismatch)
 - `npm run sources` regenerates CONTENT_SOURCES.md · `npm run readmes` re-downloads pinned READMEs (`-- --head` re-pins)
 - `npm test` (Playwright, projects `desktop-1440` and `mobile-390`)
-- Standard test procedure (Neel, 2026-12-11): commit and push the branch first (the Vercel preview builds while testing; send Neel the URL once built); then `npm run build`, `npx next start -p 3100` (a production build, never the dev server), check free memory (>= 3.5 GB, else tell Neel instead of waiting), and run the affected specs plus tests/budget.spec.ts with `--workers=1`. Fixes after the run go in as new commits, pushed.
+- Standard test procedure (Neel, 2026-12-11): (1) commit and push first; (2) locally run only the specs you changed, with `--workers=1`, against a production build (`npm run build`, then `npx next start -p 3100`); (3) wait for the GitHub Actions run on that commit (`gh run watch`; .github/workflows/test.yml runs the full suite, both projects, in 4 shards of 2 workers, on every push to any branch) and report its result. A branch is ready only when CI is green; never merge with a red CI run. Fixes go in as new commits, pushed.
 - Style frames: `DISPLAY=:1 node mockups/shoot.mjs` → `mockups/shots/` (gitignored)
 - Judge visuals in a **headed** browser on the real GPU (RTX 4060 Laptop, DISPLAY=:1). Headless software GL misrepresents shaders and fps.
 
