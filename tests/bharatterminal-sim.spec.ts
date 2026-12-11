@@ -190,3 +190,15 @@ test('a deal in a sheet scrip: the next fetch brings it and the clerk chalks it;
     run(20); expect(b.tiles[L].shown, 'held: no routine trade moves it while the caption shows').toBe(fmtPrice(now));
   }
 });
+
+test('a sheet scrip\'s deal whose fetch comes seconds later is still the clerk\'s next job (the rush waits for the new price, not his rest)', () => {
+  const s = make(); s.advance(6); const b = createBoard(s.view().tiles); let t = 6;
+  const run = (secs: number) => { for (const end = t + secs; t < end; t += 1 / 30) { s.advance(t); b.step(s.view().tiles, t); } };
+  const row = 3, L = row * 4 + 1;
+  run(1); const was = b.tiles[L].shown, frozen = s.view().tiles; // the board sees the old sheet for 3 s after the deal
+  const now = s.deal(row, -1, 2, +was!.replace(/,/g, '')); b.aim(L); b.rush(L, L + 1);
+  for (const end = t + 3; t < end; t += 1 / 30) { s.advance(t); b.step(frozen, t); }
+  expect(b.settled, 'still rushed: its new price has not come yet').toBe(false);
+  run(8);
+  expect(b.tiles[L].shown).toBe(fmtPrice(now)); expect(b.settled).toBe(true);
+});

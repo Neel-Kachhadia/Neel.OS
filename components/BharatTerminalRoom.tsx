@@ -72,7 +72,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
     // under reduced motion the crowd is never stepped, so it stands as a still tableau (the same one the Still views bake)
     const TABLEAU = 12; boardR.current = board;
     const reduced = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    (window as unknown as { __btBoard?: unknown }).__btBoard = board;
+    (window as unknown as { __btBoard?: unknown; __btSim?: unknown }).__btBoard = board; (window as unknown as { __btSim?: unknown }).__btSim = sim.current;
     // the board's chalk font is fetched only when the board is drawn live (idle time on a WebGL tier, or here on a switch from Still;
     // the Still views have their prices baked)
     let chalk = false;

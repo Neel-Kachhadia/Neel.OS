@@ -179,12 +179,14 @@ for (const mode of ['reduced', 'still'] as const) test(`${mode === 'reduced' ? '
   test.setTimeout(90000);
   const ctx = await browser.newContext({ reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference' }); // (the project's own device and viewport)
   const page = await ctx.newPage();
+  // each frame as it shows (recorded in the page: on a slow machine the first can be gone before the test looks)
+  await page.addInitScript(() => { const seen: string[] = ((window as unknown as { __frames: string[] }).__frames = []);
+    const mo = new MutationObserver(() => { const m = document.querySelector('#bharatterminal .cast-still')?.textContent?.match(/(\d) \/ 3/); if (m && seen.at(-1) !== m[1]) seen.push(m[1]); });
+    addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true, characterData: true })); });
   await open(page, mode === 'still' ? 'lite' : 'high');
   await order(page, { scrip: 'MAHINDRA', side: 'Buy', qty: '100' }, 'keyboard');
   const card = page.locator('#bharatterminal .cast-still');
-  await expect(card).toContainText('1 / 3');
-  await expect(card).toContainText('2 / 3', { timeout: 4000 });
-  await expect(card).toContainText('3 / 3', { timeout: 4000 });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __frames: string[] }).__frames.join(' ')), { timeout: 15000 }).toBe('1 2 3');
   await expect(page.locator('#bharatterminal .cast-cap')).toContainText('Your buy of 100 MAHINDRA', { timeout: 20000 });
   await expect(card).toHaveCount(0);
   await ctx.close();

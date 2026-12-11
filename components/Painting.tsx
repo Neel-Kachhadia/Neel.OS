@@ -26,11 +26,12 @@ export function Painting({ m, alt, eager }: { m: Manifest; alt: string; eager?: 
   return (
     <div className="painting" style={cropVars(m)}>
       <Layered m={m} which="surface" alt={alt} eager={eager} />
-      {/* Lite tier: each object's reveal, cut to its own mask; the engine sets the image's src the first time the object is revealed (Still budget) */}
+      {/* Lite tier: each object's reveal, cut to its own mask; the engine sets the image's src and the mask the first time the object is
+          revealed (Still budget: a mask in the page's styles is fetched by some browsers for every room at load) */}
       {m.variants.desktop.objects.map((o) => (
         <div key={o.id} className="lite-reveal" data-for={o.id} aria-hidden="true">
           {(['desktop', 'phone'] as const).map((v) => (
-            <div key={v} className={`v-${v} crop`} style={{ maskImage: `url(/scenes/${m.scene}/${m.variants[v].objects.find((x) => x.id === o.id)!.mask})`, WebkitMaskImage: `url(/scenes/${m.scene}/${m.variants[v].objects.find((x) => x.id === o.id)!.mask})` }}>
+            <div key={v} className={`v-${v} crop`} data-mask={`/scenes/${m.scene}/${m.variants[v].objects.find((x) => x.id === o.id)!.mask}`}>
               <img data-src={`/scenes/${m.scene}/${m.variants[v].reveal[0].src['1']}`} alt="" decoding="async" />
             </div>
           ))}

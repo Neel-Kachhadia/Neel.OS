@@ -186,7 +186,7 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
   const clerk: Clerk = { pos: LADDERS[0].slot, up: 0, tile: -1, at: 0, walked: 0, rest: 0, routine: false };
   let s0 = seed >>> 0; const rnd = () => { s0 = (Math.imul(s0, 1664525) + 1013904223) >>> 0; return s0 / 4294967296; };
   const log: { t: number; tile: number; kind: 'wipe' | 'chalk' | 'fade'; routine: boolean }[] = [];
-  let last = -1, nextFade = 0, aim = -1; const rush = new Map<number, number>(); // rushed tile -> when (board time)
+  let last = -1, nextFade = 0, aim = -1; const rush = new Map<number, { at: number; was: string | null }>(); // rushed tile -> when (board time), and what was up then
   const slotOf = (col: number) => LADDERS.find((l) => (l.cols as readonly number[]).includes(col))?.slot ?? LADDERS[0].slot;
   function step(view: Tile[], t: number, reduced = rm) {
     const dt = last < 0 ? 0 : Math.max(0, Math.min(0.25, t - last)); last = t;
@@ -235,8 +235,9 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
         }
       }
     }
-    // a rushed figure is done once it is up to date and his hand is off it (given half a second for the new price to reach the board)
-    rush.forEach((at, i) => { if (t - at > 0.5 && !stale(i) && !B[i].job) rush.delete(i); });
+    // a rushed figure is done once its new price has come (a sheet row's comes with the next fetch, seconds later) and is up, his hand
+    // off it; a blank stays blank (done), and a price that never comes is let go after a while
+    rush.forEach((r, i) => { if (!B[i].job && !stale(i) && (((view[i].text !== r.was || view[i].text === null) && t - r.at > 0.5) || t - r.at > 12)) rush.delete(i); });
     B.forEach((b, i) => {
       const j = b.job; if (!j) return;
       if (j.kind !== 'fade' && clerk.tile !== i) { b.job = null; return; }
@@ -249,7 +250,7 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
   }
   return { tiles: B, clerk, clerks: [clerk], step, log,
     /** A deal in the ring (lib/cast-bt): he makes for tile `i`'s row now (-1: as he was), and `rushed` tiles are his next jobs. */
-    aim(i: number) { aim = i; }, rush(...i: number[]) { i.forEach((k) => rush.set(k, Math.max(0, last))); },
+    aim(i: number) { aim = i; }, rush(...i: number[]) { i.forEach((k) => rush.set(k, { at: Math.max(0, last), was: B[k].shown })); },
     /** Whether every rushed figure is up (or could not be: blank, it stays blank). */
     get settled() { return rush.size === 0; } };
 }
