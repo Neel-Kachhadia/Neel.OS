@@ -138,7 +138,7 @@ test('the sauda slip: a labelled form with big targets; Esc and a tap outside cl
 });
 
 test('the order played: matching hand signs, the deal on the board (a buy up, a sell down, by a step that grows with quantity); the caption names it and never shows before the board does', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(process.env.CI ? 240000 : 120000); // (two whole orders, each up to 24 s for the board clerk: CI's software GL is slow)
   await open(page); await watchCaption(page);
   // a sell of 500 A.C.C. (off the exchange's sheet), by mouse or tap
   const was = await page.evaluate(() => (window as W).__btBoard!.tiles[2 * 4 + 1].shown);
