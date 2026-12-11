@@ -21,6 +21,7 @@ test('Devanagari renders like the full font, with no misreading conjunct', async
       return { text, ink, diff };
     });
   }, ref);
+  if (process.env.CI && res.some((r) => r.diff / r.ink >= 0.01)) console.log('devanagari diagnostics', JSON.stringify(await page.evaluate(() => [...document.fonts].map((f) => [f.family, f.status, f.unicodeRange.slice(0, 60), f.weight]))), JSON.stringify(res));
   const texts = res.map((r) => r.text.normalize('NFC'));
   expect(texts).toContain('दलाल स्ट्रीट का बही-खाता'.normalize('NFC')); // the intro subtitle (renamed: The Dalal Street Ledger)
   expect(texts.join(' ')).not.toMatch(/फ़?ाइल|फ़ाइल/u); // the old subtitle (फ़ाइल्स) is gone

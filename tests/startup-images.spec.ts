@@ -8,6 +8,9 @@ for (const q of ['', '?tier=lite']) {
     const scenes = new Set<string>();
     page.on('request', (r) => { const m = r.url().match(/\/scenes\/([a-z]+)\/(?!manifest)/); if (r.resourceType() === 'image' && m) scenes.add(m[1]); });
     await page.goto('/' + q); await page.waitForTimeout(4000); // no interaction: WebGL never wakes
+    if (process.env.CI && [...scenes].length > 2) console.log('startup-images diagnostics', JSON.stringify(await page.evaluate(() => ({ conn: (navigator as unknown as { connection?: { effectiveType?: string; rtt?: number; downlink?: number } }).connection && { e: (navigator as any).connection.effectiveType, rtt: (navigator as any).connection.rtt, d: (navigator as any).connection.downlink },
+      vh: innerHeight, imgs: [...document.querySelectorAll<HTMLImageElement>('.scene-room .stage img')].filter((i) => i.complete && i.naturalWidth > 0).map((i) => [i.closest('.scene-room')!.id, Math.round(i.getBoundingClientRect().top), i.loading, i.currentSrc.split('/').slice(-3).join('/')]).slice(0, 12),
+      rooms: [...document.querySelectorAll<HTMLElement>('.scene-room')].map((r) => [r.id, Math.round(r.getBoundingClientRect().top), Math.round(r.getBoundingClientRect().height)]) }))));
     expect([...scenes].sort()).toEqual(['artc', 'intro']);
     // and nothing far is painted: every decoded picture of a room stage beyond the next one is still unloaded
     const far = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.scene-room:not(#artc) > .stage img')].filter((i) => i.complete && i.naturalWidth > 0).length);

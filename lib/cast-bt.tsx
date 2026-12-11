@@ -89,7 +89,7 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
         [3.3, () => { const up = drawing() ? board.tiles[L].shown : sim.view().tiles[L].text;
           me.price = sim.deal(row, side, q, up ? +up.replace(/,/g, '') : undefined); board.rush(L, CH);
           const t = (stage()?.vr?.anchors.tiles as number[][][] | undefined)?.[row * 6 + 3]; if (t) engine.push(ID, t[0], 0.1); }]],
-      len: 5.2, max: 16,
+      len: 5.2, max: 24, // (time for a slow device's clerk to reach the row; past it the caption says he has not yet)
       // the ending, named only once the board shows it (the board as drawn; on the Still tier, what the sim sends the terminal)
       caption: () => {
         if (me.price === null) return null;

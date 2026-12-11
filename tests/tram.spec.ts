@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+// CI runs without a GPU (software GL, 2 workers per shard): the long scroll-through tests get three times as long there
+const SLOW = process.env.CI ? 3 : 1;
 // the ride and the arrival drawn exactly where the scroll puts them (no glide): these tests read a frame right after a jump (motion.spec covers the glide)
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => { (window as any).__streetSnap = true; }); });
 
@@ -146,7 +148,7 @@ test('reduced motion: one frame at the open door, then the crossfade', async ({ 
 // size while it is near: a slow scroll through every stop prepares none twice; back at ARTC (re-prepared once, it had been left
 // far behind), the panel sliding up and down over the open room prepares nothing more.
 test('no stop prepared twice', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(120000 * SLOW);
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0 && (window as any).__engine.frames.length > 2);
   const log = () => page.evaluate(() => (window as any).__engine.prepares.splice(0) as string[]), twice = (p: string[]) => p.filter((k, i) => p.indexOf(k) !== i);

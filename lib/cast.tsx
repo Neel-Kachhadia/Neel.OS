@@ -13,7 +13,7 @@
  *    caption with its link to the case below, and a polite live region. Where the scene cannot be animated (reduced motion, the Still
  *    tier, or WebGL not started yet) it plays as 2-3 still frames drawn by the room's own figure code in a small film-still card.
  */
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 
 export type Beat = [start: number, end: number, pose: (e: number) => void];
@@ -85,11 +85,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       for (const a of A) { const e = btns.current.get(a.id); if (!e) continue; const w = Math.max(44, a.h * 0.42), h = Math.max(44, a.h);
         e.style.transform = `translate(${(a.x - w / 2).toFixed(1)}px, ${(a.y - h).toFixed(1)}px)`; e.style.width = `${w.toFixed(1)}px`; e.style.height = `${h.toFixed(1)}px`; e.style.zIndex = String(Math.round(a.y)); }
       const me = A.find((a) => a.id === anchor), g = at.current; if (!g || !me) return;
-      g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`);
-      // the slip beside him (to his right, or his left near the stage's right edge), never off the stage
-      const f = slip.current; if (f) { const W = b.clientWidth, H = b.clientHeight, sw = f.offsetWidth, sh = f.offsetHeight, gap = Math.max(22, me.h * 0.25) + 6;
-        const x0 = me.x + gap + sw < W - 8 ? me.x + gap : me.x - gap - sw, x = Math.max(8, Math.min(W - 8 - sw, x0)), y = Math.max(8, Math.min(H - 8 - sh, me.y - me.h - 10));
-        f.style.left = `${(x - me.x).toFixed(1)}px`; f.style.top = `${(y - me.y).toFixed(1)}px`; } };
+      g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`); };
     place(); return () => cancelAnimationFrame(raf);
   }, [host, cast, anchor]);
 
@@ -102,6 +98,17 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       hinted.add(id); setHint(near.id); setWho(near.id); setTimeout(() => setHint(-1), 5000); io.disconnect(); }, { threshold: 0.6 });
     io.observe(b); return () => io.disconnect();
   }, [host, id, ids.length, cast]);
+
+  // the slip stands still while it is filled in: on the stage itself (not on the camera), beside its broker as he stood when it
+  // opened (to his right, or his left near the edge), kept inside the stage and the window
+  useLayoutEffect(() => {
+    const f = slip.current, st = host?.parentElement, me = btns.current.get(open); if (!f || !st || !me) return;
+    const place = () => { const S = st.getBoundingClientRect(), r = me.getBoundingClientRect(), sw = f.offsetWidth, sh = f.offsetHeight, gap = 8;
+      const lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8, le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8;
+      const x0 = r.right + gap + sw <= ri ? r.right + gap : r.left - gap - sw, x = Math.max(le, Math.min(ri - sw, x0)), y = Math.max(lo, Math.min(hi - sh, r.top - 10));
+      f.style.left = `${(x - S.left).toFixed(1)}px`; f.style.top = `${(y - S.top).toFixed(1)}px`; };
+    place(); addEventListener('resize', place); return () => removeEventListener('resize', place);
+  }, [open, host]);
 
   const close = (refocus: boolean) => { const o = open; if (o < 0) return; setOpen(-1); cast.hold(null); if (refocus) btns.current.get(o)?.focus(); };
   // a tap or click outside the slip closes it (on another broker: that one's slip opens)
@@ -155,6 +162,12 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     </div>
     <div ref={at} className="cast-at">
       {hint >= 0 && hint === anchor && <p className="cast-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4 6 18m0-8v8h8" /></svg>{copy.hint}</p>}
+      {fr >= 0 && <div className="cast-still" aria-hidden="true"><canvas ref={still} /><span>{fr + 1} / {cast.frames}</span></div>}
+      {cap && <p className="cast-cap">{cap} <a href={copy.link.href} onClick={follow}>{copy.link.text}</a></p>}
+    </div>
+    {/* the scene's words, announced (its own polite region, apart from the room's status line) */}
+    <p className="cast-say" aria-live="polite">{say}</p>
+    {host.parentElement && createPortal(<>
       {open >= 0 && <form ref={slip} id={`${id}-slip`} className="cast-slip" role="dialog" aria-labelledby={`${id}-slip-h`}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } }} onSubmit={(e) => { e.preventDefault(); give(open, order); }}>
         {/* the printed head: the slip's name and its serial number (a new one each slip); its accessible name is the title */}
@@ -168,9 +181,6 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
         <p className="cast-slip-note">{copy.slip.note}</p>
         <div className="cast-slip-go"><button type="submit" className="cast-stamp">{copy.slip.give}</button><button type="button" className="cast-x" aria-label={copy.slip.close} onClick={() => close(true)}>×</button></div>
       </form>}
-      {fr >= 0 && <div className="cast-still" aria-hidden="true"><canvas ref={still} /><span>{fr + 1} / {cast.frames}</span></div>}
-      {cap && <p className="cast-cap">{cap} <a href={copy.link.href} onClick={follow}>{copy.link.text}</a></p>}
-    </div>
-    <p className="sr" role="status" aria-live="polite">{say}</p>
+    </>, host.parentElement)}
   </div>, host);
 }

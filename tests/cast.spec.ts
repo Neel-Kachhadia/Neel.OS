@@ -15,6 +15,12 @@ const brokers = (p: Page) => p.locator('#bharatterminal .cast-who');
 const fmt = (v: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
 
 async function open(page: Page, tier = 'high') {
+  // the hint shows for a few seconds as the ring comes into view: recorded when it first appears (with the keyboard stop then), so a
+  // slow machine cannot miss it
+  await page.addInitScript(() => { const mo = new MutationObserver(() => { const h = document.querySelector('#bharatterminal .cast-hint'); if (!h || (window as unknown as { __hint?: unknown }).__hint) return;
+    const r = h.getBoundingClientRect(), b = document.querySelector<HTMLElement>('#bharatterminal .cast-who[tabindex="0"]'), q = b?.getBoundingClientRect();
+    (window as unknown as { __hint?: unknown }).__hint = { text: h.textContent, r: [r.x, r.y, r.width, r.height], b: q ? [q.x, q.y, q.width, q.height] : null, label: b?.getAttribute('aria-label') }; });
+    addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true })); });
   await page.goto(`/bharatterminal?tier=${tier}`);
   await page.waitForFunction(() => !!(window as W).__cast, null, { timeout: 30000 });
   await page.mouse.move(4, 300); await page.mouse.wheel(0, 1); // the first interaction starts the scene's GL
@@ -79,10 +85,12 @@ test('any broker: every one is a button over his figure, one keyboard stop for t
   expect(n).toBe(m.variants[v].anchors.cast.length);
   await expect(page.locator('#bharatterminal .cast-who[tabindex="0"]')).toHaveCount(1);
   await expect(page.getByRole('group', { name: bt.cast.group })).toBeAttached();
-  // the hint, by a broker, and in the keyboard stop's name until the first press
-  const hint = page.locator('#bharatterminal .cast-hint'); await expect(hint).toContainText(bt.cast.hint);
+  // the hint, by a broker (the keyboard stop), and in that stop's name until the first press
+  const hint = page.locator('#bharatterminal .cast-hint');
+  const seen = await (await page.waitForFunction(() => (window as unknown as { __hint?: unknown }).__hint, null, { timeout: 15000 })).jsonValue() as { text: string; r: number[]; b: number[] | null; label: string };
+  expect(seen.text).toContain(bt.cast.hint); expect(seen.b).not.toBeNull();
+  const [hx, hy, , hh] = seen.r, [bx, by, bw, bh] = seen.b!; expect(Math.hypot(hx - (bx + bw), hy + hh - by - bh * 0.2), 'the hint by him').toBeLessThan(120);
   const first = page.locator('#bharatterminal .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', new RegExp(`\\(${bt.cast.hint}\\)$`));
-  const hb = (await hint.boundingBox())!, fb = (await first.boundingBox())!; expect(Math.hypot(hb.x - (fb.x + fb.width), hb.y + hb.height - fb.y - fb.height * 0.2), 'the hint by him').toBeLessThan(120);
   // arrows move along the crowd, the focused one lit
   await first.focus(); const id0 = +(await first.getAttribute('data-id'))!;
   await page.keyboard.press('ArrowRight'); const id1 = await page.evaluate(() => +(document.activeElement as HTMLElement).dataset.id!);
@@ -134,7 +142,7 @@ test('the order played: matching hand signs, the deal on the board (a buy up, a 
   await expect.poll(() => page.evaluate((i) => { const a = (window as W).__ring!.people[i].act; return a && (a.raise ?? 0) > 0.5 ? `${a.palm} ${a.fingers}` : null; }, id), { timeout: 8000 }).toBe('out 3');
   // presses during the scene are ignored
   await brokers(page).nth(0).dispatchEvent('click'); await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect.poll(() => busy(page), { timeout: 25000 }).toBe(false);
+  await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
   const cap = page.locator('#bharatterminal .cast-cap');
   await expect(cap).toContainText('Your sell of 500 A.C.C.'); await expect(cap).toContainText('so the board moved');
   await expect(cap.getByRole('link', { name: bt.cast.link.text })).toHaveAttribute('href', bt.cast.link.href);
@@ -143,7 +151,7 @@ test('the order played: matching hand signs, the deal on the board (a buy up, a 
   // replayed, by keyboard: a buy of 50 TISCO (off the feed), a quarter up
   const t0 = await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown);
   await order(page, { scrip: 'TISCO', side: 'Buy', qty: '50' }, 'keyboard');
-  await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 25000 }).toBe(false);
+  await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
   await expect(cap).toContainText('Your buy of 50 TISCO came through the feed');
   expect(await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown)).toBe(fmt(+t0!.replace(/,/g, '') + 0.25));
   expect(await page.evaluate(() => (window as W).__capLog)).toEqual([]);
@@ -155,7 +163,7 @@ test('the feed cut: the deal is struck, and TISCO\'s row stays blank; the captio
   await page.getByRole('button', { name: bt.controls.cut }).click();
   await expect.poll(() => page.evaluate(() => (window as W).__btBoard!.tiles[1].shown), { timeout: 40000 }).toBeNull();
   await order(page, { scrip: 'TISCO', side: 'Buy', qty: '1,000' });
-  await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 25000 }).toBe(false);
+  await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
   await expect(page.locator('#bharatterminal .cast-cap')).toContainText('Your buy of 1,000 TISCO was struck, but the feed is cut');
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown)).toBeNull();

@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+// CI runs without a GPU (software GL, 2 workers per shard): the long scroll-through tests get three times as long there
+const SLOW = process.env.CI ? 3 : 1;
 
 // Per-room code loading (lib/rooms.tsx, components/RoomIsland.tsx): each room is server-rendered in place and hydrates as its own
 // island when its code arrives (2.5 screens ahead, at once on a jump). These are the risks the split must not introduce.
@@ -33,7 +35,7 @@ const early = (page: Page) => page.evaluate(() => (window as any).__early as str
 const live = (page: Page) => page.evaluate(() => Object.keys((window as any).__rooms?.live ?? {}));
 
 test('scrolling through: each room is live before its iris opens; islands hydrate in place, without errors; no layout shift', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(120000 * SLOW);
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/GL Driver|WebGL/.test(m.text())) errors.push(m.text()); });
   await watchIris(page);
   // layout shift, the navbar included (its case-name slot and Effects control keep their width from the first paint)
@@ -106,7 +108,7 @@ test('rooms flung past load in idle time after, nearest first', async ({ page })
 // Each painting's alt text lives in its content (content/<id>.ts) and reaches the client with the room's props (/props/<id>.json), not its code.
 // A screen reader must still get it in every room: in the server HTML, once the room has hydrated, and in the reduced-motion pair.
 test('every room: the painting is announced by its alt text, before and after hydration and in reduced motion', async ({ page, request }) => {
-  test.setTimeout(120000);
+  test.setTimeout(120000 * SLOW);
   // the alt text as the client receives it: the room's props (/props/<id>.json), field c.alt
   const ALT: Record<string, string> = {};
   for (const id of ROOMS) ALT[id] = (await (await request.get(`/props/${id}.json`)).json()).c.alt;
