@@ -142,9 +142,12 @@ test('the order played: matching hand signs, the deal on the board (a buy up, a 
   await open(page); await watchCaption(page);
   // a sell of 500 A.C.C. (off the exchange's sheet), by mouse or tap
   const was = await page.evaluate(() => (window as W).__btBoard!.tiles[2 * 4 + 1].shown);
+  // every hand sign as it is made, recorded in the page each frame (the signal lasts under a second: a slow machine's polls can miss it)
+  await page.evaluate(() => { const w = window as W & { __signs?: Record<number, string> }, signs: Record<number, string> = (w.__signs = {});
+    const look = () => { w.__ring?.people.forEach((p, i) => { const a = p.act; if (a && (a.raise ?? 0) > 0.5 && !signs[i]) signs[i] = `${a.palm} ${a.fingers}`; }); requestAnimationFrame(look); }; look(); });
   const id = await order(page, { scrip: 'A.C.C.', side: 'Sell', qty: '500' });
   await expect.poll(() => busy(page)).toBe(true);
-  await expect.poll(() => page.evaluate((i) => { const a = (window as W).__ring!.people[i].act; return a && (a.raise ?? 0) > 0.5 ? `${a.palm} ${a.fingers}` : null; }, id), { timeout: 8000 }).toBe('out 3');
+  await expect.poll(() => page.evaluate((i) => (window as W & { __signs?: Record<number, string> }).__signs![i] ?? null, id), { timeout: 15000 }).toBe('out 3');
   // presses during the scene are ignored
   await brokers(page).nth(0).dispatchEvent('click'); await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
