@@ -170,6 +170,7 @@ No dates, trading hours or historical claims appear on any new sign. The handsha
 | bharatterminal.cast.label (each broker's button) | [DRAFT] Broker {n} of {total}: give him an order |
 | bharatterminal.cast.hint (pencilled by the nearest broker, once per visit; in the keyboard stop's name until the first press) | [DRAFT] try him |
 | bharatterminal.cast.slip.title | [DRAFT] Sauda slip |
+| bharatterminal.cast.slip.head / no (the printed head and its serial, a new four-digit number each slip) | [DRAFT] SAUDA · No. 4317 |
 | bharatterminal.cast.slip.scrip / side / buy / sell / qty | [DRAFT] Scrip · Buy or sell · Buy · Sell · Quantity (shares) |
 | bharatterminal.cast.slip.give / close | [DRAFT] Give the order · Close the slip (the × button's name) |
 | bharatterminal.cast.slip.note | [DRAFT] For show: prices invented, nothing is traded. |

@@ -30,7 +30,7 @@ export const bharatterminal = {
     group: 'Brokers in the ring: pick one to give him an order',
     label: 'Broker {n} of {total}: give him an order',
     hint: 'try him',
-    slip: { title: 'Sauda slip', scrip: 'Scrip', side: 'Buy or sell', buy: 'Buy', sell: 'Sell', qty: 'Quantity (shares)', give: 'Give the order', close: 'Close the slip', note: 'For show: prices invented, nothing is traded.' },
+    slip: { title: 'Sauda slip', head: 'SAUDA', no: 'No.', scrip: 'Scrip', side: 'Buy or sell', buy: 'Buy', sell: 'Sell', qty: 'Quantity (shares)', give: 'Give the order', close: 'Close the slip', note: 'For show: prices invented, nothing is traded.' },
     start: 'The broker reads your slip: {side} {qty} {scrip}.',
     frames: ['He signals your order to the jobber: {side} {qty} {scrip}.', 'They shake on it, and the bench clerk enters it in his red book.', 'The board clerk chalks what the terminal is sent for {scrip}.'],
     captions: {

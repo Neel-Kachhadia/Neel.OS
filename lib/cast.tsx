@@ -31,7 +31,7 @@ export type Cast = {
 };
 export type CastCopy = {
   group: string; label: string; hint: string; start: string; frames: string[]; captions: Record<string, string>; link: { href: string; text: string };
-  slip: { title: string; give: string; close: string; note: string };
+  slip: { title: string; head: string; no: string; give: string; close: string; note: string };
 };
 
 const ease = (e: number) => (e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e));
@@ -71,7 +71,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const [ids, setIds] = useState<number[]>([]), [cur, setCur] = useState(-1), [open, setOpen] = useState(-1), [who, setWho] = useState(-1);
   const [order, setOrder] = useState<Order>(() => Object.fromEntries(cast.fields.map((f) => [f.name, f.value])));
   const [hint, setHint] = useState(-1), [busy, setBusy] = useState(false), [cap, setCap] = useState<string | null>(null), [say, setSay] = useState(''), [fr, setFr] = useState(-1);
-  const capT = useRef(0), scene = useRef<Scene | null>(null);
+  const capT = useRef(0), scene = useRef<Scene | null>(null), [serial, setSerial] = useState('');
   useEffect(() => { setHost(document.querySelector<HTMLElement>(`[data-stage="${id}"] .cam`)); }, [id]);
 
   // the buttons over the figures, moved with them each frame (the nearer the figure, the higher his button); the slip, the still card
@@ -115,7 +115,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     if (run.busy || fr >= 0 || busy) return; // presses during a scene are ignored
     setHint(-1); hinted.add(id); used.add(id); setCur(b); setWho(b);
     if (open === b) { close(true); return; }
-    setOpen(b); cast.hold(b);
+    setOpen(b); cast.hold(b); setSerial(String(1000 + Math.floor(Math.random() * 9000)));
   };
   const give = (b: number, o: Order) => {
     setOpen(-1); setCap(null); setBusy(true); setWho(b);
@@ -157,13 +157,16 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       {hint >= 0 && hint === anchor && <p className="cast-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4 6 18m0-8v8h8" /></svg>{copy.hint}</p>}
       {open >= 0 && <form ref={slip} id={`${id}-slip`} className="cast-slip" role="dialog" aria-labelledby={`${id}-slip-h`}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } }} onSubmit={(e) => { e.preventDefault(); give(open, order); }}>
-        <p className="cast-slip-h" id={`${id}-slip-h`}>{copy.slip.title}</p>
+        {/* the printed head: the slip's name and its serial number (a new one each slip); its accessible name is the title */}
+        <p className="cast-slip-h" id={`${id}-slip-h`}><span className="sr">{copy.slip.title}</span><span aria-hidden="true">{copy.slip.head}</span><span className="cast-slip-no" aria-hidden="true">{copy.slip.no} {serial}</span></p>
         {cast.fields.map((f) => f.kind === 'select'
           ? <label key={f.name} className="cast-field">{f.label}<select name={f.name} value={order[f.name]} onChange={(e) => setOrder({ ...order, [f.name]: e.target.value })}>{f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
           : <fieldset key={f.name} className="cast-field"><legend>{f.label}</legend><div className="cast-opts">{f.options.map(([v, l]) =>
             <label key={v} className="cast-opt"><input type="radio" name={f.name} value={v} checked={order[f.name] === v} onChange={() => setOrder({ ...order, [f.name]: v })} /><span>{l}</span></label>)}</div></fieldset>)}
+        {/* the order as the broker pencils it across the foot of the slip (the controls above say the same) */}
+        <p className="cast-slip-pencil" aria-hidden="true">{cast.fields.map((f) => f.options.find(([v]) => v === order[f.name])?.[1]).join('  ').toUpperCase()}</p>
         <p className="cast-slip-note">{copy.slip.note}</p>
-        <div className="cast-slip-go"><button type="submit" className="plate">{copy.slip.give}</button><button type="button" className="cast-x" aria-label={copy.slip.close} onClick={() => close(true)}>×</button></div>
+        <div className="cast-slip-go"><button type="submit" className="cast-stamp">{copy.slip.give}</button><button type="button" className="cast-x" aria-label={copy.slip.close} onClick={() => close(true)}>×</button></div>
       </form>}
       {fr >= 0 && <div className="cast-still" aria-hidden="true"><canvas ref={still} /><span>{fr + 1} / {cast.frames}</span></div>}
       {cap && <p className="cast-cap">{cap} <a href={copy.link.href} onClick={follow}>{copy.link.text}</a></p>}
