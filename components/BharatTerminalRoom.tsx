@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, createBoard, type Mode } from '@/lib/bharatterminal-sim';
 import type { bharatterminal as Content, BtState } from '@/content/bharatterminal';
-import { C, along, hash, crowd, dust, fan, springEase, figure, STRIDE, type Pt, type Anchor, type Figs } from '@/lib/sprites';
-import { createRing, drawRail, type Ring, type RingGeo } from '@/lib/ring';
+import { C, along, hash, crowd, fan, springEase, figure, STRIDE, type Pt, type Anchor, type Figs } from '@/lib/sprites';
+import { createRing, drawRail, beam, drawBeam, type Ring, type RingGeo, type Beam } from '@/lib/ring';
 import { spring, step } from '@/lib/spring';
 import { Room, Segmented } from './Room';
 import { loadChalk, chalkSprite, chalkBudget, smudgeSprite, drawSprite, drawChalking, aspectOf } from '@/lib/chalk';
@@ -63,7 +63,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
     const board = createBoard(sim.current.view().tiles, false, (m.variants.desktop.anchors.rowFeet as number[]) ?? undefined), sprites: (HTMLCanvasElement | null)[] = [];
     // the trading ring below the boards (lib/ring.ts): one crowd per painting variant (its camera), stepped while the room is drawn;
     // under reduced motion it is never stepped, so it stands as a still tableau (the same one the Still views bake)
-    const rings = new Map<unknown, Ring>(), TABLEAU = 12;
+    const rings = new Map<unknown, Ring>(), beams = new Map<unknown, Beam[]>(), TABLEAU = 12;
     const reduced = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
     (window as unknown as { __btBoard?: unknown }).__btBoard = board;
     // the board's chalk font is fetched only when the board is drawn live (idle time on a WebGL tier, or here on a switch from Still;
@@ -78,8 +78,9 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
       if (v.limited && !ev.wasLimited) { ev.limitAt = now; engine.push('bharatterminal', 'clock'); } ev.wasLimited = v.limited;
       // the hall alive: daylight through the tall windows in slow shafts with dust turning in them, the fans, the ring
       const still = reduced(), clockT = still ? TABLEAU : now;
-      (A.shafts as Pt[][] | undefined)?.forEach((q, i) => { const pts = q.map((p) => P(p)); sx.fillStyle = '#F2E2B0'; sx.globalAlpha = 0.1 + (still ? 0 : 0.025 * Math.sin(now * 0.21 + i * 1.7)); sx.beginPath(); pts.forEach(([a, b], j) => (j ? sx.lineTo(a, b) : sx.moveTo(a, b))); sx.closePath(); sx.fill(); sx.globalAlpha = 1; });
-      (A.dust as Pt[] | undefined)?.forEach(([x, y, rx0, ry0], i) => { const [X, Y] = P([x, y]); dust(sx, X, Y, rx0 * k, ry0 * k, clockT + i * 7, 16, '#F2E8C8', 1.6 * k); });
+      // (soft beams from the windows, painted once per painting variant: lib/ring beam; the motes turn inside them)
+      let bm = beams.get(A); if (!bm) beams.set(A, (bm = ((A.shafts as { q: Pt[]; l: number[] }[] | undefined) ?? []).map((o) => beam(o))));
+      bm.forEach((o, i) => drawBeam(sx, o, P, k, 1 + (still ? 0 : 0.2 * Math.sin(now * 0.21 + i * 1.7)), clockT + i * 7));
       (A.fans as Pt[] | undefined)?.forEach(([x, y, r], i) => { const [X, Y] = P([x, y]); fan(sx, X, Y, r * k, clockT * 0.3 + i); });
       crowd(sx, A.people as Anchor[], P, k, clockT, undefined, A.figures as Figs);
       const geo = A.ring as RingGeo | undefined;

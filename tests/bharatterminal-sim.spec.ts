@@ -14,6 +14,21 @@ test('the times come from the README cells as quoted', () => {
   const s = make(); expect(s.tickTtl * SPEED).toBeCloseTo(15); expect(s.chainTtl * SPEED).toBeCloseTo(15);
 });
 
+test('an unchanged price shows a plain dash in neutral chalk; a rise is +, green, a fall is −, red', () => {
+  let flat = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const s = createSim({ ...bharatterminal.simInput, seed });
+    for (let k = 1; k <= 30; k++) { s.advance(k * 0.5); const v = s.view();
+      for (let r = 0; r < SCRIPS.length; r++) {
+        const at = (n: string) => v.tiles.find((x) => x.row === r && x.name === n)!, last = at('LAST'), ch = at('CHANGE');
+        if (last.text === null) { expect(ch.text).toBeNull(); continue; }
+        if (last.text === at('PREV').text) { flat++; expect(ch.text).toBe('—'); expect(ch.up).toBeUndefined(); expect(last.up).toBeUndefined(); }
+        else { expect(ch.up).toBe(ch.text!.startsWith('+')); expect(ch.text).not.toBe('—'); }
+      } }
+  }
+  expect(flat).toBeGreaterThan(0); // the case comes up (TISCO showed +0.00 in green)
+});
+
 test('the board is period-correct: six scrips, PREV / LAST / CHANGE / AT, two decimals, times like 10.45, nothing from options', () => {
   const s = make(); s.advance(8); const v = s.view();
   expect(SCRIPS.map((x) => x.name)).toEqual(['TISCO', 'BOM. DYEING', 'A.C.C.', 'TATA POWER', 'BOM. BURMAH', 'MAHINDRA']);
@@ -23,7 +38,7 @@ test('the board is period-correct: six scrips, PREV / LAST / CHANGE / AT, two de
     expect(x.name).not.toMatch(/NIFTY|STRIKE|CALL|PUT|IV|EXPIRY/);
     if (x.text === null) continue;
     if (x.name === 'AT') expect(x.text).toMatch(/^\d{1,2}\.\d{2}$/);
-    else if (x.name === 'CHANGE') expect(x.text).toMatch(/^[+−][\d,]+\.\d{2}$/);
+    else if (x.name === 'CHANGE') expect(x.text).toMatch(/^([+−][\d,]+\.\d{2}|—)$/);
     else expect(x.text).toMatch(/^[\d,]+\.\d{2}$/);
     expect(x.text).not.toMatch(/₹|%|:/);
   }

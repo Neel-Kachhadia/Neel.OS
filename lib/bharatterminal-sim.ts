@@ -47,7 +47,10 @@ const NF = new Map<number, Intl.NumberFormat>();
 export const fmt = (v: number, dp = 2) => { let f = NF.get(dp); if (!f) NF.set(dp, (f = new Intl.NumberFormat('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }))); return f.format(v); };
 /** A time of day as the board writes it: "10.45" (hours.minutes, no seconds, no leading zero). */
 export const clock = (secs: number) => { const s = Math.floor(secs) % 86400; return `${Math.floor(s / 3600)}.${String(Math.floor(s / 60) % 60).padStart(2, '0')}`; };
-const signed = (d: number) => `${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`;
+/** A change as chalked: +2.25 or −0.75; unchanged (LAST equals PREV) a plain dash, in neither colour. */
+const signed = (d: number) => (d ? `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}` : '—');
+/** Rise (true), fall (false) or unchanged (undefined: neutral chalk). */
+const dir = (p: number | null, prev: number) => (p === null || p === prev ? undefined : p > prev);
 
 export function createSim(inp: SimInput) {
   const speed = inp.speed ?? SPEED, tickTtl = inp.tickTtl / speed, chainTtl = inp.chainTtl / speed;
@@ -94,16 +97,16 @@ export function createSim(inp: SimInput) {
     { const k = liveTick(), f = since(), left = k ? 1 - (t - k.t) / tickTtl : 0, until = k ? k.t + tickTtl : -Infinity;
       const g = !k && mode === 'guess' && ticks.length > 0, p = k ? k.price : g ? guess(ticks.at(-1)!.price, 0) : null, prev = SCRIPS[0].prev;
       add(0, 2, 'PREV', fmt(prev), false, 1, Infinity, 'label');
-      add(0, 3, 'LAST', p === null ? null : fmt(p), g, left, until, 'feed', p === null ? undefined : p >= prev);
-      add(0, 4, 'CHANGE', p === null ? null : signed(p - prev), g, left, until, 'feed', p === null ? undefined : p >= prev);
+      add(0, 3, 'LAST', p === null ? null : fmt(p), g, left, until, 'feed', dir(p, prev));
+      add(0, 4, 'CHANGE', p === null ? null : signed(p - prev), g, left, until, 'feed', dir(p, prev));
       add(0, 5, 'AT', k && f ? sess(f.t) : g ? sess(t) : null, g, left, until, 'feed'); }
     // the other rows off the sheet
     const live = sheetLive(), left = live && sheet ? 1 - (t - sheet.at) / chainTtl : 0, until = live && sheet ? sheet.at + chainTtl : -Infinity, g = !live && mode === 'guess' && !!sheet;
     for (let i = 1; i < SCRIPS.length; i++) {
       const r = sheet?.rows[i], p = live && r ? r.price : g && r ? guess(r.price, i) : null, prev = SCRIPS[i].prev;
       add(i, 2, 'PREV', fmt(prev), false, 1, Infinity, 'label');
-      add(i, 3, 'LAST', p === null ? null : fmt(p), g, left, until, 'chain', p === null ? undefined : p >= prev);
-      add(i, 4, 'CHANGE', p === null ? null : signed(p - prev), g, left, until, 'chain', p === null ? undefined : p >= prev);
+      add(i, 3, 'LAST', p === null ? null : fmt(p), g, left, until, 'chain', dir(p, prev));
+      add(i, 4, 'CHANGE', p === null ? null : signed(p - prev), g, left, until, 'chain', dir(p, prev));
       add(i, 5, 'AT', live && r ? sess(r.traded) : g ? sess(t) : null, g, left, until, 'chain');
     }
     return out;

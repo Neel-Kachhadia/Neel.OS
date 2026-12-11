@@ -31,6 +31,26 @@ for (const v of variants) {
     expect(bad.slice(0, 5)).toEqual([]); expect(raised).toBeGreaterThan(50); expect(shouting / raised).toBeGreaterThan(0.8); expect(inP).toBeGreaterThan(10); expect(outP).toBeGreaterThan(10); expect(scribbled).toBeGreaterThan(5);
   });
 
+  test(`${v}: no two neighbours alike: poses, heights and timing vary per broker from the seed, and neighbours never move in sync`, () => {
+    const r = createRing(geoOf(v), { brokers: brokersOf(v) }), B = r.people.filter((p) => p.role === 'broker');
+    // every way of working the dealer is in the crowd: arm high, half up, pointing, a hand on a shoulder, writing, talking
+    expect(new Set(B.map((p) => p.st)).size).toBe(6);
+    const hs = B.map((p) => p.hs); expect(Math.max(...hs) - Math.min(...hs)).toBeGreaterThan(0.05); expect(Math.max(...hs)).toBeLessThanOrEqual(1.02);
+    expect(new Set(B.map((p) => p.tempo.toFixed(3))).size).toBe(B.length);
+    // seeded: the same crowd every time
+    const r2 = createRing(geoOf(v), { brokers: brokersOf(v) }); expect(r2.people.map((p) => [p.st, p.hs, p.tempo])).toEqual(r.people.map((p) => [p.st, p.hs, p.tempo]));
+    // traces of each arm over a minute; standing neighbours (within 0.8 m) never move together
+    const tr = new Map<number, number[]>(), near = new Map<string, number>(), N = 60 * 60;
+    for (let f = 0; f < N; f++) { r.step(1 / 60); if (f % 6) continue;
+      for (const p of B) tr.set(p.id, [...(tr.get(p.id) ?? []), p.goal]);
+      for (const a of B) for (const b of B) if (a.id < b.id && !a.walking && !b.walking && Math.hypot(a.x - b.x, a.z - b.z) < 0.8) { const k = `${a.id}-${b.id}`; near.set(k, (near.get(k) ?? 0) + 1); } }
+    const corr = (x: number[], y: number[]) => { const n = x.length, mx = x.reduce((s, v) => s + v, 0) / n, my = y.reduce((s, v) => s + v, 0) / n; let sxy = 0, sxx = 0, syy = 0;
+      for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; } return sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0; };
+    let pairs = 0; const sync: string[] = [];
+    for (const [k, n] of near) { if (n < 100) continue; pairs++; const [a, b] = k.split('-').map(Number), c = corr(tr.get(a)!, tr.get(b)!); if (c > 0.6) sync.push(`${k}: ${c.toFixed(2)}`); }
+    expect(pairs).toBeGreaterThan(5); expect(sync).toEqual([]);
+  });
+
   test(`${v}: gestures ease, clusters form and break, and walkers' feet never slide`, () => {
     const r = createRing(geoOf(v), { brokers: brokersOf(v) }), at = (p: { jobber: number; walking: boolean }) => (p.walking ? -1 : p.jobber);
     const before = r.people.filter((p) => p.role === 'broker').map(at); let maxDr = 0, walkers = 0; const bad: string[] = [];

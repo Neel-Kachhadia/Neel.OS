@@ -1052,6 +1052,11 @@ function bharatterminal() {
   x = nextLayer();
   // the hall: warm, hazy daylight on the walls; no lamps lit
   const back = hall(x, { ZB, CH, X0: -10, X1: 24, wall: mix(mix(K.celadon, K.teal, .1), K.brass, .12), wins: WINS.map(([a, b, y0, y1]) => [a, b, y0, y1]), lamps: [], sparse: 6 });
+  // the tall windows glazed in small panes (bars across every 75 cm, two more uprights beside the mullion), so the street shows
+  // through glass and the daylight comes in through a window, not past a panel
+  WINS.forEach(([a, b, y0, y1]) => { const g = mix(K.paper, K.brass, .3);
+    for (let Y = y0 + .75; Y < y1 - .2; Y += .75) edge(x, cam.P([a, Y, ZB - .01]), cam.P([b, Y, ZB - .01]), g, 1.6);
+    [.25, .75].forEach((f) => edge(x, cam.P([a + (b - a) * f, y0, ZB - .01]), cam.P([a + (b - a) * f, y1, ZB - .01]), g, 1.4)); });
   const sh = { c: mix(K.brass, K.ink, .5), a: .2 };
   // the door in the corner, open onto the passage (the kerb traders stand by it)
   { const DQ = wp([[DOOR[0], DOOR[2], ZB - .01], [DOOR[1], DOOR[2], ZB - .01], [DOOR[1], 0, ZB - .01], [DOOR[0], 0, ZB - .01]]); paint(x, DQ, flat(mix(K.ink, K.teal, .3)), { dens: 10, cell: 3, dir: Math.PI / 2 });
@@ -1175,12 +1180,14 @@ function bharatterminal() {
     [[.12, .02], [.88, .02]].forEach(([u, v]) => { const [px, py] = fs(SH2, u, v); x.fillStyle = css(K.brass); x.beginPath(); x.arc(px, py, Math.max(1.5, D(ZB) * .02), 0, 7); x.fill(); });
     ANCH.bhav = fq(SH2).map(pt); }
 
-  // ---- daylight: shafts from the tall windows slanting down to the floor (the site draws them, faint and breathing, with dust turning
-  // in them), and two slow ceiling fans hung on long rods over the floor
+  // ---- daylight: shafts from the tall windows slanting out into the hall toward the floor, the sun behind and to the left (the site
+  // draws them as soft beams, faint and breathing, with dust turning in them), and two slow ceiling fans hung on long rods over the floor
   const hull = (ps) => { const P2 = ps.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
     for (const p of P2) { while (lo.length >= 2 && cr(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); } for (const p of P2.slice().reverse()) { while (up.length >= 2 && cr(up.at(-2), up.at(-1), p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
-  ANCH.shafts = WINS.map(([a, b, y0, y1]) => { const sx2 = 1.6, z0 = 8.3, z1 = 9.9; return hull([cam.P([a, y1, ZB - .05]), cam.P([b, y1, ZB - .05]), cam.P([a, y0, ZB - .05]), cam.P([b, y0, ZB - .05]), cam.P([a + sx2, 0, z0]), cam.P([b + sx2, 0, z0]), cam.P([a + sx2 * .6, 0, z1]), cam.P([b + sx2 * .6, 0, z1])]).map(pt); });
-  ANCH.dust = WINS.map(([a, b]) => { const c = cam.P([(a + b) / 2 + 1.0, 2.6, 9.6]); return [...pt(c), Math.round(D(9.6) * .8), Math.round(D(9.6) * 1.9)]; });
+  ANCH.shafts = WINS.map(([a, b, y0, y1]) => { const sx2 = 4.6, z0 = 7.8, z1 = 9.4, top = [cam.P([a, y1, ZB]), cam.P([b, y1, ZB])].map(pt), fl = pt(cam.P([(a + b) / 2 + sx2 * .9, 0, (z0 + z1) / 2]));
+    // its outline, and its axis (the window's top middle to the floor patch's middle) with the window's width, for the site's beam
+    return { q: hull([cam.P([a, y1, ZB - .05]), cam.P([b, y1, ZB - .05]), cam.P([a, y0, ZB - .05]), cam.P([b, y0, ZB - .05]), cam.P([a + sx2, 0, z0]), cam.P([b + sx2, 0, z0]), cam.P([a + sx2 * .8, 0, z1]), cam.P([b + sx2 * .8, 0, z1])]).map(pt),
+      l: [(top[0][0] + top[1][0]) / 2, (top[0][1] + top[1][1]) / 2, ...fl, Math.round(Math.abs(top[1][0] - top[0][0]))] }; });
   ANCH.fans = [[2.4, 6.9, 9.4], [15.2, 6.9, 9.4]].map(([X, Y, Z]) => { edge(x, cam.P([X, CH, Z]), cam.P([X, Y, Z]), K.ink, Math.max(1.2, D(Z) * .02)); return [...pt(cam.P([X, Y, Z])), Math.round(D(Z) * .75)]; });
 
   // ---- the ring: its geometry and the camera, for the site's crowd (lib/ring.ts): brokers round three dealers, the clerks on their
@@ -1194,14 +1201,14 @@ function bharatterminal() {
   // ---- still views: what the code draws live, baked once (the board's invented prices, the clock's hands, the chalk boy on his ladder)
   { const c = cast.x, f2 = (v) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     // the invented prices as the code would chalk them (PREV, LAST, CHANGE in green or red chalk, AT)
-    SCRIPS.forEach(([, prev, last, at], r) => { const d = last - prev, ch = (d >= 0 ? '+' : '−') + f2(Math.abs(d));
-      [[2, f2(prev), '#E3EADC'], [3, f2(last), '#E3EADC'], [4, ch, d >= 0 ? css(K.rise) : '#E27A78'], [5, at, '#E3EADC']].forEach(([col, v, cc]) => chalkQ(c, tiles[r * COLS + col], v, cc, { k: .66, seed: r * COLS + col + 40, rub: 0 })); });
+    SCRIPS.forEach(([, prev, last, at], r) => { const d = last - prev, ch = d ? (d > 0 ? '+' : '−') + f2(Math.abs(d)) : '—';
+      [[2, f2(prev), '#E3EADC'], [3, f2(last), '#E3EADC'], [4, ch, d > 0 ? css(K.rise) : d < 0 ? '#E27A78' : '#E3EADC'], [5, at, '#E3EADC']].forEach(([col, v, cc]) => chalkQ(c, tiles[r * COLS + col], v, cc, { k: .66, seed: r * COLS + col + 40, rub: 0 })); });
     const hand = (an, l, w2) => { c.strokeStyle = css(K.ink); c.lineWidth = w2; c.lineCap = 'round'; c.beginPath(); c.moveTo(ck[0], ck[1]); c.lineTo(ck[0] + Math.cos(an) * l, ck[1] + Math.sin(an) * l); c.stroke(); };
     hand((10 + 45 / 60) / 12 * 6.283 - Math.PI / 2, cR * .5, Math.max(2, cR * .07)); hand(45 / 60 * 6.283 - Math.PI / 2, cR * .74, Math.max(1.5, cR * .05)); c.fillStyle = css(K.brass); c.beginPath(); c.arc(ck[0], ck[1], cR * .07, 0, 7); c.fill();
     // the board clerk at the foot of his ladder, looking up at the board; and the ring as a still tableau (the same crowd the site
     // animates, drawn by its own code: lib/ring.ts, injected as window.RINGLIB by scripts/export-placeholders.mjs; without it the ring is left empty)
     { const [fx, fy] = ANCH.slots[2]; figure(c, fx + ANCH.clerkH * .2, fy, ANCH.clerkH, { kind: 'shirt', pose: 'stand', face: -1, skin: SKIN[1], cloth: mix(K.paper, K.celadon, .15), light: 'side' }); }
-    if (window.RINGLIB) { const RL = window.RINGLIB; ANCH.shafts.forEach((q) => { c.save(); c.globalAlpha = .1; c.fillStyle = '#F2E2B0'; c.beginPath(); q.forEach(([a, b], i) => (i ? c.lineTo(a, b) : c.moveTo(a, b))); c.closePath(); c.fill(); c.restore(); });
+    if (window.RINGLIB) { const RL = window.RINGLIB; ANCH.shafts.forEach((q) => { const o = RL.beam(q); c.drawImage(o.c, o.x, o.y, o.w, o.h); }); // (the beams; no motes in a still)
       const ring = RL.createRing(ANCH.ring, { brokers: ANCH.brokers }); for (let i = 0; i < 12 * 30; i++) ring.step(1 / 30); const id = (p) => p;
       RL.drawRail(c, ANCH.ring, id, 1, 'far'); ring.draw(c, id, 1, 12); RL.drawRail(c, ANCH.ring, id, 1, 'near'); ANCH.fans.forEach(([fx, fy, fr], i) => RL.fan(c, fx, fy, fr, 3.6 + i)); } }
 
