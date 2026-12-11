@@ -38,7 +38,9 @@ test('the queue: a button over each person in it, one keyboard stop for the lot 
   await expect(page.locator('#artc .cast-who[tabindex="0"]')).toHaveCount(1);
   const first = page.locator('#artc .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', new RegExp(`in the queue: hand in a form \\(${artc.cast.hint}\\)$`));
   await expect(first).not.toHaveAttribute('aria-expanded', /.*/); // (no slip to open: pressed, the scene plays)
-  for (let i = 0; i < n; i++) { const b = (await queue(page).nth(i).boundingBox())!; expect(b.width).toBeGreaterThanOrEqual(44); expect(b.height).toBeGreaterThanOrEqual(44); }
+  // (all at once: the queue grows and shrinks with A2's pile)
+  const boxes = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#artc .cast-who')].map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
+  for (const [w, h] of boxes) { expect(w).toBeGreaterThanOrEqual(44); expect(h).toBeGreaterThanOrEqual(44); }
   const a = await first.getAttribute('data-id'); await first.focus(); await page.keyboard.press('ArrowRight');
   const b = await page.evaluate(() => (document.activeElement as HTMLElement).dataset.id); expect(b).not.toBe(a);
   await page.keyboard.press('ArrowLeft'); expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.id)).toBe(a);
