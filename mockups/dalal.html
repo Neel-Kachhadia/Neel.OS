@@ -1063,7 +1063,9 @@ function bharatterminal() {
     DQ.forEach((p, i) => edge(x, p, DQ[(i + 1) % 4], mix(K.brass, K.ink, .3), 4)); paint(x, wp([[DOOR[0] + .1, DOOR[2] - .1, ZB - .02], [DOOR[0] + .6, DOOR[2] - .1, ZB - .02], [DOOR[0] + .6, 0, ZB - .02], [DOOR[0] + .1, 0, ZB - .02]]), flat(mix(K.brass, K.ink, .45)), { dens: 8, cell: 2, dir: Math.PI / 2 }); }
   // the ring: a low wooden rail round the trading floor below the boards (the site draws the rails live: the near ones stand in front
   // of the crowd), its floor worn paler by the feet, torn deal slips littering it
-  const RG = { x0: 4.6, x1: 12.7, z0: 7.7, z1: 10.7, gap: [7.9, 8.9], rail: .95 };
+  // the ring's low brass rail: knee high to the brokers (with the poster's licence), with three wide openings (two on the near side,
+  // one on the right), so it reads as a ring on the floor, not a pen
+  const RG = { x0: 4.6, x1: 12.7, z0: 7.7, z1: 10.7, gaps: [['n', 5.7, 6.9], ['n', 9.3, 10.7], ['r', 8.5, 9.6]], rail: .62 };
   paint(x, wp([[RG.x0, 0, RG.z0], [RG.x1, 0, RG.z0], [RG.x1, 0, RG.z1], [RG.x0, 0, RG.z1]]), flat(mix(mix(K.celadon, K.brass, .3), K.paper, .25)), { dens: 30, a0: .35, a1: .5, under: false, len: 10, spread: .6 });
   for (let i = 0; i < (PORT ? 40 : 90); i++) { const X = RG.x0 + .2 + hash2(i, 51) * (RG.x1 - RG.x0 - .4), Z = RG.z0 + .15 + hash2(i, 52) * (RG.z1 - RG.z0 - .3), a = hash2(i, 53) * 3, s2 = .07 + hash2(i, 54) * .06;
     const q = [[-1, -.65], [1, -.7], [.9, .6], [-1, .65]].map(([u, v]) => cam.P([X + (u * Math.cos(a) - v * Math.sin(a)) * s2, .005, Z + (u * Math.sin(a) + v * Math.cos(a)) * s2 * .8]));
@@ -1209,10 +1211,9 @@ function bharatterminal() {
     // animates, drawn by its own code: lib/ring.ts, injected as window.RINGLIB by scripts/export-placeholders.mjs; without it the ring is left empty)
     { const [fx, fy] = ANCH.slots[2]; figure(c, fx + ANCH.clerkH * .2, fy, ANCH.clerkH, { kind: 'shirt', pose: 'stand', face: -1, skin: SKIN[1], cloth: mix(K.paper, K.celadon, .15), light: 'side' }); }
     if (window.RINGLIB) { const RL = window.RINGLIB; ANCH.shafts.forEach((q) => { const o = RL.beam(q); c.drawImage(o.c, o.x, o.y, o.w, o.h); }); // (the beams; no motes in a still)
-      const ring = RL.createRing(ANCH.ring, { brokers: ANCH.brokers, hero: true }); for (let i = 0; i < 12 * 30; i++) ring.step(1 / 30); const id = (p) => p;
-      // the broker a visitor can call on (lib/cast-bt): his feet and height, for his button
-      { const h = ring.people.find((p) => p.role === 'broker' && p.leaveAt === Infinity), [fx, fy] = RL.project(ANCH.ring.cam, h.x, 0, h.z), [, hy] = RL.project(ANCH.ring.cam, h.x, ANCH.ring.hm, h.z); ANCH.cast = [Math.round(fx * 10) / 10, Math.round(fy * 10) / 10, Math.round((fy - hy) * h.hs * 10) / 10]; }
-      RL.drawRail(c, ANCH.ring, id, 1, 'far'); ring.draw(c, id, 1, 12); RL.drawRail(c, ANCH.ring, id, 1, 'near'); ANCH.fans.forEach(([fx, fy, fr], i) => RL.fan(c, fx, fy, fr, 3.6 + i)); } }
+      const ring = RL.createRing(ANCH.ring, { brokers: ANCH.brokers }); for (let i = 0; i < 12 * 30; i++) ring.step(1 / 30); const id = (p) => p;
+      // every broker a visitor can call on (lib/cast-bt): his id, feet and height as painted, for his button on the Still tier
+      ring.draw(c, id, 1, 12); ANCH.cast = ring.people.filter((p) => p.role === 'broker').map((p) => [p.id, ...[p.sx, p.sy, p.sh].map((v) => Math.round(v * 10) / 10)]); ANCH.fans.forEach(([fx, fy, fr], i) => RL.fan(c, fx, fy, fr, 3.6 + i)); } }
 
   // ---------------- nearest the camera: the end of a desk, the tape spilling off it, the evening paper (it lifts off to become Case 6's)
   x = nextLayer();

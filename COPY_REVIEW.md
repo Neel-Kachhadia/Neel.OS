@@ -162,18 +162,27 @@ The simulation line "What the README guarantees is below." is approved and not l
 
 No dates, trading hours or historical claims appear on any new sign. The handshake under a cloth (two brokers by the ring's far corner) is painted but not yet pointed to; it is a Phase 3 easter-egg candidate.
 
-**The broker you can call on** (living rooms, step 1, 2026-12-11; content/bharatterminal.ts `cast`; all [DRAFT]):
+**The brokers you can call on** (living rooms, step 1, revised 2026-12-11 after Neel's review: every broker, a sauda slip; content/bharatterminal.ts `cast`; all [DRAFT]. {scrip} {side} {qty} are the visitor's order; {n} {total} the broker's place):
 
 | id | current text |
 |---|---|
-| bharatterminal.cast.label (his button's name) | [DRAFT] A broker at the middle jobber: watch him strike a deal |
-| bharatterminal.cast.hint (pencilled by him, once per visit; also in the button's name until then) | [DRAFT] try him |
-| bharatterminal.cast.start (announced) | [DRAFT] The broker signals a bid to the jobber; they shake on it, and the board clerk climbs to TISCO’s row. |
-| bharatterminal.cast.frames (still frames, announced) | [DRAFT] The broker signals his bid: palm and two fingers. · The jobber takes it, and they shake on the deal. · The board clerk chalks what the feed reports. |
-| bharatterminal.cast.captions.live | [DRAFT] The deal came through the feed, so the board moved: TISCO now shows the price just traded (invented). |
-| bharatterminal.cast.captions.blank | [DRAFT] The deal was struck, but the feed is cut: the board stays blank rather than guess. |
-| bharatterminal.cast.captions.guess | [DRAFT] The deal was struck with the feed cut: the board shows only a guess, stamped GUESSED. |
-| bharatterminal.cast.captions.stale | [DRAFT] The deal was struck, but the feed is cut: the board keeps its last price only until that price runs out. |
+| bharatterminal.cast.group (the brokers' group name) | [DRAFT] Brokers in the ring: pick one to give him an order |
+| bharatterminal.cast.label (each broker's button) | [DRAFT] Broker {n} of {total}: give him an order |
+| bharatterminal.cast.hint (pencilled by the nearest broker, once per visit; in the keyboard stop's name until the first press) | [DRAFT] try him |
+| bharatterminal.cast.slip.title | [DRAFT] Sauda slip |
+| bharatterminal.cast.slip.scrip / side / buy / sell / qty | [DRAFT] Scrip · Buy or sell · Buy · Sell · Quantity (shares) |
+| bharatterminal.cast.slip.give / close | [DRAFT] Give the order · Close the slip (the × button's name) |
+| bharatterminal.cast.slip.note | [DRAFT] For show: prices invented, nothing is traded. |
+| bharatterminal.cast.start (announced) | [DRAFT] The broker reads your slip: {side} {qty} {scrip}. |
+| bharatterminal.cast.frames (still frames, announced) | [DRAFT] He signals your order to the jobber: {side} {qty} {scrip}. · They shake on it, and the bench clerk enters it in his red book. · The board clerk chalks what the terminal is sent for {scrip}. |
+| bharatterminal.cast.captions.feed | [DRAFT] Your {side} of {qty} {scrip} came through the feed, so the board moved (prices invented). |
+| bharatterminal.cast.captions.sheet | [DRAFT] Your {side} of {qty} {scrip} came in on the exchange’s sheet at its next fetch, so the board moved (prices invented). |
+| bharatterminal.cast.captions.sheet-cut | [DRAFT] The feed is cut, but {scrip} comes off the exchange’s sheet, which still arrives: your {side} of {qty} moved the board (prices invented). |
+| bharatterminal.cast.captions.blank | [DRAFT] Your {side} of {qty} {scrip} was struck, but the feed is cut: the terminal never saw it, so the row stays blank. |
+| bharatterminal.cast.captions.guess | [DRAFT] Your {side} of {qty} {scrip} was struck with the feed cut: the board shows only a guess, stamped GUESSED. |
+| bharatterminal.cast.captions.stale | [DRAFT] Your {side} of {qty} {scrip} was struck, but the feed is cut: the board keeps its last price only until that price runs out. |
+| bharatterminal.cast.captions.refused | [DRAFT] Your {side} of {qty} {scrip} was struck, but the exchange is refusing fetches: the row stays blank until one succeeds. |
+| bharatterminal.cast.captions.late | [DRAFT] Your {side} of {qty} {scrip} was struck; the board clerk has not reached its row yet. |
 | bharatterminal.cast.link | [DRAFT] How it works ↓ (opens the case's How it works) |
 
 ## Case No. 6 · NeuroFin

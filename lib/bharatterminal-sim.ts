@@ -48,7 +48,7 @@ export const fmt = (v: number, dp = 2) => { let f = NF.get(dp); if (!f) NF.set(d
 /** A time of day as the board writes it: "10.45" (hours.minutes, no seconds, no leading zero). */
 export const clock = (secs: number) => { const s = Math.floor(secs) % 86400; return `${Math.floor(s / 3600)}.${String(Math.floor(s / 60) % 60).padStart(2, '0')}`; };
 /** A change as chalked: +2.25 or −0.75; unchanged (LAST equals PREV) a plain dash, in neither colour. */
-const signed = (d: number) => (d ? `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}` : '—');
+export const signed = (d: number) => (d ? `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}` : '—');
 /** Rise (true), fall (false) or unchanged (undefined: neutral chalk). */
 const dir = (p: number | null, prev: number) => (p === null || p === prev ? undefined : p > prev);
 
@@ -65,9 +65,10 @@ export function createSim(inp: SimInput) {
   type Sheet = { at: number; rows: { price: number; traded: number }[] };
   let sheet: Sheet | null = null; const polls: { t: number; ok: boolean }[] = [];
 
-  let hold = -1; // after a deal in the ring, TISCO trades at that price for a while (so the board shows the deal, not the next trade)
-  const trade = () => { const i = rnd() < 0.3 && t >= hold ? 0 : 1 + Math.floor(rnd() * (SCRIPS.length - 1)), d = STEP * (1 + Math.floor(rnd() * 4)) * (rnd() < 0.5 ? -1 : 1);
-    truth[i] = Math.max(STEP * 4, truth[i] + d); traded[i] = t; };
+  // after a visitor's deal in the ring, that scrip trades at its price for a while (so the board shows the deal, not the next trade)
+  const hold = SCRIPS.map(() => -1);
+  const trade = () => { const i = rnd() < 0.3 ? 0 : 1 + Math.floor(rnd() * (SCRIPS.length - 1)), d = STEP * (1 + Math.floor(rnd() * 4)) * (rnd() < 0.5 ? -1 : 1);
+    if (t < hold[i]) return; truth[i] = Math.max(STEP * 4, truth[i] + d); traded[i] = t; };
 
   function advance(to: number) {
     const h = 1 / 60;
@@ -120,14 +121,15 @@ export function createSim(inp: SimInput) {
       if (o.feed && o.feed !== feed) { feed = o.feed; if (feed === 'cut') cutAt = t; else { backAt = t; nextTick = t; } }
       if (o.mode) mode = o.mode;
     },
-    /** A deal struck in the ring (the visitor's broker, lib/cast-bt): TISCO trades `q` quarter rupees up or down (invented, like
-     *  every price here). With the feed live it comes off the ticker at once and so reaches the board; with the feed cut the market
-     *  moves all the same, and the terminal never sees it. `from`: the price it trades away from (the board's, so the move shows).
-     *  Returns the new (invented) price. */
-    deal(dir: 1 | -1, q = 2, from = truth[0]) {
-      truth[0] = Math.max(STEP * 4, from + dir * STEP * q); traded[0] = t; hold = t + 10;
-      if (feed === 'live') { ticks.push({ id: n++, t, price: truth[0] }); if (ticks.length > 60) ticks.shift(); nextTick = t + TICK_EVERY; }
-      return truth[0];
+    /** A deal struck in the ring (the visitor's order, lib/cast-bt): scrip `i` trades `q` quarter rupees up (a buy) or down (a sell),
+     *  invented like every price here. TISCO comes off the ticker: with the feed live the deal is a tick at once and so reaches the
+     *  board; with the feed cut the market moves all the same and the terminal never sees it. The other scrips come off the exchange's
+     *  sheet, which the next fetch brings (unless the exchange is refusing fetches). `from`: the price it trades away from (the
+     *  board's, so the move shows). Returns the new (invented) price. */
+    deal(i: number, dir: 1 | -1, q = 2, from = truth[i]) {
+      truth[i] = Math.max(STEP * 4, from + dir * STEP * q); traded[i] = t; hold[i] = t + 30;
+      if (i === 0 && feed === 'live') { ticks.push({ id: n++, t, price: truth[0] }); if (ticks.length > 60) ticks.shift(); nextTick = t + TICK_EVERY; }
+      return truth[i];
     },
     /** The exchange refuses fetches for a while (`bt.ratelimit`). */
     rateLimit() { limitedUntil = t + LIMITED_FOR; },

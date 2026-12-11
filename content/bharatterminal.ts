@@ -23,18 +23,25 @@ export const bharatterminal = {
   // the sim reads both times from the README cells: a tick is kept for the shortest of its range, the chain for its 15 s
   simInput: { tickTtl: seconds(fig('bt.tick.ttl').quote)[0], chainTtl: seconds(fig('bt.chain.ttl').quote)[0] },
   caption: [`Time runs ${SPEED} times faster and every price is invented. The README keeps the latest NIFTY tick for `, TICK, ' (here, the shortest) and an option chain for ', CHAIN, '. ', part('bt.scope', 'BharatTerminal does not place live broker orders and is not financial advice.')] as Seg[],
-  // the broker a visitor can call on (lib/cast-bt): his button's name, the one-time hint, what each still frame shows, and the ending
-  // in the project's terms, with a link to the case below
+  // the brokers a visitor can call on (lib/cast-bt): the group's and each button's name, the one-time hint, the sauda slip (an order
+  // form), what each still frame shows, and the ending in the project's terms with a link to the case below. {scrip} {side} {qty}: the
+  // visitor's order; {n} {total}: the broker's place along the ring
   cast: {
-    label: 'A broker at the middle jobber: watch him strike a deal',
+    group: 'Brokers in the ring: pick one to give him an order',
+    label: 'Broker {n} of {total}: give him an order',
     hint: 'try him',
-    start: 'The broker signals a bid to the jobber; they shake on it, and the board clerk climbs to TISCO’s row.',
-    frames: ['The broker signals his bid: palm and two fingers.', 'The jobber takes it, and they shake on the deal.', 'The board clerk chalks what the feed reports.'],
+    slip: { title: 'Sauda slip', scrip: 'Scrip', side: 'Buy or sell', buy: 'Buy', sell: 'Sell', qty: 'Quantity (shares)', give: 'Give the order', close: 'Close the slip', note: 'For show: prices invented, nothing is traded.' },
+    start: 'The broker reads your slip: {side} {qty} {scrip}.',
+    frames: ['He signals your order to the jobber: {side} {qty} {scrip}.', 'They shake on it, and the bench clerk enters it in his red book.', 'The board clerk chalks what the terminal is sent for {scrip}.'],
     captions: {
-      live: 'The deal came through the feed, so the board moved: TISCO now shows the price just traded (invented).',
-      blank: 'The deal was struck, but the feed is cut: the board stays blank rather than guess.',
-      guess: 'The deal was struck with the feed cut: the board shows only a guess, stamped GUESSED.',
-      stale: 'The deal was struck, but the feed is cut: the board keeps its last price only until that price runs out.',
+      feed: 'Your {side} of {qty} {scrip} came through the feed, so the board moved (prices invented).',
+      sheet: 'Your {side} of {qty} {scrip} came in on the exchange’s sheet at its next fetch, so the board moved (prices invented).',
+      'sheet-cut': 'The feed is cut, but {scrip} comes off the exchange’s sheet, which still arrives: your {side} of {qty} moved the board (prices invented).',
+      blank: 'Your {side} of {qty} {scrip} was struck, but the feed is cut: the terminal never saw it, so the row stays blank.',
+      guess: 'Your {side} of {qty} {scrip} was struck with the feed cut: the board shows only a guess, stamped GUESSED.',
+      stale: 'Your {side} of {qty} {scrip} was struck, but the feed is cut: the board keeps its last price only until that price runs out.',
+      refused: 'Your {side} of {qty} {scrip} was struck, but the exchange is refusing fetches: the row stays blank until one succeeds.',
+      late: 'Your {side} of {qty} {scrip} was struck; the board clerk has not reached its row yet.',
     } as Record<string, string>,
     link: { href: '#bharatterminal-how', text: 'How it works ↓' },
   },
