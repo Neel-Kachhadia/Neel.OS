@@ -64,12 +64,16 @@ export function player() {
 
 /** Each room's hint shows once per visit; its words stay in the keyboard stop's name until the room's first press. */
 const hinted = new Set<string>(), used = new Set<string>();
+/** A broker's button over his figure: as wide as him (44 px at least), as tall, stacked by depth. */
+const put = (e: HTMLElement, a: Actor) => { const w = Math.max(44, a.h * 0.42), h = Math.max(44, a.h);
+  e.style.transform = `translate(${(a.x - w / 2).toFixed(1)}px, ${(a.y - h).toFixed(1)}px)`; e.style.width = `${w.toFixed(1)}px`; e.style.height = `${h.toFixed(1)}px`; e.style.zIndex = String(Math.round(a.y)); };
 
 export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCopy; cast: Cast; run: ReturnType<typeof player>; live: () => boolean }) {
   const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null), at = useRef<HTMLDivElement>(null), slip = useRef<HTMLFormElement>(null), still = useRef<HTMLCanvasElement>(null);
   const btns = useRef(new Map<number, HTMLButtonElement>());
   const [ids, setIds] = useState<number[]>([]), [cur, setCur] = useState(-1), [open, setOpen] = useState(-1), [who, setWho] = useState(-1);
   const [order, setOrder] = useState<Order>(() => Object.fromEntries(cast.fields.map((f) => [f.name, f.value])));
+  const seen = useRef(new Map<number, Actor>()); // (a new button stands over its figure from its first frame)
   const [hint, setHint] = useState(-1), [busy, setBusy] = useState(false), [cap, setCap] = useState<string | null>(null), [say, setSay] = useState(''), [fr, setFr] = useState(-1);
   const capT = useRef(0), scene = useRef<Scene | null>(null), [serial, setSerial] = useState('');
   useEffect(() => { setHost(document.querySelector<HTMLElement>(`[data-stage="${id}"] .cam`)); }, [id]);
@@ -79,11 +83,10 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const anchor = open >= 0 ? open : who;
   useEffect(() => {
     if (!host) return; let raf = 0;
-    const place = () => { raf = requestAnimationFrame(place); const A = cast.actors(), b = box.current; if (!b) return;
+    const place = () => { raf = requestAnimationFrame(place); const A = cast.actors(), b = box.current; if (!b) return; seen.current = new Map(A.map((a) => [a.id, a]));
       b.hidden = !A.length; if (!A.length) return;
       if (A.length !== btns.current.size || A.some((a) => !btns.current.has(a.id))) setIds((o) => { const n = [...A].sort((p, q) => p.x - q.x).map((a) => a.id); return o.join() === n.join() ? o : n; });
-      for (const a of A) { const e = btns.current.get(a.id); if (!e) continue; const w = Math.max(44, a.h * 0.42), h = Math.max(44, a.h);
-        e.style.transform = `translate(${(a.x - w / 2).toFixed(1)}px, ${(a.y - h).toFixed(1)}px)`; e.style.width = `${w.toFixed(1)}px`; e.style.height = `${h.toFixed(1)}px`; e.style.zIndex = String(Math.round(a.y)); }
+      for (const a of A) { const e = btns.current.get(a.id); if (e) put(e, a); }
       const me = A.find((a) => a.id === anchor), g = at.current; if (!g || !me) return;
       g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`); };
     place(); return () => cancelAnimationFrame(raf);
@@ -155,7 +158,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   if (!host) return null;
   return createPortal(<div ref={box} className="cast" hidden>
     <div role="group" aria-label={copy.group}>
-      {ids.map((b, i) => <button key={b} ref={(e) => { if (e) btns.current.set(b, e); else btns.current.delete(b); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
+      {ids.map((b, i) => <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
         aria-label={`${fill(copy.label, { n: String(i + 1), total: String(ids.length) })}${b === tab && !used.has(id) ? ` (${copy.hint})` : ''}`}
         aria-disabled={busy} aria-expanded={open === b} aria-controls={open === b ? `${id}-slip` : undefined} data-busy={busy} data-id={b}
         onClick={() => press(b)} onKeyDown={(e) => key(e, b)} onPointerEnter={() => cast.lamp(b)} onPointerLeave={() => cast.lamp(null)} onFocus={() => cast.lamp(b)} onBlur={() => cast.lamp(null)} />)}

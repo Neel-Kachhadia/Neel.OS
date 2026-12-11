@@ -17,9 +17,13 @@ const fmt = (v: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigit
 async function open(page: Page, tier = 'high') {
   // the hint shows for a few seconds as the ring comes into view: recorded when it first appears (with the keyboard stop then), so a
   // slow machine cannot miss it
-  await page.addInitScript(() => { const mo = new MutationObserver(() => { const h = document.querySelector('#bharatterminal .cast-hint'); if (!h || (window as unknown as { __hint?: unknown }).__hint) return;
-    const r = h.getBoundingClientRect(), b = document.querySelector<HTMLElement>('#bharatterminal .cast-who[tabindex="0"]'), q = b?.getBoundingClientRect();
-    (window as unknown as { __hint?: unknown }).__hint = { text: h.textContent, r: [r.x, r.y, r.width, r.height], b: q ? [q.x, q.y, q.width, q.height] : null, label: b?.getAttribute('aria-label') }; });
+  // (measured every frame while it shows, the last kept: the brokers' buttons are rebuilt when the painted crowd hands over to the
+  // live one, and stand at the stage's corner for that one frame)
+  await page.addInitScript(() => { let on = false; const mo = new MutationObserver(() => { if (on || !document.querySelector('#bharatterminal .cast-hint')) return; on = true;
+    const look = () => { const h = document.querySelector('#bharatterminal .cast-hint'); if (!h) return;
+      const r = h.getBoundingClientRect(), b = document.querySelector<HTMLElement>('#bharatterminal .cast-who[tabindex="0"]'), q = b?.getBoundingClientRect();
+      (window as unknown as { __hint?: unknown }).__hint = { text: h.textContent, r: [r.x, r.y, r.width, r.height], b: q ? [q.x, q.y, q.width, q.height] : null, label: b?.getAttribute('aria-label') }; requestAnimationFrame(look); };
+    requestAnimationFrame(look); });
     addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true })); });
   await page.goto(`/bharatterminal?tier=${tier}`);
   await page.waitForFunction(() => !!(window as W).__cast, null, { timeout: 30000 });
@@ -87,7 +91,8 @@ test('any broker: every one is a button over his figure, one keyboard stop for t
   await expect(page.getByRole('group', { name: bt.cast.group })).toBeAttached();
   // the hint, by a broker (the keyboard stop), and in that stop's name until the first press
   const hint = page.locator('#bharatterminal .cast-hint');
-  const seen = await (await page.waitForFunction(() => (window as unknown as { __hint?: unknown }).__hint, null, { timeout: 15000 })).jsonValue() as { text: string; r: number[]; b: number[] | null; label: string };
+  await page.waitForFunction(() => (window as unknown as { __hint?: unknown }).__hint, null, { timeout: 15000 }); await page.waitForTimeout(400);
+  const seen = await page.evaluate(() => (window as unknown as { __hint?: unknown }).__hint) as { text: string; r: number[]; b: number[] | null; label: string };
   expect(seen.text).toContain(bt.cast.hint); expect(seen.b).not.toBeNull();
   const [hx, hy, , hh] = seen.r, [bx, by, bw, bh] = seen.b!; expect(Math.hypot(hx - (bx + bw), hy + hh - by - bh * 0.2), 'the hint by him').toBeLessThan(120);
   const first = page.locator('#bharatterminal .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', new RegExp(`\\(${bt.cast.hint}\\)$`));
