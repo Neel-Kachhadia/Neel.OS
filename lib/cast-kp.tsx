@@ -13,7 +13,7 @@
  * The figures are large in this hall, so there is no push-in. Loaded with lib/cast as the room approaches, never on first load.
  */
 import { person, C, STRIDE, type Who, type Anchor } from './sprites';
-import { CastUI, player, type Actor, type Cast, type CastCopy, type Scene } from './cast';
+import { CastUI, player, beckon, type Actor, type Cast, type CastCopy, type Scene } from './cast';
 import { CAP, type createSim, type Receipt } from './kavachpay-sim';
 import { engine } from './engine';
 
@@ -129,6 +129,7 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CopyKP }) {
       const r: Over = act ? { ...base, ...act, dx: (base.dx ?? 0) + (act.dx ?? 0), chit: 'chit' in act ? act.chit : base.chit } : base;
       const [X, Y] = P([a.x + (r.dx ?? 0), a.y]), holding = r.chit === C.paper && !(last?.q === i && run.busy);
       drawn.set(i, { id: i, x: X, y: Y, h: a.h * k, tag: holding ? rs(AMOUNTS[who]) : undefined, vars: words(who) });
+      if (!act) Object.assign(r, beckon(cast.beck, i, r.face ?? a.face ?? 1)); // (the cue where nothing hovers)
       (window as unknown as { __kpCast?: unknown }).__kpCast = { acts, drawn, last };
       return r;
     },

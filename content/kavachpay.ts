@@ -60,12 +60,11 @@ export const kavachpay = {
     { term: 'Signed receipt', plain: 'Every decision, allow, step-up or deny, is written to a receipt that cannot be changed, signed with an asymmetric key so anyone can check it later.', f: fig('kp.decisions') },
   ],
   // the agent and its runners waiting at the cage, each with a chit (lib/cast-kp): the group's and each button's name ({who} {amount}),
-  // the one-time hint, what each still frame shows for each outcome, the ending in plain words with a link to the case below, and the
+  // what each still frame shows for each outcome, the ending in plain words with a link to the case below, and the
   // receipt's stamp in the still frames. Amounts invented (Rs. 100 is a tenth of the limit). [DRAFT]
   cast: {
     group: 'The queue at the cage: pick someone to hand in a chit',
     label: '{who}, with a chit for {amount}: hand it in',
-    hint: 'try one',
     start: '{who} hands in a chit for {amount}.',
     who: ['The agent', 'Runner 1', 'Runner 2'] as [string, string, string],
     frames: ['{f0}', '{f1}', '{f2}'],

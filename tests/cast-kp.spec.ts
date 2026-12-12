@@ -27,7 +27,7 @@ const done = async (page: Page) => { await expect.poll(() => busy(page), { timeo
 
 test('the queue: each person a button over his figure, his chit\'s amount readable by his hand before he is pressed, and in his name', async ({ page }) => {
   await open(page);
-  const n = await queue(page).count(), phone = (page.viewportSize()?.width ?? 1440) < 500; expect(n).toBeGreaterThanOrEqual(phone ? 2 : 3);
+  const n = await queue(page).count(), phone = (page.viewportSize()?.width ?? 1440) < 500; expect(n, 'all three in the frame, on a phone too').toBe(3); void phone;
   await expect(page.getByRole('group', { name: kp.cast.group })).toHaveCount(1);
   const vp = page.viewportSize()!;
   for (let i = 0; i < n; i++) { const b = queue(page).nth(i), tag = b.locator('.cast-tag'), t = (await tag.textContent())!;
@@ -35,6 +35,10 @@ test('the queue: each person a button over his figure, his chit\'s amount readab
     const r = (await tag.boundingBox())!; expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(vp.width); expect(r.y).toBeGreaterThanOrEqual(0); expect(r.y + r.height).toBeLessThanOrEqual(vp.height);
     expect(parseFloat(await tag.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(15);
     const q = (await b.boundingBox())!; expect(q.width).toBeGreaterThanOrEqual(44); expect(q.height).toBeGreaterThanOrEqual(44); }
+  // no hint in words (the tags are the chits' amounts); where nothing hovers, the queue wears the warm rim
+  await expect(page.locator('#kavachpay .cast-hint')).toHaveCount(0);
+  if (phone) await expect.poll(() => page.evaluate(() => document.querySelector('#kavachpay .cast')?.getAttribute('data-cue'))).toBe('rim');
+  else { await queue(page).first().focus(); await page.keyboard.press('ArrowRight'); await expect.poll(() => page.evaluate(() => document.querySelector('#kavachpay .cast')?.getAttribute('data-cue'))).toBe('rim'); }
   // the queue brings the chits now: the agent's own walks have stopped
   await expect.poll(() => page.evaluate(() => (window as W).__kpSim!.view().people.length), { timeout: 15000 }).toBe(0);
 });
@@ -59,7 +63,7 @@ test('the agent\'s Rs. 400 is over the cap: a person confirms first; with the ma
   await expect(page.locator('#kavachpay .cast-cap')).toContainText('a person confirmed it');
   await page.getByRole('switch', { name: kp.switches.revoked }).click();
   await expect(page.locator('#kavachpay .states')).toHaveText('Mandate: revoked');
-  await hand(page, 'Rs. 200'); expect(await done(page)).toBe('revoked'); // (Runner 2 stands off a phone's frame)
+  await hand(page, 'Rs. 300'); expect(await done(page)).toBe('revoked');
   await expect(page.locator('#kavachpay .cast-cap')).toContainText(kp.cast.captions.revoked);
 });
 

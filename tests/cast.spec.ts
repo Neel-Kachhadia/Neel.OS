@@ -4,7 +4,8 @@ import { bharatterminal as bt } from '../content/bharatterminal';
 import { createRing, project, type RingGeo } from '../lib/ring';
 
 // The living rooms' cast (lib/cast), on BharatTerminal: the trading ring behind a low brass rail with wide openings, and every broker
-// in it a visitor can call on. One is found (a one-time hint by the nearest, also in his button's name), takes an order on a sauda
+// in it a visitor can call on. One is found (no words on screen: the lamp with a mouse; a warm rim and now and then a gesture where
+// nothing hovers), takes an order on a sauda
 // slip (a labelled form, by mouse, tap or keyboard; Esc or a tap outside closes it), acts it out with the matching hand signs, and
 // the board shows the deal (feed live) or stays blank (feed cut); the caption names the order and never shows before the board does.
 type Tile = { shown: string | null; guessed: boolean; job: unknown };
@@ -15,16 +16,6 @@ const brokers = (p: Page) => p.locator('#bharatterminal .cast-who');
 const fmt = (v: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
 
 async function open(page: Page, tier = 'high') {
-  // the hint shows for a few seconds as the ring comes into view: recorded when it first appears (with the keyboard stop then), so a
-  // slow machine cannot miss it
-  // (measured every frame while it shows, the last kept: the brokers' buttons are rebuilt when the painted crowd hands over to the
-  // live one, and stand at the stage's corner for that one frame)
-  await page.addInitScript(() => { let on = false; const mo = new MutationObserver(() => { if (on || !document.querySelector('#bharatterminal .cast-hint')) return; on = true;
-    const look = () => { const h = document.querySelector('#bharatterminal .cast-hint'); if (!h) return;
-      const r = h.getBoundingClientRect(), b = document.querySelector<HTMLElement>('#bharatterminal .cast-who[tabindex="0"]'), q = b?.getBoundingClientRect();
-      (window as unknown as { __hint?: unknown }).__hint = { text: h.textContent, r: [r.x, r.y, r.width, r.height], b: q ? [q.x, q.y, q.width, q.height] : null, label: b?.getAttribute('aria-label') }; requestAnimationFrame(look); };
-    requestAnimationFrame(look); });
-    addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true })); });
   await page.goto(`/bharatterminal?tier=${tier}`);
   await page.waitForFunction(() => !!(window as W).__cast, null, { timeout: 30000 });
   await page.mouse.move(4, 300); await page.mouse.wheel(0, 1); // the first interaction starts the scene's GL
@@ -82,20 +73,17 @@ test('the ring: a low brass rail (knee high) with two or three wide openings; so
   }
 });
 
-test('any broker: every one is a button over his figure, one keyboard stop for them all (arrows move along), the lamp lights the one under it; the hint once, by the nearest', async ({ page }) => {
+test('any broker: every one is a button over his figure, one keyboard stop for them all (arrows move along), the lamp lights the one under it; no hint in words', async ({ page }) => {
   test.setTimeout(60000);
   await open(page);
   const n = await brokers(page).count(), v = (page.viewportSize()?.width ?? 1440) < 500 ? 'phone' : 'desktop';
   expect(n).toBe(m.variants[v].anchors.cast.length);
   await expect(page.locator('#bharatterminal .cast-who[tabindex="0"]')).toHaveCount(1);
   await expect(page.getByRole('group', { name: bt.cast.group })).toBeAttached();
-  // the hint, by a broker (the keyboard stop), and in that stop's name until the first press
-  const hint = page.locator('#bharatterminal .cast-hint');
-  await page.waitForFunction(() => (window as unknown as { __hint?: unknown }).__hint, null, { timeout: 15000 }); await page.waitForTimeout(400);
-  const seen = await page.evaluate(() => (window as unknown as { __hint?: unknown }).__hint) as { text: string; r: number[]; b: number[] | null; label: string };
-  expect(seen.text).toContain(bt.cast.hint); expect(seen.b).not.toBeNull();
-  const [hx, hy, , hh] = seen.r, [bx, by, bw, bh] = seen.b!; expect(Math.hypot(hx - (bx + bw), hy + hh - by - bh * 0.2), 'the hint by him').toBeLessThan(120);
-  const first = page.locator('#bharatterminal .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', new RegExp(`\\(${bt.cast.hint}\\)$`));
+  // no hint in words: nothing lettered over the ring, and each name is just its label
+  await expect(page.locator('#bharatterminal .cast-hint')).toHaveCount(0);
+  expect((await page.locator('#bharatterminal .cast').innerText()).trim()).toBe('');
+  const first = page.locator('#bharatterminal .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', /^[^()]+$/);
   // arrows move along the crowd, the focused one lit
   await first.focus(); const id0 = +(await first.getAttribute('data-id'))!;
   await page.keyboard.press('ArrowRight'); const id1 = await page.evaluate(() => +(document.activeElement as HTMLElement).dataset.id!);
@@ -105,9 +93,25 @@ test('any broker: every one is a button over his figure, one keyboard stop for t
   // the lamp: the broker under the cursor is lit
   if (v === 'desktop') { const b = await clear(page); await page.mouse.move(b.x, b.y);
     await expect.poll(() => page.evaluate((i) => (window as W).__ring!.people.filter((p) => p.cue).map((p) => p.id).includes(i), b.id)).toBe(true); }
-  // once pressed, the hint is gone for the visit
-  await page.locator(`#bharatterminal .cast-who[data-id="${id0}"]`).focus(); await page.keyboard.press('Enter'); await expect(hint).toHaveCount(0); await page.keyboard.press('Escape');
-  await expect(page.locator('#bharatterminal .cast-who[tabindex="0"]')).not.toHaveAttribute('aria-label', new RegExp(bt.cast.hint));
+});
+
+test('the cue where nothing hovers: on touch or the keyboard every broker wears a warm rim, and every 8-12 s one (never two at once) gestures; with a mouse, only the lamp', async ({ page }) => {
+  test.setTimeout(90000);
+  await open(page);
+  const cue = () => page.evaluate(() => document.querySelector('#bharatterminal .cast')?.getAttribute('data-cue'));
+  const rims = () => page.evaluate(() => (window as unknown as { __ring: { people: { role: string; beck?: { rim?: number } | null }[] } }).__ring.people.filter((p) => p.role === 'broker' && p.beck?.rim).length);
+  const phone = (page.viewportSize()?.width ?? 1440) < 500;
+  if (!phone) { await page.mouse.move(300, 400); await page.mouse.move(340, 420); await expect.poll(cue).toBe(''); expect(await rims()).toBe(0);
+    await page.locator('#bharatterminal .cast-who[tabindex="0"]').focus(); await page.keyboard.press('ArrowRight'); }
+  await expect.poll(cue).toBe('rim'); await expect.poll(rims).toBeGreaterThan(10);
+  // the gestures: one at a time, a new one every 8-12 s, never the same broker twice running, of the three kinds
+  const seen: { at: number; v: string }[] = []; const t0 = Date.now();
+  while (Date.now() - t0 < 27000) { const v = await page.evaluate(() => document.querySelector('#bharatterminal .cast')?.getAttribute('data-beck') ?? '');
+    if (v && v !== seen.at(-1)?.v) seen.push({ at: Date.now(), v }); await page.waitForTimeout(200); }
+  expect(seen.length).toBeGreaterThanOrEqual(2);
+  for (let i = 1; i < seen.length; i++) { const gap = (seen[i].at - seen[i - 1].at) / 1000; expect(gap).toBeGreaterThan(7.5); expect(gap).toBeLessThan(12.8);
+    expect(seen[i].v.split(':')[0]).not.toBe(seen[i - 1].v.split(':')[0]); }
+  for (const { v } of seen) expect(['glance', 'nod', 'hand']).toContain(v.split(':')[1]);
 });
 
 test('the sauda slip: a labelled form with big targets; Esc and a tap outside close it; focus comes back to the broker', async ({ page }) => {

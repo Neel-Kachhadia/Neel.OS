@@ -418,7 +418,7 @@ a.plate { text-decoration: none; }
 .island { display: contents; }
 
 /* the living rooms' cast (lib/cast): the people a visitor can call on (each button over his figure, moved with him: translate, width
-   and height set each frame, >= 44 px), the one-time hint, the sauda slip, the still frames and the payoff caption. .cast-at stands
+   and height set each frame, >= 44 px), the sauda slip, the still frames and the payoff caption. .cast-at stands
    on the feet of the one they belong to (--h his height, --w a body's width) */
 .cast { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .cast-who { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
@@ -426,9 +426,6 @@ a.plate { text-decoration: none; }
 /* what a person holds, lettered by his hand before he is pressed (a chit's amount): a paper chit, pencilled, ink 13.6:1 */
 .cast-tag { position: absolute; left: 58%; top: 40%; padding: 2px 7px 0; background: #E9ECE0; color: var(--ink); font: 700 18px/1.25 'SlipPencil', var(--body); white-space: nowrap; transform: rotate(-5deg); box-shadow: 2px 2px 0 rgb(19 35 28 / .45); pointer-events: none; }
 .cast-at { position: absolute; width: 0; height: 0; z-index: 2000; }
-.cast-hint { position: absolute; left: calc(var(--w) / 2 + 2px); bottom: calc(var(--h) * .82); margin: 0; display: flex; align-items: flex-end; gap: 2px; padding: 3px 8px; background: var(--paper); color: var(--ink); font: 600 15px/1.2 var(--body); white-space: nowrap; transform: rotate(-4deg); scale: var(--iz, 1); transform-origin: 0 100%; box-shadow: 2px 2px 0 var(--ink); animation: cast-hint 5s var(--ink-in) both; }
-.cast-hint svg { width: 16px; height: 16px; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-@keyframes cast-hint { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; } }
 /* the sauda slip: a broker's deal pad, printed on thin off-white paper with a faint grain and blue-grey rules, its head printed by the
    exchange's press, the visitor's choices circled or ticked in pencil (Kalam) and given with an inked stamp. Underneath it is a real
    form: labelled controls, focus outlines, every target >= 44 px; text >= 4.5:1 on the paper (ink 13.6:1, graphite 8.7:1, oxblood 8.5:1) */
@@ -508,5 +505,5 @@ a.plate { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .sw-slot i { transition: none; } }
 .rm .sw-slot i { transition: none; }
 .cast-cap a { color: var(--oxblood); display: inline-block; min-height: 44px; line-height: 44px; }
-@media (prefers-reduced-motion: reduce) { .cast-hint, .cast-cap, .cast-slip { animation: none; } }
-.rm .cast-hint, .rm .cast-cap, .rm .cast-slip { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cast-cap, .cast-slip { animation: none; } }
+.rm .cast-cap, .rm .cast-slip { animation: none; }

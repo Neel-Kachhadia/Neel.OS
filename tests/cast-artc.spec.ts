@@ -31,12 +31,13 @@ async function hand(page: Page) {
 }
 const plate = (page: Page, name: string) => page.getByRole('button', { name }).evaluate((b: HTMLElement) => b.click());
 
-test('the queue: a button over each person in it, one keyboard stop for the lot (arrows move along), named, the hint in its name until pressed', async ({ page }) => {
+test('the queue: a button over each person in it, one keyboard stop for the lot (arrows move along), named, no hint in words', async ({ page }) => {
   await open(page);
   const n = await queue(page).count(); expect(n, 'A2 is stalled at first: a queue of three or more').toBeGreaterThanOrEqual(3);
   await expect(page.getByRole('group', { name: artc.cast.group })).toHaveCount(1);
   await expect(page.locator('#artc .cast-who[tabindex="0"]')).toHaveCount(1);
-  const first = page.locator('#artc .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', new RegExp(`in the queue: hand in a form \\(${artc.cast.hint}\\)$`));
+  const first = page.locator('#artc .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', /in the queue: hand in a form$/);
+  await expect(page.locator('#artc .cast-hint')).toHaveCount(0); expect((await page.locator('#artc .cast').innerText()).trim()).toBe('');
   await expect(first).not.toHaveAttribute('aria-expanded', /.*/); // (no slip to open: pressed, the scene plays)
   // (all at once: the queue grows and shrinks with A2's pile)
   const boxes = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#artc .cast-who')].map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));

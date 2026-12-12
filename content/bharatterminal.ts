@@ -23,13 +23,12 @@ export const bharatterminal = {
   // the sim reads both times from the README cells: a tick is kept for the shortest of its range, the chain for its 15 s
   simInput: { tickTtl: seconds(fig('bt.tick.ttl').quote)[0], chainTtl: seconds(fig('bt.chain.ttl').quote)[0] },
   caption: [`Time runs ${SPEED} times faster and every price is invented. The README keeps the latest NIFTY tick for `, TICK, ' (here, the shortest) and an option chain for ', CHAIN, '. ', part('bt.scope', 'BharatTerminal does not place live broker orders and is not financial advice.')] as Seg[],
-  // the brokers a visitor can call on (lib/cast-bt): the group's and each button's name, the one-time hint, the sauda slip (an order
+  // the brokers a visitor can call on (lib/cast-bt): the group's and each button's name, the sauda slip (an order
   // form), what each still frame shows, and the ending in the project's terms with a link to the case below. {scrip} {side} {qty}: the
   // visitor's order; {n} {total}: the broker's place along the ring
   cast: {
     group: 'Brokers in the ring: pick one to give him an order',
     label: 'Broker {n} of {total}: give him an order',
-    hint: 'try him',
     slip: { title: 'Sauda slip', head: 'SAUDA', no: 'No.', scrip: 'Scrip', side: 'Buy or sell', buy: 'Buy', sell: 'Sell', qty: 'Quantity (shares)', give: 'Give the order', close: 'Close the slip', note: 'For show: prices invented, nothing is traded.' },
     start: 'The broker reads your slip: {side} {qty} {scrip}.',
     frames: ['He signals your order to the jobber: {side} {qty} {scrip}.', 'They shake on it, and the bench clerk enters it in his red book.', 'The board clerk chalks what the terminal is sent for {scrip}.'],

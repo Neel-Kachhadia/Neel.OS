@@ -917,7 +917,7 @@ function kavachpay() {
    [2.0, 9.4, 1.7, { kind: 'kurta', pose: 'walk', face: 1, skin: SKIN[2], role: 'walk.c' }],
    // the living room's queue (lib/cast-kp): the agent and its two runners waiting their turn at the cage, each with a chit; the site
    // brings them to life and letters each chit's amount by them (on a phone, nearer the camera: the window is at the frame's left)
-   ...(PORT ? [[6.0, 7.9], [5.6, 7.25], [5.2, 6.6]] : [[4.9, 8.75], [3.8, 8.45], [2.7, 8.15]]).map(([X, Z], i) => [X, Z, i === 1 ? 1.7 : 1.36,
+   ...(PORT ? [[6.8, 7.9], [6.2, 7.4], [5.65, 6.9]] : [[4.9, 8.75], [3.8, 8.45], [2.7, 8.15]]).map(([X, Z], i) => [X, Z, i === 1 ? 1.7 : 1.36,
      i === 1 ? { kind: 'jacket', face: 1, cloth: K.paper, cloth2: '#2B3A44', skin: SKIN[1], role: 'queue.0' } : { kind: 'boy', face: 1, cloth: '#D9C9A0', cloth2: i ? '#5E4B2A' : K.teal, skin: SKIN[i ? 3 : 2], role: `queue.${i ? 2 : 1}` }]),
   ].sort((a2, b2) => b2[1] - a2[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, sp, sh));
   // a ceiling fan over the queue (its blades turn in the site), and the lamps' light pools the dust drifts in

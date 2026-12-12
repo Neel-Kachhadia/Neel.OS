@@ -39,13 +39,12 @@ export const artc = {
     stalledNoCopies: ['A2 stalled, no copies. Every slip sent to A2 waits in the pile.'] as Seg[],
     healthy: ['All three counters healthy. Slips are answered as they arrive.'] as Seg[],
   },
-  // the people in A2's queue a visitor can call on (lib/cast-artc): the group's and each button's name, the one-time hint, what each
+  // the people in A2's queue a visitor can call on (lib/cast-artc): the group's and each button's name, what each
   // still frame shows for each outcome, and the ending in the project's terms with a link to the case below; {n} {total}: the
   // person's place in the queue. No figures here: they live on the cards
   cast: {
     group: 'The queue at counter A2: pick someone to hand in a telegram form',
     label: 'Person {n} of {total} in the queue: hand in a form',
-    hint: 'try one',
     start: 'A form is handed in at counter A2.',
     frames: ['{f0}', '{f1}', '{f2}'],
     lines: {

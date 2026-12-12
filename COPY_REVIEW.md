@@ -36,7 +36,6 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 |---|---|
 | artc.cast.group (the queue's group name) | [DRAFT] The queue at counter A2: pick someone to hand in a telegram form |
 | artc.cast.label (each person's button) | [DRAFT] Person {n} of {total} in the queue: hand in a form |
-| artc.cast.hint (once per visit, by the nearest in the queue; in the keyboard stop's name until the first press) | [DRAFT] try one |
 | artc.cast.start (announced) | [DRAFT] A form is handed in at counter A2. |
 | artc.cast.lines.healthy (the three still frames, A2 healthy) | [DRAFT] The form goes on A2’s sill. / A2’s clerk takes it and sends it at once. / Sent: the next in the queue steps up. |
 | artc.cast.lines.hedged (A2 stalled, copies on) | [DRAFT] The form goes on A2’s sill, but A2 is stalled. / The routing boy makes a carbon copy and runs it to A3. / A3 sends it first; A2’s copy goes on the spike. |
@@ -106,7 +105,6 @@ The simulation line "What the README guarantees is below." is approved and not l
 | kavachpay.cast.group | [DRAFT] The queue at the cage: pick someone to hand in a chit | — |
 | kavachpay.cast.label (each person's button) | [DRAFT] {who}, with a chit for {amount}: hand it in | — |
 | kavachpay.cast.who | [DRAFT] The agent / Runner 1 / Runner 2 | — |
-| kavachpay.cast.hint | [DRAFT] try one | — |
 | kavachpay.cast.start (announced) | [DRAFT] {who} hands in a chit for {amount}. | — |
 | kavachpay.cast.lines (still frames, per outcome) | [DRAFT] see content/kavachpay.ts (allow, naive, stepup, limit, runner, revoked) | — |
 | kavachpay.cast.captions.allow | [DRAFT] {who}’s {amount} was held against the limit first, then paid, and the decision sealed on a receipt. | — |
@@ -205,7 +203,6 @@ No dates, trading hours or historical claims appear on any new sign. The handsha
 |---|---|
 | bharatterminal.cast.group (the brokers' group name) | [DRAFT] Brokers in the ring: pick one to give him an order |
 | bharatterminal.cast.label (each broker's button) | [DRAFT] Broker {n} of {total}: give him an order |
-| bharatterminal.cast.hint (pencilled by the nearest broker, once per visit; in the keyboard stop's name until the first press) | [DRAFT] try him |
 | bharatterminal.cast.slip.title | [DRAFT] Sauda slip |
 | bharatterminal.cast.slip.head / no (the printed head and its serial, a new four-digit number each slip) | [DRAFT] SAUDA · No. 4317 |
 | bharatterminal.cast.slip.scrip / side / buy / sell / qty | [DRAFT] Scrip · Buy or sell · Buy · Sell · Quantity (shares) |

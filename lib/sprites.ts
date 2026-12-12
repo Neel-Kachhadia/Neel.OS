@@ -55,7 +55,11 @@ export type Who = {
   grip?: [number, number];
   /** a held slip goes into the case file under the arm: 0 in the hand, 1 gone into the file */
   tuck?: number;
+  /** a faint warm rim of light round the figure (0..1): someone a visitor can call on, where nothing hovers (touch, keyboard) */
+  rim?: number;
 };
+/** The rim's colour: the lamp's warm paper light, flat (no glow). */
+export const RIM = '#F4DFA0';
 /** Where a drawn person's hands are (screen px), and the papers they hold (each its outline and the hand holding it). */
 export type Drawn = { near: [number, number]; far: [number, number]; papers: { poly: [number, number][]; hand: [number, number] }[] };
 // '#rrggbb' or 'rgb(r,g,b)' in, '#rrggbb' out: shaded colours stay mixable (a far trouser leg is its near leg's colour, a little darker)
@@ -79,6 +83,9 @@ const HANDS: Record<string, number[][]> = { hold: [[0.19, 0.76], [0.04, 0.5]], s
  * and a walk cycle when pose is 'walk' (phase 0..1 drives the legs, the arms swing against them, the body bobs).
  */
 export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who = {}): Drawn {
+  // the rim: his silhouette in the warm light, a hair to each side and above, under him
+  if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012); x.globalAlpha = a * 0.55 * Math.min(1, w.rim);
+    for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d]]) person(x, X + ox, Y + oy, h, { ...w, rim: 0, mono: RIM }); x.globalAlpha = a; }
   const { kind = 'shirt', pose = 'stand', face = 1, cloth = C.paper, cloth2 = '#1F4B55', skin = SKIN[0], hair = '#16302B', t = 0, seed = 0, phase = 0, mono, chit, file, seat = true } = w;
   const walk = pose === 'walk', seated = pose === 'sit' || pose === 'buried', gw = walk ? Math.max(0, Math.min(1, w.gait ?? 1)) : 0, ft = walk ? feetAt(phase, gw) : null;
   // the arms swing against the legs; the body is highest as the feet pass each other

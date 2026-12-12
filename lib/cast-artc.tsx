@@ -11,7 +11,7 @@
  * lib/cast as the room is reached, never on first load.
  */
 import { person, C, STRIDE, hash, type Who, type Anchor } from './sprites';
-import { CastUI, player, type Actor, type Cast, type CastCopy, type Scene } from './cast';
+import { CastUI, player, beckon, type Actor, type Cast, type CastCopy, type Scene } from './cast';
 import type { createSim } from './artc-sim';
 import { engine } from './engine';
 
@@ -174,7 +174,8 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CastCopy & { lines: 
       if (a.role?.startsWith('queue.') && !act && !still && base.pose !== 'walk') { base.dx = (base.dx ?? 0) + 3 * Math.sin(now * 0.4 + i * 1.7); if ((now + i * 5.3) % 13 < 1.8) base.pose = 'watch'; }
       if (lie.back === i) { const e = clamp((now - lie.backAt) / 0.8); base.alpha = Math.min(base.alpha ?? 1, e); if (e >= 1) lie.back = -1; }
       const r: Over = act ? { ...base, ...act, dx: (base.dx ?? 0) + (act.dx ?? 0), alpha: Math.min(base.alpha ?? 1, act.alpha ?? 1) } : base;
-      if (a.role?.startsWith('queue.') && !r.hide && (r.alpha ?? 1) > 0.6) { const [X, Y] = P([a.x + (r.dx ?? 0), a.y]); drawn.set(i, { id: i, x: X, y: Y, h: a.h * k }); }
+      if (a.role?.startsWith('queue.') && !r.hide && (r.alpha ?? 1) > 0.6) { const [X, Y] = P([a.x + (r.dx ?? 0), a.y]); drawn.set(i, { id: i, x: X, y: Y, h: a.h * k });
+        if (!act) Object.assign(r, beckon(cast.beck, i, r.face ?? a.face ?? 1)); } // (the cue where nothing hovers)
       return r;
     },
     /** After them: the form where it lies (A2's sill, its pile, the spike), and the street's extras. */
