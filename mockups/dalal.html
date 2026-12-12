@@ -865,7 +865,7 @@ function kavachpay() {
   paint(x, ellipsePts(vc[0], vc[1], vR * .1, vR * .1, 12), flat(K.brass), { dens: 4, cell: 1 });
   paint(x, ellipsePts(vc[0] + vR * .5, vc[1] - vR * .5, vR * .12, vR * .12, 14), flat(mix(K.brass, K.paper, .2)), { dens: 4, cell: 1 }); // combination dial
   const SR = { c: [[9.7, 4.25, ZB - .04], [12.3, 4.25, ZB - .04], [12.3, 3.7, ZB - .04], [9.7, 3.7, ZB - .04]], n: [0, 0, -1], w: 2.6, h: .55 };
-  paint(x, fq(SR), flat(K.ink), { dens: 6, cell: 2 }); faceText(x, SR, .04, .08, .64, .92, 'STRONG ROOM', brassHi, DISP, .7); faceText(x, SR, .64, .08, .97, .92, 'तिजोरी', mix(K.brass, K.paper, .2), DISP, .8);
+  paint(x, fq(SR), flat(K.ink), { dens: 6, cell: 2 }); faceText(x, SR, .04, .08, .64, .92, 'STRONG ROOM', K.paper, DISP, .7); faceText(x, SR, .64, .08, .97, .92, 'तिजोरी', hex(mix(K.brass, K.paper, .55)), DISP, .8); // (light on the dark board, like the hanging sign)
   const vaultPolys = [ellipsePts(vc[0], vc[1], vR * 1.17, vR * 1.17, 32), fq(SR)];
   // the teller's cage: counter, brass grille with one window, and the limit dial on its crest
   const CZ = 9.6, CT = box(4.6, 8.2, 0, 1.05, CZ, CZ + .8), cagePolys = [];

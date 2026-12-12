@@ -11,6 +11,7 @@ const queue = (p: Page) => p.locator('#kavachpay .cast-who');
 const busy = (p: Page) => p.evaluate(() => !!(window as W).__cast?.run.busy);
 const SLOW = process.env.CI ? 2 : 1;
 const AMT = ['Rs. 400', 'Rs. 200', 'Rs. 300'];
+const HOLD_OUT = 4000; // (the camera and the controls are back a little after the caption: lib/cast HOLD)
 
 async function open(page: Page, tier = 'high') {
   await page.goto(`/kavachpay?tier=${tier}`);
@@ -112,4 +113,24 @@ for (const mode of ['reduced', 'still'] as const) test(`${mode === 'reduced' ? '
   await expect.poll(() => page.evaluate(() => (window as unknown as { __frames: string[] }).__frames.join(' ')), { timeout: 15000 }).toBe('1 2 3');
   await expect(page.locator('#kavachpay .cast-cap')).toBeVisible({ timeout: 20000 });
   await ctx.close();
+});
+
+test('the caption never covers the person it is about, his chit\'s tag, the teller or the cage (each in the queue, at this width)', async ({ page }) => {
+  test.setTimeout(150000 * SLOW);
+  await open(page);
+  for (const amt of ['Rs. 200', 'Rs. 400', 'Rs. 300']) {
+    await hand(page, amt); await done(page);
+    const cap = page.locator('#kavachpay .cast-cap'); await expect(cap).toBeVisible(); await page.waitForTimeout(400);
+    const got = await page.evaluate((a) => {
+      const R = (e: Element) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+      const c = document.querySelector('#kavachpay .cast-cap')!, host = document.querySelector<HTMLElement>('[data-stage="kavachpay"] .cam')!, H = host.getBoundingClientRect(), Z = H.width / host.offsetWidth;
+      const b = [...document.querySelectorAll('#kavachpay .cast-who')].find((e) => e.querySelector('.cast-tag')?.textContent === a)!;
+      const cage = ((window as unknown as { __cast: { cast: { avoid: () => number[][] } } }).__cast.cast.avoid()).map((q) => [H.left + q[0] * Z, H.top + q[1] * Z, H.left + q[2] * Z, H.top + q[3] * Z]);
+      return { cap: R(c), keep: { person: R(b), tag: R(b.querySelector('.cast-tag')!), cage: cage[0] }, vw: innerWidth, vh: innerHeight };
+    }, amt);
+    const hit = (p: number[], q: number[]) => p[0] < q[2] && p[2] > q[0] && p[1] < q[3] && p[3] > q[1];
+    for (const [k, q] of Object.entries(got.keep)) expect(hit(got.cap, q), `${amt}: the caption over the ${k}`).toBe(false);
+    expect(got.cap[0]).toBeGreaterThanOrEqual(0); expect(got.cap[2]).toBeLessThanOrEqual(got.vw); expect(got.cap[1]).toBeGreaterThanOrEqual(0); expect(got.cap[3]).toBeLessThanOrEqual(got.vh);
+    await page.waitForTimeout(HOLD_OUT);
+  }
 });

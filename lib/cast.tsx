@@ -57,6 +57,9 @@ export type Cast = {
   /** where the scene happens (image px: x0, y0, x1, y1), framed close while it plays: as close as fits the box, between `min`
    *  (default 1) and `max` (default 2) times */
   shot?: () => { box: number[]; min?: number; max?: number } | null;
+  /** what the caption must never cover besides the person it is about and his tag (the teller, the cage): boxes in the stage's px
+   *  (as `actors`), x0, y0, x1, y1 */
+  avoid?: () => number[][];
 };
 export type CastCopy = {
   group: string; label: string; start: string; frames: string[]; captions: Record<string, string>; link: { href: string; text: string };
@@ -130,11 +133,33 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`);
       // the camera's scale: the caption is drawn at 1 / it, so it keeps its size as it pushes in
       const Z = host.getBoundingClientRect().width / Math.max(1, host.offsetWidth) || 1; b.style.setProperty('--iz', (1 / Z).toFixed(4));
-      // the caption and the still card, measured on screen and moved back inside the stage and the window
-      const st = host.parentElement; g.querySelectorAll<HTMLElement>('.cast-cap, .cast-still').forEach((c) => { if (!st) return; c.style.translate = '';
+      // the caption: beside the person it is about, never over him, his tag or what the room keeps clear (see `spot`)
+      const st = host.parentElement, cp = g.querySelector<HTMLElement>('.cast-cap'); if (cp && st) spot(cp, st, Z);
+      // the still card, measured on screen and moved back inside the stage and the window
+      g.querySelectorAll<HTMLElement>('.cast-still').forEach((c) => { if (!st) return; c.style.translate = '';
         const r = c.getBoundingClientRect(), S = st.getBoundingClientRect(), sc = Z, le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8, lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8;
         const dx = r.right > ri ? ri - r.right : r.left < le ? le - r.left : 0, dy = r.bottom > hi ? hi - r.bottom : r.top < lo ? lo - r.top : 0;
         if (dx || dy) c.style.translate = `${(dx / sc).toFixed(1)}px ${(dy / sc).toFixed(1)}px`; }); };
+    /** Where the caption goes: the first clear place (inside the stage and the window, off every box to keep clear) of: to the
+     *  person's right at his chest, his left, above his head, below his feet, then the clear place nearest him on a 16 px grid. It
+     *  stays where it is while that place stays clear. */
+    const spot = (c: HTMLElement, st: HTMLElement, Z: number) => {
+      const H0 = host.getBoundingClientRect(), S = st.getBoundingClientRect(), me = btns.current.get(anchor); if (!me) return;
+      const le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8, lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8;
+      const R = (r: DOMRect) => [r.left, r.top, r.right, r.bottom], a = R(me.getBoundingClientRect()), tg = me.querySelector('.cast-tag');
+      const keep = [a, ...(tg ? [R(tg.getBoundingClientRect())] : []), ...(cast.avoid?.() ?? []).map((b) => [H0.left + b[0] * Z, H0.top + b[1] * Z, H0.left + b[2] * Z, H0.top + b[3] * Z])];
+      const cur = c.getBoundingClientRect(), w = cur.width, h = cur.height, P = 6;
+      const ok = (x: number, y: number) => x >= le && y >= lo && x + w <= ri && y + h <= hi && keep.every(([x0, y0, x1, y1]) => x + w + P <= x0 || x - P >= x1 || y + h + P <= y0 || y - P >= y1);
+      if (c.dataset.placed && ok(cur.left, cur.top)) return; // (still clear: no jumping about)
+      const [ax0, ay0, ax1, ay1] = a, cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
+      const tries: [number, number][] = [[ax1 + 12, ay0 + (ay1 - ay0) * 0.2], [ax0 - 12 - w, ay0 + (ay1 - ay0) * 0.2], [cx - w / 2, ay0 - 12 - h], [cx - w / 2, ay1 + 12]];
+      let at = tries.find(([x, y]) => ok(x, y));
+      if (!at) { const grid: [number, number][] = []; for (let y = lo; y + h <= hi; y += 16) for (let x = le; x + w <= ri; x += 16) grid.push([x, y]);
+        at = grid.filter(([x, y]) => ok(x, y)).sort((p, q) => Math.hypot(p[0] + w / 2 - cx, p[1] + h / 2 - cy) - Math.hypot(q[0] + w / 2 - cx, q[1] + h / 2 - cy))[0]; }
+      if (!at) at = [Math.max(le, Math.min(ri - w, tries[0][0])), Math.max(lo, Math.min(hi - h, tries[0][1]))]; // (nowhere clear: inside the stage at least)
+      // (the translate is in the camera's px, before its scale; measured from where the caption stands without it)
+      c.style.translate = ''; const r0 = c.getBoundingClientRect(); c.style.translate = `${((at[0] - r0.left) / Z).toFixed(1)}px ${((at[1] - r0.top) / Z).toFixed(1)}px`; c.dataset.placed = '1';
+    };
     place(); return () => cancelAnimationFrame(raf);
   }, [host, cast, anchor]);
 

@@ -111,7 +111,12 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CopyKP }) {
     if (i === 2 && out) lab(refused ? copy.stamps.refused : copy.stamps.paid, px + H * 0.3, Y - H * 0.75, refused ? RED : GREEN);
   }
 
-  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold: () => {}, fields: [], scene: (id) => scene(id), frames: 3, frame };
+  /** The teller's cage (the teller in it, the grille, the window), for the caption to keep clear of: built round the window, to the
+   *  dial's scale, as the painting builds it */
+  const avoid = () => { const s = stage(), an = (drawing() ? A : s?.vr?.anchors ?? {}) as Record<string, unknown>, p: P = drawing() ? P : (q) => s!.map.p(q) as [number, number];
+    const w = an.window as number[] | undefined, d = an.dial as number[] | undefined; if (!w || !d || !s?.map) return []; // (as drawn, or as painted on the Still tier)
+    const r = d[2], [x0, y0] = p([w[0] - 3.4 * r, w[1] - 2.3 * r]), [x1, y1] = p([w[0] + 3.3 * r, w[1] + 2.7 * r]); return [[x0, y0, x1, y1]]; };
+  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold: () => {}, fields: [], scene: (id) => scene(id), frames: 3, frame, avoid };
 
   return {
     run, cast, get last() { return last; },

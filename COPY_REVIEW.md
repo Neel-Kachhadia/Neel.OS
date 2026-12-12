@@ -115,7 +115,7 @@ The simulation line "What the README guarantees is below." is approved and not l
 | kavachpay.cast.captions.revoked | [DRAFT] The mandate is revoked, so the chit was refused at once, and the refusal sealed on a receipt. | — |
 | kavachpay.cast.stamps (still frames) | [DRAFT] PAID / REFUSED | — |
 | kavachpay.cast amounts (chit tags, invented) | [DRAFT] Rs. 400 (the agent) / Rs. 200 / Rs. 300 | — |
-| kavachpay.switches | [DRAFT] The bank’s controls · Limit check: Reserve first / Check, then pay · Burst at the window · Mandate revoked | — |
+| kavachpay.switches | [DRAFT] The bank’s controls · Limit check: Hold the money first / Check, then pay · Rush at the window · Mandate revoked | — |
 | sign.kavachpay (the hanging sign, painted; also in the alt text) | [DRAFT] KAVACH BANK · कवच बैंक / BANKING HOURS 10.30 TO 3.30 | — |
 
 ## Case No. 5 · BharatTerminal

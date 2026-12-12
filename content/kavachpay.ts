@@ -88,7 +88,7 @@ export const kavachpay = {
     stamps: { paid: 'PAID', refused: 'REFUSED' },
   },
   // the room's controls as period controls in the scene, on the wall by the mandate (the same state as the plates below). [DRAFT]
-  switches: { group: 'The bank’s controls', check: 'Limit check', wall: 'Reserve first', naive: 'Check, then pay', burst: 'Burst at the window', revoked: 'Mandate revoked' },
+  switches: { group: 'The bank’s controls', check: 'Limit check', wall: 'Hold the money first', naive: 'Check, then pay', burst: 'Rush at the window', revoked: 'Mandate revoked' },
   objects: {
     vault: { label: 'Strong room', text: 'The strong room, X-rayed: the limit wall. One compartment for each tenth of the limit; a chit fills its share while it is held, and keeps it once paid. Under "check, then pay", a burst spills past the wall.' },
     cage: { label: 'Teller\'s cage', text: 'The teller\'s cage, X-rayed: two trays in the counter. A chit is first held, counted against the limit, and only then paid. The dial shows what is paid, and the arc beside it what is held.' },
