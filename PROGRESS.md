@@ -1,5 +1,35 @@
 # PROGRESS
 
+## Checkpoint — 12 Dec 2026
+
+**Live on main** (tag `checkpoint-2026-12-12` = `ac451a0`; production https://neelkachhadia.vercel.app, deploy of ac451a0 confirmed, /kavachpay 200):
+- BharatTerminal living room: merge `7a53a14`.
+- ARTC living room: fast-forward to `6d82d57` (no merge commit).
+- KavachPay living room: merge `ac451a0`. All three review fixes are done and merged: the STRONG ROOM / तिजोरी sign is now lettered light (paper / brass-paper on the dark board); the control card reads "Hold the money first" / "Check, then pay" / "Rush at the window", with the screen-reader labels in step; captions are placed clear of the acting person, every chit tag, the teller and the cage, at 1440 and 390, with a test in cast-kp.spec.ts. CI was green on run 48994579604 before the merge.
+
+**Open branches**
+- `cast-fleetright`, last commit `422fca0` (2026-12-12). The FleetRight living room is built: travellers, key board, the inspector's stamp, push-in, in-scene controls, captions, tests and docs. CI run 49000693106 on 422fca0 was in progress at the checkpoint, left to finish on its own; result not yet seen. The earlier run on 73658ba failed one test (artc.spec FleetRight room on mobile: duplicate "Slip in a bad plan" name), which 422fca0 fixes; that test passes locally. Run locally with 1 worker against a production build: cast-fr, fleetright-sim, budget, cast and fleetright specs passed (budget after the manifest fix: Still 1941 / 1962 KB desktop / phone; JS first load 189.8 KB of 190, tight). The local run of the room-wide specs (rooms, tags, readability, firstclick, mobile-band, copy, doors, motion) was stopped at the checkpoint before it reported; it has not been run. Not reviewed by Neel. No preview URL sent yet.
+- The other branches still in the local clone (`cast-artc`, `cast-kavachpay`) are fully merged into main.
+
+**Remaining work, in order**
+1. FleetRight: CI result for 422fca0 (fix any failure as a new commit) → preview URL to Neel → Neel's review → merge.
+2. InferScale living room (lib/cast, same way: push-in if the action is small, hush, in-scene controls, visual cues, captions clear of people, tags and key objects, tests, docs; preview, stop before merging).
+3. NeuroFin living room (same).
+4. The "after six rooms" phase (section below): first-visit loader; time of day with Bombay / My time; Bombay seasons; settings folded into one panel; BSE membership card egg (its figure added to evidence.json first).
+5. Copy review of all [DRAFT] text (COPY_REVIEW.md) by Neel.
+6. Performance polish (parked section below). The JS per-visit budget is to be set to the measured size + 10% once all six rooms have their cast.
+
+**Known issues and flaky tests** (each has passed on a re-run; none is from the FleetRight work)
+- NeuroFin ledger contrast (readability): failed once, passed on re-run.
+- Scroll containment to #neurofin (containment.spec): failed once, passed on re-run.
+- BharatTerminal hover lamp (cast.spec broker test): the brokers move under a still mouse; fixed in 008dd30 by re-aiming each poll; watch it.
+- BharatTerminal reduced-motion caption: failed once on CI; passed 3/3 locally.
+- Mobile intro timing test: listed by Neel; no failure details in my notes from this session. Check the CI logs when it recurs.
+- The placeholder lettering fix on cast-fleetright (faceText accepted a colour array) also changes InferScale's EVENING EDITION and KavachPay's PAYMENTS sign colours to what the mockup meant. Neel should see these in the preview.
+
+**Resume with**
+`gh run view 49000693106 --json jobs -q '.jobs[] | "\(.name): \(.conclusion)"'` (on cast-fleetright). If green: `npm run build && npx next start -p 3100`, then the room-wide specs with `--workers=1` (`npx playwright test tests/rooms.spec.ts tests/tags.spec.ts tests/readability.spec.ts tests/firstclick.spec.ts tests/mobile-band.spec.ts tests/copy.spec.ts tests/doors.spec.ts tests/motion.spec.ts --workers=1`). Then get the preview URL (`gh api "repos/{owner}/{repo}/deployments?sha=<sha>"` → statuses → environment_url), send it to Neel and stop before merging. If red: `gh run view 49000693106 --log-failed`, fix as a new commit, push, watch.
+
 ## Done before this direction (kept)
 - Next 16.4.2 + TypeScript + Playwright scaffold; content system (evidence.json, 139 figures, prebuild quote check, CONTENT_SOURCES.md, credits verified); RESEARCH.md (22 sites); COPY.md layer-1 drafts (copy rules still apply; paint wording to be recast as cases).
 - Paint direction (superseded 2026-11-04): tag `archive/paint` in the private Neel.OS-archive repo.
