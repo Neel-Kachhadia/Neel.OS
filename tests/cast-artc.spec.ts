@@ -158,3 +158,24 @@ test('the switches are in the scene by the counters, in the first view: a lever 
   await expect.poll(() => busy(page), { timeout: 30000 * SLOW }).toBe(false);
   await expect(group).toBeVisible({ timeout: 10000 });
 });
+
+test('hedged: the routing boy carries the carbon copy in hand from A2 to A3\'s window, on screen the whole way, and A3 takes it from him', async ({ page }) => {
+  test.setTimeout(90000 * SLOW);
+  await open(page);
+  // every frame of the scene: the scene's clock, the copy in the boy's hand and in A3's clerk's, and where the boy is on screen
+  await page.evaluate(() => { type S = { t: number; boy: string | undefined; a3: string | undefined; x: number; w: number };
+    const w = window as unknown as E & { __cast: { run: { busy: boolean; t: number } }; __artcCast: { acts: Map<number, { chit?: string; dx?: number }> }; __log: S[] }; w.__log = [];
+    const f = () => { requestAnimationFrame(f); if (!w.__cast?.run.busy) return; const s = w.__engine.stages.find((x) => x.scene === 'artc')! as unknown as { vr: { anchors: { people: { role?: string; x: number; y: number }[] } }; map: { p: (p: number[]) => number[] }; spr: { sx: CanvasRenderingContext2D; dpr: number }; rect: DOMRect };
+      const ps = s.vr.anchors.people, bi = ps.findIndex((p) => p.role === 'boy'), ci = ps.findIndex((p) => p.role === 'clerk.A3'), b = w.__artcCast.acts.get(bi);
+      const [X, Y] = s.map.p([ps[bi].x + (b?.dx ?? 0), ps[bi].y]), q = s.spr.sx.getTransform().transformPoint(new DOMPoint(X, Y));
+      w.__log.push({ t: w.__cast.run.t, boy: b?.chit, a3: w.__artcCast.acts.get(ci)?.chit, x: q.x / s.spr.dpr, w: s.rect.width }); };
+    f(); });
+  await hand(page);
+  await expect.poll(() => busy(page), { timeout: 30000 * SLOW }).toBe(false);
+  const log = await page.evaluate(() => (window as unknown as { __log: { t: number; boy?: string; a3?: string; x: number; w: number }[] }).__log);
+  const carry = log.filter((s) => s.t >= 3.55 && s.t < 4.95);
+  expect(carry.length, 'frames of the run from A2 to A3').toBeGreaterThan(5);
+  for (const s of carry) { expect(s.boy, `copy in his hand at ${s.t.toFixed(2)} s`).toBeTruthy(); expect(s.x).toBeGreaterThan(0); expect(s.x).toBeLessThan(s.w); }
+  expect(log.some((s) => s.t >= 5 && s.t < 5.35 && s.a3), 'A3\'s clerk holds it once handed over').toBe(true);
+  expect(log.filter((s) => s.t >= 5.05 && s.t < 5.7).every((s) => !s.boy), 'handed over, not kept').toBe(true);
+});

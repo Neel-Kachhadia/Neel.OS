@@ -76,7 +76,8 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CastCopy & { lines: 
       beats.push([2.0, 3.0, (e) => walk(ba, 0, b1, e, bh)],
         [3.0, 3.5, (e) => Object.assign(ba, { pose: 'stand', gait: 0, face: -1, grip: e < 1 ? grip(w2x + w2w * 0.12, w2y - 3) : undefined, chit: e > 0.6 ? CARBON : undefined })],
         [3.5, 4.5, (e) => { walk(ba, b1, b2, e, bh); ba.grip = undefined; }],
-        [4.5, 5.0, (e) => { Object.assign(ba, { pose: 'stand', gait: 0, face: 1, grip: e < 1 ? grip(w3x - w3w * 0.1, w3y - 3) : undefined }); Object.assign(ca3, { grip: e < 1 ? grip(w3x - w3w * 0.12, w3y - 3) : undefined, lean: 0.18 * e }); }],
+        // (a beat keeps applying once past, so the copy leaves his hand here, as A3's clerk takes it: never in two hands)
+        [4.5, 5.0, (e) => { Object.assign(ba, { pose: 'stand', gait: 0, face: 1, grip: e < 1 ? grip(w3x - w3w * 0.1, w3y - 3) : undefined, chit: e < 1 ? CARBON : undefined }); Object.assign(ca3, { grip: e < 1 ? grip(w3x - w3w * 0.12, w3y - 3) : undefined, lean: 0.18 * e }); }],
         [5.0, 5.8, (e) => Object.assign(ca3, { grip: undefined, chit: e < 0.5 ? CARBON : undefined, pad: e < 1 ? C.paper : undefined, scribble: e < 1 ? 1 : 0, lean: 0.18 * (1 - e) })],
         [5.8, 6.6, (e) => { walk(ba, b2, b1, e, bh); ba.chit = undefined; }],
         [6.6, 7.0, (e) => Object.assign(ba, { pose: 'stand', gait: 0, face: -1, grip: e < 1 ? grip(w2x - w2w * 0.36, w2y - 6) : undefined })],
