@@ -140,14 +140,15 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
         const r = c.getBoundingClientRect(), S = st.getBoundingClientRect(), sc = Z, le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8, lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8;
         const dx = r.right > ri ? ri - r.right : r.left < le ? le - r.left : 0, dy = r.bottom > hi ? hi - r.bottom : r.top < lo ? lo - r.top : 0;
         if (dx || dy) c.style.translate = `${(dx / sc).toFixed(1)}px ${(dy / sc).toFixed(1)}px`; }); };
-    /** Where the caption goes: the first clear place (inside the stage and the window, off every box to keep clear) of: to the
-     *  person's right at his chest, his left, above his head, below his feet, then the clear place nearest him on a 16 px grid. It
+    /** Where the caption goes: the first clear place (inside the stage and the window, off the person, every tag and every box the
+     *  room keeps clear) of: to the person's right at his chest, his left, above his head, below his feet, then the clear place nearest him on a 16 px grid. It
      *  stays where it is while that place stays clear. */
     const spot = (c: HTMLElement, st: HTMLElement, Z: number) => {
       const H0 = host.getBoundingClientRect(), S = st.getBoundingClientRect(), me = btns.current.get(anchor); if (!me) return;
       const le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8, lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8;
-      const R = (r: DOMRect) => [r.left, r.top, r.right, r.bottom], a = R(me.getBoundingClientRect()), tg = me.querySelector('.cast-tag');
-      const keep = [a, ...(tg ? [R(tg.getBoundingClientRect())] : []), ...(cast.avoid?.() ?? []).map((b) => [H0.left + b[0] * Z, H0.top + b[1] * Z, H0.left + b[2] * Z, H0.top + b[3] * Z])];
+      const R = (r: DOMRect) => [r.left, r.top, r.right, r.bottom], a = R(me.getBoundingClientRect());
+      // (every tag in the room, not his alone: nobody's chit is covered)
+      const keep = [a, ...[...(box.current?.querySelectorAll('.cast-tag') ?? [])].map((t) => R(t.getBoundingClientRect())), ...(cast.avoid?.() ?? []).map((b) => [H0.left + b[0] * Z, H0.top + b[1] * Z, H0.left + b[2] * Z, H0.top + b[3] * Z])];
       const cur = c.getBoundingClientRect(), w = cur.width, h = cur.height, P = 6;
       const ok = (x: number, y: number) => x >= le && y >= lo && x + w <= ri && y + h <= hi && keep.every(([x0, y0, x1, y1]) => x + w + P <= x0 || x - P >= x1 || y + h + P <= y0 || y - P >= y1);
       if (c.dataset.placed && ok(cur.left, cur.top)) return; // (still clear: no jumping about)

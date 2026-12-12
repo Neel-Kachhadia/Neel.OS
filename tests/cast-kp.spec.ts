@@ -82,6 +82,7 @@ test('the controls are in the scene, in the first view: the limit check, a burst
   await wall.focus(); await page.keyboard.press('Space'); await expect(wall).toBeChecked();
   await stamp.click(); await expect(stamp).toHaveAttribute('aria-disabled', 'true');
   await expect(page.locator('#kavachpay [role=status]')).toContainText('A burst');
+  await expect(stamp).toHaveAttribute('aria-disabled', 'false', { timeout: 20000 }); // (the burst over: the camera still again)
   await lever.focus(); await page.keyboard.press('Space'); await expect(lever).toHaveAttribute('aria-checked', 'true'); await expect(page.locator('#kavachpay .states')).toHaveText('Mandate: revoked');
   await page.evaluate((y) => scrollTo(0, y), home); await lever.click(); await expect(lever).toHaveAttribute('aria-checked', 'false'); // (a tap in the first view)
   await hand(page, 'Rs. 200'); await expect(g).toBeHidden(); await done(page); await expect(g).toBeVisible({ timeout: 10000 });
@@ -126,10 +127,11 @@ test('the caption never covers the person it is about, his chit\'s tag, the tell
       const c = document.querySelector('#kavachpay .cast-cap')!, host = document.querySelector<HTMLElement>('[data-stage="kavachpay"] .cam')!, H = host.getBoundingClientRect(), Z = H.width / host.offsetWidth;
       const b = [...document.querySelectorAll('#kavachpay .cast-who')].find((e) => e.querySelector('.cast-tag')?.textContent === a)!;
       const cage = ((window as unknown as { __cast: { cast: { avoid: () => number[][] } } }).__cast.cast.avoid()).map((q) => [H.left + q[0] * Z, H.top + q[1] * Z, H.left + q[2] * Z, H.top + q[3] * Z]);
-      return { cap: R(c), keep: { person: R(b), tag: R(b.querySelector('.cast-tag')!), cage: cage[0] }, vw: innerWidth, vh: innerHeight };
+      return { cap: R(c), tags: [...document.querySelectorAll('#kavachpay .cast-tag')].map(R), keep: { person: R(b), tag: R(b.querySelector('.cast-tag')!), cage: cage[0] }, vw: innerWidth, vh: innerHeight };
     }, amt);
     const hit = (p: number[], q: number[]) => p[0] < q[2] && p[2] > q[0] && p[1] < q[3] && p[3] > q[1];
     for (const [k, q] of Object.entries(got.keep)) expect(hit(got.cap, q), `${amt}: the caption over the ${k}`).toBe(false);
+    for (const t of got.tags) expect(hit(got.cap, t), `${amt}: the caption over a chit`).toBe(false);
     expect(got.cap[0]).toBeGreaterThanOrEqual(0); expect(got.cap[2]).toBeLessThanOrEqual(got.vw); expect(got.cap[1]).toBeGreaterThanOrEqual(0); expect(got.cap[3]).toBeLessThanOrEqual(got.vh);
     await page.waitForTimeout(HOLD_OUT);
   }
