@@ -106,8 +106,8 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CastCopy & { lines: 
       x.fillStyle = '#2E4A4F'; x.fillRect(cx - ww / 2, top, ww, sy - top);
       if (clerk) person(x, cx, sy + H * 0.36, H * 0.62, { kind: 'shirt', pose: 'sit', face: -1, cloth: '#9eb3aa', cloth2: '#1f4b55', skin: '#5C3D2A', seat: false, t: 0, ...clerk });
       x.fillStyle = '#C6B27A'; x.fillRect(cx - ww / 2, sy, ww, hgt * 0.05); x.fillStyle = '#B7A98A'; x.fillRect(cx - ww / 2, sy + hgt * 0.05, ww, Y - 6 - sy - hgt * 0.05);
-      for (let s = 0; s < 6; s++) { x.fillStyle = s % 2 ? C.paper : C.ox; x.fillRect(cx - ww / 2 - 4 + (s * (ww + 8)) / 6, top - 12, (ww + 8) / 6, 12); }
-      x.fillStyle = '#C6B27A'; x.fillRect(cx - 12, top - 26, 24, 13); x.fillStyle = C.ink; x.font = `600 10px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, cx, top - 19); x.textAlign = 'left';
+      for (let s = 0; s < 6; s++) { x.fillStyle = s % 2 ? C.paper : C.ox; x.fillRect(cx - ww / 2 - 4 + (s * (ww + 8)) / 6, top - hgt * 0.075, (ww + 8) / 6, hgt * 0.075); }
+      const u = hgt / 160; x.fillStyle = '#C6B27A'; x.fillRect(cx - 12 * u, top - 26 * u, 24 * u, 13 * u); x.fillStyle = C.ink; x.font = `600 ${(10 * u).toFixed(1)}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, cx, top - 19 * u); x.textAlign = 'left'; // (the card's size: 240 x 160 at least)
       return sy;
     };
     const sheet = (X: number, Y2: number, col = C.paper, a = 0) => { x.save(); x.translate(X, Y2); x.rotate(a); x.fillStyle = col; x.fillRect(-7, -5, 14, 10); x.fillStyle = C.ox; x.fillRect(-5, -2, 10, 1.4); x.restore(); };
@@ -123,7 +123,11 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CastCopy & { lines: 
     else person(x, w * 0.36, Y, H * 0.85, runner);
   }
 
-  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold: () => {}, fields: [], scene: (id) => scene(id), frames: 3, frame };
+  // the scene is small at the street's distance: the camera pushes in on A2 and A3 and the queue (about 2x at 1440; on a phone,
+  // whose camera frames them already, a little)
+  const shot = () => { if (!A['sill.A2']) return null; const [x2, y2, w2] = sill(2), [x3, , w3] = sill(3);
+    return { box: [x2 - w2 * 0.62, y2 - 95, x3 + w3 * 0.62, y2 + 90], min: 1.35, max: 2 }; };
+  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold: () => {}, fields: [], scene: (id) => scene(id), frames: 3, frame, shot };
 
   /** The street's extras: a tea boy, a newsboy, a cyclist on the road, pigeons on the awnings (reduced motion: they keep still). */
   function extras(sx: CanvasRenderingContext2D) {

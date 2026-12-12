@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim } from '@/lib/artc-sim';
 import type { artc as Artc, artcSimInput as ArtcInput } from '@/content/artc';
@@ -19,6 +20,34 @@ function windowLight(x: CanvasRenderingContext2D, X: number, Y: number, w: numbe
 }
 /** A light going out (on = false) or coming on, over 300 ms: it stutters, then holds. */
 const flicker = (now: number, t0: number, on: boolean) => { const a = (now - t0) / 0.3; if (a >= 1) return on ? 1 : 0; const lit = hash(Math.floor(a * 14), 7) > (on ? 1 - a : a); return lit ? 1 : 0.12; };
+
+/**
+ * The room's two switches as period controls on the exchange's wall, by the counters (the same state as the plates in the case file),
+ * so all three endings can be tried from the first view: a brass lever thrown down stalls A2; a tick on the card sends carbon copies.
+ * On the camera's front layer, where the painting puts the wall between A1 and A2 (on a phone, whose camera frames A2 and A3, above
+ * the awnings between them). They step aside while a scene plays (lib/cast: the stage's data-cast). The lamp reveals nothing under them.
+ */
+function Switches({ words, stalled, copies, onStall, onCopies }: { words: typeof Artc.switches; stalled: boolean; copies: boolean; onStall: () => void; onCopies: () => void }) {
+  const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null);
+  useEffect(() => { setHost(document.querySelector<HTMLElement>('[data-stage="artc"] .cam')); }, []);
+  useEffect(() => {
+    if (!host) return; let raf = 0;
+    const place = () => { raf = requestAnimationFrame(place); const b = box.current, s = engine.stages.find((x) => x.scene === 'artc'); if (!b) return;
+      const A = s?.loaded ? s.vr.anchors : undefined, a1 = A?.['sill.A1'] as number[] | undefined, a2 = A?.['sill.A2'] as number[] | undefined, a3 = A?.['sill.A3'] as number[] | undefined;
+      b.hidden = !a1 || !a2 || !a3; if (!s || !a1 || !a2 || !a3) return;
+      const [X1] = s.map.p([a1[0] + a1[2] / 2, a1[1]]), [X2, Y2] = s.map.p([a2[0] - a2[2] / 2, a2[1]]), W = b.offsetWidth, H = b.offsetHeight;
+      let x: number, y: number;
+      if (X1 - 8 > 0 && X2 - X1 > W * 0.7) { x = (X1 + X2) / 2 - W / 2; y = Y2 - H * 0.62; } // on the wall between A1 and A2, at the counters' height
+      else { const [X3] = s.map.p([a3[0] - a3[2] / 2, a3[1]]), [X2r, Yt] = s.map.p([a2[0] + a2[2] / 2, a2[1] - a2[2] * 0.95]); x = (X2r + X3) / 2 - W / 2; y = Yt - H; }
+      x = Math.max(8, Math.min(s.rect.width - W - 8, x)); b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
+    place(); return () => cancelAnimationFrame(raf);
+  }, [host]);
+  if (!host) return null;
+  return createPortal(<div ref={box} className="switches" role="group" aria-label={words.group} hidden onPointerEnter={() => { engine.quiet = true; }} onPointerLeave={() => { engine.quiet = false; }}>
+    <button type="button" role="switch" aria-checked={stalled} className="sw-lever" onClick={onStall}><span className="sw-slot" aria-hidden="true"><i /></span>{words.stall}</button>
+    <label className="sw-tick"><input type="checkbox" checked={copies} onChange={onCopies} /><span className="sw-box" aria-hidden="true" />{words.copies}</label>
+  </div>, host);
+}
 
 /** content arrives as props, resolved on the server (content/evidence.json stays off the client) */
 export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: typeof Artc; input: typeof ArtcInput }) {
@@ -90,6 +119,7 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
   return (
     <Room id="artc" m={m} alt={artc.alt} c={artc} live={artc.live[state]} shows={(show) => show === state || (show === 'stalled' && stalled)}
       states={[['A2', stalled ? 'stalled' : 'healthy'], ['Backup copies', copies ? 'on' : 'off']]} controls={<>
+      <Switches words={artc.switches} stalled={stalled} copies={copies} onStall={() => setStalled(!stalled)} onCopies={() => setCopies(!copies)} />{/* (portaled into the scene, by the counters) */}
       {cast && <cast.UI />}{/* (portaled into the scene, over the queue) */}
       {/* the button names the action; the state reads beside the controls */}
       <button className="plate" onClick={() => setStalled(!stalled)}>{stalled ? 'Recover A2' : 'Stall A2'}</button>

@@ -26,7 +26,7 @@ const attempts = part('artc.attempts', 'at most two active attempts and three to
 
 export const artc = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
-  alt: 'Painted street scene: the Central Telegraph Exchange with three counters, A1, A2 and A3, under striped awnings. A queue waits at A2 and runs out across the pavement; a news stand, a lamp post and a bicycle stand in the foreground.',
+  alt: 'Painted street scene: the Central Telegraph Exchange, its rooftop hoarding reading “Telegrams · Trunk calls · Day & night”, with three counters, A1, A2 and A3, under striped awnings. A queue waits at A2 and runs out across the pavement; a news stand, a lamp post and a bicycle stand in the foreground.',
   caseNo: 'Case No. 1',
   question: ['Who held up', 'request #4,812?'],
   headline: 'Traffic that routes around trouble',
@@ -60,6 +60,9 @@ export const artc = {
     } as Record<string, string>,
     link: { href: '#artc-how', text: 'How it works ↓' },
   },
+  // the room's two switches as period controls in the scene, by the counters (the same state as the plates below): a brass lever
+  // that stalls A2, a tick box on a card for the carbon copies. [DRAFT]
+  switches: { group: 'The exchange’s switches', stall: 'A2 stalled', copies: 'Carbon copies' },
   // the case, closed: the final beat after the interaction
   verdict: ['Counter A2 held up request #4,812.', 'A copy sent to A3 answered first.'],
   // hand-lettered tags in the X-ray, placed at the painting's attachment points; `for` is the object that reveals them

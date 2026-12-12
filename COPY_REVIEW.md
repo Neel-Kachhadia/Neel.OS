@@ -44,6 +44,10 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 | artc.cast.captions.healthy | [DRAFT] All three counters are healthy: A2 sent the form as soon as it came in. |
 | artc.cast.captions.hedged | [DRAFT] A2 was stalled, so a copy went to A3, which sent it first; A2’s copy was cancelled on the spike. That is hedging. |
 | artc.cast.captions.waits | [DRAFT] A2 is stalled and copies are off: the form waits in A2’s pile. Turn copies on to see it routed round. |
+| artc.switches.group (the switches on the exchange's wall) | [DRAFT] The exchange’s switches |
+| artc.switches.stall (the brass lever, thrown down = stalled) | [DRAFT] A2 stalled |
+| artc.switches.copies (the tick box) | [DRAFT] Carbon copies |
+| sign.artc (the hoarding on the exchange's roof, painted; also in the room's alt text) | [DRAFT] TELEGRAMS · TRUNK CALLS / DAY & NIGHT |
 | artc.cast.link | [DRAFT] How it works ↓ |
 
 ## Case No. 2 · InferScale

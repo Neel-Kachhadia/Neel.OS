@@ -11,7 +11,11 @@
  *    camera), one keyboard stop for the lot (arrow keys move between them), the lamp's highlight on the one under the cursor or
  *    focused, the one-time hint by the nearest of them, the order slip (a labelled form: Esc or a tap outside closes it), the payoff
  *    caption with its link to the case below, and a polite live region. Where the scene cannot be animated (reduced motion, the Still
- *    tier, or WebGL not started yet) it plays as 2-3 still frames drawn by the room's own figure code in a small film-still card.
+ *    tier, or WebGL not started yet) it plays as 2-3 still frames drawn by the room's own figure code in a film-still card.
+ *  - While a scene plays nothing draws over it: the room's reveals are hushed (lamp, focus, Reveal all) and come back after; the
+ *    lamp then reveals nothing until the pointer moves on (a click on a person never X-rays the counter behind him). A room whose
+ *    action is small gives a `shot` (the box it happens in): the camera glides in on it as the scene starts, holds, and eases back
+ *    out a few seconds after the caption; the caption and the hint keep their size as it does.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -29,6 +33,9 @@ export type Order = Record<string, string>;
 export type Cast = {
   actors: () => Actor[]; lamp: (id: number | null) => void; hold: (id: number | null) => void;
   fields: Field[]; scene: (id: number, order: Order) => Scene; frames: number; frame: (x: CanvasRenderingContext2D, i: number, w: number, h: number) => void;
+  /** where the scene happens (image px: x0, y0, x1, y1), framed close while it plays: as close as fits the box, between `min`
+   *  (default 1) and `max` (default 2) times */
+  shot?: () => { box: number[]; min?: number; max?: number } | null;
 };
 export type CastCopy = {
   group: string; label: string; hint: string; start: string; frames: string[]; captions: Record<string, string>; link: { href: string; text: string };
@@ -36,6 +43,8 @@ export type CastCopy = {
   slip?: { title: string; head: string; no: string; give: string; close: string; note: string };
 };
 
+/** How long the camera holds on the scene's ending after the caption (ms), before it eases back out. */
+export const HOLD = 3500;
 const ease = (e: number) => (e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e));
 /** "{side} of {qty}" with the order's words. */
 export const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k: string) => v[k] ?? m);
@@ -77,7 +86,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const [order, setOrder] = useState<Order>(() => Object.fromEntries(cast.fields.map((f) => [f.name, f.value])));
   const seen = useRef(new Map<number, Actor>()); // (a new button stands over its figure from its first frame)
   const [hint, setHint] = useState(-1), [busy, setBusy] = useState(false), [cap, setCap] = useState<string | null>(null), [say, setSay] = useState(''), [fr, setFr] = useState(-1);
-  const capT = useRef(0), scene = useRef<Scene | null>(null), [serial, setSerial] = useState('');
+  const capT = useRef(0), outT = useRef(0), scene = useRef<Scene | null>(null), [serial, setSerial] = useState('');
   useEffect(() => { setHost(document.querySelector<HTMLElement>(`[data-stage="${id}"] .cam`)); }, [id]);
 
   // the buttons over the figures, moved with them each frame (the nearer the figure, the higher his button); the slip, the still card
@@ -91,9 +100,11 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       for (const a of A) { const e = btns.current.get(a.id); if (e) put(e, a); }
       const me = A.find((a) => a.id === anchor), g = at.current; if (!g || !me) return;
       g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`);
-      // the caption and the still card, measured on screen (the camera scales them) and moved back inside the stage and the window
+      // the camera's scale: the caption and the hint are drawn at 1 / it, so they keep their size as it pushes in
+      const Z = host.getBoundingClientRect().width / Math.max(1, host.offsetWidth) || 1; b.style.setProperty('--iz', (1 / Z).toFixed(4));
+      // the caption and the still card, measured on screen and moved back inside the stage and the window
       const st = host.parentElement; g.querySelectorAll<HTMLElement>('.cast-cap, .cast-still').forEach((c) => { if (!st) return; c.style.translate = '';
-        const r = c.getBoundingClientRect(), S = st.getBoundingClientRect(), sc = r.width / Math.max(1, c.offsetWidth), le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8, lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8;
+        const r = c.getBoundingClientRect(), S = st.getBoundingClientRect(), sc = Z, le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8, lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8;
         const dx = r.right > ri ? ri - r.right : r.left < le ? le - r.left : 0, dy = r.bottom > hi ? hi - r.bottom : r.top < lo ? lo - r.top : 0;
         if (dx || dy) c.style.translate = `${(dx / sc).toFixed(1)}px ${(dy / sc).toFixed(1)}px`; }); };
     place(); return () => cancelAnimationFrame(raf);
@@ -138,9 +149,14 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const give = (b: number, o: Order) => {
     setOpen(-1); setCap(null); setBusy(true); setWho(b);
     const s = cast.scene(b, o); scene.current = s; setSay(fill(copy.start, s.vars));
+    // nothing draws over the scene: the room's reveals wait until it is over
+    // (the stage says so too: the room's own controls in the scene step aside until the camera is back)
+    engine.hush.add(id); clearTimeout(outT.current); const st = host?.parentElement; st?.setAttribute('data-cast', 'play');
     const end = () => { setBusy(false); setFr(-1); const c = fill(copy.captions[s.caption() ?? s.fallback()], s.vars); setCap(c); setSay(c);
+      engine.hush.delete(id); engine.calm = { x: engine.lamp.x, y: engine.lamp.y };
+      clearTimeout(outT.current); outT.current = window.setTimeout(() => { engine.release(id); st?.removeAttribute('data-cast'); }, HOLD);
       clearTimeout(capT.current); capT.current = window.setTimeout(() => setCap(null), 12000); btns.current.get(b)?.focus({ preventScroll: true }); };
-    if (live()) { run.play(s, end); return; }
+    if (live()) { const f = cast.shot?.(); if (f) frame(f.box, f.min ?? 1, f.max ?? 2); run.play(s, end); return; }
     // still frames, each ~1.4 s: the scene's cues fire as the frames pass their time; then the caption once the room shows its ending
     let i = 0, n = 0; const upTo = (k: number) => { while (n < s.cues.length && s.cues[n][0] <= (s.len * k) / (cast.frames - 1)) s.cues[n++][1](); };
     upTo(0); setFr(0);
@@ -148,8 +164,15 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     const next = () => { i++; if (i < cast.frames) { upTo(i); setFr(i); setTimeout(next, 1400); } else { setFr(cast.frames - 1); wait(); } };
     setTimeout(next, 1400);
   };
-  // draw the current still frame (its words go to the live region)
-  useEffect(() => { const c = still.current, s = scene.current; if (fr < 0 || !c || !s) return; const w = 240, h = 160, d = devicePixelRatio || 1; c.width = w * d; c.height = h * d; const x = c.getContext('2d')!; x.scale(d, d); cast.frame(x, fr, w, h); setSay(fill(copy.frames[fr] ?? '', s.vars)); }, [fr, cast, copy]);
+  /** the camera in on the scene's box: as close as fits it in ~85% of the stage's width and 80% of its height, within min..max */
+  const frame = (bx: number[], min: number, max: number) => { const st = engine.stages.find((x) => x.scene === id); if (!st?.loaded) return;
+    const [x0, y0] = st.map.p([bx[0], bx[1]]), [x1, y1] = st.map.p([bx[2], bx[3]]), W = st.rect.width, H = st.rect.height;
+    const z = Math.max(min, Math.min(max, (W * 0.85) / Math.max(1, x1 - x0), (H * 0.8) / Math.max(1, y1 - y0)));
+    engine.shoot(id, [(bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2], z); };
+  // leaving the room (or the page): the camera comes back and the reveals with it
+  useEffect(() => () => { clearTimeout(outT.current); engine.hush.delete(id); engine.release(id); document.querySelector(`[data-stage="${id}"]`)?.removeAttribute('data-cast'); }, [id]);
+  // draw the current still frame (its words go to the live region), at the card's size
+  useEffect(() => { const c = still.current, s = scene.current; if (fr < 0 || !c || !s) return; const w = c.clientWidth || 240, h = c.clientHeight || 160, d = devicePixelRatio || 1; c.width = w * d; c.height = h * d; const x = c.getContext('2d')!; x.scale(d, d); cast.frame(x, fr, w, h); setSay(fill(copy.frames[fr] ?? '', s.vars)); }, [fr, cast, copy]);
   // a scene its painter stopped moving (the room scrolled away, the tab hidden) is finished, so nobody stays busy
   useEffect(() => { const t = setInterval(() => { if (run.busy && performance.now() - run.last > 1000) run.finish(); }, 500); return () => clearInterval(t); }, [run]);
   const follow = () => { const t = document.querySelector<HTMLElement>(copy.link.href); if (t instanceof HTMLDetailsElement) t.open = true; };

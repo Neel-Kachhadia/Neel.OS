@@ -1463,8 +1463,12 @@ function artc() {
       if (k !== 'front') return; frontage(x, f, nhi, calm, x0);
       if (!calm) { edge(x, fs(f, 0, 0), fs(f, 1, 0), mix(K.paper, K.brass, .3), 2); edge(x, fs(f, 0, 1 - 4.2 / f.h), fs(f, 1, 1 - 4.2 / f.h), mix(nlo, K.ink, .2), 1.6); } }); });
 
-  // a hoarding on the roof, behind the crown: the case title is lettered on it
-  signBoard(x, { c: [[8.6, 28.6, 27], [21.4, 28.6, 27], [21.4, 23.6, 27], [8.6, 23.6, 27]], n: [0, 0, -1], w: 12.8, h: 5 }, { posts: [[10, 17, 23.6, 27], [15, 19.6, 23.6, 27], [20, 17, 23.6, 27]] });
+  // a hoarding on the roof, behind the crown, sign-painted: the exchange's services in two lines, each letter with an oxblood drop
+  // [DRAFT copy, COPY_REVIEW.md: sign.artc]
+  { const HB = { c: [[8.6, 28.6, 27], [21.4, 28.6, 27], [21.4, 23.6, 27], [8.6, 23.6, 27]], n: [0, 0, -1], w: 12.8, h: 5 };
+    signBoard(x, HB, { posts: [[10, 17, 23.6, 27], [15, 19.6, 23.6, 27], [20, 17, 23.6, 27]] });
+    const sh = hex(mix(K.oxblood, K.ink, .25)), lines = [[.12, .5, 'TELEGRAMS · TRUNK CALLS', K.paper, .7], [.52, .88, 'DAY & NIGHT', hex(mix(K.brass, K.paper, .35)), .78]];
+    for (const [v0, v1, str, col, k] of lines) { faceText(x, HB, .085, v0 + .025, .935, v1 + .025, str, sh, DISP, k); faceText(x, HB, .08, v0, .93, v1, str, col, DISP, k); } }
   // the exchange: wings and a taller centre, stone lit from the left
   const lo = mix(K.brass, K.teal, .45), hi = mix(K.brass, K.paper, .5), foot = mix(K.brass, K.teal, .3);
   const blocks = [[0, 9, 0, 12, 24, 40], [21, 30, 0, 12, 24, 40], [9, 21, 0, 17, 23.6, 40], [11.5, 18.5, 17, 18.4, 23.6, 30], [13.5, 16.5, 18.4, 19.6, 23.6, 28]].map((b) => box(...b));

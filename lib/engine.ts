@@ -49,8 +49,9 @@ void main() {
   vec3 col = texture(tFar, uMap.xy + (uCFar.xy + (s0 - .5) * uCFar.z) * uMap.zw).rgb;
   vec4 m = texture(tMid, uMap.xy + (uCMid.xy + (s0 - .5) * uCMid.z) * uMap.zw); col = mix(col, m.rgb, m.a * uHasMid);
   vec4 f = texture(tFront, iu); col = mix(col, f.rgb, f.a);
-  vec4 sp = texture(tSprS, s); col = mix(col, sp.rgb, sp.a * uHasSpr);
-  vec3 rv = texture(tRev, iu).rgb; vec4 sr = texture(tSprR, s); rv = mix(rv, sr.rgb, sr.a * uHasSpr);
+  // the living sprites are drawn through the camera already (screen space: crisp at any push-in)
+  vec4 sp = texture(tSprS, s0); col = mix(col, sp.rgb, sp.a * uHasSpr);
+  vec3 rv = texture(tRev, iu).rgb; vec4 sr = texture(tSprR, s0); rv = mix(rv, sr.rgb, sr.a * uHasSpr);
   vec4 mk = texture(tMask, iu); float a = 0., edge = 0.;
   for (int k = 0; k < 4; k++) {
     float e = uE[k]; if (e < .002) continue;
@@ -81,8 +82,10 @@ class Stage {
   el: HTMLElement; section: HTMLElement; scene: string; manifest?: Manifest;
   v: 'desktop' | 'phone' = 'desktop'; vr!: Variant; loaded = false; loading = false; near = false; gen = 0;
   tex: { far?: Texture; mid?: Texture; front?: Texture; fore?: Texture; rev?: Texture; mask?: Texture; sprS?: Texture; sprR?: Texture } = {};
-  /** camera: dolly and orbit follow scroll through the room; push is an event's push-in toward ev (0..1 of the stage) */
-  cam = { dolly: spring(0, 40, 1), orbit: spring(0, 40, 1), push: spring(0, 160, 0.75), ev: [0.5, 0.5] as [number, number], until: 0, c: { far: [0.5, 0.5, 1], mid: [0.5, 0.5, 1], front: [0.5, 0.5, 1], fore: [0.5, 0.5, 1] } as Record<'far' | 'mid' | 'front' | 'fore', number[]>, css: '' };
+  /** camera: dolly and orbit follow scroll through the room; push is an event's push-in toward ev (0..1 of the stage); shot is a
+   *  living room's scene framed close (0..1 of the way to `shotZ` times closer, centred on shotAt), held until released */
+  cam = { dolly: spring(0, 40, 1), orbit: spring(0, 40, 1), push: spring(0, 160, 0.75), ev: [0.5, 0.5] as [number, number], until: 0,
+    shot: spring(0, 9, 1), shotAt: [0.5, 0.5] as [number, number], shotZ: 1, c: { far: [0.5, 0.5, 1], mid: [0.5, 0.5, 1], front: [0.5, 0.5, 1], fore: [0.5, 0.5, 1] } as Record<'far' | 'mid' | 'front' | 'fore', number[]>, css: '' };
   camEl: HTMLElement | null = null;
   hit?: { data: Uint8ClampedArray; w: number; h: number };
   objs: Obj[] = []; map: Mapper = { p: () => [0, 0], k: 1, w: 1, h: 1 }; uMap = [0, 0, 1, 1];
@@ -106,6 +109,10 @@ class Engine {
   canvas?: HTMLCanvasElement; lamp = { x: -1e4, y: -1e4, on: false, touch: false }; focus: string | null = null;
   /** a living room's person under the pointer (lib/cast): the lamp lights him, and X-rays nothing behind him */
   quiet = false;
+  /** rooms where a cast scene plays: no reveal of any kind draws over it (lamp, focus, pins) */
+  hush = new Set<string>();
+  /** after a scene, the lamp reveals nothing until the pointer moves on from where it was (a click on a person never X-rays) */
+  calm: { x: number; y: number } | null = null;
   scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0;
   manual = false; phone = typeof window !== 'undefined' ? matchMedia('(max-aspect-ratio: 1/1)') : null; frames: number[] = []; listeners = new Set<(t: Tier) => void>();
   /** every automatic step down, with its reason (also logged to the console) */
@@ -129,7 +136,7 @@ class Engine {
     this.stages.forEach((s) => io.observe(s.el));
     // the page brings the intro's manifest; the rooms' are fetched in idle time (or first by their scene's load)
     idle().then(() => this.stages.forEach((s) => { if (!s.manifest) manifest(s.scene).then((m) => { s.manifest = m; }, () => {}); }));
-    addEventListener('pointermove', (e) => { this.lamp = { x: e.clientX, y: e.clientY, on: e.pointerType !== 'touch', touch: e.pointerType === 'touch' }; }, { passive: true });
+    addEventListener('pointermove', (e) => { if (this.calm && Math.hypot(e.clientX - this.calm.x, e.clientY - this.calm.y) > 24) this.calm = null; this.lamp = { x: e.clientX, y: e.clientY, on: e.pointerType !== 'touch', touch: e.pointerType === 'touch' }; }, { passive: true });
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; if ((e.target as HTMLElement).closest('a,button,summary,input,label')) return; this.tap(e.clientX, e.clientY); }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { this.lamp.on = false; });
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-object]')) {
@@ -365,9 +372,9 @@ class Engine {
       if (s.section.dataset.iris !== undefined) this.stop(s, dt);
       const vis = r.bottom > 0 && r.top < innerHeight; if (!vis || !s.loaded) continue;
       this.camera(s, dt, gpu);
-      const hit = this.lamp.on && !this.quiet ? this.hitAt(s, this.lamp.x, this.lamp.y) : -1;
+      const hushed = this.hush.has(s.scene), hit = this.lamp.on && !this.quiet && !this.calm && !hushed ? this.hitAt(s, this.lamp.x, this.lamp.y) : -1;
       for (const o of s.objs) {
-        const want = o.pinned || this.focus === o.id || hit === o.k;
+        const want = !hushed && (o.pinned || this.focus === o.id || hit === o.k);
         if (want && !o.was && o.e.x < 0.05) { const lx = this.lamp.on || this.lamp.touch ? this.lamp.x : r.left + r.width / 2, ly = this.lamp.on || this.lamp.touch ? this.lamp.y : r.top + r.height / 2; o.o = this.toImg(s, lx, ly); }
         o.was = want; o.e.target = want ? 1 : 0; if (this.rm) o.e.x = o.e.target; else step(o.e, dt);
         const on = o.e.x > 0.6; if (on !== o.on) { o.on = on; if (on) visit.revealed(o.id, (s.vr.objects.find((x) => x.id === o.id) as { lamp?: string } | undefined)?.lamp); s.el.querySelectorAll(`[data-for="${o.id}"]`).forEach((n) => { n.classList.toggle('on', on); if (on) { n.querySelectorAll<HTMLElement>('[data-mask]').forEach((d) => { const u = `url(${d.dataset.mask})`; d.style.maskImage = u; d.style.setProperty('-webkit-mask-image', u); d.removeAttribute('data-mask'); }); n.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.src = i.dataset.src!; i.removeAttribute('data-src'); }); } }); }
@@ -377,7 +384,9 @@ class Engine {
       if (p) {
         const dpr = this.dpr();
         if (!s.spr || s.spr.s.width !== Math.round(r.width * dpr)) { const mk = () => { const c = document.createElement('canvas'); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); return c; }; for (const t of [s.tex.sprS, s.tex.sprR]) if (t) this.gl!.deleteTexture(t.texture as unknown as WebGLTexture); const sc = mk(), rc = mk(); s.spr = { s: sc, r: rc, sx: sc.getContext('2d')!, rx: rc.getContext('2d')!, dpr }; s.tex.sprS = new Texture(this.gl as never, { image: sc, generateMipmaps: false, flipY: false }); s.tex.sprR = new Texture(this.gl as never, { image: rc, generateMipmaps: false, flipY: false }); }
-        const { sx, rx } = s.spr; for (const c of [sx, rx]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(dpr, 0, 0, dpr, 0, 0); }
+        // painters draw in stage px; the canvases are the screen, so the front layer's camera is their transform
+        const { sx, rx } = s.spr, [fx, fy, iz] = s.cam.c.front, Z = 1 / iz;
+        for (const c of [sx, rx]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(dpr * Z, 0, 0, dpr * Z, dpr * r.width * (0.5 - fx * Z), dpr * r.height * (0.5 - fy * Z)); }
         p(sx, rx, s.map, dt, s.vr.anchors); s.tex.sprS!.needsUpdate = true; s.tex.sprR!.needsUpdate = true;
       }
       this.draw(s, r, !!p);
@@ -431,6 +440,17 @@ class Engine {
   }
 
   /**
+   * Frame a living room's scene close: the camera glides in to `zoom` times closer, centred on `at` (image px; kept inside the
+   * painting), and holds there until `release`. On a critically damped spring, so it can be released or retargeted at any point.
+   * Nothing under reduced motion or without WebGL (the still frames show the scene there).
+   */
+  shoot(scene: string, at: number[], zoom: number) {
+    const s = this.stages.find((x) => x.scene === scene); if (!s || !s.loaded) return;
+    const [X, Y] = s.map.p(at), c = s.cam; c.shotAt = [X / s.rect.width || 0.5, Y / s.rect.height || 0.5]; c.shotZ = zoom; Object.assign(c.shot, { target: 1, k: 9, c: 2 * Math.sqrt(9) });
+  }
+  release(scene: string) { const s = this.stages.find((x) => x.scene === scene); if (s) Object.assign(s.cam.shot, { target: 0, k: 5, c: 2 * Math.sqrt(5) }); }
+
+  /**
    * The room's camera: a slow dolly (4% closer) and a ~2 degree orbit across the scroll through the room, as parallax between depths
    * (deeper layers drift against the orbit, the props in front with it), plus an event's push-in. The DOM attachments ride with the front layer.
    */
@@ -438,13 +458,14 @@ class Engine {
     const c = s.cam, sec = s.section.getBoundingClientRect(), prog = Math.max(0, Math.min(1, -sec.top / Math.max(innerHeight * 0.5, sec.height - innerHeight)));
     if (c.push.target > 0 && performance.now() > c.until) Object.assign(c.push, { target: 0, k: 22, c: 2 * Math.sqrt(22) }); // drift back, slower than the push
     c.dolly.target = 0.04 * prog; c.orbit.target = prog * 2 - 1;
-    if (this.rm || !gpu) { c.dolly.x = c.orbit.x = c.push.x = 0; c.push.target = 0; } else { step(c.dolly, dt); step(c.orbit, dt); step(c.push, dt); }
-    const push = Math.max(0, c.push.x), w = Math.min(1.2, push / 0.15) * 0.5, cx = 0.5 + (c.ev[0] - 0.5) * w, cy = 0.5 + (c.ev[1] - 0.5) * w;
+    if (this.rm || !gpu) { c.dolly.x = c.orbit.x = c.push.x = c.shot.x = 0; c.push.target = 0; c.shot.target = 0; } else { step(c.dolly, dt); step(c.orbit, dt); step(c.push, dt); step(c.shot, dt); }
+    const push = Math.max(0, c.push.x), w = Math.min(1.2, push / 0.15) * 0.5, sh = Math.max(0, Math.min(1, c.shot.x)), shZ = 1 + (c.shotZ - 1) * sh;
+    const cx = 0.5 + (c.ev[0] - 0.5) * w + (c.shotAt[0] - 0.5) * sh, cy = 0.5 + (c.ev[1] - 0.5) * w + (c.shotAt[1] - 0.5) * sh;
     const sv = (this.scrollV.x / 3000) * 0.01, px = this.px.x, py = this.py.x;
     // per depth: dolly strength, extra overscan (so a shift never shows an edge), orbit and pointer drift as a share of the stage
     const D = { far: [0.4, 1.05, -0.006, -0.008], mid: [0.7, 1.025, -0.003, -0.004], front: [1, 1, 0, 0], fore: [1.4, 1.02, 0.012, 0.008] } as const;
     for (const k of ['far', 'mid', 'front', 'fore'] as const) {
-      const [dk, over, orb, pk] = D[k], Z = over * (1 + c.dolly.x * dk) * (1 + push * (k === 'far' ? 0.5 : 1)), h = 0.5 / Z;
+      const [dk, over, orb, pk] = D[k], Z = over * (1 + c.dolly.x * dk) * (1 + push * (k === 'far' ? 0.5 : 1)) * shZ, h = 0.5 / Z;
       const x = cx + c.orbit.x * orb + px * pk, y = cy + (k === 'front' ? 0 : py * pk + sv * dk);
       c.c[k] = [Math.max(h, Math.min(1 - h, x)), Math.max(h, Math.min(1 - h, y)), 1 / Z];
     }
