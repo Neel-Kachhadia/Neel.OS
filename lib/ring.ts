@@ -39,6 +39,8 @@ export type Person = {
   /** a scene playing, or an order slip open on him (lib/cast): what it overrides of how he is drawn (his own behaviour waits
    *  meanwhile); `meet`: the person whose hand his near hand shakes */
   act: (Partial<Who> & { meet?: number }) | null;
+  /** the cue that he can be called on (lib/cast beckon): his rim and his part of a gesture, on top of everything else */
+  beck?: Partial<Who> | null;
   /** the lamp over him, or his button focused (lib/cast): a pool of light at his feet */
   cue: number;
 };
@@ -166,7 +168,7 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
       if (p.st === POINT && !p.walking && e > 0.05 && !a) o.grip = [X + fc * h * (0.05 + 0.27 * e), Y - h * (0.5 + 0.28 * e)];
       // a hand on the shoulder of the man beside him (only while that man is in his place, within reach)
       else if (p.st === SHOULDER && !p.walking && !a && m && !m.p.walking && Math.hypot(m.X - X, m.Y - Y) < h * 0.45) o.grip = [m.X - m.p.face * m.h * 0.02, m.Y - m.h * 0.8];
-      person(x, X, Y, h, o);
+      person(x, X, Y, h, p.beck ? { ...o, ...p.beck } : o);
     }
   }
 

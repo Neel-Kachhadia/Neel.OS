@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, LIMIT, RUNNER_LIMIT, type Mode } from '@/lib/kavachpay-sim';
 import type { kavachpay as Content, KpState } from '@/content/kavachpay';
 import { C, along, hash, slip, figure, crowd, dust, fan, flutter, springEase, SKIN, type Pt, type Anchor, type Figs } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
 import { Room, Segmented } from './Room';
+import type { CastKP } from '@/lib/cast-kp';
 
 const BRASS = '#A9853F', TEAL = '#1F4B55', TICKER = '#175C39', CLOTH = ['#2B3A44', TEAL, '#5E4B2A'];
 const MARK = { ALLOW: TICKER, STEP_UP: BRASS, DENY: C.ox } as const;
@@ -19,11 +21,50 @@ const STYLE = 1.35; // people a third larger than life, as in the painting
 const agent = (x: CanvasRenderingContext2D, figs: Figs, X: number, Y: number, h: number, who: number, t: number, phase?: number, face = 1, chit = false) =>
   figure(x, figs, who ? 'runner' : 'agent', X, Y, h, { kind: who ? 'boy' : 'jacket', pose: phase === undefined ? 'stand' : 'walk', phase, face, cloth: who ? '#D9C9A0' : C.paper, cloth2: CLOTH[who], skin: SKIN[who + 1], t, seed: who + 7, chit: chit ? C.paper : undefined });
 
+/**
+ * The room's controls as period controls on the hall's wall, left of the mandate (on a phone, on the floor under the queue), the same
+ * state as the plates in the case file, so every ending can be tried from the first view: the limit check as two printed choices, a
+ * stamp that sends a burst, and a brass lever that revokes the mandate. They step aside while a scene plays; the lamp reveals nothing
+ * under them.
+ */
+function Controls({ words, mode, setMode, revoked, setRevoked, bursting, burst }: { words: typeof Content.switches; mode: Mode; setMode: (m: Mode) => void; revoked: boolean; setRevoked: (r: boolean) => void; bursting: boolean; burst: () => void }) {
+  const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null);
+  useEffect(() => { setHost(document.querySelector<HTMLElement>('[data-stage="kavachpay"] .cam')); }, []);
+  useEffect(() => {
+    if (!host) return; let raf = 0;
+    const place = () => { raf = requestAnimationFrame(place); const b = box.current, s = engine.stages.find((x) => x.scene === 'kavachpay'); if (!b) return;
+      const A = s?.loaded ? s.vr.anchors : undefined, md = A?.mandate as number[] | undefined; b.hidden = !s || !md; if (!s || !md) return;
+      const W = b.offsetWidth, SW = s.rect.width, [ML, MT] = s.map.p([md[0], md[1]]);
+      // above the queue's heads, so nobody in it is covered
+      const heads = Math.min(...(A!.people as Anchor[]).filter((a) => a.role?.startsWith('queue.')).map((a) => s.map.p([a.x, a.y - a.h])[1]));
+      let x = ML - W - 18, y = Math.min(MT, heads - b.offsetHeight - 14);
+      if (x < 8) { const feet = (A!.people as Anchor[]).filter((a) => a.role?.startsWith('queue.')).map((a) => s.map.p([a.x, a.y])[1]); x = (SW - W) / 2; y = Math.max(...feet, MT) + 18; } // a phone
+      b.style.transform = `translate(${Math.max(8, Math.min(SW - W - 8, x)).toFixed(1)}px, ${y.toFixed(1)}px)`; };
+    place(); return () => cancelAnimationFrame(raf);
+  }, [host]);
+  if (!host) return null;
+  return createPortal(<div ref={box} className="switches kp-switches" role="group" aria-label={words.group} hidden onPointerEnter={() => { engine.quiet = true; }} onPointerLeave={() => { engine.quiet = false; }}>
+    <fieldset className="sw-pick"><legend>{words.check}</legend><div>
+      {(['wall', 'naive'] as const).map((m) => <label key={m} className="sw-opt"><input type="radio" name="kp-check" checked={mode === m} onChange={() => setMode(m)} /><span>{words[m]}</span></label>)}
+    </div></fieldset>
+    <button type="button" className="sw-stamp" aria-disabled={bursting} data-stamped={bursting} onClick={burst}>{words.burst}</button>
+    <button type="button" role="switch" aria-checked={revoked} className="sw-lever" onClick={() => setRevoked(!revoked)}><span className="sw-slot" aria-hidden="true"><i /></span>{words.revoked}</button>
+  </div>, host);
+}
+
 export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const [mode, setMode] = useState<Mode>('wall'), [revoked, setRevoked] = useState(false);
   const [view, setView] = useState<{ state: KpState; vault: string; cage: string; bursting: boolean }>({ state: 'steady', vault: 'calm', cage: 'cage', bursting: false });
   // warmed up before it is seen: chits already on the spike when the iris opens
   const sim = useRef((() => { const x = createSim(); x.advance(30); return x; })());
+  // the cast (lib/cast-kp, its own chunk): the agent and runners queuing with their chits, fetched once the room is within half a screen,
+  // never with the first load; from then on the queue brings the chits (the sim's own stream stops)
+  const castR = useRef<CastKP | null>(null), [cast, setCast] = useState<CastKP | null>(null);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect();
+      import('@/lib/cast-kp').then((x) => { sim.current.set({ auto: false }); castR.current = x.createCast({ sim: sim.current, copy: c.cast }); setCast(castR.current); Object.assign(window, { __cast: castR.current, __kpSim: sim.current }); }); }, { rootMargin: '50% 0px' });
+    io.observe(document.getElementById('kavachpay')!); return () => io.disconnect();
+  }, [c]);
   // one wall clock for the simulation, stepped by the painter (WebGL) and by the live-line timer (Still, reduced motion); a long gap is skipped
   const clock = useRef({ base: 0, last: 0 });
   const tick = () => { const k = clock.current, now = performance.now() / 1000; if (!k.last) k.base = now - sim.current.t; else if (now - k.last > 2) k.base += now - k.last; k.last = now; sim.current.advance(Math.max(sim.current.t, now - k.base)); };
@@ -54,7 +95,10 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
       // the hall alive: the fan, dust in the lamplight, a chit lifting on the receipt desk, the customers breathing, one crossing the floor
       if (A.fan) { const [fx, fy, fr] = A.fan as Pt, [FX, FY] = P([fx, fy]); fan(sx, FX, FY, fr * k, now); }
       (A.dust as Pt[] | undefined)?.forEach(([x, y, rx0, ry0], i) => { const [X, Y] = P([x, y]); dust(sx, X, Y, rx0 * k, ry0 * k, now + i * 7, 10, '#E8E2C4', 1.6 * k); });
-      crowd(sx, A.people as Anchor[], P, k, now, (a) => { if (a.role === 'bench.1') return { seat: false }; if (a.role === 'walk.c') { const u = (now * 0.04) % 1, dx = (u < 0.5 ? u * 4 - 1 : 3 - u * 4) * 90; return { dx, phase: now * 1.2, face: u < 0.5 ? 1 : -1 }; } }, A.figures as Figs);
+      const cr = castR.current; cr?.begin(sx, A, P, k, dt, now);
+      const room = (a: Anchor) => { if (a.role === 'bench.1') return { seat: false }; if (a.role === 'walk.c') { const u = (now * 0.04) % 1, dx = (u < 0.5 ? u * 4 - 1 : 3 - u * 4) * 90; return { dx, phase: now * 1.2, face: u < 0.5 ? 1 : -1 }; }
+        if (a.role?.startsWith('queue.') && !cr) return { hide: true }; }; // (the queue comes with its cast; until then the painting's own stream walks)
+      crowd(sx, A.people as Anchor[], P, k, now, (a, i) => { const o = room(a); return cr ? cr.each(a, i, o) : o; }, A.figures as Figs);
       const walk = A.walk as Pt[], onPath = (path: Pt[], p: number) => { const [x, y] = along(path, p), i = Math.min(path.length - 2, Math.floor(p * (path.length - 1))), t = p * (path.length - 1) - i, h = path[i][2] + (path[i + 1][2] - path[i][2]) * t; const [X, Y] = P([x, y]); return [X, Y, h * k] as const; };
       // surface: the agent (taller) and its runners bring chits to the window and go back
       v.people.forEach((g) => { const out = g.p <= 1, moving = g.p < 1 || (g.p > 1 && g.p < 2), [X, Y, h] = onPath(walk, out ? Math.min(1, g.p) : Math.max(0, 2 - g.p)); agent(sx, A.figures as Figs, X, Y, h * STYLE * (g.who ? 0.8 : 1), g.who, now, moving ? g.p * 9 : undefined, out ? 1 : -1, out && g.p < 1); });
@@ -104,12 +148,15 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
     return () => engine.setPainter('kavachpay', null);
   }, []);
 
+  const burst = () => { if (view.bursting) return; sim.current.burst(); engine.push('kavachpay', 'window'); setView((o) => ({ ...o, bursting: true })); };
   const shows = (show: string) => show === 'any' || show === view.vault || show === view.cage;
   return (
     <Room id="kavachpay" m={m} alt={c.alt} c={c} live={c.live[view.state]} shows={shows} states={[['Mandate', revoked ? 'revoked' : 'in force']]} controls={<>
+      <Controls words={c.switches} mode={mode} setMode={setMode} revoked={revoked} setRevoked={setRevoked} bursting={view.bursting} burst={burst} />{/* (portaled into the scene, by the mandate) */}
+      {cast && <cast.UI />}{/* (portaled into the scene, over the queue) */}
       <Segmented label={c.controls.check} value={mode} onChange={setMode} options={c.modes} />
       {/* fires once: stamped while the chits are in the air and until the limit has room again */}
-      <button className="plate once" aria-disabled={view.bursting} data-stamped={view.bursting} onClick={() => { if (view.bursting) return; sim.current.burst(); engine.push('kavachpay', 'window'); setView((o) => ({ ...o, bursting: true })); }}>{c.controls.burst}</button>
+      <button className="plate once" aria-disabled={view.bursting} data-stamped={view.bursting} onClick={burst}>{c.controls.burst}</button>
       <button className="plate" onClick={() => setRevoked(!revoked)}>{revoked ? c.controls.restore : c.controls.revoke}</button>
     </>} />
   );

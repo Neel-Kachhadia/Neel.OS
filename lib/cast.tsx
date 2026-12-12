@@ -9,13 +9,17 @@
  *    (`caption`), up to `max`. While a scene plays, presses are ignored; it can be replayed once it ends.
  *  - `CastUI`: the buttons (where the room says its people stand: live from the crowd, or as painted on the Still tier; they ride the
  *    camera), one keyboard stop for the lot (arrow keys move between them), the lamp's highlight on the one under the cursor or
- *    focused, the one-time hint by the nearest of them, the order slip (a labelled form: Esc or a tap outside closes it), the payoff
+ *    focused, the visual cue that they can be called on (no words: see `beckon`), the order slip (a labelled form: Esc or a tap outside closes it), the payoff
  *    caption with its link to the case below, and a polite live region. Where the scene cannot be animated (reduced motion, the Still
  *    tier, or WebGL not started yet) it plays as 2-3 still frames drawn by the room's own figure code in a film-still card.
  *  - While a scene plays nothing draws over it: the room's reveals are hushed (lamp, focus, Reveal all) and come back after; the
  *    lamp then reveals nothing until the pointer moves on (a click on a person never X-rays the counter behind him). A room whose
  *    action is small gives a `shot` (the box it happens in): the camera glides in on it as the scene starts, holds, and eases back
- *    out a few seconds after the caption; the caption and the hint keep their size as it does.
+ *    out a few seconds after the caption; the caption keeps its size as it does.
+ *  - The cue: with a mouse, the lamp over a person (the room's pool of light, the cursor). Where nothing hovers (a touch screen, or
+ *    a visitor on the keyboard) every person who can be called on wears a faint warm rim of light, and every 8-12 s one of them (never
+ *    two at once, never the same twice running) makes a small gesture toward the viewer: a glance, a nod, a raised hand. No words on
+ *    screen; screen readers have each button's name.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -25,20 +29,40 @@ export type Beat = [start: number, end: number, pose: (e: number) => void];
 export type Cue = [at: number, fire: () => void];
 /** A scene: `caption` names its ending once the room shows it (null until then); `fallback` names it if `max` passes first. */
 export type Scene = { beats: Beat[]; cues: Cue[]; len: number; max: number; caption: () => string | null; fallback: () => string; vars: Record<string, string>; reset: () => void };
-/** Where a person stands now, in the stage's px: feet and height. */
-export type Actor = { id: number; x: number; y: number; h: number };
+/** Where a person stands now, in the stage's px: feet and height. `tag`: words lettered on what he holds, shown by his hand before he
+ *  is pressed (a chit's amount); `vars`: his own words for the button's name ({who}, {amount}, ...). */
+export type Actor = { id: number; x: number; y: number; h: number; tag?: string; vars?: Record<string, string> };
 export type Field = { name: string; label: string; kind: 'select' | 'radio'; options: [value: string, label: string][]; value: string };
 export type Order = Record<string, string>;
 /** What a room gives its CastUI. `frame` draws still frame i (of `frames`) of the scene last started into a w x h canvas (CSS px). */
+/** The cue, as CastUI sets it each frame for the room's painter: the rim on or off, and the current gesture (who, which, when). */
+export type Beck = { rim: boolean; id: number; kind: 'glance' | 'nod' | 'hand'; t0: number };
+export const BECK_LEN = 1.4;
+/** What person `id` (facing `face`) wears for the cue now: the rim, and his part of a gesture if it is his turn. */
+export function beckon(b: Beck | undefined, id: number, face = 1): { rim?: number; raise?: number; palm?: 'in'; lean?: number; face?: number } {
+  if (!b?.rim) return {};
+  const o: ReturnType<typeof beckon> = { rim: 1 }, e = (performance.now() / 1000 - b.t0) / BECK_LEN;
+  if (b.id !== id || e < 0 || e >= 1) return o;
+  const s = Math.sin(e * Math.PI);
+  if (b.kind === 'hand') { o.raise = 0.5 * s; o.palm = 'in'; }
+  else if (b.kind === 'nod') o.lean = 0.07 * Math.abs(Math.sin(e * Math.PI * 2));
+  else if (e > 0.12 && e < 0.88) o.face = -face; // a look round, out of the picture, and back
+  return o;
+}
 export type Cast = {
+  /** the cue, written by CastUI, read by the room's painter (`beckon`) */
+  beck?: Beck;
   actors: () => Actor[]; lamp: (id: number | null) => void; hold: (id: number | null) => void;
   fields: Field[]; scene: (id: number, order: Order) => Scene; frames: number; frame: (x: CanvasRenderingContext2D, i: number, w: number, h: number) => void;
   /** where the scene happens (image px: x0, y0, x1, y1), framed close while it plays: as close as fits the box, between `min`
    *  (default 1) and `max` (default 2) times */
   shot?: () => { box: number[]; min?: number; max?: number } | null;
+  /** what the caption must never cover besides the person it is about and his tag (the teller, the cage): boxes in the stage's px
+   *  (as `actors`), x0, y0, x1, y1 */
+  avoid?: () => number[][];
 };
 export type CastCopy = {
-  group: string; label: string; hint: string; start: string; frames: string[]; captions: Record<string, string>; link: { href: string; text: string };
+  group: string; label: string; start: string; frames: string[]; captions: Record<string, string>; link: { href: string; text: string };
   /** the order slip's words (a room whose people take no order, `fields` empty, has none: pressed, one plays the scene at once) */
   slip?: { title: string; head: string; no: string; give: string; close: string; note: string };
 };
@@ -73,19 +97,25 @@ export function player() {
   };
 }
 
-/** Each room's hint shows once per visit; its words stay in the keyboard stop's name until the room's first press. */
-const hinted = new Set<string>(), used = new Set<string>();
+/** How the visitor is moving about: 'key' once they press Tab or an arrow, back to the mouse when one moves (a touch screen has no
+ *  hover either way). */
+let input: 'mouse' | 'key' = 'mouse';
+if (typeof window !== 'undefined') {
+  addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) input = 'key'; }, true);
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (Math.abs(e.movementX) + Math.abs(e.movementY)) > 2) input = 'mouse'; }, true);
+}
+const hoverless = () => input === 'key' || matchMedia('(hover: none)').matches;
 /** A broker's button over his figure: as wide as him (44 px at least), as tall, stacked by depth. */
 const put = (e: HTMLElement, a: Actor) => { const w = Math.max(44, a.h * 0.42), h = Math.max(44, a.h);
   e.style.transform = `translate(${(a.x - w / 2).toFixed(1)}px, ${(a.y - h).toFixed(1)}px)`; e.style.width = `${w.toFixed(1)}px`; e.style.height = `${h.toFixed(1)}px`; e.style.zIndex = String(Math.round(a.y)); };
 
 export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCopy; cast: Cast; run: ReturnType<typeof player>; live: () => boolean }) {
   const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null), at = useRef<HTMLDivElement>(null), slip = useRef<HTMLFormElement>(null), still = useRef<HTMLCanvasElement>(null);
-  const btns = useRef(new Map<number, HTMLButtonElement>());
+  const btns = useRef(new Map<number, HTMLButtonElement>()), tags = useRef(''), [, setTagsV] = useState(0);
   const [ids, setIds] = useState<number[]>([]), [cur, setCur] = useState(-1), [open, setOpen] = useState(-1), [who, setWho] = useState(-1);
   const [order, setOrder] = useState<Order>(() => Object.fromEntries(cast.fields.map((f) => [f.name, f.value])));
   const seen = useRef(new Map<number, Actor>()); // (a new button stands over its figure from its first frame)
-  const [hint, setHint] = useState(-1), [busy, setBusy] = useState(false), [cap, setCap] = useState<string | null>(null), [say, setSay] = useState(''), [fr, setFr] = useState(-1);
+  const [busy, setBusy] = useState(false), [cap, setCap] = useState<string | null>(null), [say, setSay] = useState(''), [fr, setFr] = useState(-1);
   const capT = useRef(0), outT = useRef(0), scene = useRef<Scene | null>(null), [serial, setSerial] = useState('');
   useEffect(() => { setHost(document.querySelector<HTMLElement>(`[data-stage="${id}"] .cam`)); }, [id]);
 
@@ -97,28 +127,56 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     const place = () => { raf = requestAnimationFrame(place); const A = cast.actors(), b = box.current; if (!b) return; seen.current = new Map(A.map((a) => [a.id, a]));
       b.hidden = !A.length; if (!A.length) return;
       if (A.length !== btns.current.size || A.some((a) => !btns.current.has(a.id))) setIds((o) => { const n = [...A].sort((p, q) => p.x - q.x).map((a) => a.id); return o.join() === n.join() ? o : n; });
+      const tg = A.map((a) => `${a.id}:${a.tag ?? ''}`).join(); if (tg !== tags.current) { tags.current = tg; setTagsV((v) => v + 1); } // (a tag shown or put away)
       for (const a of A) { const e = btns.current.get(a.id); if (e) put(e, a); }
       const me = A.find((a) => a.id === anchor), g = at.current; if (!g || !me) return;
       g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`);
-      // the camera's scale: the caption and the hint are drawn at 1 / it, so they keep their size as it pushes in
+      // the camera's scale: the caption is drawn at 1 / it, so it keeps its size as it pushes in
       const Z = host.getBoundingClientRect().width / Math.max(1, host.offsetWidth) || 1; b.style.setProperty('--iz', (1 / Z).toFixed(4));
-      // the caption and the still card, measured on screen and moved back inside the stage and the window
-      const st = host.parentElement; g.querySelectorAll<HTMLElement>('.cast-cap, .cast-still').forEach((c) => { if (!st) return; c.style.translate = '';
+      // the caption: beside the person it is about, never over him, his tag or what the room keeps clear (see `spot`)
+      const st = host.parentElement, cp = g.querySelector<HTMLElement>('.cast-cap'); if (cp && st) spot(cp, st, Z);
+      // the still card, measured on screen and moved back inside the stage and the window
+      g.querySelectorAll<HTMLElement>('.cast-still').forEach((c) => { if (!st) return; c.style.translate = '';
         const r = c.getBoundingClientRect(), S = st.getBoundingClientRect(), sc = Z, le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8, lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8;
         const dx = r.right > ri ? ri - r.right : r.left < le ? le - r.left : 0, dy = r.bottom > hi ? hi - r.bottom : r.top < lo ? lo - r.top : 0;
         if (dx || dy) c.style.translate = `${(dx / sc).toFixed(1)}px ${(dy / sc).toFixed(1)}px`; }); };
+    /** Where the caption goes: the first clear place (inside the stage and the window, off the person, every tag and every box the
+     *  room keeps clear) of: to the person's right at his chest, his left, above his head, below his feet, then the clear place nearest him on a 16 px grid. It
+     *  stays where it is while that place stays clear. */
+    const spot = (c: HTMLElement, st: HTMLElement, Z: number) => {
+      const H0 = host.getBoundingClientRect(), S = st.getBoundingClientRect(), me = btns.current.get(anchor); if (!me) return;
+      const le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8, lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8;
+      const R = (r: DOMRect) => [r.left, r.top, r.right, r.bottom], a = R(me.getBoundingClientRect());
+      // (every tag in the room, not his alone: nobody's chit is covered)
+      const keep = [a, ...[...(box.current?.querySelectorAll('.cast-tag') ?? [])].map((t) => R(t.getBoundingClientRect())), ...(cast.avoid?.() ?? []).map((b) => [H0.left + b[0] * Z, H0.top + b[1] * Z, H0.left + b[2] * Z, H0.top + b[3] * Z])];
+      const cur = c.getBoundingClientRect(), w = cur.width, h = cur.height, P = 6;
+      const ok = (x: number, y: number) => x >= le && y >= lo && x + w <= ri && y + h <= hi && keep.every(([x0, y0, x1, y1]) => x + w + P <= x0 || x - P >= x1 || y + h + P <= y0 || y - P >= y1);
+      if (c.dataset.placed && ok(cur.left, cur.top)) return; // (still clear: no jumping about)
+      const [ax0, ay0, ax1, ay1] = a, cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
+      const tries: [number, number][] = [[ax1 + 12, ay0 + (ay1 - ay0) * 0.2], [ax0 - 12 - w, ay0 + (ay1 - ay0) * 0.2], [cx - w / 2, ay0 - 12 - h], [cx - w / 2, ay1 + 12]];
+      let at = tries.find(([x, y]) => ok(x, y));
+      if (!at) { const grid: [number, number][] = []; for (let y = lo; y + h <= hi; y += 16) for (let x = le; x + w <= ri; x += 16) grid.push([x, y]);
+        at = grid.filter(([x, y]) => ok(x, y)).sort((p, q) => Math.hypot(p[0] + w / 2 - cx, p[1] + h / 2 - cy) - Math.hypot(q[0] + w / 2 - cx, q[1] + h / 2 - cy))[0]; }
+      if (!at) at = [Math.max(le, Math.min(ri - w, tries[0][0])), Math.max(lo, Math.min(hi - h, tries[0][1]))]; // (nowhere clear: inside the stage at least)
+      // (the translate is in the camera's px, before its scale; measured from where the caption stands without it)
+      c.style.translate = ''; const r0 = c.getBoundingClientRect(); c.style.translate = `${((at[0] - r0.left) / Z).toFixed(1)}px ${((at[1] - r0.top) / Z).toFixed(1)}px`; c.dataset.placed = '1';
+    };
     place(); return () => cancelAnimationFrame(raf);
   }, [host, cast, anchor]);
 
-  // the hint: the first time the ring comes into view, by the broker nearest the middle of it, for a few seconds (or until the first
-  // press); never again this visit. Its words are also in the first button's name until then (keyboard and screen readers)
+  // the cue where nothing hovers: the rim on everyone who can be called on (not while a scene plays), and every 8-12 s a gesture by
+  // one of them, never the same one twice running, only while the room is on screen (no gestures under reduced motion)
   useEffect(() => {
-    const b = box.current; if (!b || !ids.length || hinted.has(id)) return;
-    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting || hinted.has(id)) return; const A = cast.actors(); if (!A.length) return;
-      const W = b.clientWidth, H = b.clientHeight, near = A.reduce((m, a) => (Math.hypot(a.x - W / 2, a.y - H * 0.75) < Math.hypot(m.x - W / 2, m.y - H * 0.75) ? a : m));
-      hinted.add(id); setHint(near.id); setWho(near.id); setTimeout(() => setHint(-1), 5000); io.disconnect(); }, { threshold: 0.6 });
-    io.observe(b); return () => io.disconnect();
-  }, [host, id, ids.length, cast]);
+    const b: Beck = cast.beck = { rim: false, id: -1, kind: 'nod', t0: -99 }; let next = performance.now() / 1000 + 3, vis = false;
+    const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; }, { threshold: 0.3 }); if (box.current) io.observe(box.current);
+    const tick = setInterval(() => { const now = performance.now() / 1000, A = cast.actors();
+      b.rim = hoverless() && !run.busy && A.length > 0; box.current?.setAttribute('data-cue', b.rim ? 'rim' : '');
+      if (!b.rim || !vis || !live() || now < next) return;
+      const pick = A.filter((a) => a.id !== b.id); const a = pick[Math.floor(Math.random() * pick.length)] ?? A[0];
+      b.id = a.id; b.kind = (['glance', 'nod', 'hand'] as const)[Math.floor(Math.random() * 3)]; b.t0 = now; next = now + 8 + Math.random() * 4;
+      box.current?.setAttribute('data-beck', `${a.id}:${b.kind}:${now.toFixed(2)}`); }, 250);
+    return () => { clearInterval(tick); io.disconnect(); cast.beck = undefined; };
+  }, [host, cast, run, live]);
 
   // the slip stands still while it is filled in: on the stage itself (not on the camera), beside its broker as he stood when it
   // opened (to his right, or his left near the edge), kept inside the stage and the window
@@ -141,7 +199,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
 
   const press = (b: number) => {
     if (run.busy || fr >= 0 || busy) return; // presses during a scene are ignored
-    setHint(-1); hinted.add(id); used.add(id); setCur(b); setWho(b);
+    setCur(b); setWho(b);
     if (!cast.fields.length) { give(b, {}); return; }
     if (open === b) { close(true); return; }
     setOpen(b); cast.hold(b); setSerial(String(1000 + Math.floor(Math.random() * 9000)));
@@ -184,18 +242,17 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? A[(i + 1) % A.length] : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? A[(i - 1 + A.length) % A.length] : e.key === 'Home' ? A[0] : e.key === 'End' ? A[A.length - 1] : null;
     if (!to) return; e.preventDefault(); setCur(to.id); btns.current.get(to.id)?.focus();
   };
-  const tab = cur >= 0 && ids.includes(cur) ? cur : (hint >= 0 ? hint : ids[Math.floor(ids.length / 2)]);
+  const tab = cur >= 0 && ids.includes(cur) ? cur : ids[Math.floor(ids.length / 2)];
 
   if (!host) return null;
   return createPortal(<div ref={box} className="cast" hidden>
     <div role="group" aria-label={copy.group}>
-      {ids.map((b, i) => <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); engine.quiet = false; return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
-        aria-label={`${fill(copy.label, { n: String(i + 1), total: String(ids.length) })}${b === tab && !used.has(id) ? ` (${copy.hint})` : ''}`}
+      {ids.map((b, i) => { const me = seen.current.get(b); return <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); engine.quiet = false; return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
+        aria-label={fill(copy.label, { n: String(i + 1), total: String(ids.length), ...me?.vars })}
         aria-disabled={busy} aria-expanded={cast.fields.length ? open === b : undefined} aria-controls={open === b ? `${id}-slip` : undefined} data-busy={busy} data-id={b}
-        onClick={() => press(b)} onKeyDown={(e) => key(e, b)} onPointerEnter={() => { cast.lamp(b); engine.quiet = true; }} onPointerLeave={() => { cast.lamp(null); engine.quiet = false; }} onFocus={() => cast.lamp(b)} onBlur={() => cast.lamp(null)} />)}
+        onClick={() => press(b)} onKeyDown={(e) => key(e, b)} onPointerEnter={() => { cast.lamp(b); engine.quiet = true; }} onPointerLeave={() => { cast.lamp(null); engine.quiet = false; }} onFocus={() => cast.lamp(b)} onBlur={() => cast.lamp(null)}>{me?.tag && <span className="cast-tag" aria-hidden="true">{me.tag}</span>}</button>; })}
     </div>
     <div ref={at} className="cast-at">
-      {hint >= 0 && hint === anchor && <p className="cast-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4 6 18m0-8v8h8" /></svg>{copy.hint}</p>}
       {fr >= 0 && <div className="cast-still" aria-hidden="true"><canvas ref={still} /><span>{fr + 1} / {cast.frames}</span></div>}
       {cap && <p className="cast-cap">{cap} <a href={copy.link.href} onClick={follow}>{copy.link.text}</a></p>}
     </div>

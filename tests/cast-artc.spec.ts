@@ -18,6 +18,10 @@ async function open(page: Page, tier = 'high') {
   await page.waitForFunction(() => !!(window as W).__cast, null, { timeout: 30000 });
   await expect.poll(() => queue(page).count(), { timeout: 15000 }).toBeGreaterThan(0);
   await expect.poll(async () => (await queue(page).first().boundingBox())?.y ?? -1, { message: 'placed over their figures' }).toBeGreaterThan(0);
+  // the buttons follow the live queue (at first they stand where the painting has its people, for a frame or two)
+  // (only where the scene is animated: the Still tier and reduced motion keep the painting's people)
+  if (tier !== 'lite' && !(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+    await page.waitForFunction(() => ((window as unknown as { __artcCast?: { drawn: Map<number, unknown> } }).__artcCast?.drawn.size ?? 0) > 0, null, { timeout: 15000 }); await page.waitForTimeout(300); }
   // where the form lies, each time it moves (recorded in the page: a slow machine's polls could miss a step)
   await page.evaluate(() => { const w = window as W; w.__lieLog = []; const f = () => { const l = w.__artcCast?.lie.form; if (l && w.__lieLog!.at(-1) !== l) w.__lieLog!.push(l); requestAnimationFrame(f); }; f(); });
 }
@@ -31,12 +35,14 @@ async function hand(page: Page) {
 }
 const plate = (page: Page, name: string) => page.getByRole('button', { name }).evaluate((b: HTMLElement) => b.click());
 
-test('the queue: a button over each person in it, one keyboard stop for the lot (arrows move along), named, the hint in its name until pressed', async ({ page }) => {
+test('the queue: a button over each person in it, one keyboard stop for the lot (arrows move along), named, no hint in words', async ({ page }) => {
+  test.setTimeout(60000);
   await open(page);
   const n = await queue(page).count(); expect(n, 'A2 is stalled at first: a queue of three or more').toBeGreaterThanOrEqual(3);
   await expect(page.getByRole('group', { name: artc.cast.group })).toHaveCount(1);
   await expect(page.locator('#artc .cast-who[tabindex="0"]')).toHaveCount(1);
-  const first = page.locator('#artc .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', new RegExp(`in the queue: hand in a form \\(${artc.cast.hint}\\)$`));
+  const first = page.locator('#artc .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', /in the queue: hand in a form$/);
+  await expect(page.locator('#artc .cast-hint')).toHaveCount(0); expect((await page.locator('#artc .cast').innerText()).trim()).toBe('');
   await expect(first).not.toHaveAttribute('aria-expanded', /.*/); // (no slip to open: pressed, the scene plays)
   // (all at once: the queue grows and shrinks with A2's pile)
   const boxes = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#artc .cast-who')].map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));

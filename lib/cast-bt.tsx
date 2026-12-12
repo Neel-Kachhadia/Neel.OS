@@ -12,7 +12,7 @@
  */
 import { createRing, beam, drawBeam, project, type Ring, type RingGeo, type Beam, type Person } from './ring';
 import { person, C, STRIDE, type Pt, type Who } from './sprites';
-import { CastUI, player, type Cast, type CastCopy, type Field, type Order, type Scene } from './cast';
+import { CastUI, player, beckon, type Cast, type CastCopy, type Field, type Order, type Scene } from './cast';
 import { SCRIPS, fmt, signed, type createSim, type createBoard } from './bharatterminal-sim';
 import { engine } from './engine';
 
@@ -150,7 +150,7 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
       ring = r; painted = performance.now();
       if (!still) r.step(dt);
       run.tick(dt);
-      for (const p of r.people) p.cue = p.role === 'broker' && (p.id === lampId || p.id === holdId) ? 1 : 0;
+      for (const p of r.people) { p.cue = p.role === 'broker' && (p.id === lampId || p.id === holdId) ? 1 : 0; p.beck = p.role === 'broker' && !p.act ? beckon(cast.beck, p.id, p.face) : null; }
       r.draw(sx, P, k, clockT);
       (window as unknown as { __ring?: Ring }).__ring = r;
     },
