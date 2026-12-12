@@ -840,8 +840,12 @@ function kavachpay() {
     paint(x, ellipsePts(...cam.P([X, 0, Z]).slice(0, 2), D(Z) * 1.7, D(Z) * .38), flat(mix(K.brass, K.paper, .45)), { dens: 14, a0: .3, a1: .45, under: false, len: 8 }); });
   const sh = { c: mix(K.brass, K.ink, .5), a: .26 };
 
-  // the bank's sign, hung on chains over the hall: the case title is lettered on it
-  { const X0 = PORT ? 5.5 : 4.4, X1 = PORT ? 9.7 : 9.6, SZ = 6.6, Y0 = 3.2, Y1 = 4.25; signBoard(x, { c: [[X0, Y1, SZ], [X1, Y1, SZ], [X1, Y0, SZ], [X0, Y0, SZ]], n: [0, 0, -1], w: X1 - X0, h: Y1 - Y0 }, { chains: [[X0 + .3, CH, Y1, SZ], [X1 - .3, CH, Y1, SZ]], face: mix(K.ticker, K.ink, .45) }); }
+  // the bank's sign, hung on chains over the hall, sign-painted: its name and its hours, each letter with an oxblood drop
+  // [DRAFT copy, COPY_REVIEW.md: sign.kavachpay]
+  { const X0 = PORT ? 5.5 : 4.4, X1 = PORT ? 9.7 : 9.6, SZ = 6.6, Y0 = 3.2, Y1 = 4.25, BF = { c: [[X0, Y1, SZ], [X1, Y1, SZ], [X1, Y0, SZ], [X0, Y0, SZ]], n: [0, 0, -1], w: X1 - X0, h: Y1 - Y0 };
+    signBoard(x, BF, { chains: [[X0 + .3, CH, Y1, SZ], [X1 - .3, CH, Y1, SZ]], face: mix(K.ticker, K.ink, .45) });
+    const dr = hex(mix(K.oxblood, K.ink, .25)), lines = [[.12, .58, 'KAVACH BANK · कवच बैंक', K.paper, .72], [.6, .88, 'BANKING HOURS 10.30 TO 3.30', hex(mix(K.brass, K.paper, .35)), .72]];
+    for (const [v0, v1, str, col, k] of lines) { faceText(x, BF, .085, v0 + .025, .935, v1 + .025, str, dr, DISP, k); faceText(x, BF, .08, v0, .93, v1, str, col, DISP, k); } }
   // the mandate: a letter of authority on an easel by the cage
   const MZ = 9.5, MD = { c: [[3.1, 3.15, MZ], [4.4, 3.15, MZ], [4.4, 1.15, MZ], [3.1, 1.15, MZ]], n: [0, 0, -1], w: 1.3, h: 2.0 };
   [[3.25, 1.2], [4.25, 1.2]].forEach(([X, Y]) => edge(x, cam.P([X, Y, MZ - .02]), cam.P([X - .12 + (X > 3.75 ? .24 : 0), 0, MZ - .25]), wood, 4)); edge(x, cam.P([3.75, 2.0, MZ + .05]), cam.P([3.75, 0, MZ + .6]), mix(wood, K.ink, .3), 3);
@@ -911,9 +915,14 @@ function kavachpay() {
    [1.5, 10.8, 1.55, { kind: 'sari', pose: 'stand', face: -1, cloth: K.oxblood, cloth2: mix(K.brass, K.paper, .3), skin: SKIN[3], role: 'bench.0' }],
    [-.5, 11.35, .78, { kind: 'jacket', pose: 'sit', seat: false, face: 1, cloth2: mix(K.teal, K.ink, .3), skin: SKIN[0], role: 'bench.1' }],
    [2.0, 9.4, 1.7, { kind: 'kurta', pose: 'walk', face: 1, skin: SKIN[2], role: 'walk.c' }],
+   // the living room's queue (lib/cast-kp): the agent and its two runners waiting their turn at the cage, each with a chit; the site
+   // brings them to life and letters each chit's amount by them (on a phone, nearer the camera: the window is at the frame's left)
+   ...(PORT ? [[6.0, 7.9], [5.6, 7.25], [5.2, 6.6]] : [[4.9, 8.75], [3.8, 8.45], [2.7, 8.15]]).map(([X, Z], i) => [X, Z, i === 1 ? 1.7 : 1.36,
+     i === 1 ? { kind: 'jacket', face: 1, cloth: K.paper, cloth2: '#2B3A44', skin: SKIN[1], role: 'queue.0' } : { kind: 'boy', face: 1, cloth: '#D9C9A0', cloth2: i ? '#5E4B2A' : K.teal, skin: SKIN[i ? 3 : 2], role: `queue.${i ? 2 : 1}` }]),
   ].sort((a2, b2) => b2[1] - a2[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, sp, sh));
   // a ceiling fan over the queue (its blades turn in the site), and the lamps' light pools the dust drifts in
-  { const FX = 9.0, FZ = 9.0, FY = 4.6; edge(x, cam.P([FX, CH, FZ]), cam.P([FX, FY + .05, FZ]), K.ink, 2); ANCH.fan = [...pt(cam.P([FX, FY, FZ])), Math.round(D(FZ) * .8)]; }
+  // (left of the hanging sign, so its blades never cross the lettering)
+  { const FX = PORT ? 4.6 : 1.4, FZ = 9.0, FY = 4.6; edge(x, cam.P([FX, CH, FZ]), cam.P([FX, FY + .05, FZ]), K.ink, 2); ANCH.fan = [...pt(cam.P([FX, FY, FZ])), Math.round(D(FZ) * .8)]; }
   ANCH.dust = [[-1.5, 8.5], [3.4, 8.4], [9.6, 9.2]].map(([X, Z]) => [...pt(cam.P([X, 2.0, Z])), Math.round(D(Z) * .55), Math.round(D(Z) * 1.4)]);
   const P3 = (X, Z, hm = 1.7) => { const [a, b2, z] = cam.P([X, 0, Z]); return [Math.round(a * 10) / 10, Math.round(b2 * 10) / 10, Math.round(cam.f * hm / z * 10) / 10]; };
   ANCH.walk = [P3(-8, 6.6), P3(1.4, 7.2), P3(2.9, 7.9), P3(4.4, 8.6), P3(6.4, 9.15)];

@@ -423,6 +423,8 @@ a.plate { text-decoration: none; }
 .cast { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .cast-who { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
 .cast-who[data-busy="true"] { cursor: progress; }
+/* what a person holds, lettered by his hand before he is pressed (a chit's amount): a paper chit, pencilled, ink 13.6:1 */
+.cast-tag { position: absolute; left: 58%; top: 40%; padding: 2px 7px 0; background: #E9ECE0; color: var(--ink); font: 700 18px/1.25 'SlipPencil', var(--body); white-space: nowrap; transform: rotate(-5deg); box-shadow: 2px 2px 0 rgb(19 35 28 / .45); pointer-events: none; }
 .cast-at { position: absolute; width: 0; height: 0; z-index: 2000; }
 .cast-hint { position: absolute; left: calc(var(--w) / 2 + 2px); bottom: calc(var(--h) * .82); margin: 0; display: flex; align-items: flex-end; gap: 2px; padding: 3px 8px; background: var(--paper); color: var(--ink); font: 600 15px/1.2 var(--body); white-space: nowrap; transform: rotate(-4deg); scale: var(--iz, 1); transform-origin: 0 100%; box-shadow: 2px 2px 0 var(--ink); animation: cast-hint 5s var(--ink-in) both; }
 .cast-hint svg { width: 16px; height: 16px; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -490,6 +492,19 @@ a.plate { text-decoration: none; }
 .sw-box { position: relative; width: 18px; height: 18px; margin: 0 -2px 0 -3px; border: 2px solid var(--ink); background: #E9ECE0; flex: none; }
 .sw-tick input:checked + .sw-box::after { content: ''; position: absolute; left: 3px; top: -2px; width: 7px; height: 13px; border: solid var(--oxblood); border-width: 0 3px 3px 0; transform: rotate(40deg); }
 .sw-tick:has(input:focus-visible) { outline: 3px solid var(--uv); outline-offset: 1px; box-shadow: 0 0 0 5px var(--ink); }
+/* Case 4's card adds the limit check as two printed choices (the chosen one circled in pencil, as on the sauda slip) and a stamp */
+.sw-pick { margin: 0; padding: 4px 8px 0; border: 0; }
+.sw-pick legend { padding: 4px 0 0; font: 600 15px/1 var(--body); float: left; width: 100%; }
+.sw-pick > div { display: flex; clear: both; }
+.sw-opt { position: relative; display: flex; flex: 1; }
+.sw-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.sw-opt span { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 8px; font: 600 15px/1.1 var(--body); white-space: nowrap; }
+.sw-opt input:checked + span::after { content: ''; position: absolute; inset: 8px 1px 7px; border: 2px solid #39423F; border-radius: 52% 48% 55% 45% / 58% 50% 50% 42%; transform: rotate(-3deg); }
+.sw-opt input:focus-visible + span { outline: 3px solid var(--uv); outline-offset: 1px; box-shadow: 0 0 0 5px var(--ink); }
+.sw-stamp { min-height: 46px; margin: 4px 8px; padding: 6px 10px; border: 2.5px double var(--oxblood); outline: 1.5px solid var(--oxblood); outline-offset: -7px; background: transparent; color: var(--oxblood); font: 400 17px/1 var(--display); letter-spacing: .06em; cursor: pointer; transform: rotate(-1deg); transition: background-color .2s var(--ink-in), color .2s var(--ink-in); }
+.sw-stamp[data-stamped="true"] { background: var(--oxblood); color: var(--paper); outline-color: var(--paper); cursor: default; }
+.sw-stamp:focus-visible { outline: 3px solid var(--uv); outline-offset: 2px; box-shadow: 0 0 0 6px var(--ink); }
+.kp-switches .sw-lever { border-top: 1.5px solid rgb(19 35 28 / .35); }
 @media (prefers-reduced-motion: reduce) { .sw-slot i { transition: none; } }
 .rm .sw-slot i { transition: none; }
 .cast-cap a { color: var(--oxblood); display: inline-block; min-height: 44px; line-height: 44px; }

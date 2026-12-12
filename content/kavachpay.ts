@@ -11,7 +11,7 @@ export type KpState = 'steady' | 'naive' | 'burst-wall' | 'burst-naive' | 'burst
 
 export const kavachpay = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
-  alt: 'Painted banking hall at closing time: a framed mandate on an easel, a teller\'s cage with a brass grille and a limit dial on its crest, a receipt desk with a seal press and a spike, the round door of the strong room with a peon on his stool, customers by the waiting bench, and in the foreground a writing desk with an inkwell, a passbook and deposit slips.',
+  alt: 'Painted banking hall at closing time: a framed mandate on an easel, a teller\'s cage with a brass grille and a limit dial on its crest, a receipt desk with a seal press and a spike, the round door of the strong room with a peon on his stool, customers by the waiting bench, the agent and its two runners queuing at the cage with their chits, a hanging sign reading “Kavach Bank · Banking hours 10.30 to 3.30”, and in the foreground a writing desk with an inkwell, a passbook and deposit slips.',
   caseNo: 'Case No. 4',
   question: ['The overspending', 'agent'],
   headline: 'Spending only what was signed for',
@@ -59,6 +59,37 @@ export const kavachpay = {
     { term: 'Revocation', plain: 'Revoking the mandate reaches every runner and every pending reservation at once.', f: fig('kp.revoke') },
     { term: 'Signed receipt', plain: 'Every decision, allow, step-up or deny, is written to a receipt that cannot be changed, signed with an asymmetric key so anyone can check it later.', f: fig('kp.decisions') },
   ],
+  // the agent and its runners waiting at the cage, each with a chit (lib/cast-kp): the group's and each button's name ({who} {amount}),
+  // the one-time hint, what each still frame shows for each outcome, the ending in plain words with a link to the case below, and the
+  // receipt's stamp in the still frames. Amounts invented (Rs. 100 is a tenth of the limit). [DRAFT]
+  cast: {
+    group: 'The queue at the cage: pick someone to hand in a chit',
+    label: '{who}, with a chit for {amount}: hand it in',
+    hint: 'try one',
+    start: '{who} hands in a chit for {amount}.',
+    who: ['The agent', 'Runner 1', 'Runner 2'] as [string, string, string],
+    frames: ['{f0}', '{f1}', '{f2}'],
+    lines: {
+      allow: ['A chit for {amount} goes through the window.', 'The teller holds the amount against the limit, then pays it.', 'Paid. The receipt is sealed and spiked; he gets a copy.'],
+      naive: ['A chit for {amount} goes through the window.', 'The teller checks what has been paid so far, then pays it.', 'Paid. One chit alone looks the same either way.'],
+      stepup: ['A chit for {amount} goes through the window.', 'It is over the automatic cap: the bell rings and a person confirms it.', 'Confirmed, held, then paid. The receipt is sealed.'],
+      limit: ['A chit for {amount} goes through the window.', 'Paying it would pass the mandate’s limit.', 'Refused at the limit. The refusal is sealed on a receipt too.'],
+      runner: ['A chit for {amount} goes through the window.', 'Paying it would pass this runner’s own limit, inside the agent’s.', 'Refused at the runner’s limit. The refusal is sealed too.'],
+      revoked: ['A chit for {amount} goes to the window.', 'The mandate is revoked: the shutter is down.', 'Refused at once. The refusal is sealed on a receipt.'],
+    } as Record<'allow' | 'naive' | 'stepup' | 'limit' | 'runner' | 'revoked', [string, string, string]>,
+    captions: {
+      allow: '{who}’s {amount} was held against the limit first, then paid, and the decision sealed on a receipt.',
+      naive: 'Paid after checking what was already paid. One chit alone looks the same; send a burst to see why KavachPay holds first.',
+      stepup: '{amount} is over the automatic cap, so a person confirmed it before it was held and paid.',
+      limit: 'Refused at the limit: paying {amount} would pass what the mandate allows. Even a refusal gets a sealed receipt.',
+      runner: 'Refused: {amount} would pass this runner’s own limit, which sits inside the agent’s.',
+      revoked: 'The mandate is revoked, so the chit was refused at once, and the refusal sealed on a receipt.',
+    } as Record<string, string>,
+    link: { href: '#kavachpay-how', text: 'How it works ↓' },
+    stamps: { paid: 'PAID', refused: 'REFUSED' },
+  },
+  // the room's controls as period controls in the scene, on the wall by the mandate (the same state as the plates below). [DRAFT]
+  switches: { group: 'The bank’s controls', check: 'Limit check', wall: 'Reserve first', naive: 'Check, then pay', burst: 'Burst at the window', revoked: 'Mandate revoked' },
   objects: {
     vault: { label: 'Strong room', text: 'The strong room, X-rayed: the limit wall. One compartment for each tenth of the limit; a chit fills its share while it is held, and keeps it once paid. Under "check, then pay", a burst spills past the wall.' },
     cage: { label: 'Teller\'s cage', text: 'The teller\'s cage, X-rayed: two trays in the counter. A chit is first held, counted against the limit, and only then paid. The dial shows what is paid, and the arc beside it what is held.' },

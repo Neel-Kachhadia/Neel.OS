@@ -25,8 +25,9 @@ export type Beat = [start: number, end: number, pose: (e: number) => void];
 export type Cue = [at: number, fire: () => void];
 /** A scene: `caption` names its ending once the room shows it (null until then); `fallback` names it if `max` passes first. */
 export type Scene = { beats: Beat[]; cues: Cue[]; len: number; max: number; caption: () => string | null; fallback: () => string; vars: Record<string, string>; reset: () => void };
-/** Where a person stands now, in the stage's px: feet and height. */
-export type Actor = { id: number; x: number; y: number; h: number };
+/** Where a person stands now, in the stage's px: feet and height. `tag`: words lettered on what he holds, shown by his hand before he
+ *  is pressed (a chit's amount); `vars`: his own words for the button's name ({who}, {amount}, ...). */
+export type Actor = { id: number; x: number; y: number; h: number; tag?: string; vars?: Record<string, string> };
 export type Field = { name: string; label: string; kind: 'select' | 'radio'; options: [value: string, label: string][]; value: string };
 export type Order = Record<string, string>;
 /** What a room gives its CastUI. `frame` draws still frame i (of `frames`) of the scene last started into a w x h canvas (CSS px). */
@@ -81,7 +82,7 @@ const put = (e: HTMLElement, a: Actor) => { const w = Math.max(44, a.h * 0.42), 
 
 export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCopy; cast: Cast; run: ReturnType<typeof player>; live: () => boolean }) {
   const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null), at = useRef<HTMLDivElement>(null), slip = useRef<HTMLFormElement>(null), still = useRef<HTMLCanvasElement>(null);
-  const btns = useRef(new Map<number, HTMLButtonElement>());
+  const btns = useRef(new Map<number, HTMLButtonElement>()), tags = useRef(''), [, setTagsV] = useState(0);
   const [ids, setIds] = useState<number[]>([]), [cur, setCur] = useState(-1), [open, setOpen] = useState(-1), [who, setWho] = useState(-1);
   const [order, setOrder] = useState<Order>(() => Object.fromEntries(cast.fields.map((f) => [f.name, f.value])));
   const seen = useRef(new Map<number, Actor>()); // (a new button stands over its figure from its first frame)
@@ -97,6 +98,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     const place = () => { raf = requestAnimationFrame(place); const A = cast.actors(), b = box.current; if (!b) return; seen.current = new Map(A.map((a) => [a.id, a]));
       b.hidden = !A.length; if (!A.length) return;
       if (A.length !== btns.current.size || A.some((a) => !btns.current.has(a.id))) setIds((o) => { const n = [...A].sort((p, q) => p.x - q.x).map((a) => a.id); return o.join() === n.join() ? o : n; });
+      const tg = A.map((a) => `${a.id}:${a.tag ?? ''}`).join(); if (tg !== tags.current) { tags.current = tg; setTagsV((v) => v + 1); } // (a tag shown or put away)
       for (const a of A) { const e = btns.current.get(a.id); if (e) put(e, a); }
       const me = A.find((a) => a.id === anchor), g = at.current; if (!g || !me) return;
       g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`);
@@ -189,10 +191,10 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   if (!host) return null;
   return createPortal(<div ref={box} className="cast" hidden>
     <div role="group" aria-label={copy.group}>
-      {ids.map((b, i) => <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); engine.quiet = false; return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
-        aria-label={`${fill(copy.label, { n: String(i + 1), total: String(ids.length) })}${b === tab && !used.has(id) ? ` (${copy.hint})` : ''}`}
+      {ids.map((b, i) => { const me = seen.current.get(b); return <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); engine.quiet = false; return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
+        aria-label={`${fill(copy.label, { n: String(i + 1), total: String(ids.length), ...me?.vars })}${b === tab && !used.has(id) ? ` (${copy.hint})` : ''}`}
         aria-disabled={busy} aria-expanded={cast.fields.length ? open === b : undefined} aria-controls={open === b ? `${id}-slip` : undefined} data-busy={busy} data-id={b}
-        onClick={() => press(b)} onKeyDown={(e) => key(e, b)} onPointerEnter={() => { cast.lamp(b); engine.quiet = true; }} onPointerLeave={() => { cast.lamp(null); engine.quiet = false; }} onFocus={() => cast.lamp(b)} onBlur={() => cast.lamp(null)} />)}
+        onClick={() => press(b)} onKeyDown={(e) => key(e, b)} onPointerEnter={() => { cast.lamp(b); engine.quiet = true; }} onPointerLeave={() => { cast.lamp(null); engine.quiet = false; }} onFocus={() => cast.lamp(b)} onBlur={() => cast.lamp(null)}>{me?.tag && <span className="cast-tag" aria-hidden="true">{me.tag}</span>}</button>; })}
     </div>
     <div ref={at} className="cast-at">
       {hint >= 0 && hint === anchor && <p className="cast-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4 6 18m0-8v8h8" /></svg>{copy.hint}</p>}

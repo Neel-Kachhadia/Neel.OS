@@ -103,6 +103,23 @@ The simulation line "What the README guarantees is below." is approved and not l
 | kavachpay.verdict.1 | Chits that arrived together were held one at a time, so none was paid past the limit. | 90 |
 | kavachpay.verdict.2 | And every decision, yes or no, is sealed on a receipt. | 90 |
 
+| kavachpay.cast.group | [DRAFT] The queue at the cage: pick someone to hand in a chit | — |
+| kavachpay.cast.label (each person's button) | [DRAFT] {who}, with a chit for {amount}: hand it in | — |
+| kavachpay.cast.who | [DRAFT] The agent / Runner 1 / Runner 2 | — |
+| kavachpay.cast.hint | [DRAFT] try one | — |
+| kavachpay.cast.start (announced) | [DRAFT] {who} hands in a chit for {amount}. | — |
+| kavachpay.cast.lines (still frames, per outcome) | [DRAFT] see content/kavachpay.ts (allow, naive, stepup, limit, runner, revoked) | — |
+| kavachpay.cast.captions.allow | [DRAFT] {who}’s {amount} was held against the limit first, then paid, and the decision sealed on a receipt. | — |
+| kavachpay.cast.captions.naive | [DRAFT] Paid after checking what was already paid. One chit alone looks the same; send a burst to see why KavachPay holds first. | — |
+| kavachpay.cast.captions.stepup | [DRAFT] {amount} is over the automatic cap, so a person confirmed it before it was held and paid. | — |
+| kavachpay.cast.captions.limit | [DRAFT] Refused at the limit: paying {amount} would pass what the mandate allows. Even a refusal gets a sealed receipt. | — |
+| kavachpay.cast.captions.runner | [DRAFT] Refused: {amount} would pass this runner’s own limit, which sits inside the agent’s. | — |
+| kavachpay.cast.captions.revoked | [DRAFT] The mandate is revoked, so the chit was refused at once, and the refusal sealed on a receipt. | — |
+| kavachpay.cast.stamps (still frames) | [DRAFT] PAID / REFUSED | — |
+| kavachpay.cast amounts (chit tags, invented) | [DRAFT] Rs. 400 (the agent) / Rs. 200 / Rs. 300 | — |
+| kavachpay.switches | [DRAFT] The bank’s controls · Limit check: Reserve first / Check, then pay · Burst at the window · Mandate revoked | — |
+| sign.kavachpay (the hanging sign, painted; also in the alt text) | [DRAFT] KAVACH BANK · कवच बैंक / BANKING HOURS 10.30 TO 3.30 | — |
+
 ## Case No. 5 · BharatTerminal
 
 | id | current text | limit |
