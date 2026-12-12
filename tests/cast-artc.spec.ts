@@ -19,7 +19,9 @@ async function open(page: Page, tier = 'high') {
   await expect.poll(() => queue(page).count(), { timeout: 15000 }).toBeGreaterThan(0);
   await expect.poll(async () => (await queue(page).first().boundingBox())?.y ?? -1, { message: 'placed over their figures' }).toBeGreaterThan(0);
   // the buttons follow the live queue (at first they stand where the painting has its people, for a frame or two)
-  await page.waitForFunction(() => ((window as unknown as { __artcCast?: { drawn: Map<number, unknown> } }).__artcCast?.drawn.size ?? 0) > 0, null, { timeout: 15000 }); await page.waitForTimeout(300);
+  // (only where the scene is animated: the Still tier and reduced motion keep the painting's people)
+  if (tier !== 'lite' && !(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+    await page.waitForFunction(() => ((window as unknown as { __artcCast?: { drawn: Map<number, unknown> } }).__artcCast?.drawn.size ?? 0) > 0, null, { timeout: 15000 }); await page.waitForTimeout(300); }
   // where the form lies, each time it moves (recorded in the page: a slow machine's polls could miss a step)
   await page.evaluate(() => { const w = window as W; w.__lieLog = []; const f = () => { const l = w.__artcCast?.lie.form; if (l && w.__lieLog!.at(-1) !== l) w.__lieLog!.push(l); requestAnimationFrame(f); }; f(); });
 }
