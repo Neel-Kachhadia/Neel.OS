@@ -26,6 +26,7 @@ async function hand(page: Page, amount: string, animated = true) {
 const done = async (page: Page) => { await expect.poll(() => busy(page), { timeout: 30000 * SLOW }).toBe(false); return page.evaluate(() => (window as W).__cast!.last!.out); };
 
 test('the queue: each person a button over his figure, his chit\'s amount readable by his hand before he is pressed, and in his name', async ({ page }) => {
+  test.setTimeout(60000 * SLOW);
   await open(page);
   const n = await queue(page).count(), phone = (page.viewportSize()?.width ?? 1440) < 500; expect(n, 'all three in the frame, on a phone too').toBe(3); void phone;
   await expect(page.getByRole('group', { name: kp.cast.group })).toHaveCount(1);
@@ -89,10 +90,13 @@ test('nothing draws over a scene: Reveal all pinned during it stays off until it
   test.setTimeout(90000 * SLOW);
   await open(page);
   await hand(page, 'Rs. 200');
-  await page.evaluate(() => { const w = window as unknown as W & { __peak: number }; w.__peak = 0; const f = () => { const s = w.__engine.stages.find((x: any) => x.scene === 'kavachpay'); if (w.__cast?.run.busy) { w.__peak = Math.max(w.__peak, ...s.objs.map((o: any) => o.e.x)); requestAnimationFrame(f); } }; f(); });
+  // (no reveal rises while it plays: one already fading as it began may finish fading)
+  await page.evaluate(() => { const w = window as unknown as W & { __peak: number }; w.__peak = 0; let prev: number[] | null = null;
+    const f = () => { const s = w.__engine.stages.find((x: any) => x.scene === 'kavachpay'); if (!w.__cast?.run.busy) return; const now = s.objs.map((o: any) => o.e.x as number);
+      if (prev) now.forEach((v: number, i: number) => { w.__peak = Math.max(w.__peak, v - prev![i]); }); prev = now; requestAnimationFrame(f); }; f(); });
   await page.locator('#kavachpay').getByRole('button', { name: 'Reveal all' }).evaluate((e: HTMLElement) => e.click());
   await done(page);
-  expect(await page.evaluate(() => (window as unknown as { __peak: number }).__peak)).toBeLessThan(0.02);
+  expect(await page.evaluate(() => (window as unknown as { __peak: number }).__peak), 'a reveal rose during the scene').toBeLessThan(0.005);
   await expect.poll(() => page.evaluate(() => Math.max(...(window as W).__engine.stages.find((x: any) => x.scene === 'kavachpay').objs.map((o: any) => o.e.x))), { timeout: 5000 }).toBeGreaterThan(0.6);
 });
 

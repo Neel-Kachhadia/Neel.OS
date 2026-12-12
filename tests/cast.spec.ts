@@ -105,11 +105,12 @@ test('the cue where nothing hovers: on touch or the keyboard every broker wears 
     await page.locator('#bharatterminal .cast-who[tabindex="0"]').focus(); await page.keyboard.press('ArrowRight'); }
   await expect.poll(cue).toBe('rim'); await expect.poll(rims).toBeGreaterThan(10);
   // the gestures: one at a time, a new one every 8-12 s, never the same broker twice running, of the three kinds
+  // (each as the page started it: id, kind, its start time in s)
   const seen: { at: number; v: string }[] = []; const t0 = Date.now();
   while (Date.now() - t0 < 27000) { const v = await page.evaluate(() => document.querySelector('#bharatterminal .cast')?.getAttribute('data-beck') ?? '');
-    if (v && v !== seen.at(-1)?.v) seen.push({ at: Date.now(), v }); await page.waitForTimeout(200); }
+    if (v && v !== seen.at(-1)?.v) seen.push({ at: +v.split(':')[2], v }); await page.waitForTimeout(200); }
   expect(seen.length).toBeGreaterThanOrEqual(2);
-  for (let i = 1; i < seen.length; i++) { const gap = (seen[i].at - seen[i - 1].at) / 1000; expect(gap).toBeGreaterThan(7.5); expect(gap).toBeLessThan(12.8);
+  for (let i = 1; i < seen.length; i++) { const gap = seen[i].at - seen[i - 1].at; expect(gap).toBeGreaterThan(7.9); expect(gap).toBeLessThan(12.6);
     expect(seen[i].v.split(':')[0]).not.toBe(seen[i - 1].v.split(':')[0]); }
   for (const { v } of seen) expect(['glance', 'nod', 'hand']).toContain(v.split(':')[1]);
 });

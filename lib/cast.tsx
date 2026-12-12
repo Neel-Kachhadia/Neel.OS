@@ -148,7 +148,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       if (!b.rim || !vis || !live() || now < next) return;
       const pick = A.filter((a) => a.id !== b.id); const a = pick[Math.floor(Math.random() * pick.length)] ?? A[0];
       b.id = a.id; b.kind = (['glance', 'nod', 'hand'] as const)[Math.floor(Math.random() * 3)]; b.t0 = now; next = now + 8 + Math.random() * 4;
-      box.current?.setAttribute('data-beck', `${a.id}:${b.kind}`); }, 250);
+      box.current?.setAttribute('data-beck', `${a.id}:${b.kind}:${now.toFixed(2)}`); }, 250);
     return () => { clearInterval(tick); io.disconnect(); cast.beck = undefined; };
   }, [host, cast, run, live]);
 
