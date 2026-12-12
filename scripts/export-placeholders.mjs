@@ -18,8 +18,8 @@ const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, h
 // (ARTC's phone camera now frames A2 and A3 itself; no crop)
 const CROP = {};
 // encode quality per scene and layer (default .78 at 1x, .82 at 2x): BharatTerminal's cast carries the board's chalked prices and its
-// scene the painted headings, which compress poorly; both are encoded a little harder to keep the scene in its Still budget
-const QUALITY = { bharatterminal: { cast: [.45, .6], sky: [.5, .6], scene: [.74, .8] } };
+// scene the painted headings, which compress poorly; both are encoded a little harder to keep the scene in its Still budget (KavachPay's too, since its hanging sign was lettered)
+const QUALITY = { bharatterminal: { cast: [.45, .6], sky: [.5, .6], scene: [.74, .8] }, kavachpay: { cast: [.5, .6], sky: [.55, .65], scene: [.7, .74] } };
 const browser = await launch(['--allow-file-access-from-files']);
 
 for (const scene of scenes) {

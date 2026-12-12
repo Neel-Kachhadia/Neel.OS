@@ -70,6 +70,7 @@ test('the agent\'s Rs. 400 is over the cap: a person confirms first; with the ma
 test('the controls are in the scene, in the first view: the limit check, a burst, the mandate; the case file follows; they step aside in a scene', async ({ page }) => {
   test.setTimeout(90000 * SLOW);
   await open(page);
+  const home = await page.evaluate(() => scrollY);
   const g = page.getByRole('group', { name: kp.switches.group }), vp = page.viewportSize()!, r = (await g.boundingBox())!;
   expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(vp.width); expect(r.y).toBeGreaterThanOrEqual(0); expect(r.y + r.height).toBeLessThanOrEqual(vp.height);
   const wall = g.getByRole('radio', { name: kp.switches.wall }), naive = g.getByRole('radio', { name: kp.switches.naive }), lever = g.getByRole('switch', { name: kp.switches.revoked }), stamp = g.getByRole('button', { name: kp.switches.burst });
@@ -80,7 +81,7 @@ test('the controls are in the scene, in the first view: the limit check, a burst
   await stamp.click(); await expect(stamp).toHaveAttribute('aria-disabled', 'true');
   await expect(page.locator('#kavachpay [role=status]')).toContainText('A burst');
   await lever.focus(); await page.keyboard.press('Space'); await expect(lever).toHaveAttribute('aria-checked', 'true'); await expect(page.locator('#kavachpay .states')).toHaveText('Mandate: revoked');
-  await lever.click(); await expect(lever).toHaveAttribute('aria-checked', 'false');
+  await page.evaluate((y) => scrollTo(0, y), home); await lever.click(); await expect(lever).toHaveAttribute('aria-checked', 'false'); // (a tap in the first view)
   await hand(page, 'Rs. 200'); await expect(g).toBeHidden(); await done(page); await expect(g).toBeVisible({ timeout: 10000 });
 });
 
