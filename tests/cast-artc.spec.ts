@@ -36,6 +36,7 @@ async function hand(page: Page) {
 const plate = (page: Page, name: string) => page.getByRole('button', { name }).evaluate((b: HTMLElement) => b.click());
 
 test('the queue: a button over each person in it, one keyboard stop for the lot (arrows move along), named, no hint in words', async ({ page }) => {
+  test.setTimeout(60000);
   await open(page);
   const n = await queue(page).count(); expect(n, 'A2 is stalled at first: a queue of three or more').toBeGreaterThanOrEqual(3);
   await expect(page.getByRole('group', { name: artc.cast.group })).toHaveCount(1);

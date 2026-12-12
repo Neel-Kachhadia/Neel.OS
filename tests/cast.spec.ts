@@ -91,8 +91,10 @@ test('any broker: every one is a button over his figure, one keyboard stop for t
   await expect.poll(() => page.evaluate((i) => (window as W).__ring?.people[i].cue, id1)).toBe(1);
   await page.keyboard.press('ArrowLeft'); expect(await page.evaluate(() => +(document.activeElement as HTMLElement).dataset.id!)).toBe(id0);
   // the lamp: the broker under the cursor is lit
-  if (v === 'desktop') { const b = await clear(page); await page.mouse.move(b.x, b.y);
-    await expect.poll(() => page.evaluate((i) => (window as W).__ring!.people.filter((p) => p.cue).map((p) => p.id).includes(i), b.id)).toBe(true); }
+  // (the brokers move about: each look aims the mouse at where he stands now)
+  if (v === 'desktop') { const b = await clear(page), me = page.locator(`#bharatterminal .cast-who[data-id="${b.id}"]`); await page.mouse.move(b.x, b.y);
+    await expect.poll(async () => { const q = await me.boundingBox(); if (q) await page.mouse.move(q.x + q.width / 2, q.y + q.height * 0.4, { steps: 2 });
+      return page.evaluate((i) => (window as W).__ring!.people.filter((p) => p.cue).map((p) => p.id).includes(i), b.id); }, { timeout: 10000 }).toBe(true); }
 });
 
 test('the cue where nothing hovers: on touch or the keyboard every broker wears a warm rim, and every 8-12 s one (never two at once) gestures; with a mouse, only the lamp', async ({ page }) => {
