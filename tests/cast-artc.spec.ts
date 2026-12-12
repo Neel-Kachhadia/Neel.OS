@@ -126,13 +126,14 @@ test('nothing draws over a scene: clicking a person never X-rays, and the lamp, 
   const b = (await page.locator(`#artc .cast-who[data-id="${id}"]`).boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.5); await page.mouse.down(); await page.mouse.up();
   await expect.poll(() => busy(page)).toBe(true);
-  await page.getByRole('button', { name: 'Reveal all' }).evaluate((e: HTMLElement) => e.click()); // pinned during the scene: still nothing over it
-  let peak = 0;
-  while (await busy(page)) { const box = await page.locator('#artc [data-object="a2"]').boundingBox(); if (box) await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4, { steps: 2 }); peak = Math.max(peak, await reveal(page)); await page.waitForTimeout(150); }
-  expect(peak, 'no reveal layer over the scene').toBeLessThan(0.02);
+  await page.locator('#artc').getByRole('button', { name: 'Reveal all' }).evaluate((e: HTMLElement) => e.click()); // pinned during the scene: still nothing over it
+  // the reveals as drawn, every frame the scene plays (sampled in the page with its busy flag: the pins return the moment it ends)
+  await page.evaluate(() => { const w = window as unknown as E & W & { __peak: number }; w.__peak = 0; const f = () => { const s = w.__engine.stages.find((x) => x.scene === 'artc')!; if (w.__cast?.run.busy) { w.__peak = Math.max(w.__peak, ...s.objs.map((o) => o.e.x)); requestAnimationFrame(f); } }; f(); });
+  while (await busy(page)) { const box = await page.locator('#artc [data-object="a2"]').boundingBox(); if (box) await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4, { steps: 2 }); await page.waitForTimeout(150); }
+  expect(await page.evaluate(() => (window as unknown as { __peak: number }).__peak), 'no reveal layer over the scene').toBeLessThan(0.02);
   // over: the pins come back
   await expect.poll(() => reveal(page), { timeout: 5000 }).toBeGreaterThan(0.6);
-  await page.getByRole('button', { name: 'Cover all' }).evaluate((e: HTMLElement) => e.click());
+  await page.locator('#artc').getByRole('button', { name: 'Cover all' }).evaluate((e: HTMLElement) => e.click());
   await expect.poll(() => reveal(page), { timeout: 5000 }).toBeLessThan(0.05);
 });
 
@@ -151,7 +152,7 @@ test('the switches are in the scene by the counters, in the first view: a lever 
   await expect(page.locator('#artc .states')).toContainText('Backup copies: off');
   // tapped / clicked
   await lever.click(); await expect(lever).toHaveAttribute('aria-checked', 'true'); await tick.click(); await expect(tick).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Recover A2' })).toHaveCount(1);
+  await expect(page.locator('#artc').getByRole('button', { name: 'Recover A2' })).toHaveCount(1);
   // they step aside while a scene plays
   await hand(page); await expect(group).toBeHidden();
   await expect.poll(() => busy(page), { timeout: 30000 * SLOW }).toBe(false);

@@ -475,12 +475,13 @@ a.plate { text-decoration: none; }
 .cast-cap { position: absolute; left: calc(var(--w) / 2 + 8px); bottom: calc(var(--h) * .35); width: max-content; max-width: min(320px, 46vw); margin: 0; padding: 8px 10px; background: var(--paper); color: var(--ink); font: 600 15px/1.35 var(--body); box-shadow: 3px 3px 0 var(--ink); pointer-events: auto; scale: var(--iz, 1); transform-origin: 0 100%; animation: cast-in .4s var(--ink-in) both; }
 @keyframes cast-in { from { opacity: 0; } }
 /* Case 1's switches on the exchange's wall: a card in a brass frame, a lever in a slot (thrown down = A2 stalled) and a tick box
-   (ticked = carbon copies). Ink on paper (13.6:1); every row >= 44 px; they step aside while a scene plays */
+   (ticked = carbon copies). Ink on paper (13.6:1); every row >= 44 px (46); they step aside while a scene plays */
 .switches { position: absolute; left: 0; top: 0; z-index: 4; display: flex; flex-direction: column; padding: 3px 4px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); outline: 2px solid var(--brass); outline-offset: -6px; box-shadow: 3px 3px 0 rgb(19 35 28 / .45); pointer-events: auto; transition: opacity .35s var(--ink-in), visibility 0s; }
 .switches[hidden] { display: none; }
 [data-cast="play"] .switches { opacity: 0; visibility: hidden; transition: opacity .35s var(--ink-in), visibility 0s .35s; }
-.sw-lever, .sw-tick { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px 0 8px; border: 0; background: none; color: var(--ink); font: 600 15px/1 var(--body); white-space: nowrap; cursor: pointer; text-align: left; }
-.sw-lever + .sw-tick { border-top: 1.5px solid rgb(19 35 28 / .35); }
+.sw-lever, .sw-tick { position: relative; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 10px 0 8px; border: 0; background: none; color: var(--ink); font: 600 15px/1 var(--body); white-space: nowrap; cursor: pointer; text-align: left; }
+/* (46 px: still >= 44 with the camera a hair back of 1:1) */
+.sw-lever + .sw-tick::before { content: ''; position: absolute; left: 6px; right: 6px; top: 0; border-top: 1.5px solid rgb(19 35 28 / .35); }
 .sw-slot { position: relative; width: 12px; height: 30px; border-radius: 6px; background: var(--ink); flex: none; }
 .sw-slot i { position: absolute; left: 4px; top: 13px; width: 4px; height: 18px; background: var(--brass); transform-origin: 2px 2px; transform: rotate(155deg); transition: transform .45s var(--stamp); }
 .sw-slot i::after { content: ''; position: absolute; left: -4px; bottom: -8px; width: 12px; height: 12px; border-radius: 50%; background: var(--brass); box-shadow: 0 0 0 1.5px var(--ink); }
