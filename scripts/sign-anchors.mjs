@@ -19,6 +19,6 @@ for (const scene of scenes) {
     console.log(scene, variant, signs.length, 'signs, topmost at y', Math.min(...signs.flat().map((p) => p[1])));
     await ctx.close();
   }
-  writeFileSync(file, JSON.stringify(m, null, 1) + '\n');
+  writeFileSync(file, JSON.stringify(m) + '\n');
 }
 await browser.close();

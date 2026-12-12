@@ -1,5 +1,5 @@
 // Exports the code-drawn mockup scenes as placeholder paintings in the same layout commissioned art will use:
-// public/scenes/<scene>/manifest.json + <variant>/{layer}@{1,2}x.webp + mask-<object>.png.
+// public/scenes/<scene>/manifest.json + <variant>/{layer}@{1,2}x.webp + mask-<object>.png. Written compact (no indent): the Still tier fetches each one, and the indented form was a third of a room's images.
 // usage: [CHROME_PATH=…] [DISPLAY=…] node scripts/export-placeholders.mjs [scene...]
 import { root, fileUrl, launch } from './browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, h
 // (ARTC's phone camera now frames A2 and A3 itself; no crop)
 const CROP = {};
 // encode quality per scene and layer (default .78 at 1x, .82 at 2x): BharatTerminal's cast carries the board's chalked prices and its
-// scene the painted headings, which compress poorly; both are encoded a little harder to keep the scene in its Still budget (KavachPay's too, since its hanging sign was lettered)
+// scene the painted headings, which compress poorly; both are encoded a little harder to keep the scene in its Still budget (KavachPay's too, since its hanging sign was lettered; `fore` likewise for the foreground layer)
 const QUALITY = { bharatterminal: { cast: [.45, .6], sky: [.5, .6], scene: [.74, .8] }, kavachpay: { cast: [.5, .6], sky: [.55, .65], scene: [.64, .68] }, artc: { sky: [.6, .68], scene: [.72, .74] } };
 const browser = await launch(['--allow-file-access-from-files']);
 
@@ -36,7 +36,7 @@ for (const scene of scenes) {
       const d = window.EXPORT_DATA;
       const enc = (c, scale, type, q) => { const t = document.createElement('canvas'); t.width = Math.round(d.W * scale); t.height = Math.round(d.H * scale); const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL(type, q).split(',')[1]; };
       const both = (c, q = [.78, .82]) => ({ 1: enc(c, 1, 'image/webp', q[0]), 2: enc(c, 2, 'image/webp', q[1]) });
-      return { W: d.W, H: d.H, anchors: d.anchors, layers: d.layers.map((l, i) => both(l, i === 0 ? Q.sky : i === 1 ? Q.scene : undefined)), cast: both(d.cast, Q.cast), reveal: both(d.reveal), objects: d.objects.map((o) => ({ id: o.id, box: o.box, lamp: o.lamp, mask: enc(o.mask, 1, 'image/png') })) };
+      return { W: d.W, H: d.H, anchors: d.anchors, layers: d.layers.map((l, i) => both(l, i === 0 ? Q.sky : i === 1 ? Q.scene : Q.fore)), cast: both(d.cast, Q.cast), reveal: both(d.reveal), objects: d.objects.map((o) => ({ id: o.id, box: o.box, lamp: o.lamp, mask: enc(o.mask, 1, 'image/png') })) };
     }, QUALITY[scene] ?? {});
     const dir = `${root}public/scenes/${scene}/${variant}`; mkdirSync(dir, { recursive: true });
     const save = (name, b64) => { writeFileSync(`${dir}/${name}`, Buffer.from(b64, 'base64')); return `${variant}/${name}`; };
@@ -55,7 +55,7 @@ for (const scene of scenes) {
     await ctx.close();
     console.log(scene, variant, 'ok');
   }
-  writeFileSync(`${root}public/scenes/${scene}/manifest.json`, JSON.stringify(manifest, null, 1) + '\n');
+  writeFileSync(`${root}public/scenes/${scene}/manifest.json`, JSON.stringify(manifest) + '\n');
 }
 await browser.close();
 execFileSync('node', [`${root}scripts/optimize-scenes.mjs`, ...scenes], { stdio: 'inherit' });
