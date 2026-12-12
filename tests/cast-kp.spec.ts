@@ -18,6 +18,14 @@ async function open(page: Page, tier = 'high') {
   await page.mouse.move(4, 300); await page.mouse.wheel(0, 1);
   await page.waitForFunction(() => !!(window as W).__cast, null, { timeout: 30000 });
   await expect.poll(() => queue(page).count(), { timeout: 15000 }).toBeGreaterThan(0);
+  // the buttons follow the live queue (at first they stand where the painting has its people, for a frame or two)
+  await page.waitForFunction(() => ((window as unknown as { __kpCast?: { drawn: Map<number, unknown> } }).__kpCast?.drawn.size ?? 0) > 0, null, { timeout: 15000 }); await page.waitForTimeout(300);
+}
+/** A real tap (or click) at the middle of a control, once it has stopped moving with the camera. */
+async function tapStill(page: Page, l: ReturnType<Page['locator']>) {
+  let prev = ''; await expect.poll(async () => { const b = await l.boundingBox(); const k = b ? [b.x, b.y].map((v) => v.toFixed(0)).join() : ''; const same = k === prev; prev = k; return same && !!b; }, { intervals: [300] }).toBe(true);
+  const b = (await l.boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2;
+  if ((page.viewportSize()?.width ?? 1440) < 500) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
 }
 /** Presses the person with chit `amount` (by keyboard: the lamp stays off the cage). */
 async function hand(page: Page, amount: string, animated = true) {
@@ -84,7 +92,7 @@ test('the controls are in the scene, in the first view: the limit check, a burst
   await expect(page.locator('#kavachpay [role=status]')).toContainText('A burst');
   await expect(stamp).toHaveAttribute('aria-disabled', 'false', { timeout: 20000 }); // (the burst over: the camera still again)
   await lever.focus(); await page.keyboard.press('Space'); await expect(lever).toHaveAttribute('aria-checked', 'true'); await expect(page.locator('#kavachpay .states')).toHaveText('Mandate: revoked');
-  await page.evaluate((y) => scrollTo(0, y), home); await lever.click(); await expect(lever).toHaveAttribute('aria-checked', 'false'); // (a tap in the first view)
+  await page.evaluate((y) => scrollTo(0, y), home); await tapStill(page, lever); await expect(lever).toHaveAttribute('aria-checked', 'false'); // (a tap in the first view)
   await hand(page, 'Rs. 200'); await expect(g).toBeHidden(); await done(page); await expect(g).toBeVisible({ timeout: 10000 });
 });
 
