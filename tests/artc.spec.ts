@@ -73,7 +73,8 @@ test('FleetRight room: the crowd, a closed floor and a bad plan drive the live r
   const room = page.locator('#fleetright'), live = room.locator('[role=status]');
   await expect(room.locator('.caseno')).toHaveText('Case No. 3');
   await expect(room.locator('.tag[data-active=true]', { hasText: 'Plan passed' })).toHaveCount(1);
-  const bad = room.getByRole('button', { name: 'Slip in a bad plan' });
+  // (the case file's own plates: the scene's control card has the same stamp, and a slider named 'Crowd in the street')
+  const bad = room.locator('.plate.once', { hasText: 'Slip in a bad plan' });
   await bad.click();
   await expect(live).toContainText('The inspector refused it');
   await expect(bad).toHaveAttribute('aria-disabled', 'true'); // fires once, stamped until the verdict clears
@@ -86,11 +87,11 @@ test('FleetRight room: the crowd, a closed floor and a bad plan drive the live r
   await expect(room.locator('.states')).toHaveText('Floor 3: closed');
   await room.getByRole('button', { name: 'Reopen floor 3' }).click();
   await expect(live).toContainText('Floor 3 is open again');
-  await room.getByRole('slider', { name: 'Crowd' }).fill('90');
+  await room.getByRole('slider', { name: 'Crowd', exact: true }).fill('90');
   await expect(live).toContainText('The crowd grew');
-  await room.getByRole('slider', { name: 'Crowd' }).fill('20');
+  await room.getByRole('slider', { name: 'Crowd', exact: true }).fill('20');
   await expect(live).toContainText('The crowd thinned');
-  await expect(room.getByRole('slider', { name: 'Crowd' })).toHaveAttribute('aria-valuetext', '20% of the street');
+  await expect(room.getByRole('slider', { name: 'Crowd', exact: true })).toHaveAttribute('aria-valuetext', '20% of the street');
   await room.getByRole('button', { name: 'Reveal all' }).click();
   for (const id of ['lodge', 'reception', 'booth', 'tariff']) await expect(page.locator(`[data-object=${id}]`)).toHaveAttribute('aria-pressed', 'true');
   // one measured figure; every other card says simulated
