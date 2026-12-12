@@ -117,6 +117,17 @@ The simulation line "What the README guarantees is below." is approved and not l
 | kavachpay.cast amounts (chit tags, invented) | [DRAFT] Rs. 400 (the agent) / Rs. 200 / Rs. 300 | — |
 | kavachpay.switches | [DRAFT] The bank’s controls · Limit check: Hold the money first / Check, then pay · Rush at the window · Mandate revoked | — |
 | sign.kavachpay (the hanging sign, painted; also in the alt text) | [DRAFT] KAVACH BANK · कवच बैंक / BANKING HOURS 10.30 TO 3.30 | — |
+| fleetright.cast.group | [DRAFT] Travellers on the pavement: pick one to ask the desk for a room | — |
+| fleetright.cast.label (each traveller's button) | [DRAFT] {who}: ask the desk for a room | — |
+| fleetright.cast.who | [DRAFT] The traveller in the jacket / The traveller in the sari / The traveller with the bag | — |
+| fleetright.cast.start (announced) | [DRAFT] {who} asks the desk for a room. | — |
+| fleetright.cast.lines (still frames, per outcome) | [DRAFT] see content/fleetright.ts (key, opened, full) | — |
+| fleetright.cast.captions.key | [DRAFT] A spare key was on the board, so {who} took it: the plan already had room for one more guest, and nothing new opened. | — |
+| fleetright.cast.captions.opened | [DRAFT] The board was empty, so the desk planned {rooms} more, only what one more guest needs, and the inspector checked the plan before it opened. | — |
+| fleetright.cast.captions.full | [DRAFT] Every room is already planned, so there was nothing more to open: {who} waits for one to free up. | — |
+| fleetright.cast.stamps (still frames) | [DRAFT] KEY / ROOM OPENED / NO ROOM | — |
+| fleetright.switches | [DRAFT] The street’s controls · Crowd in the street · Floor 3 closed · Slip in a bad plan | — |
+| sign.fleetright (the hoarding, painted; also in the alt text if added) | [DRAFT] BOARDING & LODGING / ROOMS FOR TRAVELLERS | — |
 
 ## Case No. 5 · BharatTerminal
 

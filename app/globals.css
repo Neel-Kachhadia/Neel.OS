@@ -502,6 +502,11 @@ a.plate { text-decoration: none; }
 .sw-stamp[data-stamped="true"] { background: var(--oxblood); color: var(--paper); outline-color: var(--paper); cursor: default; }
 .sw-stamp:focus-visible { outline: 3px solid var(--uv); outline-offset: 2px; box-shadow: 0 0 0 6px var(--ink); }
 .kp-switches .sw-lever { border-top: 1.5px solid rgb(19 35 28 / .35); }
+/* FleetRight's crowd: a brass slider on the card, its label above (the input's own track, 44 px tall to hit) */
+.sw-range { display: flex; flex-direction: column; gap: 0; padding: 8px 10px 0; font: 600 15px/1 var(--body); }
+.sw-range input { width: 100%; min-width: 220px; height: 44px; margin: 0; accent-color: var(--brass); cursor: pointer; }
+.sw-range input:focus-visible { outline: 3px solid var(--uv); outline-offset: 1px; box-shadow: 0 0 0 5px var(--ink); }
+.fr-switches .sw-lever { border-top: 1.5px solid rgb(19 35 28 / .35); }
 @media (prefers-reduced-motion: reduce) { .sw-slot i { transition: none; } }
 .rm .sw-slot i { transition: none; }
 .cast-cap a { color: var(--oxblood); display: inline-block; min-height: 44px; line-height: 44px; }

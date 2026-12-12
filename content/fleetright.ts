@@ -62,6 +62,29 @@ export const fleetright = {
     booth: { label: 'Inspector\'s booth', text: 'The inspector\'s booth, X-rayed: his own rule book. He checks every plan before a room opens: enough beds, any one floor can close, both wings in use.' },
     tariff: { label: 'Tariff board', text: 'The tariff board under the lamp: the cost ledger. The costs come from simulated scenarios with synthetic prices.' },
   },
+  // the travellers a visitor can call on (lib/cast-fr): the group's and each button's name, what each still frame shows for each
+  // ending, the ending in plain words with a link to the case below, and the stamp on the last still frame. All [DRAFT]
+  cast: {
+    group: 'Travellers on the pavement: pick one to ask the desk for a room',
+    label: '{who}: ask the desk for a room',
+    start: '{who} asks the desk for a room.',
+    frames: ['{f0}', '{f1}', '{f2}'],
+    who: ['The traveller in the jacket', 'The traveller in the sari', 'The traveller with the bag'] as [string, string, string],
+    lines: {
+      key: ['At the reception window: the key board has a spare key.', 'The manager hands it over. The plan stands; nothing new opens.', 'In at the door, key in hand.'],
+      opened: ['At the reception window: the key board is empty.', 'A new plan goes to the inspector, who checks it and stamps it; then a room opens.', 'A key goes up on the board and is handed over; in at the door.'],
+      full: ['At the reception window: the key board is empty.', 'Every room in the lodge is already planned: there is nothing more to open.', 'He waits on the pavement for a room to free up.'],
+    } as Record<'key' | 'opened' | 'full', [string, string, string]>,
+    captions: {
+      key: 'A spare key was on the board, so {who} took it: the plan already had room for one more guest, and nothing new opened.',
+      opened: 'The board was empty, so the desk planned {rooms} more, only what one more guest needs, and the inspector checked the plan before it opened.',
+      full: 'Every room is already planned, so there was nothing more to open: {who} waits for one to free up.',
+    } as Record<string, string>,
+    link: { href: '#fleetright-how', text: 'How it works ↓' },
+    stamps: { key: 'KEY', opened: 'ROOM OPENED', full: 'NO ROOM', passed: 'PASSED' },
+  },
+  /** the room's controls in the scene, on the wall of the shop to the left (lib/cast-fr; [DRAFT]) */
+  switches: { group: 'The street’s controls', crowd: 'Crowd in the street', floor: 'Floor 3 closed', spoil: 'Slip in a bad plan' },
 };
 
 export type FrState = 'steady' | 'more' | 'fewer' | 'floorOut' | 'floorBack' | `refused-${Rule}`;

@@ -154,7 +154,8 @@ function faceText(x, F, u0, v0, u1, v1, str, col, font = DISP, k = .62) {
   const tl = fs(F, u0, v0), tr = fs(F, u1, v0), bl = fs(F, u0, v1), bw = 100, bh = 100 * (F.h * (v1 - v0)) / (F.w * (u1 - u0));
   x.save(); x.setTransform(DPR * (tr[0] - tl[0]) / bw, DPR * (tr[1] - tl[1]) / bw, DPR * (bl[0] - tl[0]) / bh, DPR * (bl[1] - tl[1]) / bh, DPR * tl[0], DPR * tl[1]);
   let size = bh * k; x.font = `${size}px ${font}`; const m = x.measureText(str).width; if (m > bw * .9) { size *= bw * .9 / m; x.font = `${size}px ${font}`; }
-  x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(str, bw / 2, bh / 2 + size * .05); x.restore();
+  x.fillStyle = typeof col === 'string' ? col : css(col); // (a colour mixed by mix() is an array: as a fillStyle it was ignored, and the last colour used)
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(str, bw / 2, bh / 2 + size * .05); x.restore();
   signAt(x, [tl, tr, fs(F, u1, v1), bl]);
 }
 // every sign, heading and lettered plate painted on the scene (not the reveal or the cast): the site keeps them clear of its navbar
@@ -707,7 +708,11 @@ function fleetright() {
   ANCH.rooms = rooms.map((r) => r.q.flat());
   { const f3 = rooms.filter((r) => r.fl === 2).flatMap((r) => r.q); ANCH.floor3 = pt([f3.reduce((a, p) => a + p[0], 0) / f3.length, f3.reduce((a, p) => a + p[1], 0) / f3.length]); }
   // a hoarding on the left wing's roof: the case title is lettered on it
-  signBoard(x, { c: [[-1.4, TOP + 6.6, ZF + 1.2], [7.9, TOP + 6.6, ZF + 1.2], [7.9, TOP + 1.6, ZF + 1.2], [-1.4, TOP + 1.6, ZF + 1.2]], n: [0, 0, -1], w: 9.3, h: 5 }, { posts: [[.2, TOP + .6, TOP + 1.6, ZF + 1.2], [6.6, TOP + .6, TOP + 1.6, ZF + 1.2]] });
+  // [DRAFT copy, COPY_REVIEW.md: sign.fleetright]
+  { const HB = { c: [[-1.4, TOP + 6.6, ZF + 1.2], [7.9, TOP + 6.6, ZF + 1.2], [7.9, TOP + 1.6, ZF + 1.2], [-1.4, TOP + 1.6, ZF + 1.2]], n: [0, 0, -1], w: 9.3, h: 5 };
+    signBoard(x, HB, { posts: [[.2, TOP + .6, TOP + 1.6, ZF + 1.2], [6.6, TOP + .6, TOP + 1.6, ZF + 1.2]] });
+    const sh = hex(mix(K.oxblood, K.ink, .25)), lines = [[.12, .5, 'BOARDING & LODGING', K.paper, .7], [.52, .88, 'ROOMS FOR TRAVELLERS', hex(mix(K.brass, K.paper, .35)), .62]];
+    for (const [v0, v1, str, col, k] of lines) { faceText(x, HB, .085, v0 + .025, .935, v1 + .025, str, sh, DISP, k); faceText(x, HB, .08, v0, .93, v1, str, col, DISP, k); } }
   // the tower: tall stair window, the sign, the door
   { const F = TW.front, q = fq(F, .3, 1 - (TOP + 1.6) / F.h, .7, 1 - (G + .4) / F.h); paint(x, q, flat(mix(K.teal, K.ink, .35)), { dir: Math.PI / 2, dens: 8, cell: 2 }); for (let i = 1; i < 12; i++) edge(x, fs(F, .3, 1 - (G + .4 + i * (TOP + 1.2 - G) / 12) / F.h), fs(F, .7, 1 - (G + .4 + i * (TOP + 1.2 - G) / 12) / F.h), mix(K.brass, K.ink, .3), 1.2, .7); }
   { const F = TW.front; paint(x, fq(F, .04, 1 - (G + .1) / F.h, .96, 1 - (G - 1.1) / F.h), flat(K.oxblood), { dir: axis(F, 'u'), dens: 8, cell: 2 });
@@ -722,6 +727,11 @@ function fleetright() {
   paint(x, recQ, (px, py) => mix(mix(K.brass, K.paper, .35), mix(K.brass, K.teal, .35), cl((py - recQ[0][1]) / Math.max(1, recQ[3][1] - recQ[0][1]))), { dir: Math.PI / 2, dens: 8, cell: 2 });
   [.37, .63].forEach((u) => edge(x, fs(F0, u, 1 - 3.4 / F0.h), fs(F0, u, 1 - .8 / F0.h), mix(K.brass, K.ink, .4), 2));
   { const [fx, fy] = fs(F0, .55, 1 - .9 / F0.h), hh = fs(F0, .55, 1 - .9 / F0.h)[1] - fs(F0, .55, 1 - 2.25 / F0.h)[1]; figure(x, fx, fy, hh, { kind: 'jacket', pose: 'read', face: -1, cloth2: mix(K.oxblood, K.ink, .25), skin: SKIN[0], light: 'side' }); }
+  // the key board behind the desk: a dark board with a row of brass hooks (the site hangs the keys the plan has to spare)
+  { const KB = fq(F0, .18, 1 - 3.05 / F0.h, .4, 1 - 1.95 / F0.h); paint(x, KB, flat(mix(K.brass, K.ink, .6)), { dir: axis(F0, 'u'), dens: 8, cell: 2 }); KB.forEach((p0, i) => edge(x, p0, KB[(i + 1) % 4], mix(K.brass, K.ink, .2), 1.6));
+    for (let r = 0; r < 2; r++) for (let j = 0; j < 6; j++) { const [hx, hy] = fs(F0, .2 + (j + .5) * (.18 / 6), 1 - (2.9 - r * .5) / F0.h); paint(x, ellipsePts(hx, hy, 1.6, 1.6, 6), flat(K.brass), { dens: 3, cell: 1 }); }
+    ANCH.keys = [...pt(KB[0]), ...pt(KB[1]), ...pt(KB[2]), ...pt(KB[3])]; }
+  { const [fx, fy] = fs(F0, .55, 1 - .9 / F0.h), hh = fy - fs(F0, .55, 1 - 2.25 / F0.h)[1]; ANCH.desk = [...pt([fx, fy]), hh]; ANCH.counter = pt(fs(F0, .84, 1 - 1.45 / F0.h)); }
   paint(x, fq(F0, .14, 1 - 1.45 / F0.h, .86, 1 - .8 / F0.h), flat(mix(K.brass, K.ink, .45)), { dir: axis(F0, 'u'), dens: 8, cell: 2 }); // desk front
   paint(x, fq(F0, .3, 1 - 4.0 / F0.h, .7, 1 - 3.55 / F0.h), flat(K.brass), { dens: 6, cell: 2 }); faceText(x, F0, .3, 1 - 4.0 / F0.h, .7, 1 - 3.55 / F0.h, 'RECEPTION', K.ink, BODY, .8);
   // ground floor, right wing: shuttered shopfronts
@@ -745,10 +755,13 @@ function fleetright() {
     paint(x, ellipsePts(...cam.P([X, 0, Z + .8]).slice(0, 2), cam.f * 2.2 / Z, cam.f * .45 / Z), flat(mix(K.brass, K.paper, .25)), { dens: 14, a0: .25, a1: .4, under: false, len: 8 }); });
   // a few people already about: a porter by the door, a couple arriving (the code adds the crowd)
   const sh = { c: mix(K.teal, K.ink, .2), a: .35, clipZ: ZF - .1 };
-  [[12.3, 23.0, 1.7, { kind: 'kurta', pose: 'stand', face: -1, skin: SKIN[1] }], [16.6, 21.9, 1.6, { kind: 'sari', pose: 'bag', face: -1, cloth: K.oxblood, cloth2: K.brass, skin: SKIN[3] }], [17.4, 22.1, 1.74, { kind: 'jacket', pose: 'walk', face: -1, cloth2: mix(K.teal, K.ink, .3), skin: SKIN[2] }]]
+  // the travellers (lib/cast-fr): arrived with their bags, waiting to ask the desk for a room; the site brings them to life
+  [[12.3, 23.0, 1.7, { kind: 'kurta', pose: 'stand', face: -1, skin: SKIN[1] }], [PORT ? 15.3 : 16.0, 21.9, 1.6, { kind: 'sari', pose: 'bag', face: -1, cloth: K.oxblood, cloth2: K.brass, skin: SKIN[3], role: 'queue.1' }], [PORT ? 17.7 : 17.9, 22.1, 1.74, { kind: 'jacket', pose: 'stand', face: -1, cloth2: mix(K.teal, K.ink, .3), skin: SKIN[2], role: 'queue.0' }],
+   [PORT ? 20.1 : 19.8, 22.35, 1.66, { kind: 'shirt', pose: 'bag', face: -1, cloth: mix(K.paper, K.brass, .25), cloth2: mix(K.ink, K.teal, .3), skin: SKIN[0], role: 'queue.2' }]]
     .sort((a, b) => b[1] - a[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, { light: 'side', ...sp }, sh));
   // where the code walks its guests: up the street from the right, a queue by the door, and away to the left
   const P3 = (X, Z) => { const [a, b, z] = cam.P([X, 0, Z]); return [Math.round(a * 10) / 10, Math.round(b * 10) / 10, Math.round(cam.f * 1.68 / z * 10) / 10]; };
+  ANCH.window = P3(7.4, 22.9);
   ANCH.walk = [P3(46, 22.1), P3(30, 22.2), P3(16.4, 22.6), P3(11.6, 23.2)]; ANCH.queue = [P3(12.6, 22.9), P3(26, 22.0)]; ANCH.leave = [P3(10.4, 23.2), P3(5, 22.6), P3(-30, 22.4)];
   // props nearest the camera, their own layer: trunks waiting for rooms on a porter's handcart, and a lamp post
   x = nextLayer();

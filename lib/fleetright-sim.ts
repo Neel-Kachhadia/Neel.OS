@@ -9,7 +9,8 @@ export type Rule = 'beds' | 'n1' | 'wings';
 export const RULES: Rule[] = ['beds', 'n1', 'wings'];
 export type RoomState = 'dark' | 'opening' | 'open' | 'closing' | 'out';
 
-const OPEN_T = 6, WALK = 3.4, INSIDE = 1.3, LEAVE = 3, STAY = 9, RATE = [0.35, 4], REPLAN = 0.4, VERDICT = 3.2;
+// BOOKED: how long a traveller checked in at the desk (the living room's cast, lib/cast-fr) counts in the expected guests
+const BOOKED = 60, OPEN_T = 6, WALK = 3.4, INSIDE = 1.3, LEAVE = 3, STAY = 9, RATE = [0.35, 4], REPLAN = 0.4, VERDICT = 3.2;
 const hash = (i: number, k = 1) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /** Room index, as the painting numbers its windows: floor, then wing, then slot. */
@@ -64,7 +65,13 @@ export function createSim() {
   let current = Array(ROOMS).fill(false), planNeed = 0, planOut: number | null = null, dirty = true;
   let verdict = { rules: { beds: true, n1: true, wings: true } as Record<Rule, boolean>, at: -1e9, bad: null as Rule | null, shown: current };
   const rate = () => RATE[0] + (RATE[1] - RATE[0]) * s.load;
-  const need = () => needed(rate() * STAY);
+  /** travellers checked in at the desk (times): each one more guest expected, for a while */
+  const booked: number[] = [];
+  const expected = () => rate() * STAY + booked.length;
+  const need = () => needed(expected());
+  /** The keys on the manager's board: beds the plan in force keeps free even with any one floor closed, after the guests expected. */
+  const keys = () => { const perFloor = Array(FLOORS).fill(0); let total = 0; current.forEach((on, i) => { if (on && floorOf(i) !== s.out) { total++; perFloor[floorOf(i)]++; } });
+    return Math.max(0, Math.floor((total - Math.max(...perFloor)) * BEDS - expected() + 1e-9)); };
 
   function apply(p: boolean[]) {
     current = p;
@@ -90,6 +97,7 @@ export function createSim() {
     const h = 1 / 60;
     while (t < to) {
       t = Math.min(to, t + h);
+      while (booked.length && t - booked[0] > BOOKED) booked.shift();
       if ((dirty || need() !== planNeed || s.out !== planOut) && t - lastPlan > REPLAN) replan();
       rooms.forEach((r) => { if (r.state === 'opening' && t - r.t >= OPEN_T) r.state = 'open'; if (r.state === 'closing' && r.beds.every((g) => g === null)) { r.state = 'dark'; r.t = t; } });
       while (next <= t) { const id = n++; guests.push({ id, born: next, atDoor: next + WALK }); next += (1 / rate()) * (0.5 + hash(id, 7)); }
@@ -109,6 +117,10 @@ export function createSim() {
     /** Slip in a plan broken in one rule (cycling through the rules); the inspector refuses it and the lodge keeps the last plan. */
     spoil() { const rule = RULES[badN++ % RULES.length], nd = need(), p = spoil(plan(nd, s.out), rule, nd, s.out); verdict = { rules: verify(p, nd, s.out), at: t, bad: rule, shown: p }; return rule; },
     advance,
+    /** A traveller checks in at the desk: one more guest expected. With a key on the board he takes it and the plan stands; with none
+     *  the desk replans at once (only the rooms one more guest needs), and the inspector checks that plan before it is applied. */
+    book() { const k = keys(), open0 = current.filter(Boolean).length; booked.push(t); if (k > 0) return { key: true, opened: 0 };
+      replan(); return { key: false, opened: Math.max(0, current.filter(Boolean).length - open0), passed: RULES.every((r) => verdict.rules[r]) }; },
     view() {
       return {
         rooms: rooms.map((r) => ({ state: r.state, p: r.state === 'opening' ? Math.min(1, (t - r.t) / OPEN_T) : 1, guests: r.beds.map((g) => g !== null) })),
@@ -116,7 +128,7 @@ export function createSim() {
         queue: queue.map((g) => g.id),
         inside: guests.filter((g) => g.inAt !== undefined && g.left === undefined && t - g.inAt < INSIDE).map((g) => ({ id: g.id, room: g.room!, p: (t - g.inAt!) / INSIDE })),
         leaving: guests.filter((g) => g.left !== undefined).map((g) => ({ id: g.id, p: (t - g.left!) / LEAVE })),
-        plan: current, verdict: { ...verdict, age: t - verdict.at }, need: need(), out: s.out,
+        plan: current, verdict: { ...verdict, age: t - verdict.at }, need: need(), out: s.out, keys: keys(), booked: booked.length,
         opening: rooms.filter((r) => r.state === 'opening').length, closing: rooms.filter((r) => r.state === 'closing').length, open: rooms.filter((r) => r.state === 'open' || r.state === 'opening').length,
       };
     },

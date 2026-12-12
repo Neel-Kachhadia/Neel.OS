@@ -32,3 +32,20 @@ test('a refused plan is never applied; closing a floor rehouses its guests; a ju
   s.set({ out: null, load: 0.1 }); s.advance(500); s.reset(); s.set({ load: 1 }); s.advance(520);
   expect(Math.max(...s.stats().waits)).toBeGreaterThan(0.5); s.reset(); s.advance(640); expect(p(s.stats().waits, 0.95)).toBeLessThan(0.5);
 });
+
+// the living room's desk (lib/cast-fr): a traveller checks in; a key from the board if there is one, else exactly the rooms he needs
+test('a traveller at the desk: a key while the board has one (the plan stands); with the board empty the desk opens only what one more guest needs, the inspector passing it', () => {
+  const s = createSim(); s.set({ load: 0.3 }); s.advance(60);
+  let sawKey = false, sawOpen = false;
+  for (let i = 0; i < 12; i++) {
+    const v0 = s.view(), plan0 = v0.plan.join(), r = s.book(), v1 = s.view();
+    if (v0.keys > 0) { expect(r).toEqual({ key: true, opened: 0 }); expect(v1.plan.join()).toBe(plan0); expect(v1.keys).toBe(v0.keys - 1); sawKey = true; }
+    else { expect(r.key).toBe(false); expect(r.passed).toBe(true); expect(r.opened).toBeGreaterThan(0);
+      // only what is needed: the plan is the planner's fewest rooms for the guests now expected, and it has a key to give
+      expect(v1.plan.join()).toBe(plan(v1.need, null).join()); expect(v1.plan.filter(Boolean).length).toBe(plan(v1.need, null).filter(Boolean).length); expect(v1.keys).toBeGreaterThanOrEqual(0); sawOpen = true; }
+    s.advance(s.t + 0.5);
+  }
+  expect(sawKey && sawOpen).toBe(true);
+  // a while later the bookings are gone, and the plan comes back down
+  const n = s.view().plan.filter(Boolean).length; s.advance(s.t + 70); expect(s.view().booked).toBe(0); expect(s.view().plan.filter(Boolean).length).toBeLessThan(n);
+});

@@ -116,6 +116,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const [order, setOrder] = useState<Order>(() => Object.fromEntries(cast.fields.map((f) => [f.name, f.value])));
   const seen = useRef(new Map<number, Actor>()); // (a new button stands over its figure from its first frame)
   const [busy, setBusy] = useState(false), [cap, setCap] = useState<string | null>(null), [say, setSay] = useState(''), [fr, setFr] = useState(-1);
+  const seenAt = useRef<number[] | null>(null); // (the caption's person, as last seen: camera px)
   const capT = useRef(0), outT = useRef(0), scene = useRef<Scene | null>(null), [serial, setSerial] = useState('');
   useEffect(() => { setHost(document.querySelector<HTMLElement>(`[data-stage="${id}"] .cam`)); }, [id]);
 
@@ -129,10 +130,13 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       if (A.length !== btns.current.size || A.some((a) => !btns.current.has(a.id))) setIds((o) => { const n = [...A].sort((p, q) => p.x - q.x).map((a) => a.id); return o.join() === n.join() ? o : n; });
       const tg = A.map((a) => `${a.id}:${a.tag ?? ''}`).join(); if (tg !== tags.current) { tags.current = tg; setTagsV((v) => v + 1); } // (a tag shown or put away)
       for (const a of A) { const e = btns.current.get(a.id); if (e) put(e, a); }
-      const me = A.find((a) => a.id === anchor), g = at.current; if (!g || !me) return;
-      g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`);
+      const me = A.find((a) => a.id === anchor), g = at.current; if (!g) return;
+      // (gone from the scene, in at a door: what stands by him stays where he was last seen)
+      if (me) { g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`); }
       // the camera's scale: the caption is drawn at 1 / it, so it keeps its size as it pushes in
       const Z = host.getBoundingClientRect().width / Math.max(1, host.offsetWidth) || 1; b.style.setProperty('--iz', (1 / Z).toFixed(4));
+      // where he stands, each frame (camera px): the caption keeps clear of the spot even once he has gone in at a door
+      const mb = btns.current.get(anchor); if (mb) { const H0 = host.getBoundingClientRect(), r = mb.getBoundingClientRect(); seenAt.current = [(r.left - H0.left) / Z, (r.top - H0.top) / Z, (r.right - H0.left) / Z, (r.bottom - H0.top) / Z]; }
       // the caption: beside the person it is about, never over him, his tag or what the room keeps clear (see `spot`)
       const st = host.parentElement, cp = g.querySelector<HTMLElement>('.cast-cap'); if (cp && st) spot(cp, st, Z);
       // the still card, measured on screen and moved back inside the stage and the window
@@ -144,11 +148,14 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
      *  room keeps clear) of: to the person's right at his chest, his left, above his head, below his feet, then the clear place nearest him on a 16 px grid. It
      *  stays where it is while that place stays clear. */
     const spot = (c: HTMLElement, st: HTMLElement, Z: number) => {
-      const H0 = host.getBoundingClientRect(), S = st.getBoundingClientRect(), me = btns.current.get(anchor); if (!me) return;
+      const H0 = host.getBoundingClientRect(), S = st.getBoundingClientRect();
       const le = Math.max(S.left, 0) + 8, ri = Math.min(S.right, innerWidth) - 8, lo = Math.max(S.top, 0) + 8, hi = Math.min(S.bottom, innerHeight) - 8;
-      const R = (r: DOMRect) => [r.left, r.top, r.right, r.bottom], a = R(me.getBoundingClientRect());
-      // (every tag in the room, not his alone: nobody's chit is covered)
-      const keep = [a, ...[...(box.current?.querySelectorAll('.cast-tag') ?? [])].map((t) => R(t.getBoundingClientRect())), ...(cast.avoid?.() ?? []).map((b) => [H0.left + b[0] * Z, H0.top + b[1] * Z, H0.left + b[2] * Z, H0.top + b[3] * Z])];
+      const R = (r: DOMRect) => [r.left, r.top, r.right, r.bottom];
+      // where he stands (or, gone in at a door, where he was last seen: kept in the camera's px, so it rides the camera as he would)
+      const sa = seenAt.current; if (!sa) return;
+      const a = [H0.left + sa[0] * Z, H0.top + sa[1] * Z, H0.left + sa[2] * Z, H0.top + sa[3] * Z];
+      // (everyone the visitor can call on, and every tag in the room, not his alone: nobody, and nobody's chit, is covered)
+      const keep = [a, ...[...btns.current.values()].map((b) => R(b.getBoundingClientRect())), ...[...(box.current?.querySelectorAll('.cast-tag') ?? [])].map((t) => R(t.getBoundingClientRect())), ...(cast.avoid?.() ?? []).map((b) => [H0.left + b[0] * Z, H0.top + b[1] * Z, H0.left + b[2] * Z, H0.top + b[3] * Z])];
       const cur = c.getBoundingClientRect(), w = cur.width, h = cur.height, P = 6;
       const ok = (x: number, y: number) => x >= le && y >= lo && x + w <= ri && y + h <= hi && keep.every(([x0, y0, x1, y1]) => x + w + P <= x0 || x - P >= x1 || y + h + P <= y0 || y - P >= y1);
       if (c.dataset.placed && ok(cur.left, cur.top)) return; // (still clear: no jumping about)
