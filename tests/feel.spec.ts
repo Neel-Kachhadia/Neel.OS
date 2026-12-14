@@ -71,7 +71,8 @@ test('reduced motion: the close-up on the first still frame, and the key words i
   const slip = page.getByRole('dialog', { name: bt.cast.slip.title }); await expect(slip).toBeVisible();
   await slip.getByRole('button', { name: bt.cast.slip.give }).focus(); await page.keyboard.press('Enter');
   await expect(page.locator('.cast-panel')).toBeVisible({ timeout: 5000 });
-  expect(await page.locator('.cast-panel').evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+  // (read in one step while it is there: it shows only on the first still frame, and a detached element has no style)
+  await expect.poll(() => page.evaluate(() => { const e = document.querySelector('.cast-panel'); return e ? getComputedStyle(e).animationName : 'gone'; })).toMatch(/^(none|gone)$/);
   const key = page.locator('#bharatterminal .cast-cap mark.narr-key'); await expect(key).toBeVisible({ timeout: 30000 }); await expect(key).toHaveAttribute('data-on', 'true');
 });
 
