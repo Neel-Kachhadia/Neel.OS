@@ -32,6 +32,7 @@ function Controls({ words, pct, setLoad, out, setOut, stamping, spoil }: { words
     if (!host) return; let raf = 0;
     const place = () => { raf = requestAnimationFrame(place); const b = box.current, s = engine.stages.find((x) => x.scene === 'fleetright'); if (!b) return;
       const A = s?.loaded ? s.vr.anchors : undefined, kb = A?.keys as number[] | undefined; b.hidden = !s || !kb; if (!s || !kb) return;
+      if (s.rect.bottom < 0 || s.rect.top > innerHeight) return; // (off screen: nothing to place, no layout read)
       const W = b.offsetWidth, H = b.offsetHeight, SW = s.rect.width, [KX, KY] = s.map.p([kb[0], kb[1]]);
       // left of the reception, above the shopfronts' signs
       let x = KX - W - 36, y = KY - H - 30;

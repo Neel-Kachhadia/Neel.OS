@@ -131,7 +131,8 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     let over = false;
     /** A person always comes before the object behind him: while the lamp is on anyone (who walks in under it, or it on him), it
      *  reveals nothing. Checked each frame once the buttons stand where their people now are, as people move under a still pointer. */
-    const lamp = () => { const on = engine.lamp.on && !!(document.elementFromPoint(engine.lamp.x, engine.lamp.y) as Element | null)?.closest(`[data-stage="${id}"] .cast-who`);
+    const lamp = () => { const r = engine.stages.find((x) => x.scene === id)?.rect, L = engine.lamp; // (the stage's box as the engine last measured it)
+      const on = L.on && !!r && L.y >= r.top && L.y <= r.bottom && L.x >= r.left && L.x <= r.right && !!(document.elementFromPoint(L.x, L.y) as Element | null)?.closest(`[data-stage="${id}"] .cast-who`);
       if (on) engine.quiet = true; else if (over) engine.quiet = false; over = on; };
     const place = () => { raf = requestAnimationFrame(place);
       const A = cast.actors(), b = box.current; if (!b) return lamp(); seen.current = new Map(A.map((a) => [a.id, a]));
