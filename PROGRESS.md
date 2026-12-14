@@ -7,7 +7,9 @@
 - ARTC living room: fast-forward to `6d82d57` (no merge commit).
 - KavachPay living room: merge `ac451a0`. All three review fixes are done and merged: the STRONG ROOM / तिजोरी sign is now lettered light (paper / brass-paper on the dark board); the control card reads "Hold the money first" / "Check, then pay" / "Rush at the window", with the screen-reader labels in step; captions are placed clear of the acting person, every chit tag, the teller and the cage, at 1440 and 390, with a test in cast-kp.spec.ts. CI was green on run 48994579604 before the merge.
 
-**Open branches**
+**14 Dec 2026: FleetRight living room merged.** Neel approved Part 1 of review 3. `cast-fleetright` was fast-forwarded into main at `7ef332b` (CI run 49297060076 green on that sha). Production deploy 8537238099 succeeded; the live site serves the new hero credits; /fleetright returns 200. Next: Part 2 (branch `prototype-feel`, BharatTerminal only). Its plan goes to Neel first.
+
+**Open branches** (history; cast-fleetright is now merged)
 - `cast-fleetright`, last commit `422fca0` (2026-12-12). The FleetRight living room is built: travellers, key board, the inspector's stamp, push-in, in-scene controls, captions, tests and docs. CI run 49000693106 on 422fca0 was in progress at the checkpoint, left to finish on its own; result not yet seen. The earlier run on 73658ba failed one test (artc.spec FleetRight room on mobile: duplicate "Slip in a bad plan" name), which 422fca0 fixes; that test passes locally. Run locally with 1 worker against a production build: cast-fr, fleetright-sim, budget, cast and fleetright specs passed (budget after the manifest fix: Still 1941 / 1962 KB desktop / phone; JS first load 189.8 KB of 190, tight). The local run of the room-wide specs (rooms, tags, readability, firstclick, mobile-band, copy, doors, motion) was stopped at the checkpoint before it reported; it has not been run. Not reviewed by Neel. No preview URL sent yet.
 - 2026-12-14: CI run 49001568548 on c070f56 failed one test, containment.spec lite on mobile (scrolled to #fleetright, the stage 0.2 px off). Cause: the phone band's translateY on the stage, which depends on load timing; the test now measures stages without their runtime transform (likely also the earlier #neurofin flake).
 - 2026-12-14, CI green on ddea800 (run 49227055185), preview sent; Neel's review asked for four fixes, done on this branch:
@@ -22,9 +24,11 @@
 - The other branches still in the local clone (`cast-artc`, `cast-kavachpay`) are fully merged into main.
 
 **Remaining work, in order**
-1. FleetRight: CI result for 422fca0 (fix any failure as a new commit) → preview URL to Neel → Neel's review → merge.
-2. InferScale living room (lib/cast, same way: push-in if the action is small, hush, in-scene controls, visual cues, captions clear of people, tags and key objects, tests, docs; preview, stop before merging).
+1. ~~FleetRight~~ merged 2026-12-14 (`7ef332b`).
+2. InferScale living room (lib/cast, same way: push-in if the action is small, hush, visual cues, captions clear of people, tags and key objects, tests, docs; preview, stop before merging). Controls stay in the case file only; no floating cards (review 3).
+   - Neel (2026-12-14): the bottom ~40% of the frame is empty floor. Add a foreground element (a compositor's type case, a desk with galley proofs) or tighten the frame.
 3. NeuroFin living room (same).
+   - Neel (2026-12-14): (1) the wall calendar reads "Christmas". Make it a Diwali calendar, or show just the month. (2) The ledger amounts are at modern scale (salary +30,000, rent 7,000, train fare 370). Keep them invented but at 1950s-60s scale: a monthly salary of a few hundred rupees, small fares in rupees and paise, consistent with "Rs." and the period. (3) The customer at the front is cut off by the bottom edge; reframe.
 4. The "after six rooms" phase (section below): first-visit loader; time of day with Bombay / My time; Bombay seasons; settings folded into one panel; BSE membership card egg (its figure added to evidence.json first).
 5. Copy review of all [DRAFT] text (COPY_REVIEW.md) by Neel.
 6. Performance polish (parked section below). The JS per-visit budget is to be set to the measured size + 10% once all six rooms have their cast.
