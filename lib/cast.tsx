@@ -122,7 +122,7 @@ const put = (e: HTMLElement, a: Actor) => { const w = wide(a), h = Math.max(44, 
 
 export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCopy; cast: Cast; run: ReturnType<typeof player>; live: () => boolean }) {
   // the walker stopped for the visitor (lib/cast idle): under the resting pointer (found each frame by the place loop) or focused
-  const stopped = useRef(-1), focused = useRef(-1);
+  const stopped = useRef(-1), focused = useRef(-1), pressed = useRef(-1);
   const want = (b: number) => { if (b === stopped.current || !cast.pause) return; stopped.current = b; cast.pause(b >= 0 ? b : null); };
   const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null), at = useRef<HTMLDivElement>(null), slip = useRef<HTMLFormElement>(null), still = useRef<HTMLCanvasElement>(null);
   const btns = useRef(new Map<number, HTMLButtonElement>()), tags = useRef(''), [, setTagsV] = useState(0);
@@ -130,6 +130,8 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const [order, setOrder] = useState<Order>(() => Object.fromEntries(cast.fields.map((f) => [f.name, f.value])));
   const seen = useRef(new Map<number, Actor>()); // (a new button stands over its figure from its first frame)
   const [busy, setBusy] = useState(false), [cap, setCap] = useState<string | null>(null), [say, setSay] = useState(''), [fr, setFr] = useState(-1);
+  // (the same for the frame loop: a scene or its still frames are playing)
+  const playing = useRef(false); playing.current = busy || fr >= 0;
   const seenAt = useRef<number[] | null>(null); // (the caption's person, as last seen: camera px)
   const capT = useRef(0), outT = useRef(0), scene = useRef<Scene | null>(null), [serial, setSerial] = useState('');
   useEffect(() => { setHost(document.querySelector<HTMLElement>(`[data-stage="${id}"] .cam`)); }, [id]);
@@ -152,10 +154,12 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
         // a walker under a resting pointer (not a touch) stops; the one already stopped keeps it while the pointer stays on him
         // (until the pointer moves: a slow frame can draw him a step past where the pointer caught him)
         if (!L.touch) { const cur = A.find((a) => a.id === stopped.current), still = !!cur && Math.hypot(L.x - at0[0], L.y - at0[1]) < 6;
-          hit = cur && (still || inside(cur)) ? cur.id : (A.filter((a) => a.walking && inside(a)).sort((a, b) => b.y - a.y)[0]?.id ?? -1);
+          // (not the man just pressed, until the pointer has left him; nobody while a scene plays)
+          if (pressed.current >= 0 && !A.some((a) => a.id === pressed.current && inside(a))) pressed.current = -1;
+          hit = run.busy || playing.current ? -1 : cur && (still || inside(cur)) ? cur.id : (A.filter((a) => a.walking && a.id !== pressed.current && inside(a)).sort((a, b) => b.y - a.y)[0]?.id ?? -1);
           if (hit >= 0 && hit !== stopped.current) at0 = [L.x, L.y]; } }
       // (the keyboard's focus on a walker stops him too, and comes first)
-      want(focused.current >= 0 ? focused.current : hit); hit = -1;
+      want(run.busy || playing.current ? -1 : focused.current >= 0 ? focused.current : hit); hit = -1;
       if (on) engine.quiet = true; else if (over) engine.quiet = false; over = on; };
     const place = () => { raf = requestAnimationFrame(place);
       const A = cast.actors(), b = box.current; if (!b) return lamp([]); seen.current = new Map(A.map((a) => [a.id, a]));
@@ -251,7 +255,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const press = (b: number) => {
     if (run.busy || fr >= 0 || busy) return; // presses during a scene are ignored
     if (!seen.current.has(b) || (cast.can && !cast.can(b))) return; // (gone, in at a door, since his button was last moved)
-    if (stopped.current === b) { stopped.current = -1; focused.current = -1; cast.pause?.(null); } // (pressed: the scene has him now)
+    pressed.current = b; focused.current = -1; if (stopped.current >= 0) { stopped.current = -1; cast.pause?.(null); } // (pressed: the scene has him now)
     setCur(b); setWho(b);
     if (!cast.fields.length) { give(b, {}); return; }
     if (open === b) { close(true); return; }

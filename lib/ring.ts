@@ -78,7 +78,7 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
   const people: Person[] = [];
   const base = (role: Role, x: number, z: number, dress: Who): Person => ({ id: people.length, role, x, z, face: 1, dress, tx: x, tz: z, walked: 0, walking: false, jobber: -1, slot: -1, leaveAt: 1e9,
     raise: 0, rv: 0, goal: 0, nextBid: R(0, 3), mouth: 0, lean: 0, scribbleUntil: 0, palm: rnd() < 0.5 ? 'in' : 'out', fingers: 1 + Math.floor(rnd() * 4),
-    hs: 0.92 + hash(people.length, 33) * 0.1, st: 0, tempo: 0.7 + hash(people.length, 35) * 0.65, mate: -1, act: null, cue: 0 });
+    hs: 0.94 + hash(people.length, 33) * 0.08, st: 0, tempo: 0.7 + hash(people.length, 35) * 0.65, mate: -1, act: null, cue: 0 });
   const dressOf = (i: number, extra: Partial<Who> = {}): Who => { const d = BROKER_DRESS[Math.floor(hash(i, 31) * BROKER_DRESS.length)];
     return { ...d, cloth: d.kind === 'jacket' ? '#2A2F2C' : SHIRT[i % SHIRT.length], skin: SKIN[Math.floor(hash(i, 32) * SKIN.length)], seed: 100 + i, ...extra }; };
   // the dealers stand their ground, facing the crowd

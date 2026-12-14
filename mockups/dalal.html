@@ -1462,7 +1462,7 @@ function inkQ(c, q, s, col, fam, wt = 400, align = 'center') {
 // ARTC: the telegraph exchange, late afternoon, sun low from the left
 // =====================================================================================
 function artc() {
-  cam = camera(PORT ? { pos: [17, 1.6, 10], yaw: 0, pitch: 3, f: 290, cx: W * .5, cy: H * .56, upright: true } : { pos: [14, 1.5, 7], yaw: 8, pitch: 6, f: 490, cx: W * .745, cy: H * .711, upright: true });
+  cam = camera(PORT ? { pos: [17, 1.6, 10], yaw: 0, pitch: 3, f: 290, cx: W * .5, cy: H * .56, upright: true } : { pos: [14, 1.5, 7], yaw: 8, pitch: 6, f: 441, cx: W * .745, cy: H * .728, upright: true });
   S = norm([-.75, .5, -.45]); FOG = { c: mix(K.celadon, K.paper, .5), near: 40, far: 160, max: .5 };
   let x = surf.x; const VPx = cam.P([cam.pos[0] + 1e6, cam.pos[1], cam.pos[2]]), HZ = cam.P([0, cam.pos[1], 1e6])[1];
   // sky, a little warmer toward the sun
