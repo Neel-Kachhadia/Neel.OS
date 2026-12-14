@@ -160,7 +160,7 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
       // slip; back without it. Two of them, told apart by build, clothes and the way they stand.
       const boysA = A.boys as BoyA[], on = (p: number) => { const [x, y] = along(walk, p), i = Math.min(walk.length - 2, Math.floor(p * (walk.length - 1))), t = p * (walk.length - 1) - i, h = walk[i][2] + (walk[i + 1][2] - walk[i][2]) * t; const [X, Y] = P([x, y]); return [X, Y, h * k] as const; };
       [...v.boys].sort((a, b) => (a.p > 1 ? 2 - a.p : a.p) - (b.p > 1 ? 2 - b.p : b.p)).forEach((b) => { const out = b.p <= 1, moving = b.p < 1 || b.p > 1, [X, Y, h1] = on(out ? Math.min(1, b.p) : Math.max(0, 2 - b.p)), who = boysA[b.who] ?? boysA[0];
-        figure(sx, A.figures as Figs, undefined, X + (b.who ? 14 * k : 0), Y, h1 * who.h, { kind: who.kind, pose: moving ? 'walk' : b.who ? 'talk' : 'stand', phase: moving ? b.p * (b.who ? 6 : 8) : undefined, face: out ? -1 : 1, cloth: who.cloth, cloth2: who.cloth2, skin: who.skin, t: now, seed: b.who + 3, chit: out && b.p < 1 ? PAPER : undefined }); });
+        figure(sx, A.figures as Figs, undefined, X + (b.who ? 14 * k : 0), Y, h1 * who.h, { kind: who.kind, pose: moving ? 'walk' : b.who ? 'talk' : 'stand', phase: moving ? b.p * (b.who ? 6 : 8) : undefined, face: out ? -1 : 1, cloth: who.cloth, cloth2: who.cloth2, skin: who.skin, child: true, t: now, seed: b.who + 3, chit: out && b.p < 1 ? PAPER : undefined }); });
 
       // ---- the calendar: the festival's name, printed (the next on the list by today's date in India; a label, not a figure)
       if (festRef.current) text(sx, quad(A.calHead as Pt[], map), festRef.current, PAPER, 0.62, 700);

@@ -26,6 +26,8 @@ export function springEase(t: number, zeta = 0.45) {
 // ---------- period people (Bombay, 1950s-60s), flat inks: kurta and cap, bush shirt, sari, jacket and felt hat, messenger boy ----------
 export const SKIN = ['#6B4630', '#7A5236', '#5C3D2A', '#86603F'];
 export type Who = {
+  /** a child (an errand boy in a kurta): smaller than the grown people at his depth */
+  child?: boolean;
   kind?: 'kurta' | 'shirt' | 'jacket' | 'sari' | 'boy' | 'conductor'; pose?: 'stand' | 'hold' | 'walk' | 'sit' | 'read' | 'watch' | 'bag' | 'talk' | 'buried' | 'strap';
   face?: number; cloth?: string; cloth2?: string; skin?: string; hair?: string;
   t?: number; seed?: number; phase?: number; mono?: string; chit?: string; seat?: boolean; // seat: false when the painting has the bench
@@ -78,11 +80,16 @@ export function feetAt(phase: number, gait = 1) {
 }
 const HANDS: Record<string, number[][]> = { hold: [[0.19, 0.76], [0.04, 0.5]], strap: [[0.08, 1.1], [0.04, 0.5]], walk: [[-0.1, 0.53], [0.11, 0.55]], stand: [[-0.03, 0.49], [0.05, 0.5]], read: [[0.14, 0.64], [0.16, 0.67]], watch: [[0.13, 0.7], [0.12, 0.66]], talk: [[0.21, 0.7], [0.02, 0.5]], bag: [[0.05, 0.5], [-0.03, 0.51]], sit: [[0.2, 0.52], [0.22, 0.55]], buried: [[0.13, 1.02], [0.2, 0.56]] };
 
+/** Tests only (window.__feet, set by a test; the engine marks a room's surface canvas): where each figure walks, as [room, X, Y, h, walking, seated]. */
+const feet = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => { const t = x as unknown as { __rec?: string; __inv?: DOMMatrix }; if (!t.__rec || !t.__inv) return;
+  const m = t.__inv.multiply(x.getTransform()), p = m.transformPoint(new DOMPoint(X, Y));
+  (window as unknown as { __feet?: unknown[] }).__feet?.push([t.__rec, p.x, p.y, h * Math.hypot(m.b, m.d), w.pose === 'walk', w.pose === 'sit' || w.pose === 'buried', w.child || w.kind === 'boy' ? 'child' : w.kind ?? '']); };
 /**
  * A person standing (or seated) with feet at (X, Y), h px tall. Alive: breathing (shoulders and head rise ~1.2% on a ~3.6 s cycle),
  * and a walk cycle when pose is 'walk' (phase 0..1 drives the legs, the arms swing against them, the body bobs).
  */
 export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who = {}): Drawn {
+  if (!w.mono) feet(x, X, Y, h, w);
   // the rim: his silhouette in the warm light, a hair to each side and above, under him
   if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012); x.globalAlpha = a * 0.55 * Math.min(1, w.rim);
     for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d]]) person(x, X + ox, Y + oy, h, { ...w, rim: 0, mono: RIM }); x.globalAlpha = a; }
@@ -171,10 +178,11 @@ export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: num
     hand(near[0], near[1]); poly([[near[0] - 0.004, near[1] + 0.03], [near[0] + 0.004, near[1] + 0.03], [near[0] + 0.012, near[1] - 0.01], [near[0] + 0.006, near[1] - 0.012]], C.ink); }
   // hands clasped under a cloth: the cloth hangs over the near hand (and the other's, met at the same place), stirring
   if (w.veil) { const st = Math.sin(t * 2.3 + seed) * 0.008, [cu, cv] = near; poly([[cu - 0.07, cv + 0.06], [cu + 0.08, cv + 0.065 + st], [cu + 0.1 + st, cv - 0.09], [cu + 0.01, cv - 0.11 - st], [cu - 0.08, cv - 0.08]], w.veil); poly([[cu - 0.07, cv + 0.06], [cu + 0.08, cv + 0.065 + st], [cu + 0.075, cv + 0.045], [cu - 0.065, cv + 0.04]], shade(w.veil)); }
-  if (pose === 'read') poly([[0.08, 0.55], [0.3, 0.57], [0.29, 0.8], [0.07, 0.78]], C.paper);
+  // the paper held at its lower edge, both hands over it
+  if (pose === 'read') { poly([[0.1, 0.6], [0.25, 0.615], [0.245, 0.79], [0.095, 0.775]], C.paper); hand(far[0], far[1]); hand(near[0], near[1]); }
   if (pose === 'bag') poly([[0, 0.4], [0.1, 0.4], [0.1, 0.49], [0, 0.49]], '#4A2226');
   const out: Drawn = { near: S(near[0], near[1]), far: S(far[0], far[1]), papers: [] };
-  if (pose === 'read') out.papers.push({ poly: ([[0.08, 0.55], [0.3, 0.57], [0.29, 0.8], [0.07, 0.78]] as number[][]).map(([u, v]) => S(u, v)), hand: out.near });
+  if (pose === 'read') out.papers.push({ poly: ([[0.1, 0.6], [0.25, 0.615], [0.245, 0.79], [0.095, 0.775]] as number[][]).map(([u, v]) => S(u, v)), hand: out.near });
   // a slip between finger and thumb: its corner in the hand; tucked, it slides down into the file
   if (chit) { const k = 1 - Math.max(0, Math.min(1, w.tuck ?? 0)); if (k > 0) { const q = [[near[0] - 0.02, near[1] - 0.01], [near[0] + 0.09, near[1]], [near[0] + 0.09, near[1] + 0.065 * k], [near[0] - 0.02, near[1] + 0.055 * k]]; poly(q, chit); out.papers.push({ poly: q.map(([u, v]) => S(u, v)), hand: out.near }); } }
   return out;
@@ -233,6 +241,7 @@ const figImg = (src: string) => { let i = figImgs.get(src); if (!i) { i = new Im
 export function figure(x: CanvasRenderingContext2D, figs: Figs, key: string | undefined, X: number, Y: number, h: number, w: Who = {}) {
   const f = key ? figs?.[key] : undefined, im = f && !w.mono ? figImg(f.src) : null;
   if (!f || !im) return person(x, X, Y, h, w);
+  feet(x, X, Y, h, w);
   const n = f.frames ?? 1, fw = im.naturalWidth / n, fh = im.naturalHeight, [ax, ay] = f.foot ?? [0.5, 1];
   const fr = n > 1 && w.pose === 'walk' ? Math.floor((((w.phase ?? 0) % 1) + 1) % 1 * n) : 0, s = h / (fh * ay);
   const breath = 1 + (w.pose === 'walk' ? 0 : 0.006 * Math.sin(((w.t ?? 0) / 3.6 + hash(w.seed ?? 0, 3)) * Math.PI * 2));

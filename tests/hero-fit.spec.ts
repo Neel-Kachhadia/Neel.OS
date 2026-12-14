@@ -23,11 +23,11 @@ for (const [w, h] of [...DESKTOP, ...PHONE]) {
       const box = (e: Element) => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; };
       // the block's lines as printed, in order: "Written, directed and built by", the name, the six cases, the KavachPay team, the
       // divider (the tagline's rule) and the tagline: each one's box (the text's own line boxes; the divider is the rule's 1.5 px)
-      const lines = (bill: Element) => { const by = bill.querySelector('.by')!, rg = document.createRange(); rg.selectNodeContents(by.firstChild!); const r0 = rg.getBoundingClientRect();
-        const tg = bill.querySelector('.tagline')!, t = tg.getBoundingClientRect(), bw = parseFloat(getComputedStyle(tg).borderTopWidth), pad = parseFloat(getComputedStyle(tg).paddingTop);
-        const text = (e: Element) => { const q = document.createRange(); q.selectNodeContents(e); const b = q.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; };
-        return [['by', { x: r0.left, y: r0.top, r: r0.right, b: r0.bottom }], ['name', text(by.querySelector('b')!)], ['cases', text(bill.querySelector('.billing-cases')!)], ['with', text(bill.querySelector('.with')!)],
-          ['divider', { x: t.left, y: t.top, r: t.right, b: t.top + bw }], ['tagline', { x: t.left, y: t.top + bw + pad, r: t.right, b: t.bottom }]] as [string, { x: number; y: number; r: number; b: number }][]; };
+      // (each line's own box: the line boxes it is laid out in; the credit line above the name is the .by paragraph above its <b>)
+      const lines = (bill: Element) => { const by = bill.querySelector('.by')!, nm = box(by.querySelector('b')!), p0 = box(by), tg = bill.querySelector('.tagline')!, t = box(tg);
+        const bw = parseFloat(getComputedStyle(tg).borderTopWidth), pad = parseFloat(getComputedStyle(tg).paddingTop), mt = parseFloat(getComputedStyle(by.querySelector('b')!).marginTop);
+        return [['by', { ...p0, b: nm.y - mt }], ['name', nm], ['cases', box(bill.querySelector('.billing-cases')!)], ['with', box(bill.querySelector('.with')!)],
+          ['divider', { ...t, b: t.y + bw }], ['tagline', { ...t, y: t.y + bw + pad }]] as [string, { x: number; y: number; r: number; b: number }][]; };
       const tickets = [...document.querySelectorAll('.hero-tickets .ticket')].map((t) => {
         const b = box(t), hit = document.elementFromPoint((b.x + b.r) / 2, (b.y + b.b) / 2);
         return { name: t.textContent, ...b, self: !!hit && t.contains(hit), hit: hit ? `${hit.tagName}.${hit.className} "${hit.textContent?.slice(0, 40)}"` : null };
