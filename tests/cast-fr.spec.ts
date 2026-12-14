@@ -10,6 +10,7 @@ type W = Window & { __cast?: { run: { busy: boolean }; last: { q: number; out: s
   __engine?: any; __frCast?: { drawn: Map<number, unknown> } };
 // (the three painted travellers on the pavement; the guests the street sends up are buttons too, data-role="street")
 const who = (p: Page) => p.locator('#fleetright .cast-who:not([data-role="street"])');
+const fleetrightCrowd = fr.controls.crowd;
 const street = (p: Page) => p.locator('#fleetright .cast-who[data-role="street"]');
 type O = { id: string; pinned: boolean; e: number };
 const objs = (p: Page): Promise<O[]> => p.evaluate(() => (window as W).__engine.stages.find((x: any) => x.scene === 'fleetright').objs.map((o: any) => ({ id: o.id as string, pinned: o.pinned as boolean, e: o.e.x as number })));
@@ -139,19 +140,23 @@ for (const mode of ['reduced', 'still'] as const) test(`${mode === 'reduced' ? '
 test('every guest walking up to the lodge or waiting at its door is a button too: the lamp over him reveals nothing behind him, and pressed he asks the desk', async ({ page }) => {
   test.setTimeout(120000 * SLOW);
   await open(page);
+  // the crowd up: rooms open slowly, so guests wait at the door, standing still under the lamp (a walker crosses his own width in a
+  // frame or two on a slow machine)
+  await page.locator('#fleetright').getByRole('slider', { name: fleetrightCrowd, exact: true }).fill('100');
   // (a guest is in the street a few seconds: walking up, then waiting until a room is free. Take one inside the window and clear of
   // the controls card, and try again with another if he has gone in before the checks are done)
   // (measured in the page, at once: a guest who has gone in has no button to wait for)
-  const pick = (clear = false) => street(page).evaluateAll((bs, clear) => bs.map((b) => ({ id: b.dataset.id!, r: b.getBoundingClientRect() })).filter(({ id, r }) => {
+  const pick = (clear = false) => street(page).evaluateAll((bs, clear) => { return bs.map((b) => ({ id: b.dataset.id!, r: b.getBoundingClientRect() })).filter(({ id, r }) => {
     const c = document.querySelector('#fleetright .fr-switches')?.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.6;
     return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && !(c && x > c.left && x < c.right && y > c.top && y < c.bottom)
       && (document.elementFromPoint(x, y) as HTMLElement | null)?.closest('.cast-who')?.getAttribute('data-id') === id // (not behind another traveller,
       && (!clear || [...document.querySelectorAll<HTMLElement>('#fleetright .cast-who')].every((o) => o.dataset.id === id || Math.abs(o.getBoundingClientRect().left - r.left) > 70)); }) // nor, to be clicked, about to pass one)
-    .sort((p, q) => q.r.left - p.r.left).map((o) => o.id)[0] ?? null, clear); // (the one with the longest way to go: he walks up from the right)
+    .sort((p, q) => wait(q.id) - wait(p.id) || q.r.left - p.r.left).map((o) => o.id)[0] ?? null; // (one waiting first; else the one with the longest way to go)
+    function wait(i: string) { return /waiting/.test(document.querySelector(`#fleetright .cast-who[data-id="${i}"]`)?.getAttribute('aria-label') ?? '') ? 1 : 0; } }, clear);
   const at = (id: string) => page.evaluate((i) => { const e = document.querySelector(`#fleetright .cast-who[data-id="${i}"]`); if (!e) return null; const r = e.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height * 0.6, w: r.width, h: r.height }; }, id);
   let id: string | null = null, hovered = 0;
-  for (let tries = 0; tries < 12 && !hovered; tries++) {
+  for (let tries = 0; tries < 30 && !hovered; tries++) {
     const c0 = await pick(); if (!c0) { await page.waitForTimeout(500); continue; }
     const label = await page.evaluate((i) => document.querySelector(`#fleetright .cast-who[data-id="${i}"]`)?.getAttribute('aria-label') ?? null, c0);
     let c = await at(c0); if (!c || !label) continue;
@@ -164,7 +169,7 @@ test('every guest walking up to the lodge or waiting at its door is a button too
       const f = () => { if (!m.on) return; const l = eng.lamp, now = !!(l.on && (document.elementFromPoint(l.x, l.y) as Element | null)?.closest('.cast-who')), e = st.objs.map((o: any) => o.e.target as number);
         if (now && was) { m.under++; e.forEach((v: number, i: number) => { if (v > 0) m.bad.push(st.objs[i].id); }); }
         was = now; requestAnimationFrame(f); }; f(); });
-    let gone = false; for (let i = 0; i < 12 && !gone; i++) { c = await at(c0); if (!c) { gone = true; break; } await page.mouse.move(c.x, c.y); await page.waitForTimeout(40); }
+    let gone = false; for (let i = 0; i < 25 && !gone; i++) { c = await at(c0); if (!c) { gone = true; break; } await page.mouse.move(c.x, c.y); await page.waitForTimeout(40); }
     const watch = await page.evaluate(() => { const m = (window as unknown as { __watch: { under: number; bad: string[]; on: boolean } }).__watch; m.on = false; return m; });
     expect(watch.bad, 'a reveal asked for with a person under the lamp').toEqual([]);
     hovered += watch.under; // (frames checked with him under the lamp; he may have gone in by now)
