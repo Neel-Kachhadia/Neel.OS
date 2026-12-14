@@ -130,17 +130,20 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     if (!host) return; let raf = 0;
     let over = false;
     /** A person always comes before the object behind him: while the lamp is on anyone (who walks in under it, or it on him), it
-     *  reveals nothing. Checked each frame once the buttons stand where their people now are, as people move under a still pointer. */
-    const lamp = () => { const r = engine.stages.find((x) => x.scene === id)?.rect, L = engine.lamp; // (the stage's box as the engine last measured it)
-      const on = L.on && !!r && L.y >= r.top && L.y <= r.bottom && L.x >= r.left && L.x <= r.right && !!(document.elementFromPoint(L.x, L.y) as Element | null)?.closest(`[data-stage="${id}"] .cast-who`);
+     *  reveals nothing. Checked each frame, as people move under a still pointer: by geometry, against each person's button box
+     *  (as `put` lays it), not by a hit test, which would cost a full layout and hit test of the page every frame. */
+    const lamp = (A: Actor[]) => { const r = engine.stages.find((x) => x.scene === id)?.rect, L = engine.lamp; let on = false;
+      if (L.on && A.length && r && L.y >= r.top && L.y <= r.bottom && L.x >= r.left && L.x <= r.right) {
+        const H0 = host.getBoundingClientRect(), Z = H0.width / Math.max(1, host.offsetWidth) || 1, x = (L.x - H0.left) / Z, y = (L.y - H0.top) / Z;
+        on = A.some((a) => { const w = Math.max(44, a.h * 0.42) / 2, h = Math.max(44, a.h); return x >= a.x - w && x <= a.x + w && y >= a.y - h && y <= a.y; }); }
       if (on) engine.quiet = true; else if (over) engine.quiet = false; over = on; };
     const place = () => { raf = requestAnimationFrame(place);
-      const A = cast.actors(), b = box.current; if (!b) return lamp(); seen.current = new Map(A.map((a) => [a.id, a]));
-      b.hidden = !A.length; if (!A.length) return lamp();
+      const A = cast.actors(), b = box.current; if (!b) return lamp([]); seen.current = new Map(A.map((a) => [a.id, a]));
+      b.hidden = !A.length; if (!A.length) return lamp(A);
       if (A.length !== btns.current.size || A.some((a) => !btns.current.has(a.id))) setIds((o) => { const n = [...A].sort((p, q) => p.x - q.x).map((a) => a.id); return o.join() === n.join() ? o : n; });
       const tg = A.map((a) => `${a.id}:${a.tag ?? ''}`).join(); if (tg !== tags.current) { tags.current = tg; setTagsV((v) => v + 1); } // (a tag shown or put away)
       for (const a of A) { const e = btns.current.get(a.id); if (e) put(e, a); }
-      lamp();
+      lamp(A);
       const me = A.find((a) => a.id === anchor), g = at.current; if (!g) return;
       // (gone from the scene, in at a door: what stands by him stays where he was last seen)
       if (me) { g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`); }
