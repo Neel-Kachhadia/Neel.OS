@@ -6,9 +6,13 @@ import { fleetright as fr } from '../content/fleetright';
 // the inspector, is stamped, and only then are exactly the rooms one more guest needs opened. He goes in at the door. The people are
 // small here, so the camera pushes in on the desk, the door and the pavement. The room's controls are in the scene, in the first view.
 type V = { keys: number; booked: number; opening: number; open: number; plan: boolean[]; need: number; verdict: { at: number; bad: string | null } };
-type W = Window & { __cast?: { run: { busy: boolean }; last: { out: string | null; had: boolean } | null; cast: { avoid: () => number[][] } }; __frSim?: { view: () => V; t: number };
+type W = Window & { __cast?: { run: { busy: boolean }; last: { q: number; out: string | null; had: boolean; opened: number } | null; cast: { avoid: () => number[][] } }; __frSim?: { view: () => V; t: number };
   __engine?: any; __frCast?: { drawn: Map<number, unknown> } };
-const who = (p: Page) => p.locator('#fleetright .cast-who');
+// (the three painted travellers on the pavement; the guests the street sends up are buttons too, data-role="street")
+const who = (p: Page) => p.locator('#fleetright .cast-who:not([data-role="street"])');
+const street = (p: Page) => p.locator('#fleetright .cast-who[data-role="street"]');
+type O = { id: string; pinned: boolean; e: number };
+const objs = (p: Page): Promise<O[]> => p.evaluate(() => (window as W).__engine.stages.find((x: any) => x.scene === 'fleetright').objs.map((o: any) => ({ id: o.id as string, pinned: o.pinned as boolean, e: o.e.x as number })));
 const busy = (p: Page) => p.evaluate(() => !!(window as W).__cast?.run.busy);
 const view = (p: Page) => p.evaluate(() => (window as W).__frSim!.view()) as Promise<V>;
 const SLOW = process.env.CI ? 2 : 1;
@@ -50,6 +54,9 @@ test('a key on the board: handed over, the plan stands (no room opens); with the
     if (v0.keys > 0) { expect(out).toBe('key'); expect(v1.plan.join()).toBe(v0.plan.join()); }
     else { expect(out).toBe('opened'); expect(v1.verdict.at).toBeGreaterThan(v0.verdict.at); expect(v1.verdict.bad).toBeNull(); expect(v1.plan.filter(Boolean).length).toBeGreaterThan(v0.plan.filter(Boolean).length); }
     await expect(page.locator('#fleetright .cast-cap')).toContainText(out === 'key' ? 'A spare key was on the board' : 'The board was empty');
+    // the rooms planned, and why that many: every guest keeps a bed even with any one floor closed (the planner's N-1 rule)
+    if (out === 'opened') { const n = v1.plan.filter(Boolean).length - v0.plan.filter(Boolean).length, cap = page.locator('#fleetright .cast-cap');
+      await expect(cap).toContainText(`planned ${n > 1 ? `${n} rooms` : 'one room'} more`); await expect(cap).toContainText('even if any one floor closes'); await expect(cap).not.toContainText('only what one more guest needs'); }
     await expect(page.locator('#fleetright .cast-cap').getByRole('link', { name: fr.cast.link.text })).toHaveAttribute('href', fr.cast.link.href);
     await page.waitForTimeout(4000); // (the camera back, the controls with it)
   }
@@ -127,4 +134,84 @@ for (const mode of ['reduced', 'still'] as const) test(`${mode === 'reduced' ? '
   await expect.poll(() => page.evaluate(() => (window as unknown as { __frames: string[] }).__frames.join(' ')), { timeout: 15000 }).toBe('1 2 3');
   await expect(page.locator('#fleetright .cast-cap')).toBeVisible({ timeout: 20000 });
   await ctx.close();
+});
+
+test('every guest walking up to the lodge or waiting at its door is a button too: the lamp over him reveals nothing behind him, and pressed he asks the desk', async ({ page }) => {
+  test.setTimeout(120000 * SLOW);
+  await open(page);
+  // (a guest is in the street a few seconds: walking up, then waiting until a room is free. Take one inside the window and clear of
+  // the controls card, and try again with another if he has gone in before the checks are done)
+  // (measured in the page, at once: a guest who has gone in has no button to wait for)
+  const pick = (clear = false) => street(page).evaluateAll((bs, clear) => bs.map((b) => ({ id: b.dataset.id!, r: b.getBoundingClientRect() })).filter(({ id, r }) => {
+    const c = document.querySelector('#fleetright .fr-switches')?.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.6;
+    return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && !(c && x > c.left && x < c.right && y > c.top && y < c.bottom)
+      && (document.elementFromPoint(x, y) as HTMLElement | null)?.closest('.cast-who')?.getAttribute('data-id') === id // (not behind another traveller,
+      && (!clear || [...document.querySelectorAll<HTMLElement>('#fleetright .cast-who')].every((o) => o.dataset.id === id || Math.abs(o.getBoundingClientRect().left - r.left) > 70)); }) // nor, to be clicked, about to pass one)
+    .sort((p, q) => q.r.left - p.r.left).map((o) => o.id)[0] ?? null, clear); // (the one with the longest way to go: he walks up from the right)
+  const at = (id: string) => page.evaluate((i) => { const e = document.querySelector(`#fleetright .cast-who[data-id="${i}"]`); if (!e) return null; const r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height * 0.6, w: r.width, h: r.height }; }, id);
+  let id: string | null = null, hovered = 0;
+  for (let tries = 0; tries < 12 && !hovered; tries++) {
+    const c0 = await pick(); if (!c0) { await page.waitForTimeout(500); continue; }
+    const label = await page.evaluate((i) => document.querySelector(`#fleetright .cast-who[data-id="${i}"]`)?.getAttribute('aria-label') ?? null, c0);
+    let c = await at(c0); if (!c || !label) continue;
+    expect(label).toMatch(/^The traveller in the (kurta|shirt|sari|jacket), (walking up the street|waiting at the door): ask the desk for a room$/);
+    expect(c.w).toBeGreaterThanOrEqual(44); expect(c.h).toBeGreaterThanOrEqual(44);
+    // a person before the object behind him: in every frame in which someone has stood under the lamp for two frames running, the
+    // lamp asks no reveal of anything (he walks on, so the pointer follows him; when it is left over the booth instead, the booth may show)
+    await page.evaluate(() => { const w = window as unknown as { __eng: any; __watch: { under: number; bad: string[]; on: boolean } }, eng = (w as any).__engine, st = eng.stages.find((x: any) => x.scene === 'fleetright');
+      const m: { under: number; bad: string[]; on: boolean } = (w.__watch = { under: 0, bad: [], on: true }); let was = false;
+      const f = () => { if (!m.on) return; const l = eng.lamp, now = !!(l.on && (document.elementFromPoint(l.x, l.y) as Element | null)?.closest('.cast-who')), e = st.objs.map((o: any) => o.e.target as number);
+        if (now && was) { m.under++; e.forEach((v: number, i: number) => { if (v > 0) m.bad.push(st.objs[i].id); }); }
+        was = now; requestAnimationFrame(f); }; f(); });
+    let gone = false; for (let i = 0; i < 12 && !gone; i++) { c = await at(c0); if (!c) { gone = true; break; } await page.mouse.move(c.x, c.y); await page.waitForTimeout(40); }
+    const watch = await page.evaluate(() => { const m = (window as unknown as { __watch: { under: number; bad: string[]; on: boolean } }).__watch; m.on = false; return m; });
+    expect(watch.bad, 'a reveal asked for with a person under the lamp').toEqual([]);
+    hovered += watch.under; // (frames checked with him under the lamp; he may have gone in by now)
+  }
+  expect(hovered, 'no frame with a guest under the lamp').toBeGreaterThan(0);
+  // pressed (a fresh pick, at once). He walks on, so a real click can miss him (he has gone in at the door) or land on a painted
+  // traveller he has just passed behind (the one in front takes it, as he should): then again, with another. On a phone the street
+  // runs behind the three travellers, so after a few tries he is pressed in the page in the same turn as the check that he is the
+  // one in front at his own point
+  for (let tries = 0; tries < 10 && !id; tries++) {
+    if (tries < 6) { const c0 = await pick(); const c = c0 && (await at(c0)); if (!c0 || !c) { await page.waitForTimeout(250); continue; } await page.mouse.click(c.x, c.y); }
+    // (the one with the longest way to go: one by the door may have gone in already, his button not yet put away)
+    else if (!(await street(page).evaluateAll((bs) => { const b = bs.sort((p, q) => q.getBoundingClientRect().left - p.getBoundingClientRect().left).find((e) => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.6;
+      return r.left >= 0 && r.right <= innerWidth && (document.elementFromPoint(x, y) as HTMLElement | null)?.closest('.cast-who') === e; }) as HTMLElement | undefined; b?.click(); return !!b; }))) { await page.waitForTimeout(250); continue; }
+    await page.waitForTimeout(400); if (!(await busy(page))) continue;
+    const q = await page.evaluate(() => (window as W).__cast!.last!.q); if (q >= 10000) { id = String(q); break; }
+    await done(page); await page.waitForTimeout(4000);
+  }
+  expect(id, 'no guest in the street called on').not.toBeNull();
+  // he is the cast's, asks the desk, and the scene ends with its caption; no reveal pinned by the click
+  const out = await done(page); expect(['key', 'opened', 'full']).toContain(out);
+  await expect(page.locator('#fleetright .cast-cap')).toBeVisible();
+  for (const o of await objs(page)) expect(o.pinned, `${o.id} pinned by the click`).toBe(false);
+});
+
+test('a reveal open before a scene closes as it starts and stays closed after it, under the caption; the X-ray tags fit their words', async ({ page }) => {
+  test.setTimeout(120000 * SLOW);
+  await open(page);
+  // every tag in the room, revealed: each line inside its tag, each tag inside the window and clear of the room's controls card
+  await page.locator('#fleetright').getByRole('button', { name: 'Reveal all' }).evaluate((e: HTMLElement) => e.click());
+  await expect.poll(async () => Math.min(...(await objs(page)).map((o) => o.e)), { timeout: 5000 }).toBeGreaterThan(0.6);
+  await page.waitForTimeout(800);
+  const tags = await page.locator('#fleetright .tag.on[data-active=true]').evaluateAll((ts) => ts.map((t) => { const r = t.getBoundingClientRect();
+    const c = document.querySelector('#fleetright .fr-switches')!.getBoundingClientRect(), under = c.width > 0 && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top;
+    return { a: (t as HTMLElement).dataset.anchor, r: [r.left, r.right], vw: innerWidth, under, over: [...t.children].filter((k) => (k as HTMLElement).offsetWidth > 0 && ((k as HTMLElement).scrollWidth > (k as HTMLElement).clientWidth + 1 || k.getBoundingClientRect().width > t.getBoundingClientRect().width)).map((k) => k.textContent) }; }));
+  expect(tags.length).toBeGreaterThan(0);
+  for (const t of tags) { expect(t.over, `${t.a}: lines cut off`).toEqual([]); expect(t.under, `${t.a} under the controls card`).toBe(false); expect(t.r[0], `${t.a} off the left`).toBeGreaterThanOrEqual(0); expect(t.r[1], `${t.a} off the right`).toBeLessThanOrEqual(t.vw); }
+  // Reveal all off, the reception alone pinned (as a click on it leaves it), then a traveller asks
+  await page.locator('#fleetright').getByRole('button', { name: 'Cover all' }).evaluate((e: HTMLElement) => e.click());
+  await page.evaluate(() => (window as W).__engine.toggle('reception'));
+  await expect.poll(async () => (await objs(page)).find((o) => o.id === 'reception')!.e, { timeout: 5000 }).toBeGreaterThan(0.6);
+  await ask(page, 1);
+  for (const o of await objs(page)) expect(o.pinned, `${o.id} still pinned in the scene`).toBe(false);
+  await expect.poll(async () => Math.max(...(await objs(page)).map((o) => o.e)), { timeout: 3000 }).toBeLessThan(0.05);
+  await done(page); await expect(page.locator('#fleetright .cast-cap')).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(Math.max(...(await objs(page)).map((o) => o.e)), 'a reveal back under the caption').toBeLessThan(0.05);
+  await expect(page.locator('#fleetright .tag.on[data-active=true]')).toHaveCount(0);
+  await expect(page.locator('#fleetright').getByRole('button', { name: 'Reveal all' })).toBeVisible();
 });

@@ -12,7 +12,8 @@
  *    focused, the visual cue that they can be called on (no words: see `beckon`), the order slip (a labelled form: Esc or a tap outside closes it), the payoff
  *    caption with its link to the case below, and a polite live region. Where the scene cannot be animated (reduced motion, the Still
  *    tier, or WebGL not started yet) it plays as 2-3 still frames drawn by the room's own figure code in a film-still card.
- *  - While a scene plays nothing draws over it: the room's reveals are hushed (lamp, focus, Reveal all) and come back after; the
+ *  - While a scene plays nothing draws over it: any reveal open in the room is closed as it starts (unpinned, Reveal all off), and
+ *    new ones are hushed (lamp, focus, Reveal all) until it is over; the
  *    lamp then reveals nothing until the pointer moves on (a click on a person never X-rays the counter behind him). A room whose
  *    action is small gives a `shot` (the box it happens in): the camera glides in on it as the scene starts, holds, and eases back
  *    out a few seconds after the caption; the caption keeps its size as it does.
@@ -31,7 +32,7 @@ export type Cue = [at: number, fire: () => void];
 export type Scene = { beats: Beat[]; cues: Cue[]; len: number; max: number; caption: () => string | null; fallback: () => string; vars: Record<string, string>; reset: () => void };
 /** Where a person stands now, in the stage's px: feet and height. `tag`: words lettered on what he holds, shown by his hand before he
  *  is pressed (a chit's amount); `vars`: his own words for the button's name ({who}, {amount}, ...). */
-export type Actor = { id: number; x: number; y: number; h: number; tag?: string; vars?: Record<string, string> };
+export type Actor = { id: number; x: number; y: number; h: number; tag?: string; vars?: Record<string, string>; role?: string };
 export type Field = { name: string; label: string; kind: 'select' | 'radio'; options: [value: string, label: string][]; value: string };
 export type Order = Record<string, string>;
 /** What a room gives its CastUI. `frame` draws still frame i (of `frames`) of the scene last started into a w x h canvas (CSS px). */
@@ -60,6 +61,8 @@ export type Cast = {
   /** what the caption must never cover besides the person it is about and his tag (the teller, the cage): boxes in the stage's px
    *  (as `actors`), x0, y0, x1, y1 */
   avoid?: () => number[][];
+  /** whether person `id` can be called on now (a room whose people come and go: one gone in since his button was last moved cannot) */
+  can?: (id: number) => boolean;
 };
 export type CastCopy = {
   group: string; label: string; start: string; frames: string[]; captions: Record<string, string>; link: { href: string; text: string };
@@ -125,11 +128,18 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const anchor = open >= 0 ? open : who;
   useEffect(() => {
     if (!host) return; let raf = 0;
-    const place = () => { raf = requestAnimationFrame(place); const A = cast.actors(), b = box.current; if (!b) return; seen.current = new Map(A.map((a) => [a.id, a]));
-      b.hidden = !A.length; if (!A.length) return;
+    let over = false;
+    /** A person always comes before the object behind him: while the lamp is on anyone (who walks in under it, or it on him), it
+     *  reveals nothing. Checked each frame once the buttons stand where their people now are, as people move under a still pointer. */
+    const lamp = () => { const on = engine.lamp.on && !!(document.elementFromPoint(engine.lamp.x, engine.lamp.y) as Element | null)?.closest(`[data-stage="${id}"] .cast-who`);
+      if (on) engine.quiet = true; else if (over) engine.quiet = false; over = on; };
+    const place = () => { raf = requestAnimationFrame(place);
+      const A = cast.actors(), b = box.current; if (!b) return lamp(); seen.current = new Map(A.map((a) => [a.id, a]));
+      b.hidden = !A.length; if (!A.length) return lamp();
       if (A.length !== btns.current.size || A.some((a) => !btns.current.has(a.id))) setIds((o) => { const n = [...A].sort((p, q) => p.x - q.x).map((a) => a.id); return o.join() === n.join() ? o : n; });
       const tg = A.map((a) => `${a.id}:${a.tag ?? ''}`).join(); if (tg !== tags.current) { tags.current = tg; setTagsV((v) => v + 1); } // (a tag shown or put away)
       for (const a of A) { const e = btns.current.get(a.id); if (e) put(e, a); }
+      lamp();
       const me = A.find((a) => a.id === anchor), g = at.current; if (!g) return;
       // (gone from the scene, in at a door: what stands by him stays where he was last seen)
       if (me) { g.style.left = `${me.x}px`; g.style.top = `${me.y}px`; g.style.setProperty('--h', `${Math.max(44, me.h)}px`); g.style.setProperty('--w', `${Math.max(44, me.h * 0.42)}px`); }
@@ -169,7 +179,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       c.style.translate = ''; const r0 = c.getBoundingClientRect(); c.style.translate = `${((at[0] - r0.left) / Z).toFixed(1)}px ${((at[1] - r0.top) / Z).toFixed(1)}px`; c.dataset.placed = '1';
     };
     place(); return () => cancelAnimationFrame(raf);
-  }, [host, cast, anchor]);
+  }, [host, cast, anchor, id]);
 
   // the cue where nothing hovers: the rim on everyone who can be called on (not while a scene plays), and every 8-12 s a gesture by
   // one of them, never the same one twice running, only while the room is on screen (no gestures under reduced motion)
@@ -204,19 +214,31 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     document.addEventListener('pointerdown', out, true); return () => document.removeEventListener('pointerdown', out, true);
   }); // (re-bound each render: it reads the current slip)
 
+  // people move: a press that starts on one and is let go near where it started is his, even if he has walked out from under it by
+  // then (the browser's own click needs both on the same button)
+  const down = useRef<{ id: number; x: number; y: number; t: number; done: boolean } | null>(null), pressR = useRef<(b: number) => void>(() => {});
+  useEffect(() => {
+    const up = (e: PointerEvent) => { const d = down.current; if (!d) return;
+      setTimeout(() => { if (!d.done && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12 && performance.now() - d.t < 700) pressR.current(d.id); if (down.current === d) down.current = null; }, 0); };
+    addEventListener('pointerup', up, true); return () => removeEventListener('pointerup', up, true);
+  }, []);
   const press = (b: number) => {
     if (run.busy || fr >= 0 || busy) return; // presses during a scene are ignored
+    if (!seen.current.has(b) || (cast.can && !cast.can(b))) return; // (gone, in at a door, since his button was last moved)
     setCur(b); setWho(b);
     if (!cast.fields.length) { give(b, {}); return; }
     if (open === b) { close(true); return; }
     setOpen(b); cast.hold(b); setSerial(String(1000 + Math.floor(Math.random() * 9000)));
   };
+  pressR.current = press;
   const give = (b: number, o: Order) => {
     setOpen(-1); setCap(null); setBusy(true); setWho(b);
-    const s = cast.scene(b, o); scene.current = s; setSay(fill(copy.start, s.vars));
+    // (a scene that cannot start leaves the room as it was, never stuck busy)
+    let s: Scene; try { s = cast.scene(b, o); } catch (e) { setBusy(false); console.error(e); return; }
+    scene.current = s; setSay(fill(copy.start, s.vars));
     // nothing draws over the scene: the room's reveals wait until it is over
     // (the stage says so too: the room's own controls in the scene step aside until the camera is back)
-    engine.hush.add(id); clearTimeout(outT.current); const st = host?.parentElement; st?.setAttribute('data-cast', 'play');
+    engine.setRevealAll(id, false); engine.hush.add(id); clearTimeout(outT.current); const st = host?.parentElement; st?.setAttribute('data-cast', 'play');
     const end = () => { setBusy(false); setFr(-1); const c = fill(copy.captions[s.caption() ?? s.fallback()], s.vars); setCap(c); setSay(c);
       engine.hush.delete(id); engine.calm = { x: engine.lamp.x, y: engine.lamp.y };
       clearTimeout(outT.current); outT.current = window.setTimeout(() => { engine.release(id); st?.removeAttribute('data-cast'); }, HOLD);
@@ -254,10 +276,10 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   if (!host) return null;
   return createPortal(<div ref={box} className="cast" hidden>
     <div role="group" aria-label={copy.group}>
-      {ids.map((b, i) => { const me = seen.current.get(b); return <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); engine.quiet = false; return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
+      {ids.map((b, i) => { const me = seen.current.get(b); return <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
         aria-label={fill(copy.label, { n: String(i + 1), total: String(ids.length), ...me?.vars })}
-        aria-disabled={busy} aria-expanded={cast.fields.length ? open === b : undefined} aria-controls={open === b ? `${id}-slip` : undefined} data-busy={busy} data-id={b}
-        onClick={() => press(b)} onKeyDown={(e) => key(e, b)} onPointerEnter={() => { cast.lamp(b); engine.quiet = true; }} onPointerLeave={() => { cast.lamp(null); engine.quiet = false; }} onFocus={() => cast.lamp(b)} onBlur={() => cast.lamp(null)}>{me?.tag && <span className="cast-tag" aria-hidden="true">{me.tag}</span>}</button>; })}
+        aria-disabled={busy} aria-expanded={cast.fields.length ? open === b : undefined} aria-controls={open === b ? `${id}-slip` : undefined} data-busy={busy} data-id={b} data-role={me?.role}
+        onPointerDown={(e) => { down.current = { id: b, x: e.clientX, y: e.clientY, t: performance.now(), done: false }; }} onClick={() => { if (down.current) down.current.done = true; press(b); }} onKeyDown={(e) => key(e, b)} onPointerEnter={() => cast.lamp(b)} onPointerLeave={() => cast.lamp(null)} onFocus={() => cast.lamp(b)} onBlur={() => cast.lamp(null)}>{me?.tag && <span className="cast-tag" aria-hidden="true">{me.tag}</span>}</button>; })}
     </div>
     <div ref={at} className="cast-at">
       {fr >= 0 && <div className="cast-still" aria-hidden="true"><canvas ref={still} /><span>{fr + 1} / {cast.frames}</span></div>}

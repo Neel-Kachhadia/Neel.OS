@@ -75,9 +75,9 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 | fleetright.live.fewer | The crowd thinned, so the desk planned fewer rooms. Rooms it no longer needs close once their guests have left. | 180 |
 | fleetright.live.floorOut | Floor 3 is closed. Its guests moved into spare rooms on the other floors, and the desk opens new spare there. | 180 |
 | fleetright.live.floorBack | Floor 3 is open again. The desk spreads the plan back over all four floors, and rooms it no longer needs close once empty. | 180 |
-| fleetright.live.refused-beds | A bad plan was slipped in: too few beds for the crowd. The inspector refused it, and the lodge keeps the last plan that passed. | 180 |
-| fleetright.live.refused-n1 | A bad plan was slipped in: no spare, so closing any floor would leave guests without beds. The inspector refused it, and the lodge keeps the last plan that passed. | 180 |
-| fleetright.live.refused-wings | A bad plan was slipped in: every room in one wing. The inspector refused it, and the lodge keeps the last plan that passed. | 180 |
+| fleetright.live.refused-beds | The inspector was handed a wrong plan: too few beds for the crowd. He refused it, and the lodge keeps the last plan that passed. | 180 |
+| fleetright.live.refused-n1 | The inspector was handed a wrong plan: no spare, so closing any floor would leave guests without beds. He refused it, and the lodge keeps the last plan that passed. | 180 |
+| fleetright.live.refused-wings | The inspector was handed a wrong plan: every room in one wing. He refused it, and the lodge keeps the last plan that passed. | 180 |
 | fleetright.verdict.1 | Just enough: the crowd, plus the spare to lose any one floor. | 90 |
 | fleetright.verdict.2 | And the inspector checks every plan before a room opens. | 90 |
 
@@ -120,13 +120,14 @@ The simulation line "What the README guarantees is below." is approved and not l
 | fleetright.cast.group | [DRAFT] Travellers on the pavement: pick one to ask the desk for a room | — |
 | fleetright.cast.label (each traveller's button) | [DRAFT] {who}: ask the desk for a room | — |
 | fleetright.cast.who | [DRAFT] The traveller in the jacket / The traveller in the sari / The traveller with the bag | — |
+| fleetright.cast.street (the guests the street sends up) | [DRAFT] The traveller {kind}, walking up the street / The traveller {kind}, waiting at the door; {kind}: in the kurta / in the shirt / in the sari / in the jacket | — |
 | fleetright.cast.start (announced) | [DRAFT] {who} asks the desk for a room. | — |
 | fleetright.cast.lines (still frames, per outcome) | [DRAFT] see content/fleetright.ts (key, opened, full) | — |
 | fleetright.cast.captions.key | [DRAFT] A spare key was on the board, so {who} took it: the plan already had room for one more guest, and nothing new opened. | — |
-| fleetright.cast.captions.opened | [DRAFT] The board was empty, so the desk planned {rooms} more, only what one more guest needs, and the inspector checked the plan before it opened. | — |
+| fleetright.cast.captions.opened | [DRAFT] The board was empty, so the desk planned {rooms} more: enough that every guest, the newcomer too, keeps a bed even if any one floor closes. The inspector checked the plan before it opened. | — |
 | fleetright.cast.captions.full | [DRAFT] Every room is already planned, so there was nothing more to open: {who} waits for one to free up. | — |
 | fleetright.cast.stamps (still frames) | [DRAFT] KEY / ROOM OPENED / NO ROOM | — |
-| fleetright.switches | [DRAFT] The street’s controls · Crowd in the street · Floor 3 closed · Slip in a bad plan | — |
+| fleetright.switches | [DRAFT] The street’s controls · Crowd in the street · Floor 3 closed · Hand the inspector a wrong plan (also the case file's plate) | — |
 | sign.fleetright (the hoarding, painted; also in the alt text if added) | [DRAFT] BOARDING & LODGING / ROOMS FOR TRAVELLERS | — |
 
 ## Case No. 5 · BharatTerminal

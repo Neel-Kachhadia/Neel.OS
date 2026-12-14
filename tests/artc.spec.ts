@@ -68,15 +68,15 @@ test('InferScale room: the policy toggle drives the live region and the tags; Re
   await expect(room.locator('.verdict')).toContainText('Serving in order stays the default');
 });
 
-test('FleetRight room: the crowd, a closed floor and a bad plan drive the live region and the inspector\'s stamp', async ({ page }) => {
+test('FleetRight room: the crowd, a closed floor and a wrong plan drive the live region and the inspector\'s stamp', async ({ page }) => {
   await page.goto('/#fleetright');
   const room = page.locator('#fleetright'), live = room.locator('[role=status]');
   await expect(room.locator('.caseno')).toHaveText('Case No. 3');
   await expect(room.locator('.tag[data-active=true]', { hasText: 'Plan passed' })).toHaveCount(1);
   // (the case file's own plates: the scene's control card has the same stamp, and a slider named 'Crowd in the street')
-  const bad = room.locator('.plate.once', { hasText: 'Slip in a bad plan' });
+  const bad = room.locator('.plate.once', { hasText: 'Hand the inspector a wrong plan' });
   await bad.click();
-  await expect(live).toContainText('The inspector refused it');
+  await expect(live).toContainText('The inspector was handed a wrong plan');
   await expect(bad).toHaveAttribute('aria-disabled', 'true'); // fires once, stamped until the verdict clears
   await expect(room.locator('.tag[data-active=true]', { hasText: 'Plan refused' })).toHaveCount(1);
   await expect(live).toContainText('The plan holds', { timeout: 8000 });

@@ -18,16 +18,16 @@ export const fleetright = {
   sentence: 'FleetRight plans how many servers a service needs, and a separate checker refuses any plan that breaks the rules.',
   sim: 'A simulation of how FleetRight works. Real results below.',
   caption: ['Rooms open slowly, as servers do: "', part('fr.hpa', 'startup, readiness and node activation take tens of seconds'), '". Against reactive baselines it is ', part('fr.honest', 'often cheaper but frequently by taking more SLO-violation windows'), '. ', part('fr.synthetic', 'It has never run in production and its cost figures are synthetic.')] as Seg[],
-  controls: { crowd: 'Crowd', floor: 'Close floor 3', reopen: 'Reopen floor 3', spoil: 'Slip in a bad plan' },
+  controls: { crowd: 'Crowd', floor: 'Close floor 3', reopen: 'Reopen floor 3', spoil: 'Hand the inspector a wrong plan' },
   live: {
     steady: ['The plan holds: enough rooms for the crowd, in both wings, with spare to lose any one floor.'] as Seg[],
     more: ['The crowd grew, so the desk planned more rooms. New rooms take a while to open, so some guests wait outside until they do.'] as Seg[],
     fewer: ['The crowd thinned, so the desk planned fewer rooms. Rooms it no longer needs close once their guests have left.'] as Seg[],
     floorOut: ['Floor 3 is closed. Its guests moved into spare rooms on the other floors, and the desk opens new spare there.'] as Seg[],
     floorBack: ['Floor 3 is open again. The desk spreads the plan back over all four floors, and rooms it no longer needs close once empty.'] as Seg[],
-    'refused-beds': ['A bad plan was slipped in: too few beds for the crowd. The inspector refused it, and the lodge keeps the last plan that passed.'] as Seg[],
-    'refused-n1': ['A bad plan was slipped in: no spare, so closing any floor would leave guests without beds. The inspector refused it, and the lodge keeps the last plan that passed.'] as Seg[],
-    'refused-wings': ['A bad plan was slipped in: every room in one wing. The inspector refused it, and the lodge keeps the last plan that passed.'] as Seg[],
+    'refused-beds': ['The inspector was handed a wrong plan: too few beds for the crowd. He refused it, and the lodge keeps the last plan that passed.'] as Seg[],
+    'refused-n1': ['The inspector was handed a wrong plan: no spare, so closing any floor would leave guests without beds. He refused it, and the lodge keeps the last plan that passed.'] as Seg[],
+    'refused-wings': ['The inspector was handed a wrong plan: every room in one wing. He refused it, and the lodge keeps the last plan that passed.'] as Seg[],
   },
   verdict: ['Just enough: the crowd, plus the spare to lose any one floor.', 'And the inspector checks every plan before a room opens.'],
   tags: {
@@ -70,21 +70,23 @@ export const fleetright = {
     start: '{who} asks the desk for a room.',
     frames: ['{f0}', '{f1}', '{f2}'],
     who: ['The traveller in the jacket', 'The traveller in the sari', 'The traveller with the bag'] as [string, string, string],
+    // the guests the street sends up, called on as they walk up or wait at the door ({kind}: what he wears)
+    street: { walking: 'The traveller {kind}, walking up the street', waiting: 'The traveller {kind}, waiting at the door', kinds: { kurta: 'in the kurta', shirt: 'in the shirt', sari: 'in the sari', jacket: 'in the jacket' } as Record<string, string> },
     lines: {
       key: ['At the reception window: the key board has a spare key.', 'The manager hands it over. The plan stands; nothing new opens.', 'In at the door, key in hand.'],
-      opened: ['At the reception window: the key board is empty.', 'A new plan goes to the inspector, who checks it and stamps it; then a room opens.', 'A key goes up on the board and is handed over; in at the door.'],
+      opened: ['At the reception window: the key board is empty.', 'A new plan goes to the inspector, who checks it and stamps it; then its new rooms open.', 'A key goes up on the board and is handed over; in at the door.'],
       full: ['At the reception window: the key board is empty.', 'Every room in the lodge is already planned: there is nothing more to open.', 'He waits on the pavement for a room to free up.'],
     } as Record<'key' | 'opened' | 'full', [string, string, string]>,
     captions: {
       key: 'A spare key was on the board, so {who} took it: the plan already had room for one more guest, and nothing new opened.',
-      opened: 'The board was empty, so the desk planned {rooms} more, only what one more guest needs, and the inspector checked the plan before it opened.',
+      opened: 'The board was empty, so the desk planned {rooms} more: enough that every guest, the newcomer too, keeps a bed even if any one floor closes. The inspector checked the plan before it opened.',
       full: 'Every room is already planned, so there was nothing more to open: {who} waits for one to free up.',
     } as Record<string, string>,
     link: { href: '#fleetright-how', text: 'How it works ↓' },
     stamps: { key: 'KEY', opened: 'ROOM OPENED', full: 'NO ROOM', passed: 'PASSED' },
   },
   /** the room's controls in the scene, on the wall of the shop to the left (lib/cast-fr; [DRAFT]) */
-  switches: { group: 'The street’s controls', crowd: 'Crowd in the street', floor: 'Floor 3 closed', spoil: 'Slip in a bad plan' },
+  switches: { group: 'The street’s controls', crowd: 'Crowd in the street', floor: 'Floor 3 closed', spoil: 'Hand the inspector a wrong plan' },
 };
 
 export type FrState = 'steady' | 'more' | 'fewer' | 'floorOut' | 'floorBack' | `refused-${Rule}`;

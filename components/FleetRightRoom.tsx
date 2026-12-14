@@ -13,16 +13,17 @@ const OUT = 2; // "Close floor 3"
 
 const KINDS: Who['kind'][] = ['kurta', 'shirt', 'sari', 'jacket'];
 /** A guest: a period figure in one of four dresses, walking (phase) or standing; mono for a silhouette against a lit window. */
-const guest = (x: CanvasRenderingContext2D, figs: Figs, X: number, Y: number, h: number, id: number, t: number, walk?: number, mono?: string) =>
-  figure(x, figs, `guest.${KINDS[id % 4]}`, X, Y, h, { kind: KINDS[id % 4], pose: walk === undefined ? 'stand' : 'walk', phase: walk, face: walk === undefined ? -1 : walk < 0 ? 1 : -1, cloth: [C.paper, '#D9C9A0', CLOTH[id % 4], '#B9C4B0'][id % 4], cloth2: CLOTH[(id + 1) % 4], skin: SKIN[id % 4], t, seed: id, mono });
+const dress = (id: number): Who => ({ kind: KINDS[id % 4], cloth: [C.paper, '#D9C9A0', CLOTH[id % 4], '#B9C4B0'][id % 4], cloth2: CLOTH[(id + 1) % 4], skin: SKIN[id % 4] });
+const guest = (x: CanvasRenderingContext2D, figs: Figs, X: number, Y: number, h: number, id: number, t: number, walk?: number, mono?: string, o?: Partial<Who>) =>
+  figure(x, figs, `guest.${KINDS[id % 4]}`, X, Y, h, { ...dress(id), pose: walk === undefined ? 'stand' : 'walk', phase: walk, face: walk === undefined ? -1 : walk < 0 ? 1 : -1, t, seed: id, mono, ...o });
 const quadPath = (x: CanvasRenderingContext2D, q: [number, number][]) => { x.beginPath(); q.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); };
 // a point at (u, v) inside a quad given as TL, TR, BR, BL
 const bil = (q: [number, number][], u: number, v: number): [number, number] => { const top = [q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u], bot = [q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u]; return [top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v]; };
 
 /**
  * The room's controls in the scene, on the wall of the shops to the left of the lodge (on a phone, on the road below the pavement),
- * the same state as the plates in the case file: the crowd in the street, a brass lever that closes floor 3, and a stamp that slips in a
- * bad plan. They step aside while a scene plays; the lamp reveals nothing under them.
+ * the same state as the plates in the case file: the crowd in the street, a brass lever that closes floor 3, and a stamp that hands the
+ * inspector a wrong plan (he refuses it). They step aside while a scene plays; the lamp reveals nothing under them.
  */
 function Controls({ words, pct, setLoad, out, setOut, stamping, spoil }: { words: typeof Content.switches; pct: number; setLoad: (l: number) => void; out: boolean; setOut: (o: boolean) => void; stamping: boolean; spoil: () => void }) {
   const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null);
@@ -34,6 +35,9 @@ function Controls({ words, pct, setLoad, out, setOut, stamping, spoil }: { words
       const W = b.offsetWidth, H = b.offsetHeight, SW = s.rect.width, [KX, KY] = s.map.p([kb[0], kb[1]]);
       // left of the reception, above the shopfronts' signs
       let x = KX - W - 36, y = KY - H - 30;
+      // and clear of every X-ray tag (they stand where the painting puts them, centred on their anchor)
+      host.querySelectorAll<HTMLElement>('.tag').forEach((t) => { const w = t.offsetWidth / 2 + 12, h = t.offsetHeight / 2 + 12, l = t.offsetLeft, tp = t.offsetTop;
+        if (y < tp + h && y + H > tp - h && x + W > l - w && x < l + w) x = l - w - W; });
       if (x < 8) { const feet = Math.max(...(A!.people as Anchor[]).filter((a) => a.role?.startsWith('queue.')).map((a) => s.map.p([a.x, a.y])[1])); x = (SW - W) / 2; y = feet + 40; } // a phone
       b.style.transform = `translate(${Math.max(8, Math.min(SW - W - 8, x)).toFixed(1)}px, ${Math.max(8, y).toFixed(1)}px)`; };
     place(); return () => cancelAnimationFrame(raf);
@@ -96,10 +100,13 @@ export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content }) {
         const h = (q[3][1] - q[0][1]) * 0.66; r.guests.forEach((g, b) => { if (g) { const [X, Y] = bil(q, 0.25 + b * 0.25, 1); guest(sx, A.figures as Figs, X, Y, h, i * 3 + b, now, undefined, C.ink); } }); });
       // the street: guests walk up, wait by the door, and leave to the left
       const walk = A.walk as Pt[], qa = A.queue as Pt[], leave = A.leave as Pt[];
-      const onPath = (path: Pt[], p: number) => { const [x, y] = along(path, p), h = path[0][2] + (path.at(-1)![2] - path[0][2]) * p; const [X, Y] = P([x, y]); return [X, Y, h * k] as const; };
-      v.walking.forEach((g) => { const [X, Y, h] = onPath(walk, g.p); guest(sx, A.figures as Figs, X, Y, h * STYLE, g.id, now, g.p * 16); });
+      // (each one a traveller the visitor can call on too: the cast is told where he stands, and plays him once he is pressed)
+      const onPath = (path: Pt[], p: number) => { const [x, y] = along(path, p), h = path[0][2] + (path.at(-1)![2] - path[0][2]) * p; return [x, y, h * STYLE] as const; };
+      const street = (id: number, x: number, y: number, h: number, walk?: number) => { const o = cr?.street(id, x, y, h, walk !== undefined, dress(id)); if (o?.hide) return;
+        const [X, Y] = P([x, y]); guest(sx, A.figures as Figs, X, Y, h * k, id, now, walk, undefined, o); };
+      v.walking.forEach((g) => { const [x, y, h] = onPath(walk, g.p); street(g.id, x, y, h, g.p * 16); });
       const ql = Math.hypot(qa[1][0] - qa[0][0], qa[1][1] - qa[0][1]);
-      v.queue.forEach((id, i) => { const [X, Y, h] = onPath(qa, Math.min(1, (i * qa[0][2] * 0.5) / ql) + hash(id) * 0.004); guest(sx, A.figures as Figs, X, Y, h * STYLE, id, now); });
+      v.queue.forEach((id, i) => { const [x, y, h] = onPath(qa, Math.min(1, (i * qa[0][2] * 0.5) / ql) + hash(id) * 0.004); street(id, x, y, h); });
       v.leaving.forEach((g) => { const [X, Y, h] = onPath(leave, g.p); guest(sx, A.figures as Figs, X, Y, h * STYLE, g.id, now, g.p * 16); });
       // reveal: each room's state, its guests in their beds, guests climbing the stair to their room
       v.rooms.forEach((r, i) => { const q = rooms[i];

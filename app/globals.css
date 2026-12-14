@@ -198,7 +198,7 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .source:hover .srcline, .source:focus-within .srcline { clip-path: inset(0 0 0 0); }
 
 /* tags and stamps in the X-ray, hand-lettered, at the painting's attachment points */
-.tag { position: absolute; z-index: 2; transform: translate(-50%, -50%) rotate(-3deg); pointer-events: none; opacity: 0; display: flex; flex-direction: column; font: 600 15px/1.25 var(--body); white-space: nowrap; }
+.tag { position: absolute; z-index: 2; transform: translate(-50%, -50%) rotate(-3deg); pointer-events: none; opacity: 0; display: flex; flex-direction: column; font: 600 15px/1.25 var(--body); white-space: nowrap; width: max-content; }
 .tag.on[data-active=true] { opacity: 1; animation: stamp .55s var(--stamp) both; }
 .tag-tag { background: var(--uv); color: var(--ink); padding: 6px 10px 6px 18px; clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); }
 .tag-tag::before { content: ''; position: absolute; left: 6px; top: calc(50% - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--xray); }

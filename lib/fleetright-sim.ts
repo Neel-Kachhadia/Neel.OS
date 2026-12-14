@@ -66,7 +66,7 @@ export function createSim() {
   let verdict = { rules: { beds: true, n1: true, wings: true } as Record<Rule, boolean>, at: -1e9, bad: null as Rule | null, shown: current };
   const rate = () => RATE[0] + (RATE[1] - RATE[0]) * s.load;
   /** travellers checked in at the desk (times): each one more guest expected, for a while */
-  const booked: number[] = [];
+  const booked: number[] = [], held = new Map<number, Guest>();
   const expected = () => rate() * STAY + booked.length;
   const need = () => needed(expected());
   /** The keys on the manager's board: beds the plan in force keeps free even with any one floor closed, after the guests expected. */
@@ -121,6 +121,16 @@ export function createSim() {
      *  the desk replans at once (only the rooms one more guest needs), and the inspector checks that plan before it is applied. */
     book() { const k = keys(), open0 = current.filter(Boolean).length; booked.push(t); if (k > 0) return { key: true, opened: 0 };
       replan(); return { key: false, opened: Math.max(0, current.filter(Boolean).length - open0), passed: RULES.every((r) => verdict.rules[r]) }; },
+    /** A guest in the street (walking up or waiting at the door) called on by the visitor: the cast plays him from here, so the street
+     *  no longer has him. Returns whether he was there. */
+    take(id: number) { const i = guests.findIndex((g) => g.id === id && g.room === undefined && g.left === undefined); if (i < 0) return false;
+      held.set(id, guests[i]); guests.splice(i, 1); const q = queue.findIndex((g) => g.id === id); if (q >= 0) queue.splice(q, 1); return true; },
+    /** Whether a guest is still in the street (not yet in a room): the cast can call on him. */
+    inStreet(id: number) { return guests.some((g) => g.id === id && g.room === undefined && g.left === undefined); },
+    /** A guest the cast took who found no room: back at the door, waiting with the others. */
+    give(id: number) { const g = held.get(id); if (!g) return; held.delete(id); g.atDoor = Math.min(g.atDoor, t); guests.push(g); },
+    /** A guest the cast took who went in with a key: the cast's for good. */
+    drop(id: number) { held.delete(id); },
     view() {
       return {
         rooms: rooms.map((r) => ({ state: r.state, p: r.state === 'opening' ? Math.min(1, (t - r.t) / OPEN_T) : 1, guests: r.beds.map((g) => g !== null) })),
