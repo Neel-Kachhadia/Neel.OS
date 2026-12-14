@@ -76,6 +76,9 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
     // the board's chalk font is fetched only when the board is drawn live (idle time on a WebGL tier, or here on a switch from Still;
     // the Still views have their prices baked)
     let chalk = false;
+    // prototype-feel: the warm light instead of the lamp, the tilt, the glide, the hatching, the spring panels (?lamp: the room as on main)
+    const feel = !new URLSearchParams(location.search).has('lamp'), stEl = document.querySelector<HTMLElement>('[data-stage="bharatterminal"]');
+    if (feel) { import('@/lib/feel').then((f) => f.install('bharatterminal')); if (stEl) stEl.dataset.feel = ''; }
     engine.setPainter('bharatterminal', (sx, rx, map: Mapper, dt, A) => {
       if (!chalk) { chalk = true; loadChalk(); }
       const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
@@ -171,7 +174,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
         for (let i = 0; i < Math.min(v.kept, 24); i++) { const [X, Y] = bil(live0, 0.1 + (i % 12) * 0.07, i < 12 ? 0.55 : 0.8); rx.fillStyle = C.line; rx.fillRect(X, Y - 2 * k, 4 * k, 3 * k); }
         const lines = Math.min(6, 1 + (v.history % 7)); for (let i = 0; i < lines; i++) { const [a, b] = bil(hist, 0.12, 0.45 + i * 0.08), [c2, d] = bil(hist, 0.6 + hash(i, 3) * 0.3, 0.45 + i * 0.08); rx.strokeStyle = C.mid; rx.lineWidth = 1.2 * k; rx.beginPath(); rx.moveTo(a, b); rx.lineTo(c2, d); rx.stroke(); } }
     });
-    return () => engine.setPainter('bharatterminal', null);
+    return () => { engine.setPainter('bharatterminal', null); import('@/lib/feel').then((f) => f.uninstall('bharatterminal')); if (stEl) delete stEl.dataset.feel; };
   }, []);
 
   const shows = (show: string) => show === 'any' || show === view.board || show === view.feed || show === view.chain;

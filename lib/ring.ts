@@ -60,7 +60,10 @@ const SPEED = 0.85; // m/s, picking a way through the crowd
 /** A seeded random stream (the same as the painting's). */
 function stream(seed: number) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
+/** Draws one person in place of the shared sprite (prototype-feel: the illustrated broker, lib/broker), and what the light adds to
+ *  him (attend: a turn of the head toward it, his warm rim); both keyed by his id. */
+export type Drawer = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => unknown;
+export function createRing(geo: RingGeo, { brokers = 24, seed = 7, drawers = {} as Record<number, Drawer>, attend }: { brokers?: number; seed?: number; drawers?: Record<number, Drawer>; attend?: (p: Person, X: number, Y: number, h: number) => Partial<Who> | null } = {}) {
   const rnd = stream(seed), R = (a: number, b: number) => a + (b - a) * rnd();
   const W = geo.x1 - geo.x0, D = geo.z1 - geo.z0, at = (u: number, v: number): [number, number] => [geo.x0 + u * W, geo.z0 + v * D];
   // the dealers, each with the places around him a broker can stand in (packed: shoulder to shoulder, two deep on the near side)
@@ -168,7 +171,8 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7 } = {}) {
       if (p.st === POINT && !p.walking && e > 0.05 && !a) o.grip = [X + fc * h * (0.05 + 0.27 * e), Y - h * (0.5 + 0.28 * e)];
       // a hand on the shoulder of the man beside him (only while that man is in his place, within reach)
       else if (p.st === SHOULDER && !p.walking && !a && m && !m.p.walking && Math.hypot(m.X - X, m.Y - Y) < h * 0.45) o.grip = [m.X - m.p.face * m.h * 0.02, m.Y - m.h * 0.8];
-      person(x, X, Y, h, p.beck ? { ...o, ...p.beck } : o);
+      const lit = attend?.(p, X, Y, h), wb = { ...o, ...(p.beck ?? {}) }, wo = lit ? { ...wb, ...lit, rim: Math.max(wb.rim ?? 0, lit.rim ?? 0) } : wb;
+      (drawers[p.id] ?? person)(x, X, Y, h, wo);
     }
   }
 

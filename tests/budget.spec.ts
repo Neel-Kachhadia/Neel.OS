@@ -2,7 +2,8 @@
 // (each room at the heaviest room's cost) is reported only. Reveal images load only when an object is revealed.
 // JS: gzip JS at first load at most 190 KB (every script requested before the first idle prefetch of a room's code: the main
 // bundle and the rooms within 2.5 screens); per visit at most 275 KB (interim while the living rooms are built; Neel, 2026-12-11: it is set
-// to the measured size + 10% once all six rooms have their cast). The cast (lib/cast, lib/ring, each room's cast) is never in the first load. LCP is reported against its ceilings (500 ms at 1440, 600 ms at 390); headless and
+// to the measured size + 10% once all six rooms have their cast; branch prototype-feel: 290 KB, Neel 2026-12-14, "quality first", for
+// lib/feel and the illustrated broker, both in BharatTerminal's chunks). The cast (lib/cast, lib/ring, each room's cast) is never in the first load. LCP is reported against its ceilings (500 ms at 1440, 600 ms at 390); headless and
 // parallel runs make it too noisy to gate here, so the headed recordings (scripts/record.mjs) report it against the same ceilings.
 import { test, expect } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
@@ -26,7 +27,7 @@ test('Still tier: under 2 MB for the whole visit, measured', async ({ page }) =>
   expect(Object.keys(scene)).toContain('fleetright');
 });
 
-test('JS per visit: at most 275 KB gzip (interim); LCP reported against its ceiling', async ({ page }, info) => {
+test('JS per visit: at most 290 KB gzip (interim); LCP reported against its ceiling', async ({ page }, info) => {
   test.setTimeout(90000);
   await page.addInitScript(() => { (window as unknown as { __lcp: number }).__lcp = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) (window as unknown as { __lcp: number }).__lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); });
   await page.goto('/?tier=high'); // every room's painter and the poster's code load on a WebGL tier: the heaviest visit
@@ -41,7 +42,7 @@ test('JS per visit: at most 275 KB gzip (interim); LCP reported against its ceil
   const seen = urls;
   info.annotations.push({ type: 'lcp', description: `${Math.round(lcp)} ms (ceiling ${ceiling} ms${lcp > ceiling ? ', OVER' : ''})` });
   console.log(`js: ${seen.length} files, ${(js / 1024).toFixed(1)} KB gzip per visit; LCP ${Math.round(lcp)} ms (ceiling ${ceiling} ms)`);
-  expect(js / 1024).toBeLessThanOrEqual(275);
+  expect(js / 1024).toBeLessThanOrEqual(290);
 });
 
 test('JS at first load: at most 190 KB gzip (the rooms load as they approach)', async ({ page }) => {

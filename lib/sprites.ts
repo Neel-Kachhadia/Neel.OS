@@ -30,6 +30,8 @@ export type Who = {
   child?: boolean;
   /** off the floor (up a ladder): his feet are not where his depth puts them (the test hook window.__feet) */
   raised?: boolean;
+  /** prototype-feel: the light near him, toward the screen's right (+) or left (-), 0..1: he turns his head (and eyes) a little toward it */
+  look?: number;
   kind?: 'kurta' | 'shirt' | 'jacket' | 'sari' | 'boy' | 'conductor'; pose?: 'stand' | 'hold' | 'walk' | 'sit' | 'read' | 'watch' | 'bag' | 'talk' | 'buried' | 'strap';
   face?: number; cloth?: string; cloth2?: string; skin?: string; hair?: string;
   t?: number; seed?: number; phase?: number; mono?: string; chit?: string; seat?: boolean; // seat: false when the painting has the bench
@@ -83,7 +85,7 @@ export function feetAt(phase: number, gait = 1) {
 const HANDS: Record<string, number[][]> = { hold: [[0.19, 0.76], [0.04, 0.5]], strap: [[0.08, 1.1], [0.04, 0.5]], walk: [[-0.1, 0.53], [0.11, 0.55]], stand: [[-0.03, 0.49], [0.05, 0.5]], read: [[0.14, 0.64], [0.16, 0.67]], watch: [[0.13, 0.7], [0.12, 0.66]], talk: [[0.21, 0.7], [0.02, 0.5]], bag: [[0.05, 0.5], [-0.03, 0.51]], sit: [[0.2, 0.52], [0.22, 0.55]], buried: [[0.13, 1.02], [0.2, 0.56]] };
 
 /** Tests only (window.__feet, set by a test; the engine marks a room's surface canvas): where each figure walks, as [room, X, Y, h, walking, seated]. */
-const feet = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => { const t = x as unknown as { __rec?: string; __inv?: DOMMatrix }; if (!t.__rec || !t.__inv) return;
+export const recordFeet = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => { const t = x as unknown as { __rec?: string; __inv?: DOMMatrix }; if (!t.__rec || !t.__inv) return;
   const m = t.__inv.multiply(x.getTransform()), p = m.transformPoint(new DOMPoint(X, Y));
   (window as unknown as { __feet?: unknown[] }).__feet?.push([t.__rec, p.x, p.y, h * Math.hypot(m.b, m.d), w.pose === 'walk', w.pose === 'sit' || w.pose === 'buried', w.child || w.kind === 'boy' ? 'child' : w.raised ? 'raised' : w.kind ?? '']); };
 /**
@@ -91,7 +93,7 @@ const feet = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: W
  * and a walk cycle when pose is 'walk' (phase 0..1 drives the legs, the arms swing against them, the body bobs).
  */
 export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who = {}): Drawn {
-  if (!w.mono) feet(x, X, Y, h, w);
+  if (!w.mono) recordFeet(x, X, Y, h, w);
   // the rim: his silhouette in the warm light, a hair to each side and above, under him
   if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012); x.globalAlpha = a * 0.55 * Math.min(1, w.rim);
     for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d]]) person(x, X + ox, Y + oy, h, { ...w, rim: 0, mono: RIM }); x.globalAlpha = a; }
@@ -151,9 +153,11 @@ export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: num
   const head = () => { poly([[-0.022, 0.83], [0.022, 0.83], [0.02, 0.87], [-0.02, 0.87]], shade(skin)); ell(0.012, 0.915, 0.055, 0.064, skin);
     poly([[0.062, 0.93], [0.08, 0.905], [0.062, 0.9]], skin); ell(-0.012, 0.912, 0.011, 0.016, shade(skin));
     poly([[-0.05, 0.93], [0.06, 0.95], [0.06, 0.975], [0, 0.985], [-0.05, 0.965]], hair);
-    if (!mono) { ell(0.04, 0.922, 0.0075, 0.006, C.ink); poly([[0.032, 0.936], [0.054, 0.94], [0.052, 0.945], [0.03, 0.942]], hair); if (man) poly([[0.03, 0.886], [0.07, 0.888], [0.066, 0.878], [0.034, 0.877]], hair);
+    // (turned a little toward the light: the features slide across the face, the head itself stays)
+    const lk = Math.max(-1, Math.min(1, w.look ?? 0)) * face * 0.012, sh = (p: number[][]) => p.map(([u, v]) => [u + lk, v]);
+    if (!mono) { ell(0.04 + lk * 1.2, 0.922, 0.0075, 0.006, C.ink); poly(sh([[0.032, 0.936], [0.054, 0.94], [0.052, 0.945], [0.03, 0.942]]), hair); if (man) poly(sh([[0.03, 0.886], [0.07, 0.888], [0.066, 0.878], [0.034, 0.877]]), hair);
       // mid-shout: the jaw drops and the mouth opens dark under the moustache
-      const mo = Math.max(0, Math.min(1, w.mouth ?? 0)); if (mo > 0.05) ell(0.05, 0.87 - mo * 0.008, 0.013, 0.004 + mo * 0.012, '#2A1512'); } };
+      const mo = Math.max(0, Math.min(1, w.mouth ?? 0)); if (mo > 0.05) ell(0.05 + lk, 0.87 - mo * 0.008, 0.013, 0.004 + mo * 0.012, '#2A1512'); } };
   // a dhoti: the cloth from the waist to the shins, gathered between the legs, the shins bare below
   const dhoti = () => { if (!w.dhoti || seated) return; const fF = ft ? ft.near.u : 0.04, bF = ft ? ft.far.u : -0.024; poly([[-0.085, 0.52], [0.085, 0.52], [Math.max(fF, bF) + 0.06, 0.13], [(fF + bF) / 2, 0.2], [Math.min(fF, bF) - 0.05, 0.13]], w.dhoti); poly([[-0.02, 0.48], [0.03, 0.48], [0.05, 0.16], [0.0, 0.16]], shade(w.dhoti)); };
   if (kind === 'kurta') { arm(far, shade(cloth)); legs(w.dhoti ? skin : cloth2 === '#1F4B55' ? '#B9C4B0' : cloth2); dhoti(); torso(cloth, 0.3, 0.19, 0.25); arm(near, cloth); head(); if (!w.hat) poly([[-0.055, 0.955], [0.065, 0.955], [0.055, 1.0], [-0.045, 0.995]], C.paper); }
@@ -243,7 +247,7 @@ const figImg = (src: string) => { let i = figImgs.get(src); if (!i) { i = new Im
 export function figure(x: CanvasRenderingContext2D, figs: Figs, key: string | undefined, X: number, Y: number, h: number, w: Who = {}) {
   const f = key ? figs?.[key] : undefined, im = f && !w.mono ? figImg(f.src) : null;
   if (!f || !im) return person(x, X, Y, h, w);
-  feet(x, X, Y, h, w);
+  recordFeet(x, X, Y, h, w);
   const n = f.frames ?? 1, fw = im.naturalWidth / n, fh = im.naturalHeight, [ax, ay] = f.foot ?? [0.5, 1];
   const fr = n > 1 && w.pose === 'walk' ? Math.floor((((w.phase ?? 0) % 1) + 1) % 1 * n) : 0, s = h / (fh * ay);
   const breath = 1 + (w.pose === 'walk' ? 0 : 0.006 * Math.sin(((w.t ?? 0) / 3.6 + hash(w.seed ?? 0, 3)) * Math.PI * 2));

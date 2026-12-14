@@ -12,14 +12,19 @@
  */
 import { createRing, beam, drawBeam, project, type Ring, type RingGeo, type Beam, type Person } from './ring';
 import { person, C, STRIDE, type Pt, type Who } from './sprites';
-import { CastUI, player, beckon, idle, type Cast, type CastCopy, type Field, type Order, type Scene } from './cast';
+import { broker, handPanel } from './broker';
+import { litIn } from './feel';
+import { CastUI, player, beckon, idle, fill, type Cast, type CastCopy, type Field, type Order, type Scene } from './cast';
 import { SCRIPS, fmt, signed, type createSim, type createBoard } from './bharatterminal-sim';
 import { engine } from './engine';
 
 type Sim = ReturnType<typeof createSim>; type Board = ReturnType<typeof createBoard>;
 type P = (p: number[]) => [number, number];
-export type CopyBT = CastCopy & { slip: CastCopy['slip'] & { scrip: string; side: string; buy: string; sell: string; qty: string } };
-const ID = 'bharatterminal', TABLEAU = 12;
+export type CopyBT = CastCopy & { slip: CastCopy['slip'] & { scrip: string; side: string; buy: string; sell: string; qty: string };
+  /** prototype-feel: the close-up's words ({palm}, {fingers}, {side}, {qty}, {scrip}), the palm's two ways, the fingers' counts */
+  panel?: { text: string; in: string; out: string; fingers: string[] } };
+// HERO: the broker drawn as an illustrated figure (lib/broker; prototype-feel), front and centre in the ring
+const ID = 'bharatterminal', TABLEAU = 12, HERO = 10;
 /** The quantities on the slip, and the price step each moves (quarter rupees: 0.25 to 1.00, invented). */
 const QTY = [50, 100, 500, 1000];
 
@@ -30,8 +35,15 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
   let last: { b: number; row: number; side: 1 | -1; q: number; from: number | null; price: number | null; key: string | null } | null = null;
   const reduced = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = () => engine.stages.find((x) => x.scene === ID);
+  // prototype-feel: under the warm light a man turns his head a little toward it, and the one it rests on gets a warm edge
+  // (everyone here can be given an order); nobody while a scene plays
+  const attend = (p: Person, X: number, Y: number, h: number): Partial<Who> | null => {
+    const L = litIn(ID); if (!L || run.busy || p.role !== 'broker') return null;
+    const dx = L.x - X, d = Math.hypot(dx, L.y - (Y - h * 0.55)) / (150 / L.z), k = L.a * Math.max(0, 1 - d / 1.8); if (k <= 0) return null;
+    return { look: Math.sign(dx) * Math.min(1, k * 1.6), rim: Math.max(0, (k - 0.55) * 2.2) };
+  };
   const ringOf = (A: Record<string, unknown> | undefined) => { const geo = A?.ring as RingGeo | undefined; if (!A || !geo) return null; let r = rings.get(A);
-    if (!r) { r = createRing(geo, { brokers: (A.brokers as number) ?? 24 }); for (let i = 0; i < TABLEAU * 30; i++) r.step(1 / 30); rings.set(A, r); } return r; };
+    if (!r) { r = createRing(geo, { brokers: (A.brokers as number) ?? 24, drawers: { [HERO]: broker }, attend }); for (let i = 0; i < TABLEAU * 30; i++) r.step(1 / 30); rings.set(A, r); } return r; };
   // (the ring counts as drawn for a while after its last frame: a slow device's frames come far apart, and the crowd must not flap
   // between the live ring and the painted one, which rebuilds the brokers' buttons)
   // (never on the Still tier: there the order plays as still frames, whatever was last drawn)
@@ -68,8 +80,12 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
     const ha = { face: f, pose: 'stand', gait: 0, phase: 0 } as NonNullable<Person['act']>, ja = { face: -f } as typeof ha, ca = {} as typeof ha;
     if (b && j) { b.act = ha; j.act = ja; }
     const mid = geo ? (geo.x0 + geo.x1) / 2 : 0;
+    const pc = copy.panel, skin = b?.dress.skin;
     return {
       vars,
+      // prototype-feel: the close-up of his hand as he signals (the beat below, 1.4-2.2 s)
+      panel: pc ? { at: 1.55, until: 2.25, draw: (x, w, h, t) => handPanel(x, w, h, { fingers: F, palm, skin, t }),
+        label: fill(pc.text, { ...vars, palm: palm === 'in' ? pc.in : pc.out, fingers: pc.fingers[F - 1] ?? String(F) }) } : undefined,
       beats: [
         // he reads the slip, pad in hand
         [0, 0.6, () => Object.assign(ha, { pad: C.paper, scribble: 0, raise: 0, lean: 0.05 })],
@@ -143,7 +159,27 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
     const p = id === null ? null : r.people[id]; if (!p || !p.walking || p.act || run.busy) return;
     stopId = p.id; stopAt = performance.now() / 1000; p.act = { face: p.face, ...idle(0) };
   }
-  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold, pause, fields, scene, frames: 3, frame };
+  /**
+   * prototype-feel, the room living on its own: slips on the floor stirring in the fans' draught (one lifts, turns and settles now and
+   * then), and the tea boy crossing along the back wall every half minute with his wire carrier of glasses (behind the crowd).
+   */
+  const slips = Array.from({ length: 7 }, (_, i) => ({ u: 0.08 + ((i * 0.37) % 1) * 0.84, v: ((i * 0.61) % 1), ph: i * 2.3, rot: i * 0.9 }));
+  function life(x: CanvasRenderingContext2D, geo: RingGeo, P: P, k: number, now: number) {
+    const far = project(geo.cam, 0, 0, geo.z0)[2] > project(geo.cam, 0, 0, geo.z1)[2] ? geo.z0 : geo.z1, near = far === geo.z0 ? geo.z1 : geo.z0;
+    for (const s of slips) {
+      const X = geo.x0 + (geo.x1 - geo.x0) * s.u, Z = near + (far - near) * s.v, [px, py] = P(project(geo.cam, X, 0, Z)), sc = (P(project(geo.cam, X, geo.hm, Z))[1] - py) * -0.05 * k;
+      const c = ((now * 0.07 + s.ph / 6.3) % 1), lift = c < 0.12 ? Math.sin((c / 0.12) * Math.PI) : 0, turn = s.rot + (c < 0.12 ? (c / 0.12) * 1.6 : 1.6);
+      x.save(); x.translate(px + lift * sc * 1.2, py - lift * sc * 1.6); x.rotate(turn); x.scale(1, 0.45 + 0.4 * lift);
+      x.fillStyle = '#E4E8DA'; x.fillRect(-sc, -sc * 0.7, sc * 2, sc * 1.4); x.strokeStyle = 'rgba(22,32,28,.5)'; x.lineWidth = Math.max(0.6, sc * 0.08); x.strokeRect(-sc, -sc * 0.7, sc * 2, sc * 1.4); x.restore();
+    }
+    const T = 32, c = (now % T) / 13; if (c >= 1) return; // (13 s across, then the wall is empty for the rest of the half minute)
+    const Z = far + (far - near) * 0.12, X = geo.x0 - 0.6 + (geo.x1 - geo.x0 + 1.2) * c, [fx, fy] = P(project(geo.cam, X, 0, Z)), h = (fy - P(project(geo.cam, X, geo.hm, Z))[1]) * 0.72;
+    const d = person(x, fx, fy, h, { kind: 'shirt', cloth: '#D9DFCF', cloth2: '#5B6B5F', skin: '#6E4A30', child: true, pose: 'walk', gait: 1, phase: (X * 1.6) % 1, face: 1, t: now, seed: 41 });
+    // his carrier: a wire frame, six glasses of tea
+    const [hx, hy] = d.near, w = h * 0.16; x.strokeStyle = '#2B2F2A'; x.lineWidth = Math.max(1, h * 0.012); x.strokeRect(hx - w / 2, hy, w, w * 0.45); x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx, hy - w * 0.25); x.stroke();
+    for (let i = 0; i < 3; i++) { x.fillStyle = '#B5793A'; x.fillRect(hx - w / 2 + w * (0.08 + i * 0.31), hy + w * 0.06, w * 0.24, w * 0.34); }
+  }
+  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold, pause, fields, scene, frames: 3, frame, feel: true };
 
   return {
     run, cast, get last() { return last; },
@@ -151,6 +187,7 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
     back(sx: CanvasRenderingContext2D, A: Record<string, unknown>, P: P, k: number, still: boolean, now: number, clockT: number) {
       let bm = beams.get(A); if (!bm) beams.set(A, (bm = ((A.shafts as { q: Pt[]; l: number[] }[] | undefined) ?? []).map((o) => beam(o))));
       bm.forEach((o, i) => drawBeam(sx, o, P, k, 1 + (still ? 0 : 0.2 * Math.sin(now * 0.21 + i * 1.7)), clockT + i * 7));
+      const geo = A.ring as RingGeo | undefined; if (geo && !still) life(sx, geo, P, k, now);
     },
     /** The ring: the crowd and its low rail, stepped unless still (reduced motion: one tableau); a scene playing moves on with it. */
     front(sx: CanvasRenderingContext2D, A: Record<string, unknown>, P: P, k: number, dt: number, still: boolean, clockT: number) {

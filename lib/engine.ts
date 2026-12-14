@@ -34,6 +34,7 @@ uniform sampler2D tFar, tMid, tFront, tFore, tRev, tMask, tSprS, tSprR;
 uniform vec4 uMap, uE, uO01, uO23, uLamp; uniform vec2 uStage; uniform float uHasMid, uHasSpr, uHasFore, uPaint;
 // camera per depth: xy = the image point at the stage's centre (0..1 of the stage), z = 1 / zoom
 uniform vec3 uCFar, uCMid, uCFront, uCFore;
+//<decl>
 const vec3 MID = vec3(.498, .702, .761);
 // the room paints itself in as the iris opens: brush strokes (rows of dragged strokes at a slant, each with a ragged end) over a
 // plain two-tone underpainting; no textures. uPaint 0 = underpainting, 1 = finished.
@@ -45,7 +46,9 @@ float painted(vec2 p) {
 }
 vec2 org(int k) { return k == 0 ? uO01.xy : k == 1 ? uO01.zw : k == 2 ? uO23.xy : uO23.zw; }
 void main() {
-  vec2 s0 = vec2(vUv.x, 1. - vUv.y), s = uCFront.xy + (s0 - .5) * uCFront.z, iu = uMap.xy + s * uMap.zw;
+  vec2 s0 = vec2(vUv.x, 1. - vUv.y);
+  //<uv>
+  vec2 s = uCFront.xy + (s0 - .5) * uCFront.z, iu = uMap.xy + s * uMap.zw;
   vec3 col = texture(tFar, uMap.xy + (uCFar.xy + (s0 - .5) * uCFar.z) * uMap.zw).rgb;
   vec4 m = texture(tMid, uMap.xy + (uCMid.xy + (s0 - .5) * uCMid.z) * uMap.zw); col = mix(col, m.rgb, m.a * uHasMid);
   vec4 f = texture(tFront, iu); col = mix(col, f.rgb, f.a);
@@ -62,8 +65,9 @@ void main() {
   }
   col = mix(col, rv, a); col = mix(col, MID, edge * .85);
   vec4 fo = texture(tFore, uMap.xy + (uCFore.xy + (s0 - .5) * uCFore.z) * uMap.zw); col = mix(col, fo.rgb, fo.a * uHasFore); // props nearest the camera
-  vec2 d = (s0 - uLamp.xy) * uStage; float w = uLamp.w * exp(-dot(d, d) / (uLamp.z * uLamp.z));
-  col = mix(col, col * vec3(1.1, 1.04, .9) + vec3(.035, .02, 0.), w * .55);       // empty areas only warm a little
+  //<col>
+  { vec2 d = (s0 - uLamp.xy) * uStage; float w = uLamp.w * exp(-dot(d, d) / (uLamp.z * uLamp.z));
+  col = mix(col, col * vec3(1.1, 1.04, .9) + vec3(.035, .02, 0.), w * .55); }      // empty areas only warm a little
   if (uPaint < 1.) { float l = dot(col, vec3(.299, .587, .114)); vec3 under = mix(vec3(.086, .2, .216), vec3(.55, .6, .53), step(.42, l)); col = mix(under, col, painted(s0 * uStage)); }
   o = vec4(col, 1.);
 }`;
@@ -78,15 +82,22 @@ const idle = () => new Promise<void>((ok) => { if ('requestIdleCallback' in wind
 const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 2; return c; };
 
 type Obj = { id: string; k: number; e: Spring; o: [number, number]; pinned: boolean; was: boolean; on: boolean };
-class Stage {
+/** prototype-feel (lib/feel): its shader additions and uniforms; the tilt now (-0.5..0.5 each way, toward the pointer); each frame's
+ *  step, the stage's tilt as CSS (setting its tiltInv), and its uniforms for a draw (`on`: this room has the warm light). */
+export type Fx = { glsl: { decl: string; uv: string; col: string }; uniforms: Record<string, { value: unknown }>; t: [number, number];
+  step(dt: number): void; tilt(s: Stage, tx: number, ty: number): string; draw(s: Stage, r: DOMRect, u: Record<string, { value: unknown }>, on: boolean): void };
+export class Stage {
   el: HTMLElement; section: HTMLElement; scene: string; manifest?: Manifest;
   v: 'desktop' | 'phone' = 'desktop'; vr!: Variant; loaded = false; loading = false; near = false; gen = 0;
   tex: { far?: Texture; mid?: Texture; front?: Texture; fore?: Texture; rev?: Texture; mask?: Texture; sprS?: Texture; sprR?: Texture } = {};
   /** camera: dolly and orbit follow scroll through the room; push is an event's push-in toward ev (0..1 of the stage); shot is a
    *  living room's scene framed close (0..1 of the way to `shotZ` times closer, centred on shotAt), held until released */
   cam = { dolly: spring(0, 40, 1), orbit: spring(0, 40, 1), push: spring(0, 160, 0.75), ev: [0.5, 0.5] as [number, number], until: 0,
+    arr: spring(1, 16, 1), // (prototype-feel: the dolly out as the iris opens: 0 in close at the door, 1 the room as framed)
     shot: spring(0, 9, 1), shotAt: [0.5, 0.5] as [number, number], shotZ: 1, c: { far: [0.5, 0.5, 1], mid: [0.5, 0.5, 1], front: [0.5, 0.5, 1], fore: [0.5, 0.5, 1] } as Record<'far' | 'mid' | 'front' | 'fore', number[]>, css: '' };
   camEl: HTMLElement | null = null;
+  /** prototype-feel: screen px (in the stage) to stage px through the tilt (row-major 3x3), or null when untilted */
+  tiltInv: number[] | null = null;
   hit?: { data: Uint8ClampedArray; w: number; h: number };
   objs: Obj[] = []; map: Mapper = { p: () => [0, 0], k: 1, w: 1, h: 1 }; uMap = [0, 0, 1, 1];
   spr?: { s: HTMLCanvasElement; r: HTMLCanvasElement; sx: CanvasRenderingContext2D; rx: CanvasRenderingContext2D; dpr: number };
@@ -114,6 +125,12 @@ class Engine {
   /** after a scene, the lamp reveals nothing until the pointer moves on from where it was (a click on a person never X-rays) */
   calm: { x: number; y: number } | null = null;
   scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0;
+  /** prototype-feel: the rooms that opt in, and lib/feel once one loads it (the warm light, the tilt, the hatching; never on first load) */
+  feel = new Set<string>(); fx?: Fx;
+  setFx(fx: Fx) {
+    this.fx = fx; if (!this.gl || !this.mesh) return; const old = this.program!.uniforms; this.program = this.prog();
+    for (const k in old) if (this.program.uniforms[k]) this.program.uniforms[k].value = old[k].value; this.mesh.program = this.program;
+  }
   manual = false; phone = typeof window !== 'undefined' ? matchMedia('(max-aspect-ratio: 1/1)') : null; frames: number[] = []; listeners = new Set<(t: Tier) => void>();
   /** every automatic step down, with its reason (also logged to the console) */
   downgrades: { from: Tier; to: Tier; reason: string; at: number }[] = [];
@@ -187,15 +204,20 @@ class Engine {
   apply() { this.rm = this.osRm && !this.manual; document.documentElement.classList.toggle('rm', this.rm); this.flushGpu(); }
   gpu() { return this.tier !== 'lite' && !this.rm && !!this.gl; }
 
+  /** The program: the shader, with lib/feel's additions once a room has loaded it. */
+  prog() {
+    const g = this.fx?.glsl, frag = g ? FRAG.replace('//<decl>', g.decl).replace('//<uv>', g.uv).replace('//<col>', g.col) : FRAG;
+    return new Program(this.gl as never, { vertex: VERT, fragment: frag, uniforms: {
+        tFar: { value: this.empty }, tMid: { value: this.empty }, tFront: { value: this.empty }, tFore: { value: this.empty }, tRev: { value: this.empty }, tMask: { value: this.empty }, tSprS: { value: this.empty }, tSprR: { value: this.empty },
+        uMap: { value: [0, 0, 1, 1] }, uCFar: { value: [0.5, 0.5, 1] }, uCMid: { value: [0.5, 0.5, 1] }, uCFront: { value: [0.5, 0.5, 1] }, uCFore: { value: [0.5, 0.5, 1] }, uE: { value: [0, 0, 0, 0] }, uO01: { value: [0, 0, 0, 0] }, uO23: { value: [0, 0, 0, 0] }, uLamp: { value: [0, 0, 1, 0] },
+        uStage: { value: [1, 1] }, uHasMid: { value: 0 }, uHasSpr: { value: 0 }, uHasFore: { value: 0 }, uPaint: { value: 1 }, ...this.fx?.uniforms } });
+  }
   initGL() {
     try {
       this.renderer = new Renderer({ canvas: this.canvas, webgl: 2, alpha: false, antialias: false, powerPreference: 'high-performance' });
       this.gl = this.renderer.gl as unknown as WebGL2RenderingContext;
       this.empty = new Texture(this.gl as never, { image: blank(), generateMipmaps: false });
-      this.program = new Program(this.gl as never, { vertex: VERT, fragment: FRAG, uniforms: {
-        tFar: { value: this.empty }, tMid: { value: this.empty }, tFront: { value: this.empty }, tFore: { value: this.empty }, tRev: { value: this.empty }, tMask: { value: this.empty }, tSprS: { value: this.empty }, tSprR: { value: this.empty },
-        uMap: { value: [0, 0, 1, 1] }, uCFar: { value: [0.5, 0.5, 1] }, uCMid: { value: [0.5, 0.5, 1] }, uCFront: { value: [0.5, 0.5, 1] }, uCFore: { value: [0.5, 0.5, 1] }, uE: { value: [0, 0, 0, 0] }, uO01: { value: [0, 0, 0, 0] }, uO23: { value: [0, 0, 0, 0] }, uLamp: { value: [0, 0, 1, 0] },
-        uStage: { value: [1, 1] }, uHasMid: { value: 0 }, uHasSpr: { value: 0 }, uHasFore: { value: 0 }, uPaint: { value: 1 } } });
+      this.program = this.prog();
       this.mesh = new Mesh(this.gl as never, { geometry: new Triangle(this.gl as never), program: this.program });
       this.resize();
     } catch { this.gl = undefined; this.renderer = undefined; }
@@ -339,9 +361,14 @@ class Engine {
     for (const g of G) for (const a of g.els) { a.style.left = `${g.x}px`; a.style.top = `${g.y}px`; }
   }
 
+  /** A screen point to the stage's own px (prototype-feel: back through the tilt). */
+  untilt(s: Stage, x: number, y: number): [number, number] {
+    const r = s.rect, X = x - r.left, Y = y - r.top, m = s.tiltInv; if (!m) return [X, Y];
+    const w = m[6] * X + m[7] * Y + m[8]; return [(m[0] * X + m[1] * Y + m[2]) / w, (m[3] * X + m[4] * Y + m[5]) / w];
+  }
   /** A screen point to the image (0..1), through the front layer's camera. */
   toImg(s: Stage, x: number, y: number): [number, number] {
-    const r = s.rect, [cx, cy, iz] = s.cam.c.front, qx = cx + ((x - r.left) / r.width - 0.5) * iz, qy = cy + ((y - r.top) / r.height - 0.5) * iz;
+    const r = s.rect, [X, Y] = this.untilt(s, x, y), [cx, cy, iz] = s.cam.c.front, qx = cx + (X / r.width - 0.5) * iz, qy = cy + (Y / r.height - 0.5) * iz;
     return [s.uMap[0] + qx * s.uMap[2], s.uMap[1] + qy * s.uMap[3]];
   }
 
@@ -363,6 +390,7 @@ class Engine {
     // scroll velocity and pointer drive parallax and light, through springs
     const y = scrollY; this.scrollV.target = Math.max(-3000, Math.min(3000, (y - this.lastY) / Math.max(dt, 1e-3))); this.lastY = y; step(this.scrollV, dt);
     this.px.target = this.lamp.on ? this.lamp.x / innerWidth - 0.5 : 0; this.py.target = this.lamp.on ? this.lamp.y / innerHeight - 0.5 : 0; step(this.px, dt); step(this.py, dt);
+    if (this.fx && this.feel.size) this.fx.step(dt);
     const gpu = this.gpu();
     if (gpu && this.renderer) { const gl = this.gl!; gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clearColor(0.765, 0.82, 0.737, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     for (const s of this.stages) {
@@ -372,7 +400,7 @@ class Engine {
       if (s.section.dataset.iris !== undefined) this.stop(s, dt);
       const vis = r.bottom > 0 && r.top < innerHeight; if (!vis || !s.loaded) continue;
       this.camera(s, dt, gpu);
-      const hushed = this.hush.has(s.scene), hit = this.lamp.on && !this.quiet && !this.calm && !hushed ? this.hitAt(s, this.lamp.x, this.lamp.y) : -1;
+      const hushed = this.hush.has(s.scene), hit = this.lamp.on && !this.quiet && !this.calm && !hushed && !this.feel.has(s.scene) ? this.hitAt(s, this.lamp.x, this.lamp.y) : -1; // (a feel room X-rays only on a click or focus)
       for (const o of s.objs) {
         const want = !hushed && (o.pinned || this.focus === o.id || hit === o.k);
         if (want && !o.was && o.e.x < 0.05) { const lx = this.lamp.on || this.lamp.touch ? this.lamp.x : r.left + r.width / 2, ly = this.lamp.on || this.lamp.touch ? this.lamp.y : r.top + r.height / 2; o.o = this.toImg(s, lx, ly); }
@@ -458,22 +486,28 @@ class Engine {
    */
   camera(s: Stage, dt: number, gpu: boolean) {
     const c = s.cam, sec = s.section.getBoundingClientRect(), prog = Math.max(0, Math.min(1, -sec.top / Math.max(innerHeight * 0.5, sec.height - innerHeight)));
+    // (prototype-feel: the room glides after the scroll, critically damped, ~1.4 s to settle)
+    const feel = !!this.fx && this.feel.has(s.scene) && gpu && !this.rm; if (feel && c.dolly.k !== 16) for (const sp of [c.dolly, c.orbit]) Object.assign(sp, { k: 16, c: 8 });
     if (c.push.target > 0 && performance.now() > c.until) Object.assign(c.push, { target: 0, k: 22, c: 2 * Math.sqrt(22) }); // drift back, slower than the push
     c.dolly.target = 0.04 * prog; c.orbit.target = prog * 2 - 1;
-    if (this.rm || !gpu) { c.dolly.x = c.orbit.x = c.push.x = c.shot.x = 0; c.push.target = 0; c.shot.target = 0; } else { step(c.dolly, dt); step(c.orbit, dt); step(c.push, dt); step(c.shot, dt); }
+    c.arr.target = s.iris < 0 ? 1 : s.iris;
+    if (this.rm || !gpu) { c.dolly.x = c.orbit.x = c.push.x = c.shot.x = 0; c.push.target = 0; c.shot.target = 0; c.arr.x = 1; } else { step(c.dolly, dt); step(c.orbit, dt); step(c.push, dt); step(c.shot, dt); step(c.arr, dt); }
     const push = Math.max(0, c.push.x), w = Math.min(1.2, push / 0.15) * 0.5, sh = Math.max(0, Math.min(1, c.shot.x)), shZ = 1 + (c.shotZ - 1) * sh;
     const cx = 0.5 + (c.ev[0] - 0.5) * w + (c.shotAt[0] - 0.5) * sh, cy = 0.5 + (c.ev[1] - 0.5) * w + (c.shotAt[1] - 0.5) * sh;
-    const sv = (this.scrollV.x / 3000) * 0.01, px = this.px.x, py = this.py.x;
+    const sv = (this.scrollV.x / 3000) * 0.01, px = this.px.x, py = this.py.x, [tx, ty] = feel ? this.fx!.t : [0, 0], out = feel ? 1 + 0.18 * (1 - Math.max(0, Math.min(1, c.arr.x))) ** 2 : 1;
+    // (prototype-feel: each depth moves against the pointer by its own px, far 0-4 to near 10-20, and dollies out as the iris opens)
+    const AMP = { far: 2, mid: 5, front: 8, fore: 15 } as const, W = s.rect.width || 1, H = s.rect.height || 1;
     // per depth: dolly strength, extra overscan (so a shift never shows an edge), orbit and pointer drift as a share of the stage
     const D = { far: [0.4, 1.05, -0.006, -0.008], mid: [0.7, 1.025, -0.003, -0.004], front: [1, 1, 0, 0], fore: [1.4, 1.02, 0.012, 0.008] } as const;
     for (const k of ['far', 'mid', 'front', 'fore'] as const) {
-      const [dk, over, orb, pk] = D[k], Z = over * (1 + c.dolly.x * dk) * (1 + push * (k === 'far' ? 0.5 : 1)) * shZ, h = 0.5 / Z;
-      const x = cx + c.orbit.x * orb + px * pk, y = cy + (k === 'front' ? 0 : py * pk + sv * dk);
+      const [dk, over, orb, pk] = D[k], Z = over * (1 + c.dolly.x * dk) * (1 + push * (k === 'far' ? 0.5 : 1)) * shZ * out, h = 0.5 / Z;
+      const x = cx + c.orbit.x * orb + (feel ? (AMP[k] * tx) / W / Z : px * pk), y = cy + (feel ? (AMP[k] * ty * 0.6) / H / Z : 0) + (k === 'front' ? 0 : (feel ? 0 : py * pk) + sv * dk);
       c.c[k] = [Math.max(h, Math.min(1 - h, x)), Math.max(h, Math.min(1 - h, y)), 1 / Z];
     }
     // tags, the ticker and the object buttons sit on the front layer: the same transform, as a CSS matrix
     const [fx, fy, iz] = c.c.front, Z = 1 / iz, css = Z === 1 && fx === 0.5 && fy === 0.5 ? '' : `matrix(${Z.toFixed(4)},0,0,${Z.toFixed(4)},${(s.rect.width * (0.5 - fx * Z)).toFixed(1)},${(s.rect.height * (0.5 - fy * Z)).toFixed(1)})`;
-    if (css !== c.css && s.camEl) { c.css = css; s.camEl.style.transform = css; }
+    const tilt = feel ? this.fx!.tilt(s, tx, ty) : ((s.tiltInv = null), ''), full = tilt && css ? `${tilt} ${css}` : tilt || css;
+    if (full !== c.css && s.camEl) { c.css = full; s.camEl.style.transform = full; }
   }
 
   draw(s: Stage, r: DOMRect, spr: boolean) {
@@ -484,6 +518,7 @@ class Engine {
     u.uMap.value = s.uMap; u.uCFar.value = s.cam.c.far; u.uCMid.value = s.cam.c.mid; u.uCFront.value = s.cam.c.front; u.uCFore.value = s.cam.c.fore;
     u.uE.value = e; u.uO01.value = o.slice(0, 4); u.uO23.value = o.slice(4);
     u.uPaint.value = this.rm || s.iris < 0 ? 1 : Math.min(1, s.iris * 1.25); u.uLamp.value = [(this.lamp.x - r.left) / r.width, (this.lamp.y - r.top) / r.height, 170, this.lamp.on ? 1 : 0]; u.uStage.value = [r.width, r.height];
+    this.fx?.draw(s, r, u, this.feel.has(s.scene) && !this.rm);
     gl.viewport(Math.round(r.left * dpr), Math.round((innerHeight - r.bottom) * dpr), Math.round(r.width * dpr), Math.round(r.height * dpr));
     this.mesh!.draw();
   }

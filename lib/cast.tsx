@@ -30,7 +30,10 @@ import { fill } from './fill';
 export type Beat = [start: number, end: number, pose: (e: number) => void];
 export type Cue = [at: number, fire: () => void];
 /** A scene: `caption` names its ending once the room shows it (null until then); `fallback` names it if `max` passes first. */
-export type Scene = { beats: Beat[]; cues: Cue[]; len: number; max: number; caption: () => string | null; fallback: () => string; vars: Record<string, string>; reset: () => void };
+export type Scene = { beats: Beat[]; cues: Cue[]; len: number; max: number; caption: () => string | null; fallback: () => string; vars: Record<string, string>; reset: () => void;
+  /** prototype-feel: a comic close-up while the scene is between `at` and `until` (s; the scene runs slower meanwhile, so it can be
+   *  seen), drawn into a w x h canvas (CSS px), `t` s since it opened; `label` its words (shown under it and read out) */
+  panel?: { at: number; until: number; draw: (x: CanvasRenderingContext2D, w: number, h: number, t: number) => void; label: string } };
 /** Where a person stands now, in the stage's px: feet and height. `tag`: words lettered on what he holds, shown by his hand before he
  *  is pressed (a chit's amount); `vars`: his own words for the button's name ({who}, {amount}, ...). */
 export type Actor = { id: number; x: number; y: number; h: number; tag?: string; vars?: Record<string, string>; role?: string; walking?: boolean };
@@ -70,12 +73,40 @@ export type Cast = {
   avoid?: () => number[][];
   /** whether person `id` can be called on now (a room whose people come and go: one gone in since his button was last moved cannot) */
   can?: (id: number) => boolean;
+  /** prototype-feel: captions as narration boxes (lib/cast Narr) */
+  feel?: boolean;
 };
 export type CastCopy = {
   group: string; label: string; start: string; frames: string[]; captions: Record<string, string>; link: { href: string; text: string };
   /** the order slip's words (a room whose people take no order, `fields` empty, has none: pressed, one plays the scene at once) */
   slip?: { title: string; head: string; no: string; give: string; close: string; note: string };
 };
+
+/** prototype-feel: the caption's key words: the longest run of figures and capitals ("100 MAHINDRA", "GUESSED"), [start, end). */
+export function keyOf(t: string): [number, number] | null {
+  let best: [number, number] | null = null;
+  for (const m of t.matchAll(/(?:\b(?:[A-Z][A-Z&'.-]+|\d[\d,.]*\d|\d)(?![A-Za-z0-9]) ?)+/g)) { const s = m[0].trimEnd(), a = m.index ?? 0; if (s.length > 1 && (!best || s.length > best[1] - best[0])) best = [a, a + s.length]; }
+  return best;
+}
+/**
+ * prototype-feel: a caption as a narration box. Its whole text is there, at full contrast, from the first frame; an oxblood rule
+ * runs once beneath the line from its first word to the key words (never over a letter) and settles behind them, inking them in
+ * the paper colour. Reduced motion: the key words inked at once.
+ */
+function Narr({ text }: { text: string }) {
+  const k = keyOf(text), bar = useRef<HTMLSpanElement>(null), key = useRef<HTMLElement>(null), [on, setOn] = useState(false);
+  useLayoutEffect(() => {
+    const b = bar.current, m = key.current; setOn(false); if (!b || !m) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('rm')) { setOn(true); return; }
+    // (layout px, unaffected by the box's own scale)
+    const p = m.offsetParent as HTMLElement | null, y0 = (p ? parseFloat(getComputedStyle(p).paddingTop) : 8) + 20, x0 = p ? parseFloat(getComputedStyle(p).paddingLeft) : 10;
+    const a = b.animate([{ transform: `translate(${x0}px, ${y0}px) scaleX(${24 / Math.max(1, m.offsetWidth)})` }, { transform: `translate(${m.offsetLeft}px, ${m.offsetTop + m.offsetHeight - 1}px) scaleX(1)` }],
+      { duration: 900, delay: 250, easing: getComputedStyle(document.documentElement).getPropertyValue('--spring').trim() || 'ease-out', fill: 'both' });
+    b.style.width = `${m.offsetWidth}px`; a.onfinish = () => setOn(true); return () => a.cancel();
+  }, [text]);
+  if (!k) return <>{text}</>;
+  return <><span ref={bar} className="narr-bar" aria-hidden="true" data-on={on || undefined} />{text.slice(0, k[0])}<mark ref={key} className="narr-key" data-on={on || undefined}>{text.slice(k[0], k[1])}</mark>{text.slice(k[1])}</>;
+}
 
 /** How long the camera holds on the scene's ending after the caption (ms), before it eases back out. */
 export const HOLD = 3500;
@@ -95,7 +126,7 @@ export function player() {
     /** Moves the scene on by dt (s). Returns whether it is still playing. */
     tick(dt: number) {
       if (!sc) return false;
-      t += Math.min(dt, 0.1); last = performance.now();
+      const pn = sc.panel; t += Math.min(dt, 0.1) * (pn && t >= pn.at && t < pn.until ? 0.4 : 1); last = performance.now(); // (slower under the close-up)
       sc.beats.forEach(([a, b, f]) => { if (t >= a) f(ease((t - a) / (b - a))); });
       while (fired < sc.cues.length && t >= sc.cues[fired][0]) sc.cues[fired++][1]();
       if (t >= sc.len && (sc.caption() !== null || t >= sc.max)) { stop(); return false; }
@@ -134,6 +165,21 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const playing = useRef(false); playing.current = busy || fr >= 0;
   const seenAt = useRef<number[] | null>(null); // (the caption's person, as last seen: camera px)
   const capT = useRef(0), outT = useRef(0), scene = useRef<Scene | null>(null), [serial, setSerial] = useState('');
+  // prototype-feel: the scene's close-up, open while the scene is in its window (or on its first still frame); Esc puts it away
+  const [pan, setPan] = useState(false), panC = useRef<HTMLCanvasElement>(null), panGone = useRef(false);
+  useEffect(() => {
+    if (!busy) { setPan(false); panGone.current = false; return; }
+    let f = 0; const tick = () => { const p = scene.current?.panel; setPan(!!p && !panGone.current && (fr >= 0 ? fr === 0 : run.t >= p.at && run.t < p.until + 0.15)); f = requestAnimationFrame(tick); };
+    tick(); return () => cancelAnimationFrame(f);
+  }, [busy, fr, run]);
+  useEffect(() => {
+    const c = panC.current, p = scene.current?.panel; if (!pan || !c || !p) return;
+    const still = fr >= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(); let f = 0; setSay(p.label);
+    const draw = () => { const w = c.clientWidth || 240, h = c.clientHeight || 220, d = devicePixelRatio || 1; if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+      const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); p.draw(x, w, h, still ? 2 : (performance.now() - t0) / 1000); if (!still) f = requestAnimationFrame(draw); };
+    draw(); const esc = (e: globalThis.KeyboardEvent) => { if (e.key !== 'Escape') return; panGone.current = true; setPan(false); btns.current.get(who)?.focus({ preventScroll: true }); };
+    addEventListener('keydown', esc); return () => { cancelAnimationFrame(f); removeEventListener('keydown', esc); };
+  }, [pan, fr, who]);
   useEffect(() => { setHost(document.querySelector<HTMLElement>(`[data-stage="${id}"] .cam`)); }, [id]);
 
   // the buttons over the figures, moved with them each frame (the nearer the figure, the higher his button); the slip, the still card
@@ -314,11 +360,12 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     </div>
     <div ref={at} className="cast-at">
       {fr >= 0 && <div className="cast-still" aria-hidden="true"><canvas ref={still} /><span>{fr + 1} / {cast.frames}</span></div>}
-      {cap && <p className="cast-cap">{cap} <a href={copy.link.href} onClick={follow}>{copy.link.text}</a></p>}
+      {cap && <p className="cast-cap" data-narr={cast.feel || undefined}>{cast.feel ? <Narr text={cap} /> : cap} <a href={copy.link.href} onClick={follow}>{copy.link.text}</a></p>}
     </div>
     {/* the scene's words, announced (its own polite region, apart from the room's status line) */}
     <p className="cast-say" aria-live="polite">{say}</p>
     {host.parentElement && createPortal(<>
+      {pan && scene.current?.panel && <figure className="cast-panel" aria-hidden="true"><canvas ref={panC} /><figcaption>{scene.current.panel.label}</figcaption></figure>}
       {open >= 0 && copy.slip && <form ref={slip} id={`${id}-slip`} className="cast-slip" role="dialog" aria-labelledby={`${id}-slip-h`}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } }} onSubmit={(e) => { e.preventDefault(); give(open, order); }}>
         {/* the printed head: the slip's name and its serial number (a new one each slip); its accessible name is the title */}

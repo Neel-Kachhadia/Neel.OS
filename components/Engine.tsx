@@ -7,7 +7,9 @@ export function Engine({ manifests }: { manifests: Manifest[] }) {
   const canvas = useRef<HTMLCanvasElement>(null), ring = useRef<HTMLDivElement>(null);
   useEffect(() => {
     engine.start(canvas.current!, manifests);
-    const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse' || !ring.current) return; ring.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; ring.current.hidden = false; };
+    const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse' || !ring.current) return; ring.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+      // (prototype-feel: over a room with the warm light, the plain cursor; no lamp ring)
+      ring.current.hidden = !!(e.target as Element | null)?.closest?.('[data-feel]'); };
     addEventListener('pointermove', move, { passive: true });
     return () => removeEventListener('pointermove', move);
   }, [manifests]);

@@ -43,6 +43,8 @@ export const bharatterminal = {
       late: 'Your {side} of {qty} {scrip} was struck; the board clerk has not reached its row yet.',
     } as Record<string, string>,
     link: { href: '#bharatterminal-how', text: 'How it works ↓' },
+    // [DRAFT] prototype-feel: the close-up of the broker's hand (COPY_REVIEW.md)
+    panel: { text: 'The hand says it all: {palm} to {side}, {fingers} for {qty} {scrip}.', in: 'palm in', out: 'palm out', fingers: ['one finger', 'two fingers', 'three fingers', 'four fingers'] },
   },
   controls: { mode: 'When a price runs out', cut: 'Cut the feed', restore: 'Restore the feed', limit: 'Exchange rate-limits' },
   modes: { blank: 'Leave it blank (BharatTerminal)', guess: 'Guess a price' },

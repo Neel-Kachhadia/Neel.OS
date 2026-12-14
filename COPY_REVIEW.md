@@ -223,6 +223,7 @@ No dates, trading hours or historical claims appear on any new sign. The handsha
 | bharatterminal.cast.captions.refused | [DRAFT] Your {side} of {qty} {scrip} was struck, but the exchange is refusing fetches: the row stays blank until one succeeds. |
 | bharatterminal.cast.captions.late | [DRAFT] Your {side} of {qty} {scrip} was struck; the board clerk has not reached its row yet. |
 | bharatterminal.cast.link | [DRAFT] How it works ↓ (opens the case's How it works) |
+| bharatterminal.cast.panel (branch prototype-feel) | [DRAFT] The hand says it all: {palm} to {side}, {fingers} for {qty} {scrip}. ({palm}: "palm in" / "palm out"; {fingers}: "one finger" … "four fingers"). The comic close-up of the broker's hand as he signals, under the panel and read out. |
 
 ## Case No. 6 · NeuroFin
 
