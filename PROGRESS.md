@@ -9,6 +9,7 @@
 
 **Open branches**
 - `cast-fleetright`, last commit `422fca0` (2026-12-12). The FleetRight living room is built: travellers, key board, the inspector's stamp, push-in, in-scene controls, captions, tests and docs. CI run 49000693106 on 422fca0 was in progress at the checkpoint, left to finish on its own; result not yet seen. The earlier run on 73658ba failed one test (artc.spec FleetRight room on mobile: duplicate "Slip in a bad plan" name), which 422fca0 fixes; that test passes locally. Run locally with 1 worker against a production build: cast-fr, fleetright-sim, budget, cast and fleetright specs passed (budget after the manifest fix: Still 1941 / 1962 KB desktop / phone; JS first load 189.8 KB of 190, tight). The local run of the room-wide specs (rooms, tags, readability, firstclick, mobile-band, copy, doors, motion) was stopped at the checkpoint before it reported; it has not been run. Not reviewed by Neel. No preview URL sent yet.
+- 2026-12-14: CI run 49001568548 on c070f56 failed one test, containment.spec lite on mobile (scrolled to #fleetright, the stage 0.2 px off). Cause: the phone band's translateY on the stage, which depends on load timing; the test now measures stages without their runtime transform (likely also the earlier #neurofin flake).
 - The other branches still in the local clone (`cast-artc`, `cast-kavachpay`) are fully merged into main.
 
 **Remaining work, in order**
