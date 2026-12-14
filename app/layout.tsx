@@ -23,8 +23,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // the head script adds `js` before hydration (no-JS styles stay server-rendered); only <html> is exempt from the check
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* (and decides on the first-visit loader before the first paint: components/Loader) */}
         {/* and holds a "Ride the tram" click that comes before the ride is wired (components/IntroLife): it rides once it is */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('.ticket-ride');if(a&&!a.hasAttribute('data-glide')&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();window.__ride=1}},true)" }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');(function(H,n){if(location.pathname!=='/'||(navigator.webdriver&&!/[?&]loader/.test(location.search)))return;n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(n&&(n.type==='reload'||n.type==='back_forward'||(n.encodedBodySize>0&&n.transferSize<n.encodedBodySize)))return;H.classList.add('ld','held')})(document.documentElement);document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('.ticket-ride');if(a&&!a.hasAttribute('data-glide')&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();window.__ride=1}},true)" }} />
         {FONTS.map((f) => <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="" />)}
       </head>
       <body>{children}</body>

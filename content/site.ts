@@ -25,6 +25,9 @@ export const tickets = {
   ledger: { big: 'Open the ledger', small: 'the quick read', href: '/ledger' },
 };
 
+/** The first-visit loader (components/Loader) [DRAFT, COPY_REVIEW.md]: the title read out, the counter's name, the way past it. */
+export const loader = { title: 'Neel Kachhadia in The Dalal Street Ledger', label: 'Loading the film', enter: 'Enter now' };
+
 export const hero = {
   summary: 'Neel Kachhadia, a B.Tech student in Mumbai (2024–2028), builds backends that stay correct under load: schedulers, payment limits, market data. Every figure links to its source.',
 };

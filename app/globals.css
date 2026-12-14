@@ -476,3 +476,29 @@ a.plate { text-decoration: none; }
 .cast-cap a { color: var(--oxblood); display: inline-block; min-height: 44px; line-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .cast-cap, .cast-slip { animation: none; } }
 .rm .cast-cap, .rm .cast-slip { animation: none; }
+
+/* The first-visit loader (components/Loader; Neel, 2026-12-14). A dark title card over a flip counter; shown only with html.ld
+   (decided in the head before the first paint); html.held pauses the poster's lettering under it until the card opens on an iris.
+   Paper on ink 13.1:1; brass on ink for the large Devanagari line only. Reduced motion: no flips, no iris. */
+.loader { display: none; }
+.ld .loader { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: clamp(20px, 4vh, 36px); padding: 24px 16px;
+  background: var(--ink); color: var(--paper); text-align: center; }
+.held .painted .pt { animation-play-state: paused !important; }
+.ld-t { display: grid; justify-items: center; gap: 6px; margin: 0; font-family: var(--display); line-height: 1; }
+.ld-name { font-size: clamp(26px, 4.6vw, 54px); letter-spacing: .06em; }
+.ld-in { font: 600 clamp(15px, 1.6vw, 19px)/1 var(--body); letter-spacing: .2em; text-transform: uppercase; }
+.ld-film { font-size: clamp(32px, 7vw, 86px); color: var(--paper); text-shadow: 2px 2px 0 var(--oxblood), 4px 4px 0 var(--oxblood); }
+.ld-deva { font-size: clamp(20px, 3vw, 34px); color: var(--brass); }
+.ld-n { display: flex; gap: 6px; perspective: 400px; }
+.ld-d { position: relative; display: block; width: 1.05ch; padding: 6px 10px 2px; background: #1F3A2E; color: var(--paper); font: 400 clamp(40px, 7vw, 64px)/1 var(--display);
+  box-shadow: 0 3px 0 #0B1611; transform-origin: 50% 50%; }
+.ld-d::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--ink); }
+.ld-d.f { animation: ld-flip .18s var(--ink-in) both; }
+@keyframes ld-flip { from { transform: rotateX(-88deg); } }
+.ld-enter { min-height: 44px; padding: 10px 18px; border: 2px solid var(--paper); background: none; color: var(--paper); font: 600 16px/1 var(--body); letter-spacing: .04em; cursor: pointer; }
+.ld-enter:hover, .ld-enter:focus-visible { background: var(--paper); color: var(--ink); }
+.ld-enter:not([hidden]) { animation: cast-in .4s var(--ink-in) both; }
+@property --ld-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.loader.open { pointer-events: none; animation: ld-iris .9s var(--ink-in) forwards; -webkit-mask: radial-gradient(circle at 50% 42%, transparent var(--ld-r), #000 calc(var(--ld-r) + 1px)); mask: radial-gradient(circle at 50% 42%, transparent var(--ld-r), #000 calc(var(--ld-r) + 1px)); }
+@keyframes ld-iris { to { --ld-r: 150vmax; } }
+@media (prefers-reduced-motion: reduce) { .ld-d.f, .ld-enter:not([hidden]), .loader.open { animation: none; } }

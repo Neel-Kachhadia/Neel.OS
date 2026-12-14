@@ -5,6 +5,7 @@ import { Intro } from '@/components/Intro';
 import { RoomIsland } from '@/components/RoomIsland';
 import { Nav, CaseFile } from '@/components/Site';
 import { CASES } from '@/content/site';
+import { Loader } from '@/components/Loader';
 
 const intro = introM as unknown as Manifest;
 const BUILT = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin'];
@@ -12,6 +13,7 @@ const BUILT = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal'
 export default function Home() {
   return (
     <>
+      <Loader />
       <a className="skip" href="#artc">Skip to the cases</a>
       <Nav />
       {/* the intro's scene comes with the page; the engine fetches the others as their rooms approach (lib/manifests.ts) */}

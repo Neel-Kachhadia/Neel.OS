@@ -295,6 +295,14 @@ Invented period ads matching each case (never a real brand), on a board fixed to
 | ad.bharatterminal | [DRAFT] BHARAT QUOTATIONS · No Guesswork | — |
 | ad.neurofin | [DRAFT] ACCOUNTS & ADVICE · Every Rupee Sorted | — |
 
+## First-visit loader (branch loader) [DRAFT]
+
+| Key | Text |
+|---|---|
+| loader.title (read out; the card's lettering is the same words) | [DRAFT] Neel Kachhadia in The Dalal Street Ledger |
+| loader.label (the counter's name for screen readers) | [DRAFT] Loading the film |
+| loader.enter | [DRAFT] Enter now |
+
 ## Ending
 
 | id | current text | limit |
