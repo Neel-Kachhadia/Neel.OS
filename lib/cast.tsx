@@ -102,7 +102,8 @@ function Narr({ text }: { text: string }) {
     const p = m.offsetParent as HTMLElement | null, y0 = (p ? parseFloat(getComputedStyle(p).paddingTop) : 8) + 20, x0 = p ? parseFloat(getComputedStyle(p).paddingLeft) : 10;
     const a = b.animate([{ transform: `translate(${x0}px, ${y0}px) scaleX(${24 / Math.max(1, m.offsetWidth)})` }, { transform: `translate(${m.offsetLeft}px, ${m.offsetTop + m.offsetHeight - 1}px) scaleX(1)` }],
       { duration: 900, delay: 250, easing: getComputedStyle(document.documentElement).getPropertyValue('--spring').trim() || 'ease-out', fill: 'both' });
-    b.style.width = `${m.offsetWidth}px`; a.onfinish = () => setOn(true); return () => a.cancel();
+    // (inked when the rule arrives, or by the clock if the animation never reports back: a background tab, paused animations)
+    b.style.width = `${m.offsetWidth}px`; a.onfinish = () => setOn(true); const t = setTimeout(() => setOn(true), 1300); return () => { clearTimeout(t); a.cancel(); };
   }, [text]);
   if (!k) return <>{text}</>;
   return <><span ref={bar} className="narr-bar" aria-hidden="true" data-on={on || undefined} />{text.slice(0, k[0])}<mark ref={key} className="narr-key" data-on={on || undefined}>{text.slice(k[0], k[1])}</mark>{text.slice(k[1])}</>;

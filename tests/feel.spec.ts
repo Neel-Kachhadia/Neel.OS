@@ -50,6 +50,7 @@ test('the tilt: with the pointer to a corner the room turns toward it in perspec
 });
 
 test('the order: a close-up of his hand as he signals, its words read out; Esc puts it away; the caption inks its key words', async ({ page }) => {
+  test.setTimeout(120000); // (an order's caption can take up to 24 s: it waits for the board)
   await open(page);
   const phone = (page.viewportSize()?.width ?? 1440) < 500, who = page.locator('#bharatterminal .cast-who[data-id="10"]');
   await who.scrollIntoViewIfNeeded(); if (phone) await who.tap({ force: true }); else await who.click({ force: true });
@@ -64,6 +65,7 @@ test('the order: a close-up of his hand as he signals, its words read out; Esc p
 });
 
 test('reduced motion: the close-up on the first still frame, and the key words inked at once', async ({ page }) => {
+  test.setTimeout(120000);
   await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page);
   const who = page.locator('#bharatterminal .cast-who[data-id="10"]'); await who.scrollIntoViewIfNeeded(); await who.focus(); await page.keyboard.press('Enter');
   const slip = page.getByRole('dialog', { name: bt.cast.slip.title }); await expect(slip).toBeVisible();
