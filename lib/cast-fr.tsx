@@ -15,7 +15,7 @@
  * Loaded with lib/cast as the room approaches, never on first load.
  */
 import { person, figure, C, STRIDE, type Who, type Anchor, type Figs } from './sprites';
-import { CastUI, player, beckon, type Actor, type Cast, type CastCopy, type Scene } from './cast';
+import { CastUI, player, beckon, idle, type Actor, type Cast, type CastCopy, type Scene } from './cast';
 import type { createSim } from './fleetright-sim';
 import { engine } from './engine';
 
@@ -67,7 +67,7 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CopyFR }) {
     const W = s.rect.width, on = (a: Actor) => a.x > 4 && a.x < W - 4;
     if (drawing()) { const out = [...drawn.values()];
       for (const [gid, o] of seen) { if (taken.has(SID + gid)) continue; const [X, Y] = s.map.p([o.x, o.y]), n = nameOf(gid, o); names.set(SID + gid, n);
-        out.push({ id: SID + gid, x: X, y: Y, h: o.h * s.map.k, vars: { who: n }, role: 'street' }); }
+        out.push({ id: SID + gid, x: X, y: Y, h: o.h * s.map.k, vars: { who: n }, role: 'street', walking: o.walking }); }
       return out.filter(on); }
     return people(s.vr?.anchors).map((a, i) => ({ a, i })).filter(({ a }) => a.role?.startsWith('queue.')).map(({ a, i }) => { const [X, Y] = s.map.p([a.x, a.y]);
       return { id: i, x: X, y: Y, h: a.h * s.map.k, vars: words(whoOf(a)) }; }).filter(on);
@@ -181,7 +181,10 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CopyFR }) {
     return out; };
   // (a street guest given a room since his button was last moved has gone in: he can no longer be called on)
   const can = (id: number) => id < SID || taken.has(id) || (seen.has(id - SID) && sim.inStreet(id - SID));
-  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold: () => {}, fields: [], scene: (id) => scene(id), frames: 3, frame, shot, avoid, can };
+  // a walker up the street the visitor's pointer or focus rests on: the street holds him (lib/fleetright-sim pause)
+  let stopped = -1, stoppedAt = 0;
+  const pause = (id: number | null) => { const g = id !== null && id >= SID && !taken.has(id) ? id - SID : -1; stopped = g; stoppedAt = now; sim.pause(g >= 0 ? g : null); };
+  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold: () => {}, pause, fields: [], scene: (id) => scene(id), frames: 3, frame, shot, avoid, can };
 
   return {
     run, cast, get last() { return last; },
@@ -197,7 +200,8 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CopyFR }) {
     /** A guest in the street, as the painter draws him (image px): hidden once taken into a scene; else the cue's rim and gesture. */
     street(gid: number, x: number, y: number, h: number, walking: boolean, dress: Who): Over {
       seen1.set(gid, { x, y, h, walking, dress }); if (taken.has(SID + gid)) return { hide: true };
-      return beckon(cast.beck, SID + gid, -1);
+      // (stopped for the visitor: he waits where he is, glancing up the street and hitching his bag)
+      return stopped === gid ? { ...beckon(cast.beck, SID + gid, -1), ...idle(now - stoppedAt) } : beckon(cast.beck, SID + gid, -1);
     },
     /** Each traveller as the room has him, waiting with his bag (a glance up the street now and then), with the scene's part on top. */
     each(a: Anchor, i: number, o: Over | void): Over {

@@ -12,7 +12,7 @@
  */
 import { createRing, beam, drawBeam, project, type Ring, type RingGeo, type Beam, type Person } from './ring';
 import { person, C, STRIDE, type Pt, type Who } from './sprites';
-import { CastUI, player, beckon, type Cast, type CastCopy, type Field, type Order, type Scene } from './cast';
+import { CastUI, player, beckon, idle, type Cast, type CastCopy, type Field, type Order, type Scene } from './cast';
 import { SCRIPS, fmt, signed, type createSim, type createBoard } from './bharatterminal-sim';
 import { engine } from './engine';
 
@@ -46,7 +46,7 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
   /** Where the brokers stand now: live from the crowd as drawn, or as painted (the Still tier, and before the crowd is first drawn). */
   function actors() {
     const s = stage(); if (!s?.map || s.map.w <= 1) return [];
-    const r = rings.get(s.vr?.anchors); if (r && r === ring && drawing()) return r.people.filter((p) => p.role === 'broker' && p.sh).map((p) => ({ id: p.id, x: p.sx!, y: p.sy!, h: p.sh! }));
+    const r = rings.get(s.vr?.anchors); if (r && r === ring && drawing()) return r.people.filter((p) => p.role === 'broker' && p.sh).map((p) => ({ id: p.id, x: p.sx!, y: p.sy!, h: p.sh!, walking: p.walking }));
     return ((s.vr?.anchors.cast as number[][] | undefined) ?? []).map(([id, x, y, h]) => { const [X, Y] = s.map.p([x, y]); return { id, x: X, y: Y, h: h * s.map.k }; });
   }
   /** The slip open on him: he stops where he is and takes it, pad in hand. */
@@ -135,7 +135,15 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
     if (last2.guessed) { x.fillStyle = C.ox; x.fillRect(w * 0.42, hgt * 0.46, w * 0.3, 14); x.fillStyle = C.paper; x.font = `600 11px ${font}`; x.fillText('GUESSED', w * 0.45, hgt * 0.46 + 7); }
     person(x, w * 0.2, Y, H * 0.8, { kind: 'shirt', face: 1, cloth: C.paper, cloth2: '#1F4B55', skin: '#7A5236', badge: '#A9853F', grip: [w * 0.45, hgt * 0.4], t: 0 });
   }
-  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold, fields, scene, frames: 3, frame };
+  /** A walking broker under the pointer or focus stops where he is until they leave (the ring leaves a man with an act alone). */
+  let stopId = -1, stopAt = 0;
+  function pause(id: number | null) {
+    const r = ring ?? ringOf(stage()?.vr?.anchors); if (!r) return;
+    if (stopId >= 0 && stopId !== holdId && !run.busy && r.people[stopId]) r.people[stopId].act = null; stopId = -1;
+    const p = id === null ? null : r.people[id]; if (!p || !p.walking || p.act || run.busy) return;
+    stopId = p.id; stopAt = performance.now() / 1000; p.act = { face: p.face, ...idle(0) };
+  }
+  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold, pause, fields, scene, frames: 3, frame };
 
   return {
     run, cast, get last() { return last; },
@@ -150,6 +158,8 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
       ring = r; painted = performance.now();
       if (!still) r.step(dt);
       run.tick(dt);
+      // (a broker the visitor's pointer or focus stopped on his way: he waits where he is, a glance up, a hitch of his bag)
+      if (stopId >= 0 && r.people[stopId]?.act && stopId !== holdId && !run.busy) Object.assign(r.people[stopId].act!, idle(performance.now() / 1000 - stopAt));
       for (const p of r.people) { p.cue = p.role === 'broker' && (p.id === lampId || p.id === holdId) ? 1 : 0; p.beck = p.role === 'broker' && !p.act ? beckon(cast.beck, p.id, p.face) : null; }
       r.draw(sx, P, k, clockT);
       (window as unknown as { __ring?: Ring }).__ring = r;

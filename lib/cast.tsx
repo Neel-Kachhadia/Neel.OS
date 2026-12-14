@@ -33,7 +33,11 @@ export type Cue = [at: number, fire: () => void];
 export type Scene = { beats: Beat[]; cues: Cue[]; len: number; max: number; caption: () => string | null; fallback: () => string; vars: Record<string, string>; reset: () => void };
 /** Where a person stands now, in the stage's px: feet and height. `tag`: words lettered on what he holds, shown by his hand before he
  *  is pressed (a chit's amount); `vars`: his own words for the button's name ({who}, {amount}, ...). */
-export type Actor = { id: number; x: number; y: number; h: number; tag?: string; vars?: Record<string, string>; role?: string };
+export type Actor = { id: number; x: number; y: number; h: number; tag?: string; vars?: Record<string, string>; role?: string; walking?: boolean };
+/** A walker stopped by the visitor's pointer or focus: what he does while he waits (a glance up the street, then a hitch of his bag),
+ *  `t` the seconds since he stopped. Every room's paused walker wears it. */
+export function idle(t: number): { pose: 'stand' | 'bag'; lean?: number; face?: number } {
+  const c = t % 4.2; if (c < 1.6) return { pose: 'stand', lean: -0.06 * Math.sin(Math.min(1, c / 0.4) * Math.PI / 2) }; return { pose: 'bag' }; }
 export type Field = { name: string; label: string; kind: 'select' | 'radio'; options: [value: string, label: string][]; value: string };
 export type Order = Record<string, string>;
 /** What a room gives its CastUI. `frame` draws still frame i (of `frames`) of the scene last started into a w x h canvas (CSS px). */
@@ -55,6 +59,8 @@ export type Cast = {
   /** the cue, written by CastUI, read by the room's painter (`beckon`) */
   beck?: Beck;
   actors: () => Actor[]; lamp: (id: number | null) => void; hold: (id: number | null) => void;
+  /** the visitor's pointer (not a touch) or focus rests on walker `id`: he stops in his idle pose (lib/cast idle); null, he walks on */
+  pause?: (id: number | null) => void;
   fields: Field[]; scene: (id: number, order: Order) => Scene; frames: number; frame: (x: CanvasRenderingContext2D, i: number, w: number, h: number) => void;
   /** where the scene happens (image px: x0, y0, x1, y1), framed close while it plays: as close as fits the box, between `min`
    *  (default 1) and `max` (default 2) times */
@@ -109,10 +115,15 @@ if (typeof window !== 'undefined') {
 }
 const hoverless = () => input === 'key' || matchMedia('(hover: none)').matches;
 /** A broker's button over his figure: as wide as him (44 px at least), as tall, stacked by depth. */
-const put = (e: HTMLElement, a: Actor) => { const w = Math.max(44, a.h * 0.42), h = Math.max(44, a.h);
+/** A person's button: his height, a little wider than him; wider still while he walks (a moving target is harder to catch). */
+const wide = (a: Actor) => Math.max(44, a.h * (a.walking ? 0.7 : 0.42));
+const put = (e: HTMLElement, a: Actor) => { const w = wide(a), h = Math.max(44, a.h);
   e.style.transform = `translate(${(a.x - w / 2).toFixed(1)}px, ${(a.y - h).toFixed(1)}px)`; e.style.width = `${w.toFixed(1)}px`; e.style.height = `${h.toFixed(1)}px`; e.style.zIndex = String(Math.round(a.y)); };
 
 export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCopy; cast: Cast; run: ReturnType<typeof player>; live: () => boolean }) {
+  // the walker stopped for the visitor (lib/cast idle): under the resting pointer (found each frame by the place loop) or focused
+  const stopped = useRef(-1), focused = useRef(-1);
+  const want = (b: number) => { if (b === stopped.current || !cast.pause) return; stopped.current = b; cast.pause(b >= 0 ? b : null); };
   const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null), at = useRef<HTMLDivElement>(null), slip = useRef<HTMLFormElement>(null), still = useRef<HTMLCanvasElement>(null);
   const btns = useRef(new Map<number, HTMLButtonElement>()), tags = useRef(''), [, setTagsV] = useState(0);
   const [ids, setIds] = useState<number[]>([]), [cur, setCur] = useState(-1), [open, setOpen] = useState(-1), [who, setWho] = useState(-1);
@@ -132,17 +143,27 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     /** A person always comes before the object behind him: while the lamp is on anyone (who walks in under it, or it on him), it
      *  reveals nothing. Checked each frame, as people move under a still pointer: by geometry, against each person's button box
      *  (as `put` lays it), not by a hit test, which would cost a full layout and hit test of the page every frame. */
+    let hit = -1, at0 = [0, 0];
     const lamp = (A: Actor[]) => { const r = engine.stages.find((x) => x.scene === id)?.rect, L = engine.lamp; let on = false;
       if (L.on && A.length && r && L.y >= r.top && L.y <= r.bottom && L.x >= r.left && L.x <= r.right) {
         const H0 = host.getBoundingClientRect(), Z = H0.width / Math.max(1, host.offsetWidth) || 1, x = (L.x - H0.left) / Z, y = (L.y - H0.top) / Z;
-        on = A.some((a) => { const w = Math.max(44, a.h * 0.42) / 2, h = Math.max(44, a.h); return x >= a.x - w && x <= a.x + w && y >= a.y - h && y <= a.y; }); }
+        const inside = (a: Actor) => { const w = wide(a) / 2, h = Math.max(44, a.h); return x >= a.x - w && x <= a.x + w && y >= a.y - h && y <= a.y; };
+        on = A.some(inside);
+        // a walker under a resting pointer (not a touch) stops; the one already stopped keeps it while the pointer stays on him
+        // (until the pointer moves: a slow frame can draw him a step past where the pointer caught him)
+        if (!L.touch) { const cur = A.find((a) => a.id === stopped.current), still = !!cur && Math.hypot(L.x - at0[0], L.y - at0[1]) < 6;
+          hit = cur && (still || inside(cur)) ? cur.id : (A.filter((a) => a.walking && inside(a)).sort((a, b) => b.y - a.y)[0]?.id ?? -1);
+          if (hit >= 0 && hit !== stopped.current) at0 = [L.x, L.y]; } }
+      // (the keyboard's focus on a walker stops him too, and comes first)
+      want(focused.current >= 0 ? focused.current : hit); hit = -1;
       if (on) engine.quiet = true; else if (over) engine.quiet = false; over = on; };
     const place = () => { raf = requestAnimationFrame(place);
       const A = cast.actors(), b = box.current; if (!b) return lamp([]); seen.current = new Map(A.map((a) => [a.id, a]));
       b.hidden = !A.length; if (!A.length) return lamp(A);
       if (A.length !== btns.current.size || A.some((a) => !btns.current.has(a.id))) setIds((o) => { const n = [...A].sort((p, q) => p.x - q.x).map((a) => a.id); return o.join() === n.join() ? o : n; });
       const tg = A.map((a) => `${a.id}:${a.tag ?? ''}`).join(); if (tg !== tags.current) { tags.current = tg; setTagsV((v) => v + 1); } // (a tag shown or put away)
-      for (const a of A) { const e = btns.current.get(a.id); if (e) put(e, a); }
+      // (a walker stopped for the visitor stays on top: others walking past go behind him, and do not take the pointer from him)
+      for (const a of A) { const e = btns.current.get(a.id); if (e) { put(e, a); if (a.id === stopped.current) e.style.zIndex = '100000'; } }
       lamp(A);
       const me = A.find((a) => a.id === anchor), g = at.current; if (!g) return;
       // (gone from the scene, in at a door: what stands by him stays where he was last seen)
@@ -210,6 +231,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     place(); addEventListener('resize', place); return () => removeEventListener('resize', place);
   }, [open, host]);
 
+  // a walker under the pointer or focus stops for the visitor; walks on when they leave (or he is pressed: the scene has him)
   const close = (refocus: boolean) => { const o = open; if (o < 0) return; setOpen(-1); cast.hold(null); if (refocus) btns.current.get(o)?.focus(); };
   // a tap or click outside the slip closes it (on another broker: that one's slip opens)
   useEffect(() => {
@@ -229,6 +251,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const press = (b: number) => {
     if (run.busy || fr >= 0 || busy) return; // presses during a scene are ignored
     if (!seen.current.has(b) || (cast.can && !cast.can(b))) return; // (gone, in at a door, since his button was last moved)
+    if (stopped.current === b) { stopped.current = -1; focused.current = -1; cast.pause?.(null); } // (pressed: the scene has him now)
     setCur(b); setWho(b);
     if (!cast.fields.length) { give(b, {}); return; }
     if (open === b) { close(true); return; }
@@ -283,7 +306,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       {ids.map((b, i) => { const me = seen.current.get(b); return <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
         aria-label={fill(copy.label, { n: String(i + 1), total: String(ids.length), ...me?.vars })}
         aria-disabled={busy} aria-expanded={cast.fields.length ? open === b : undefined} aria-controls={open === b ? `${id}-slip` : undefined} data-busy={busy} data-id={b} data-role={me?.role}
-        onPointerDown={(e) => { down.current = { id: b, x: e.clientX, y: e.clientY, t: performance.now(), done: false }; }} onClick={() => { if (down.current) down.current.done = true; press(b); }} onKeyDown={(e) => key(e, b)} onPointerEnter={() => cast.lamp(b)} onPointerLeave={() => cast.lamp(null)} onFocus={() => cast.lamp(b)} onBlur={() => cast.lamp(null)}>{me?.tag && <span className="cast-tag" aria-hidden="true">{me.tag}</span>}</button>; })}
+        onPointerDown={(e) => { down.current = { id: b, x: e.clientX, y: e.clientY, t: performance.now(), done: false }; }} onClick={() => { if (down.current) down.current.done = true; press(b); }} onKeyDown={(e) => key(e, b)} onPointerEnter={() => cast.lamp(b)} onPointerLeave={() => cast.lamp(null)} onFocus={() => { cast.lamp(b); if (seen.current.get(b)?.walking) focused.current = b; }} onBlur={() => { cast.lamp(null); if (focused.current === b) focused.current = -1; }}>{me?.tag && <span className="cast-tag" aria-hidden="true">{me.tag}</span>}</button>; })}
     </div>
     <div ref={at} className="cast-at">
       {fr >= 0 && <div className="cast-still" aria-hidden="true"><canvas ref={still} /><span>{fr + 1} / {cast.frames}</span></div>}

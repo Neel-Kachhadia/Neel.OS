@@ -107,20 +107,16 @@ test('the caption never covers the traveller, the desk and its key board, or the
   }
 });
 
-test('the controls are in the scene, in the first view: the crowd, a bad plan, floor 3; the case file follows; they step aside in a scene', async ({ page }) => {
+test('no controls card over the scene: the crowd, a wrong plan and floor 3 are set from the case file below, and the room follows', async ({ page }) => {
   test.setTimeout(90000 * SLOW);
   await open(page);
-  const g = page.getByRole('group', { name: fr.switches.group }), vp = page.viewportSize()!, r = (await g.boundingBox())!;
-  expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(vp.width); expect(r.y).toBeGreaterThanOrEqual(0); expect(r.y + r.height).toBeLessThanOrEqual(vp.height);
-  const crowd = g.getByRole('slider', { name: fr.switches.crowd }), stamp = g.getByRole('button', { name: fr.switches.spoil }), lever = g.getByRole('switch', { name: fr.switches.floor });
-  for (const c of [crowd, stamp, lever]) { const q = (await c.boundingBox())!; expect(q.height).toBeGreaterThanOrEqual(44); expect(q.width).toBeGreaterThanOrEqual(44); }
-  // none of them covers a traveller
-  for (const b of await who(page).all()) { const q = (await b.boundingBox())!; expect(q.x >= r.x + r.width || q.x + q.width <= r.x || q.y >= r.y + r.height || q.y + q.height <= r.y, 'the card over a traveller').toBe(true); }
-  await crowd.focus(); await page.keyboard.press('ArrowRight'); await expect(page.locator('#fleetright').getByRole('slider', { name: fr.controls.crowd, exact: true })).toHaveValue('46');
-  await stamp.click(); await expect(stamp).toHaveAttribute('aria-disabled', 'true');
-  await lever.focus(); await page.keyboard.press('Space'); await expect(lever).toHaveAttribute('aria-checked', 'true'); await expect(page.locator('#fleetright .states')).toContainText('closed');
-  await page.keyboard.press('Space'); await expect(lever).toHaveAttribute('aria-checked', 'false');
-  await ask(page, 1); await expect(g).toBeHidden(); await done(page); await expect(g).toBeVisible({ timeout: 10000 });
+  // (the card on its signpost by the shops is gone: Neel's review, 2026-12-14)
+  await expect(page.locator('#fleetright .switches')).toHaveCount(0);
+  await expect(page.locator('[data-stage="fleetright"]').getByRole('slider')).toHaveCount(0);
+  const file = page.locator('#fleetright');
+  const crowd = file.getByRole('slider', { name: fr.controls.crowd, exact: true }); await crowd.focus(); await page.keyboard.press('ArrowRight'); await expect(crowd).toHaveValue('46');
+  await file.getByRole('button', { name: fr.controls.floor }).click(); await expect(page.locator('#fleetright .states')).toContainText('closed');
+  const spoil = file.getByRole('button', { name: fr.controls.spoil }); await spoil.click(); await expect(spoil).toHaveAttribute('aria-disabled', 'true');
 });
 
 for (const mode of ['reduced', 'still'] as const) test(`${mode === 'reduced' ? 'reduced motion' : 'the Still tier'}: a traveller asking plays as three still frames, then the caption`, async ({ browser }) => {
@@ -145,8 +141,8 @@ test('every guest walking up to the lodge or waiting at its door is a button too
     if (on) { s.__adv ??= s.advance; s.advance = () => {}; } else if (s.__adv) s.advance = s.__adv; }, on);
   // one inside the window, clear of the controls card, and in front at his own point (not behind another traveller)
   const pick = () => street(page).evaluateAll((bs) => bs.map((b) => ({ id: b.dataset.id!, r: b.getBoundingClientRect() })).filter(({ id, r }) => {
-    const c = document.querySelector('#fleetright .fr-switches')?.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.6;
-    return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && !(c && x > c.left && x < c.right && y > c.top && y < c.bottom)
+    const x = r.left + r.width / 2, y = r.top + r.height * 0.6;
+    return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight
       && (document.elementFromPoint(x, y) as HTMLElement | null)?.closest('.cast-who')?.getAttribute('data-id') === id; })
     .map(({ id, r }) => ({ id, x: r.left + r.width / 2, y: r.top + r.height * 0.6, w: r.width, h: r.height, label: document.querySelector(`#fleetright .cast-who[data-id="${id}"]`)!.getAttribute('aria-label') }))[0] ?? null);
   let g: Awaited<ReturnType<typeof pick>> | null = null;
@@ -178,15 +174,14 @@ test('every guest walking up to the lodge or waiting at its door is a button too
 test('a reveal open before a scene closes as it starts and stays closed after it, under the caption; the X-ray tags fit their words', async ({ page }) => {
   test.setTimeout(120000 * SLOW);
   await open(page);
-  // every tag in the room, revealed: each line inside its tag, each tag inside the window and clear of the room's controls card
+  // every tag in the room, revealed: each line inside its tag, each tag inside the window
   await page.locator('#fleetright').getByRole('button', { name: 'Reveal all' }).evaluate((e: HTMLElement) => e.click());
   await expect.poll(async () => Math.min(...(await objs(page)).map((o) => o.e)), { timeout: 5000 }).toBeGreaterThan(0.6);
   await page.waitForTimeout(800);
   const tags = await page.locator('#fleetright .tag.on[data-active=true]').evaluateAll((ts) => ts.map((t) => { const r = t.getBoundingClientRect();
-    const c = document.querySelector('#fleetright .fr-switches')!.getBoundingClientRect(), under = c.width > 0 && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top;
-    return { a: (t as HTMLElement).dataset.anchor, r: [r.left, r.right], vw: innerWidth, under, over: [...t.children].filter((k) => (k as HTMLElement).offsetWidth > 0 && ((k as HTMLElement).scrollWidth > (k as HTMLElement).clientWidth + 1 || k.getBoundingClientRect().width > t.getBoundingClientRect().width)).map((k) => k.textContent) }; }));
+    return { a: (t as HTMLElement).dataset.anchor, r: [r.left, r.right], vw: innerWidth, over: [...t.children].filter((k) => (k as HTMLElement).offsetWidth > 0 && ((k as HTMLElement).scrollWidth > (k as HTMLElement).clientWidth + 1 || k.getBoundingClientRect().width > t.getBoundingClientRect().width)).map((k) => k.textContent) }; }));
   expect(tags.length).toBeGreaterThan(0);
-  for (const t of tags) { expect(t.over, `${t.a}: lines cut off`).toEqual([]); expect(t.under, `${t.a} under the controls card`).toBe(false); expect(t.r[0], `${t.a} off the left`).toBeGreaterThanOrEqual(0); expect(t.r[1], `${t.a} off the right`).toBeLessThanOrEqual(t.vw); }
+  for (const t of tags) { expect(t.over, `${t.a}: lines cut off`).toEqual([]); expect(t.r[0], `${t.a} off the left`).toBeGreaterThanOrEqual(0); expect(t.r[1], `${t.a} off the right`).toBeLessThanOrEqual(t.vw); }
   // Reveal all off, the reception alone pinned (as a click on it leaves it), then a traveller asks
   await page.locator('#fleetright').getByRole('button', { name: 'Cover all' }).evaluate((e: HTMLElement) => e.click());
   await page.evaluate(() => (window as W).__engine.toggle('reception'));
@@ -199,4 +194,69 @@ test('a reveal open before a scene closes as it starts and stays closed after it
   expect(Math.max(...(await objs(page)).map((o) => o.e)), 'a reveal back under the caption').toBeLessThan(0.05);
   await expect(page.locator('#fleetright .tag.on[data-active=true]')).toHaveCount(0);
   await expect(page.locator('#fleetright').getByRole('button', { name: 'Reveal all' })).toBeVisible();
+});
+
+// Neel's review (2026-12-14): a moving person is hard to catch. The pointer (not a touch) or the keyboard's focus resting on a walker
+// stops him where he is, in his idle pose (a glance up, a hitch of his bag); he walks on when it leaves. His button is wider while he
+// walks. (lib/cast: every room's walkers.)
+test('a guest walking up the street stops for the pointer resting on him, and walks on when it leaves; his button is wider while he walks', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile-390', 'a mouse resting on him: the desktop');
+  test.setTimeout(120000 * SLOW);
+  await open(page);
+  type S = { set: (o: { load: number }) => void; advance: (t: number) => void; __adv?: (t: number) => void; pause: (id: number | null) => void; view: () => { walking: { id: number; p: number }[] } };
+  await page.evaluate(() => { const w = window as unknown as { __frSim: S; __calls: (number | null)[] }; w.__frSim.set({ load: 1 }); w.__calls = [];
+    const was = w.__frSim.pause; w.__frSim.pause = (id) => { w.__calls.push(id); was(id); }; });
+  // the street's clock held while the pointer is put on him (a slow machine draws a walker a stride on each frame), then let go
+  const hold = (on: boolean) => page.evaluate((on) => { const s = (window as unknown as { __frSim: S }).__frSim; if (on) { s.__adv ??= s.advance; s.advance = () => {}; } else if (s.__adv) s.advance = s.__adv; }, on);
+  const p = (gid: number) => page.evaluate((gid) => (window as unknown as { __frSim: S }).__frSim.view().walking.find((g) => g.id === gid)?.p ?? -1, gid);
+  let g: { id: string; x: number; y: number; w: number; h: number } | null = null;
+  for (let tries = 0; tries < 20 && !g; tries++) {
+    await page.waitForTimeout(800); await hold(true); await page.waitForTimeout(300);
+    // one well up the street, in the window, nobody over him
+    g = await page.locator('#fleetright .cast-who[data-role="street"][aria-label*="walking"]').evaluateAll((bs) => bs.map((b) => ({ id: b.dataset.id!, r: b.getBoundingClientRect() }))
+      .filter(({ id, r }) => r.width > 0 && r.left > 20 && r.right < innerWidth - 20 && r.top > 0 && r.bottom < innerHeight && (document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.6) as HTMLElement | null)?.closest('.cast-who')?.getAttribute('data-id') === id)
+      .sort((a, b) => b.r.left - a.r.left).map(({ id, r }) => ({ id, x: r.left + r.width / 2, y: r.top + r.height * 0.6, w: r.width, h: r.height }))[0] ?? null);
+    if (!g) await hold(false);
+  }
+  expect(g, 'a guest walking up the street').not.toBeNull();
+  expect(g!.w, 'a walker\'s button is wider than a standing man\'s').toBeGreaterThanOrEqual(Math.max(44, g!.h * 0.65));
+  const gid = +g!.id - 10000;
+  await page.mouse.move(g!.x - 3, g!.y); await page.mouse.move(g!.x, g!.y); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { __calls: (number | null)[] }).__calls.at(-1)), 'stopped under the pointer').toBe(gid);
+  // the clock running again: he stays where he stopped while the pointer rests on him
+  await hold(false); const p0 = await p(gid); await page.waitForTimeout(1500);
+  expect(await p(gid), 'still where he stopped').toBeCloseTo(p0, 3);
+  // the pointer away: he walks on
+  await page.mouse.move(4, 300);
+  await expect.poll(() => p(gid), { timeout: 8000 * SLOW }).not.toBeCloseTo(p0, 3);
+});
+
+test('a tap does not stop a walker (a tap is instant): he is pressed at once; keyboard focus stops one', async ({ page }, info) => {
+  test.setTimeout(90000 * SLOW);
+  await open(page);
+  type S = { set: (o: { load: number }) => void; advance: (t: number) => void; __adv?: (t: number) => void; pause: (id: number | null) => void };
+  await page.evaluate(() => { const w = window as unknown as { __frSim: S; __calls: (number | null)[] }; w.__frSim.set({ load: 1 }); w.__calls = [];
+    const was = w.__frSim.pause; w.__frSim.pause = (id) => { w.__calls.push(id); was(id); }; });
+  const hold = (on: boolean) => page.evaluate((on) => { const s = (window as unknown as { __frSim: S }).__frSim; if (on) { s.__adv ??= s.advance; s.advance = () => {}; } else if (s.__adv) s.advance = s.__adv; }, on);
+  const calls = () => page.evaluate(() => (window as unknown as { __calls: (number | null)[] }).__calls.filter((x) => x !== null));
+  let g: { id: string; x: number; y: number } | null = null;
+  for (let tries = 0; tries < 20 && !g; tries++) {
+    await page.waitForTimeout(800); await hold(true); await page.waitForTimeout(300);
+    g = await page.locator('#fleetright .cast-who[data-role="street"][aria-label*="walking"]').evaluateAll((bs) => bs.map((b) => ({ id: b.dataset.id!, r: b.getBoundingClientRect() }))
+      .filter(({ id, r }) => r.width > 0 && r.left > 4 && r.right < innerWidth - 4 && r.top > 0 && r.bottom < innerHeight && (document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.6) as HTMLElement | null)?.closest('.cast-who')?.getAttribute('data-id') === id)
+      .map(({ id, r }) => ({ id, x: r.left + r.width / 2, y: r.top + r.height * 0.6 }))[0] ?? null);
+    if (!g) await hold(false);
+  }
+  expect(g, 'a guest walking up the street').not.toBeNull();
+  if (info.project.name === 'mobile-390') {
+    // a tap: no stop, he is pressed and his scene plays
+    await page.touchscreen.tap(g!.x, g!.y); await hold(false);
+    await expect.poll(() => busy(page)).toBe(true);
+    expect(await calls(), 'a tap stopped him first').toEqual([]);
+  } else {
+    // keyboard focus on him: he stops
+    await page.locator(`#fleetright .cast-who[data-id="${g!.id}"]`).focus(); await page.waitForTimeout(400);
+    expect((await calls()).at(-1), 'stopped by focus').toBe(+g!.id - 10000);
+    await page.locator(`#fleetright .cast-who[data-id="${g!.id}"]`).blur(); await hold(false);
+  }
 });

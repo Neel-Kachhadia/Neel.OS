@@ -66,7 +66,7 @@ export function createSim() {
   let verdict = { rules: { beds: true, n1: true, wings: true } as Record<Rule, boolean>, at: -1e9, bad: null as Rule | null, shown: current };
   const rate = () => RATE[0] + (RATE[1] - RATE[0]) * s.load;
   /** travellers checked in at the desk (times): each one more guest expected, for a while */
-  const booked: number[] = [], held = new Map<number, Guest>();
+  const booked: number[] = [], held = new Map<number, Guest>(); let paused = -1;
   const expected = () => rate() * STAY + booked.length;
   const need = () => needed(expected());
   /** The keys on the manager's board: beds the plan in force keeps free even with any one floor closed, after the guests expected. */
@@ -96,7 +96,9 @@ export function createSim() {
   function advance(to: number) {
     const h = 1 / 60;
     while (t < to) {
-      t = Math.min(to, t + h);
+      const t0 = t; t = Math.min(to, t + h);
+      // (a walker the visitor rests the pointer on stands where he is: his arrival moves on with the clock)
+      if (paused >= 0) { const g = guests.find((x) => x.id === paused); if (g && g.atDoor > t0) g.atDoor += t - t0; }
       while (booked.length && t - booked[0] > BOOKED) booked.shift();
       if ((dirty || need() !== planNeed || s.out !== planOut) && t - lastPlan > REPLAN) replan();
       rooms.forEach((r) => { if (r.state === 'opening' && t - r.t >= OPEN_T) r.state = 'open'; if (r.state === 'closing' && r.beds.every((g) => g === null)) { r.state = 'dark'; r.t = t; } });
@@ -125,6 +127,8 @@ export function createSim() {
      *  no longer has him. Returns whether he was there. */
     take(id: number) { const i = guests.findIndex((g) => g.id === id && g.room === undefined && g.left === undefined); if (i < 0) return false;
       held.set(id, guests[i]); guests.splice(i, 1); const q = queue.findIndex((g) => g.id === id); if (q >= 0) queue.splice(q, 1); return true; },
+    /** A guest walking up the street stops where he is (the pointer or the keyboard's focus rests on him), until `null`. */
+    pause(id: number | null) { paused = id ?? -1; },
     /** Whether a guest is still in the street (not yet in a room): the cast can call on him. */
     inStreet(id: number) { return guests.some((g) => g.id === id && g.room === undefined && g.left === undefined); },
     /** A guest the cast took who found no room: back at the door, waiting with the others. */
