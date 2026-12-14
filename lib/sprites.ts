@@ -28,6 +28,8 @@ export const SKIN = ['#6B4630', '#7A5236', '#5C3D2A', '#86603F'];
 export type Who = {
   /** a child (an errand boy in a kurta): smaller than the grown people at his depth */
   child?: boolean;
+  /** off the floor (up a ladder): his feet are not where his depth puts them (the test hook window.__feet) */
+  raised?: boolean;
   kind?: 'kurta' | 'shirt' | 'jacket' | 'sari' | 'boy' | 'conductor'; pose?: 'stand' | 'hold' | 'walk' | 'sit' | 'read' | 'watch' | 'bag' | 'talk' | 'buried' | 'strap';
   face?: number; cloth?: string; cloth2?: string; skin?: string; hair?: string;
   t?: number; seed?: number; phase?: number; mono?: string; chit?: string; seat?: boolean; // seat: false when the painting has the bench
@@ -83,7 +85,7 @@ const HANDS: Record<string, number[][]> = { hold: [[0.19, 0.76], [0.04, 0.5]], s
 /** Tests only (window.__feet, set by a test; the engine marks a room's surface canvas): where each figure walks, as [room, X, Y, h, walking, seated]. */
 const feet = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => { const t = x as unknown as { __rec?: string; __inv?: DOMMatrix }; if (!t.__rec || !t.__inv) return;
   const m = t.__inv.multiply(x.getTransform()), p = m.transformPoint(new DOMPoint(X, Y));
-  (window as unknown as { __feet?: unknown[] }).__feet?.push([t.__rec, p.x, p.y, h * Math.hypot(m.b, m.d), w.pose === 'walk', w.pose === 'sit' || w.pose === 'buried', w.child || w.kind === 'boy' ? 'child' : w.kind ?? '']); };
+  (window as unknown as { __feet?: unknown[] }).__feet?.push([t.__rec, p.x, p.y, h * Math.hypot(m.b, m.d), w.pose === 'walk', w.pose === 'sit' || w.pose === 'buried', w.child || w.kind === 'boy' ? 'child' : w.raised ? 'raised' : w.kind ?? '']); };
 /**
  * A person standing (or seated) with feet at (X, Y), h px tall. Alive: breathing (shoulders and head rise ~1.2% on a ~3.6 s cycle),
  * and a walk cycle when pose is 'walk' (phase 0..1 drives the legs, the arms swing against them, the body bobs).

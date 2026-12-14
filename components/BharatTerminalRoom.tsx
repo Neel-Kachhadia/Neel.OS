@@ -124,7 +124,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
         const toSlot = c.tile >= 0 ? (v.tiles[c.tile].col === 5 ? 3 : 2) : c.pos, face = walking ? (toSlot > c.pos ? 1 : -1) : hd ? Math.sign(hd[0] - X) || -1 : -1;
         const lean = hd ? Math.min(0.35, Math.max(0, (Math.abs(hd[0] - X) - hC * 0.3) / (hC * 0.6))) : 0;
         const gap = Math.abs(P([slots[s1][0], slots[s1][1]])[0] - P([slots[s0][0], slots[s0][1]])[0]) || 1;
-        figure(sx, A.figures as Figs, 'clerk', X, Y, hC, { kind: 'shirt', pose: walking ? 'walk' : 'stand', phase: walking ? (c.walked * gap) / (STRIDE * hC) : 0, gait: walking ? 1 : 0, face, lean, grip: hd ?? undefined, skin: '#7A5236', cloth: C.paper, cloth2: '#1F4B55', badge: '#A9853F', t: clockT, seed: 41 });
+        figure(sx, A.figures as Figs, 'clerk', X, Y, hC, { kind: 'shirt', pose: walking ? 'walk' : 'stand', phase: walking ? (c.walked * gap) / (STRIDE * hC) : 0, gait: walking ? 1 : 0, face, lean, grip: hd ?? undefined, skin: '#7A5236', cloth: C.paper, cloth2: '#1F4B55', badge: '#A9853F', t: clockT, seed: 41, raised: c.up > 0.02 });
       }
 
       // the clock: hours and minutes of the (compressed) session; while the exchange refuses, a card swings under it

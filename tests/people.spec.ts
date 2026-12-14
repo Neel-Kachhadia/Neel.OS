@@ -74,7 +74,7 @@ test.describe('everyone at a depth is the same height', () => {
     const { fs } = await figures(page, room, 2500);
     // grown people standing or walking, one sample each (a figure drawn every frame is the same person)
     const seen = new Map<string, F>();
-    for (const f of fs) if (!f.sit && f.kind !== 'child') seen.set(`${Math.round(f.x / 6)}|${Math.round(f.y / 3)}`, f);
+    for (const f of fs) if (!f.sit && f.kind !== 'child' && f.kind !== 'raised') seen.set(`${Math.round(f.x / 6)}|${Math.round(f.y / 3)}`, f);
     const ps = [...seen.values()];
     expect(ps.length, 'people in the room').toBeGreaterThan(0);
     // the height each depth gives: a line through (feet y, height) of everyone, fitted by least squares; one depth only, their median

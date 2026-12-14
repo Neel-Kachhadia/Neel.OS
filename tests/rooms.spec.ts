@@ -35,7 +35,7 @@ const early = (page: Page) => page.evaluate(() => (window as any).__early as str
 const live = (page: Page) => page.evaluate(() => Object.keys((window as any).__rooms?.live ?? {}));
 
 test('scrolling through: each room is live before its iris opens; islands hydrate in place, without errors; no layout shift', async ({ page }) => {
-  test.setTimeout(120000 * SLOW);
+  test.setTimeout(180000 * SLOW); // (3.4-6+ min on CI's software GL, by the runner)
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/GL Driver|WebGL/.test(m.text())) errors.push(m.text()); });
   await watchIris(page);
   // layout shift, the navbar included (its case-name slot and Effects control keep their width from the first paint)
