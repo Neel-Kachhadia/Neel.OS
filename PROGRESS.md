@@ -16,6 +16,7 @@
   3. A scene closes any reveal open in the room as it starts (unpinned, Reveal all off; lib/cast, every room); new ones stay hushed until it ends. The reception tag was covered by the in-scene controls card: the card now keeps clear of every X-ray tag; tags size to their longest line (`width: max-content`).
   4. "Slip in a bad plan" → "Hand the inspector a wrong plan" (plate, card, live lines; [DRAFT]).
   Tests in cast-fr.spec.ts at both widths.
+  Then (Neel): a name placed mid-sentence in a caption starts lowercase ("so the traveller in the jacket took it"), every room: lib/fill.ts, tests/fill.spec.ts. Local runs skipped while memory is low; CI only.
 - The other branches still in the local clone (`cast-artc`, `cast-kavachpay`) are fully merged into main.
 
 **Remaining work, in order**

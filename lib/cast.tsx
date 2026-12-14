@@ -25,6 +25,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { engine } from './engine';
+import { fill } from './fill';
 
 export type Beat = [start: number, end: number, pose: (e: number) => void];
 export type Cue = [at: number, fire: () => void];
@@ -73,8 +74,7 @@ export type CastCopy = {
 /** How long the camera holds on the scene's ending after the caption (ms), before it eases back out. */
 export const HOLD = 3500;
 const ease = (e: number) => (e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e));
-/** "{side} of {qty}" with the order's words. */
-export const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k: string) => v[k] ?? m);
+export { fill };
 
 /** Runs one scene at a time on the room's clock. */
 export function player() {
