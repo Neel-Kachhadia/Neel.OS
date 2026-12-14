@@ -1,5 +1,92 @@
 # PROGRESS
 
+## Checkpoint — 14 Dec 2026
+
+Tag `checkpoint-2026-12-14` on main. Nothing is running locally (no servers, test runs or CI watchers); CI runs on GitHub were left to finish.
+
+**Live on main and production** (https://neelkachhadia.vercel.app):
+- BharatTerminal living room: merge `7a53a14`.
+- ARTC living room: fast-forward to `6d82d57`.
+- KavachPay living room: merge `ac451a0`.
+- FleetRight living room: fast-forward to `7ef332b` (CI run 49297060076 green; production deploy 8537238099).
+- Hero credits: merge `47b5e5f`; the fix where the case names printed over "Written, directed and built by": `344ee2a`.
+- Main's last commit before this checkpoint: `94c2037` (PROGRESS: FleetRight merged; Neel's notes for InferScale and NeuroFin).
+
+**Open branches** (neither is merged; both wait for Neel):
+- `prototype-feel` (BharatTerminal only). Last commit `61195a4`. CI: run 49328999311 running at checkpoint time. The run before it, on `8764c2e`, had shards 2 and 4 green and one test failure (a race in feel.spec, fixed in `61195a4`); its shard 1 had not finished. Preview: https://neel-8dnra8nlc-kachhadianeel155-9935s-projects.vercel.app (add `?lamp` for the room as on main).
+  - Built:
+    - hover light in place of the lamp (warm light ~150 px, relief on the paint on High, 0.6 s trail, touch glow, light rests on keyboard focus; X-ray only on click or focus; heads turn toward the light; warm edge on the broker under it);
+    - motion: the room glides after the scroll (~1.4 s), tilts 2.5° toward the pointer with parallax by depth (2–15 px), dollies out as its iris opens; living loops: a tea boy crossing the back wall, slips stirring, dust in the beams;
+    - woodcut hatching on the painting's darker tones (lib/feel, loaded with the room, never on first load; off on software GL);
+    - the illustrated test broker (lib/broker: bone rig, IK, three-quarter head with features, jointed fingers for the bid signs, kurta and dhoti with folds, form-following hatching) as broker 10;
+    - the comic close-up of his hand during the order's signal (scene slows under it; Esc closes; announced in the live region, no sound);
+    - narration-box captions (oxblood rule runs to the key words and inks them); slip, caption and close-up pop on a ζ 0.7 spring.
+  - Costs: first-load JS 189.9 KB gzip (limit 190, unchanged); per visit 279.2 KB on a branch-only cap of 290 KB (was 275); images +0; frames on the RTX 4060 (headed, 240 Hz) sweeping the light: median 4.2 ms, p95 8.4 ms, worst 12.7 ms. The Mid tier was not measured.
+  - Honest assessment: at room size the broker holds up as an illustrated figure, but up close the hands look stylised (squarish palms, sausage fingers), about the limit of code drawing; and his detail clashes with the block crowd around him.
+  - Left: Neel's review; then whatever the art decision implies; then, if adopted, CLAUDE.md updated for the hover light.
+- `loader`. Last commit `d494dae`. CI: run 49314973909 red. Shards 2 and 4 passed; shard 3 passed on re-run; shard 1 failed on re-run with two timing failures in tests the branch does not touch (cast-fr camera push 0.837 < 0.9; cast.spec "placed over their figures"). Its first attempt hit the 45-min job limit while both branches shared runners. Preview: https://neel-4af8s7r2t-kachhadianeel155-9935s-projects.vercel.app (the loader shows on `/` on a first, uncached visit).
+  - Built: a title card with a flip counter of the first screen's real downloads, opening on an iris into the held title sequence; CLAUDE.md names the exception; PRIVACY.md audit.
+  - **The concept has changed.** The title card is to be replaced by "How the Investigator began" (below). Plan only: do not build until Neel decides the people-art question. Keep the branch as the base (its real progress tracking, held title sequence and iris carry over).
+
+**"How the Investigator began" (Neel, 2026-12-14; plan only, [DRAFT] text, Neel rewrites).** A comic-book backstory opening for the main character (the Investigator is Neel) that plays while the site loads, in the new ink/woodcut style: comic panels that slide in with weight, narration boxes (small caps, one key word in red), like santionispirits.com's story pages.
+1. Wide: Bombay, Dalal Street, crowds, trams, the share bazaar. "In Bombay, every rupee passes through one street."
+2. Close-up: a young man's eyes with the price board reflected in them. "Everyone watched the board. He watched what happened behind it."
+3. Three quick inset panels: a clock past its hour, a receipt stamped twice, a telegram never answered. "A trade that came late. A payment made twice. A request that never came back."
+4. He reaches for the forensic lamp; its warm light clicks on (the same hover light used on the site). "Nobody asked why. So he did."
+5. He opens a red ledger and writes the first entry. "Six cases. Every figure traced to its source."
+6. Title: he puts on his hat and walks toward the tram stop; "NEEL KACHHADIA in THE DALAL STREET LEDGER" with the Devanagari line; the iris opens into the site.
+
+Rules (Neel's):
+- About 12–15 s on a first visit, one panel at a time, never cut short when loading finishes. If loading is slower, the last panel idles (he waits at the tram stop, checks his watch) until done.
+- Real loading progress shown quietly as a comic page number ("PAGE 1 … 6"), with an accessible name for screen readers.
+- "Skip" (Enter/Esc) appears only once loading is done.
+- First visit only; returning visitors, /ledger and case URLs go straight in (strictly necessary storage flag, no consent needed).
+- Silent. Reduced motion: the panels as stills, ~2 s each, no camera moves.
+- No invented achievements; the backstory stays true to Neel's real interest (backends that stay correct under load).
+
+Points raised with the storyboard (sent 14 Dec), for Neel to settle before the build:
+- Skip only after loading vs WCAG 2.2.2 (moving content over 5 s needs a way to stop it): the recommendation was Skip visible from the start.
+- A "seen it" flag is not clearly strictly necessary under ePrivacy: the recommendation was the loader branch's cache detection (nothing stored), or a visitor-set "Don't show this again".
+- Panel 3's "a payment made twice" does not match KavachPay's case (an overspending agent stopped by a hard limit); check against the README.
+- Panel 4 depends on adopting the hover light.
+- His look: Neel's likeness or a generic investigator; fedora or Gandhi cap.
+- The panel 2 eyes and panel 4–5 hands need the illustrator.
+- Story art must load first and stay small (~300 KB).
+
+**Decisions made:**
+- No cookie banner. PRIVACY.md (on `loader`): no cookies, no analytics, no third-party requests; one localStorage key (the visitor's own tier choice) and two sessionStorage keys (the end poster).
+- Scroll stays native; only the room (camera, layers, light) glides after it.
+- The travelling red highlight in captions is within the rules (not scroll-driven, full contrast from the start).
+- Quality over cost: budgets may rise; first-load JS stays ≤ 190 KB.
+- Controls live in the case files, not in the scenes.
+- Recorded for after the rooms: the BSE membership card easter egg, Bombay time / My time, Bombay seasons (section "After the six living rooms" below).
+
+**Open decisions waiting for Neel:**
+1. People art: code-drawn illustrated, illustrator-drawn, or a mix (code crowds + illustrated close-ups).
+2. Adopting the hover light in place of the lamp site-wide.
+3. His real "why" for the backstory narration.
+
+**Remaining work, in order:**
+1. Neel's prototype review (prototype-feel preview).
+2. The art decision.
+3. Convert the rooms to the new feel.
+4. InferScale room, including its empty-foreground note (bottom ~40% empty floor: a type case or a desk with galley proofs, or a tighter frame).
+5. NeuroFin room, including the Christmas calendar (Diwali or month only), period-scale amounts (a salary of a few hundred rupees, fares in rupees and paise) and the cut-off customer.
+6. The backstory loader.
+7. Time of day, seasons, settings panel, membership card.
+8. Copy review of all [DRAFT] text.
+9. Performance polish.
+
+**Worth knowing:**
+- Known flaky under CI load: cast-fr.spec "a scene: the camera pushes in…" (camera push and ease-out thresholds); cast.spec's BharatTerminal tests at "placed over their figures"; cast.spec "reduced motion: an order plays as three still frames"; motion.spec "a wheel tick glides" (phone). Re-run the failed shards before treating them as real.
+- The long rooms and tram specs need generous CI time limits (rooms.spec 180 s × SLOW; tram.spec 900 s on CI); runner speed varies from 3.4 to over 6 min for the same spec. Two branches' runs at once slow every shard; a shard can hit the 45-min job limit.
+- CI has no GPU (SwiftShader). Anything per pixel must stay off on software GL (lib/tier `software()`), or the page stops answering.
+- ogl sets an array uniform only from a plain Array, never a Float32Array.
+- `gh run watch` on two runs at once tripped GitHub's secondary rate limit; check runs with single calls.
+- Local test servers: stop the `next start` node process as well as its npx wrapper, or port 3100 stays taken.
+
+**Next step to resume with:** check CI run 49328999311 (prototype-feel, `61195a4`) and re-run loader's failed shard 1 (run 49314973909). Fix any real failures. Send Neel both preview URLs when green, then wait for his prototype review and the people-art decision. Do not merge without his OK.
+
 ## Checkpoint — 12 Dec 2026
 
 **Live on main** (tag `checkpoint-2026-12-12` = `ac451a0`; production https://neelkachhadia.vercel.app, deploy of ac451a0 confirmed, /kavachpay 200):
