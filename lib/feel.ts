@@ -12,6 +12,7 @@
  * The parallax between depths, the glide after the scroll and the dolly out as the iris opens are in the engine's camera.
  */
 import { engine, type Fx, type Stage } from './engine';
+import { rendererOf, software } from './tier';
 import { spring, step } from './spring';
 
 const decl = `uniform float uFeel, uRelief; uniform vec4 uLight; uniform vec4 uTrail[8]; uniform vec2 uTex; uniform mat3 uTilt; uniform vec4 uNoHatch[2];
@@ -48,12 +49,15 @@ const col = `if (uFeel > .5) {
 
 const lit = { x: spring(0, 260, 1), y: spring(0, 260, 1), a: spring(0, 60, 1) }, tiltS = { x: spring(0, 121, 1), y: spring(0, 121, 1) };
 let trail: { x: number; y: number; t: number; s: number }[] = [];
-const noHatch = new WeakMap<object, Float32Array>();
+const noHatch = new WeakMap<object, number[]>();
+// (a software renderer, as on CI or a machine without a GPU, draws the light, trail and hatching per pixel far too slowly: there the
+// room stays as on main, untilted, since the painting would not turn with its buttons)
+let sw: boolean | null = null; const soft = () => (sw ??= !!engine.gl && software(rendererOf(engine.gl)));
 
 const fx: Fx = {
   glsl: { decl, uv, col },
-  uniforms: { uFeel: { value: 0 }, uRelief: { value: 0 }, uLight: { value: [0, 0, 150, 0] }, uTrail: { value: new Float32Array(32) }, uTex: { value: [1, 1] },
-    uTilt: { value: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, uNoHatch: { value: new Float32Array(8) } },
+  uniforms: { uFeel: { value: 0 }, uRelief: { value: 0 }, uLight: { value: [0, 0, 150, 0] }, uTrail: { value: new Array<number>(32).fill(0) }, uTex: { value: [1, 1] },
+    uTilt: { value: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, uNoHatch: { value: new Array<number>(8).fill(0) } }, // (plain arrays: ogl sets an array uniform only from an Array)
   t: [0, 0],
   step(dt) {
     const now = performance.now() / 1000, lp = engine.lamp; let tx = lp.x, ty = lp.y, on = lp.on;
@@ -67,7 +71,7 @@ const fx: Fx = {
     step(tiltS.x, dt); step(tiltS.y, dt); fx.t = [tiltS.x.x * 2, tiltS.y.x * 2];
   },
   tilt(s, tx, ty) {
-    s.tiltInv = null; if (Math.abs(tx) < 1e-4 && Math.abs(ty) < 1e-4) return '';
+    s.tiltInv = null; if (soft() || (Math.abs(tx) < 1e-4 && Math.abs(ty) < 1e-4)) return '';
     const W = s.rect.width, H = s.rect.height, P = new DOMMatrix(); P.m34 = -1 / 1400;
     const T = new DOMMatrix().translate(W / 2, H / 2).multiply(P).rotate(-ty * 2, tx * 2.5, 0).scale(1.03, 1.03).translate(-W / 2, -H / 2);
     // (its inverse in the plane: screen px back to stage px, as a 3x3 homography)
@@ -77,16 +81,16 @@ const fx: Fx = {
     return T.toString();
   },
   draw(s, r, u, on) {
-    u.uFeel.value = on ? 1 : 0; if (!on) return;
-    const now = performance.now() / 1000, tr = u.uTrail.value as Float32Array, [W, H] = s.vr.size; tr.fill(0);
+    on = on && !soft(); u.uFeel.value = on ? 1 : 0; if (!on) return;
+    const now = performance.now() / 1000, tr = u.uTrail.value as number[], [W, H] = s.vr.size; tr.fill(0);
     u.uRelief.value = engine.tier === 'high' ? 1 : 0; u.uTex.value = [W, H];
     u.uLight.value = [(lit.x.x - r.left) / r.width, (lit.y.x - r.top) / r.height, 150, lit.a.x * 0.9];
-    trail.slice(-8).forEach((p, i) => { const age = (now - p.t) / 0.6; tr.set([(p.x - r.left) / r.width, (p.y - r.top) / r.height, 95, p.s * Math.max(0, 1 - age) ** 2], i * 4); });
+    trail.slice(-8).forEach((p, i) => { const age = (now - p.t) / 0.6; tr.splice(i * 4, 4, (p.x - r.left) / r.width, (p.y - r.top) / r.height, 95, p.s * Math.max(0, 1 - age) ** 2); });
     const m = s.tiltInv; u.uTilt.value = m ? [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]] : [1, 0, 0, 0, 1, 0, 0, 0, 1]; // (column-major)
     // (no woodcut lines over the board's lettering or the room's title: their quads, image 0..1)
-    let nh = noHatch.get(s.vr); if (!nh) { nh = new Float32Array(8); const q0 = nh;
+    let nh = noHatch.get(s.vr); if (!nh) { nh = new Array<number>(8).fill(0); const q0 = nh;
       (['board', 'title'] as const).forEach((n, i) => { const q = s.vr.anchors[n] as number[][] | undefined; if (!q?.length) return; const xs = q.map((p) => p[0] / W), ys = q.map((p) => p[1] / H);
-        q0.set([Math.min(...xs) - 0.004, Math.min(...ys) - 0.006, Math.max(...xs) + 0.004, Math.max(...ys) + 0.006], i * 4); }); noHatch.set(s.vr, nh); }
+        q0.splice(i * 4, 4, Math.min(...xs) - 0.004, Math.min(...ys) - 0.006, Math.max(...xs) + 0.004, Math.max(...ys) + 0.006); }); noHatch.set(s.vr, nh); }
     u.uNoHatch.value = nh;
   },
 };

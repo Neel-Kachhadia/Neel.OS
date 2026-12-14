@@ -40,6 +40,10 @@ test('the warm light: the room opts in, no lamp ring over it, and hovering an ob
 test('the tilt: with the pointer to a corner the room turns toward it in perspective, ', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 500, 'a mouse');
   await open(page);
+  // (off on a software renderer, as on CI: the light and the tilt need a GPU; the room then stays as on main)
+  const soft = await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'), d = g?.getExtension('WEBGL_debug_renderer_info');
+    return !g || !d || /swiftshader|llvmpipe|software|basic render/i.test(String(g.getParameter(d.UNMASKED_RENDERER_WEBGL))); });
+  test.skip(soft, 'needs a GPU');
   const cam = page.locator(`${stage} .cam`);
   await page.mouse.move(1380, 160, { steps: 6 });
   await expect.poll(() => cam.evaluate((e) => e.style.transform), { timeout: 5000 }).toContain('matrix3d');
