@@ -15,7 +15,7 @@ function Billing({ where }: { where: 'col' | 'after' }) {
   return (
     <div className={`billing billing-${where}`}>
       <p className="by">{b.by}<b>{b.name}</b></p>
-      <p className="cast">{b.cast.map((c, i) => <span key={c}>{i ? <i aria-hidden="true"> · </i> : null}{c}</span>)}</p>
+      <p className="billing-cases">{b.cast.map((c, i) => <span key={c}>{i ? <i aria-hidden="true"> · </i> : null}{c}</span>)}</p>
       <p className="with">{b.with}</p>
       <p className="tagline">{b.tag}</p>
     </div>

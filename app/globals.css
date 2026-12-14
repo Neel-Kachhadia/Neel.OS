@@ -64,7 +64,7 @@ main, .foot { position: relative; z-index: 1; }
 /* billing block: printed line by line, like letterpress (each line lands at once with the plate's small give, no fade) */
 .js .billing { animation: press-line .2s 2.72s steps(1, jump-start) both; } /* the plate goes down just before its first line */
 .js .billing > p { animation: press-line .24s steps(1, jump-start) both, press-give .24s var(--stamp) both; }
-.js .billing > .by { animation-delay: 2.8s; } .js .billing > .cast { animation-delay: 2.95s; } .js .billing > .with { animation-delay: 3.1s; } .js .billing > .tagline { animation-delay: 3.25s; }
+.js .billing > .by { animation-delay: 2.8s; } .js .billing > .billing-cases { animation-delay: 2.95s; } .js .billing > .with { animation-delay: 3.1s; } .js .billing > .tagline { animation-delay: 3.25s; }
 @keyframes press-line { from { visibility: hidden; } to { visibility: visible; } }
 @keyframes press-give { from { transform: translateY(1.5px) scale(.992); } to { transform: none; } }
 
@@ -120,8 +120,8 @@ html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([dat
 .billing-col { --b: inherit; margin: auto 0 0 -1vw; width: 52vw; }
 .billing .by { font: 400 calc(15 * var(--b))/1.2 var(--body); }
 .billing .by b { display: block; font: 600 calc(30 * var(--b))/1.05 var(--body); margin: calc(4 * var(--b)) 0 calc(10 * var(--b)); }
-.billing .cast { font: 600 calc(19 * var(--b))/1.3 var(--body); color: #D9C9A0; }
-.billing .cast i { font-style: normal; color: var(--paper); }
+.billing .billing-cases { font: 600 calc(19 * var(--b))/1.3 var(--body); color: #D9C9A0; }
+.billing .billing-cases i { font-style: normal; color: var(--paper); }
 .billing .with { font: 400 calc(15 * var(--b))/1.5 var(--body); margin-top: calc(8 * var(--b)); }
 .billing .tagline { display: inline-block; font: 600 calc(15 * var(--b))/1.5 var(--body); margin-top: calc(10 * var(--b)); padding-top: calc(8 * var(--b)); border-top: 1.5px solid currentColor; }
 .billing p { text-wrap: balance; }
@@ -345,7 +345,7 @@ a.plate { text-decoration: none; }
   /* whole pixels only: this block is in the page's flow, and a fractional height would put every section after it off the pixel grid
      (the tram's stops are measured from the sections' offsets) */
   .billing-after .by { line-height: 18px; } .billing-after .by b { line-height: 32px; }
-  .billing-after .cast { line-height: 28px; } .billing-after .with { line-height: 22px; }
+  .billing-after .billing-cases { line-height: 28px; } .billing-after .with { line-height: 22px; }
   .billing-after .tagline { display: table; margin-left: auto; margin-right: auto; line-height: 22px; border-top-width: 2px; }
   .topnav { left: 0; justify-content: flex-end; padding: 0 4px; font-size: 15px; } .topnav > a, .menu > summary { padding: 0 7px; }
   .tier { padding-left: 6px; margin-left: 2px; gap: 4px; } .tier select { font-size: 15px; padding: 6px 2px; max-width: 8.6em; }
