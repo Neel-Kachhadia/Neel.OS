@@ -122,7 +122,7 @@ const put = (e: HTMLElement, a: Actor) => { const w = wide(a), h = Math.max(44, 
 
 export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCopy; cast: Cast; run: ReturnType<typeof player>; live: () => boolean }) {
   // the walker stopped for the visitor (lib/cast idle): under the resting pointer (found each frame by the place loop) or focused
-  const stopped = useRef(-1), focused = useRef(-1), pressed = useRef(-1);
+  const stopped = useRef(-1), focused = useRef(-1), pressed = useRef(-1), hovered = useRef(-1);
   const want = (b: number) => { if (b === stopped.current || !cast.pause) return; stopped.current = b; cast.pause(b >= 0 ? b : null); };
   const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null), at = useRef<HTMLDivElement>(null), slip = useRef<HTMLFormElement>(null), still = useRef<HTMLCanvasElement>(null);
   const btns = useRef(new Map<number, HTMLButtonElement>()), tags = useRef(''), [, setTagsV] = useState(0);
@@ -156,7 +156,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
         if (!L.touch) { const cur = A.find((a) => a.id === stopped.current), still = !!cur && Math.hypot(L.x - at0[0], L.y - at0[1]) < 6;
           // (not the man just pressed, until the pointer has left him; nobody while a scene plays)
           if (pressed.current >= 0 && !A.some((a) => a.id === pressed.current && inside(a))) pressed.current = -1;
-          hit = run.busy || playing.current ? -1 : cur && (still || inside(cur)) ? cur.id : (A.filter((a) => a.walking && a.id !== pressed.current && inside(a)).sort((a, b) => b.y - a.y)[0]?.id ?? -1);
+          hit = run.busy || playing.current ? -1 : cur && (still || inside(cur)) ? cur.id : (A.find((a) => a.id === hovered.current && a.walking && a.id !== pressed.current && inside(a))?.id ?? -1); // (only the man whose own button the pointer is on: never one passing near a man standing under it)
           if (hit >= 0 && hit !== stopped.current) at0 = [L.x, L.y]; } }
       // (the keyboard's focus on a walker stops him too, and comes first)
       want(run.busy || playing.current ? -1 : focused.current >= 0 ? focused.current : hit); hit = -1;
@@ -310,7 +310,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       {ids.map((b, i) => { const me = seen.current.get(b); return <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" tabIndex={b === tab ? 0 : -1}
         aria-label={fill(copy.label, { n: String(i + 1), total: String(ids.length), ...me?.vars })}
         aria-disabled={busy} aria-expanded={cast.fields.length ? open === b : undefined} aria-controls={open === b ? `${id}-slip` : undefined} data-busy={busy} data-id={b} data-role={me?.role}
-        onPointerDown={(e) => { down.current = { id: b, x: e.clientX, y: e.clientY, t: performance.now(), done: false }; }} onClick={() => { if (down.current) down.current.done = true; press(b); }} onKeyDown={(e) => key(e, b)} onPointerEnter={() => cast.lamp(b)} onPointerLeave={() => cast.lamp(null)} onFocus={() => { cast.lamp(b); if (seen.current.get(b)?.walking) focused.current = b; }} onBlur={() => { cast.lamp(null); if (focused.current === b) focused.current = -1; }}>{me?.tag && <span className="cast-tag" aria-hidden="true">{me.tag}</span>}</button>; })}
+        onPointerDown={(e) => { down.current = { id: b, x: e.clientX, y: e.clientY, t: performance.now(), done: false }; }} onClick={() => { if (down.current) down.current.done = true; press(b); }} onKeyDown={(e) => key(e, b)} onPointerEnter={(e) => { cast.lamp(b); if (e.pointerType !== 'touch') hovered.current = b; }} onPointerLeave={() => { cast.lamp(null); if (hovered.current === b) hovered.current = -1; }} onFocus={() => { cast.lamp(b); if (seen.current.get(b)?.walking) focused.current = b; }} onBlur={() => { cast.lamp(null); if (focused.current === b) focused.current = -1; }}>{me?.tag && <span className="cast-tag" aria-hidden="true">{me.tag}</span>}</button>; })}
     </div>
     <div ref={at} className="cast-at">
       {fr >= 0 && <div className="cast-still" aria-hidden="true"><canvas ref={still} /><span>{fr + 1} / {cast.frames}</span></div>}
