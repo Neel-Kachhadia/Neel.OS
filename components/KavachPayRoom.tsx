@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, LIMIT, RUNNER_LIMIT, type Mode } from '@/lib/kavachpay-sim';
 import type { kavachpay as Content, KpState } from '@/content/kavachpay';
@@ -21,36 +20,6 @@ const STYLE = 1.35; // people a third larger than life, as in the painting
 const agent = (x: CanvasRenderingContext2D, figs: Figs, X: number, Y: number, h: number, who: number, t: number, phase?: number, face = 1, chit = false) =>
   figure(x, figs, who ? 'runner' : 'agent', X, Y, h, { kind: who ? 'boy' : 'jacket', pose: phase === undefined ? 'stand' : 'walk', phase, face, cloth: who ? '#D9C9A0' : C.paper, cloth2: CLOTH[who], skin: SKIN[who + 1], t, seed: who + 7, chit: chit ? C.paper : undefined });
 
-/**
- * The room's controls as period controls on the hall's wall, left of the mandate (on a phone, on the floor under the queue), the same
- * state as the plates in the case file, so every ending can be tried from the first view: the limit check as two printed choices, a
- * stamp that sends a burst, and a brass lever that revokes the mandate. They step aside while a scene plays; the lamp reveals nothing
- * under them.
- */
-function Controls({ words, mode, setMode, revoked, setRevoked, bursting, burst }: { words: typeof Content.switches; mode: Mode; setMode: (m: Mode) => void; revoked: boolean; setRevoked: (r: boolean) => void; bursting: boolean; burst: () => void }) {
-  const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null);
-  useEffect(() => { setHost(document.querySelector<HTMLElement>('[data-stage="kavachpay"] .cam')); }, []);
-  useEffect(() => {
-    if (!host) return; let raf = 0;
-    const place = () => { raf = requestAnimationFrame(place); const b = box.current, s = engine.stages.find((x) => x.scene === 'kavachpay'); if (!b) return;
-      const A = s?.loaded ? s.vr.anchors : undefined, md = A?.mandate as number[] | undefined; b.hidden = !s || !md; if (!s || !md) return;
-      const W = b.offsetWidth, SW = s.rect.width, [ML, MT] = s.map.p([md[0], md[1]]);
-      // above the queue's heads, so nobody in it is covered
-      const heads = Math.min(...(A!.people as Anchor[]).filter((a) => a.role?.startsWith('queue.')).map((a) => s.map.p([a.x, a.y - a.h])[1]));
-      let x = ML - W - 18, y = Math.min(MT, heads - b.offsetHeight - 14);
-      if (x < 8) { const feet = (A!.people as Anchor[]).filter((a) => a.role?.startsWith('queue.')).map((a) => s.map.p([a.x, a.y])[1]); x = (SW - W) / 2; y = Math.max(...feet, MT) + 18; } // a phone
-      b.style.transform = `translate(${Math.max(8, Math.min(SW - W - 8, x)).toFixed(1)}px, ${y.toFixed(1)}px)`; };
-    place(); return () => cancelAnimationFrame(raf);
-  }, [host]);
-  if (!host) return null;
-  return createPortal(<div ref={box} className="switches kp-switches" role="group" aria-label={words.group} hidden onPointerEnter={() => { engine.quiet = true; }} onPointerLeave={() => { engine.quiet = false; }}>
-    <fieldset className="sw-pick"><legend>{words.check}</legend><div>
-      {(['wall', 'naive'] as const).map((m) => <label key={m} className="sw-opt"><input type="radio" name="kp-check" checked={mode === m} onChange={() => setMode(m)} /><span>{words[m]}</span></label>)}
-    </div></fieldset>
-    <button type="button" className="sw-stamp" aria-disabled={bursting} data-stamped={bursting} onClick={burst}>{words.burst}</button>
-    <button type="button" role="switch" aria-checked={revoked} className="sw-lever" onClick={() => setRevoked(!revoked)}><span className="sw-slot" aria-hidden="true"><i /></span>{words.revoked}</button>
-  </div>, host);
-}
 
 export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const [mode, setMode] = useState<Mode>('wall'), [revoked, setRevoked] = useState(false);
@@ -152,7 +121,6 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const shows = (show: string) => show === 'any' || show === view.vault || show === view.cage;
   return (
     <Room id="kavachpay" m={m} alt={c.alt} c={c} live={c.live[view.state]} shows={shows} states={[['Mandate', revoked ? 'revoked' : 'in force']]} controls={<>
-      <Controls words={c.switches} mode={mode} setMode={setMode} revoked={revoked} setRevoked={setRevoked} bursting={view.bursting} burst={burst} />{/* (portaled into the scene, by the mandate) */}
       {cast && <cast.UI />}{/* (portaled into the scene, over the queue) */}
       <Segmented label={c.controls.check} value={mode} onChange={setMode} options={c.modes} />
       {/* fires once: stamped while the chits are in the air and until the limit has room again */}

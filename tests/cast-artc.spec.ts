@@ -143,26 +143,16 @@ test('nothing draws over a scene: clicking a person never X-rays, and the lamp, 
   await expect.poll(() => reveal(page), { timeout: 5000 }).toBeLessThan(0.05);
 });
 
-test('the switches are in the scene by the counters, in the first view: a lever that stalls A2 and a tick box for carbon copies', async ({ page }) => {
+test('no controls card over the scene: A2 and the carbon copies are set from the case file below, and the room follows', async ({ page }) => {
   test.setTimeout(90000 * SLOW);
   await open(page);
-  const group = page.getByRole('group', { name: artc.switches.group }), lever = group.getByRole('switch', { name: artc.switches.stall }), tick = group.getByRole('checkbox', { name: artc.switches.copies });
-  await expect(lever).toHaveAttribute('aria-checked', 'true'); await expect(tick).toBeChecked();
-  const r = (await group.boundingBox())!, vp = page.viewportSize()!;
-  expect(r.y).toBeGreaterThanOrEqual(0); expect(r.y + r.height).toBeLessThanOrEqual(vp.height); expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(vp.width);
-  for (const c of [lever, tick]) { const q = (await c.boundingBox())!; expect(q.height).toBeGreaterThanOrEqual(44); expect(q.width).toBeGreaterThanOrEqual(44); }
-  // keyboard: Space throws the lever and ticks the box; the case file's plates and states follow
-  await lever.focus(); await page.keyboard.press('Space'); await expect(lever).toHaveAttribute('aria-checked', 'false');
-  await expect(page.locator('#artc .states')).toContainText('A2: healthy');
-  await tick.focus(); await page.keyboard.press('Space'); await expect(tick).not.toBeChecked();
-  await expect(page.locator('#artc .states')).toContainText('Backup copies: off');
-  // tapped / clicked
-  await lever.click(); await expect(lever).toHaveAttribute('aria-checked', 'true'); await tick.click(); await expect(tick).toBeChecked();
-  await expect(page.locator('#artc').getByRole('button', { name: 'Recover A2' })).toHaveCount(1);
-  // they step aside while a scene plays
-  await hand(page); await expect(group).toBeHidden();
-  await expect.poll(() => busy(page), { timeout: 30000 * SLOW }).toBe(false);
-  await expect(group).toBeVisible({ timeout: 10000 });
+  // (the card on the exchange's wall is gone: Neel's review, 2026-12-14)
+  await expect(page.locator('#artc .switches')).toHaveCount(0);
+  await expect(page.locator('[data-stage="artc"]').getByRole('switch')).toHaveCount(0);
+  const stall = page.locator('#artc').getByRole('button', { name: /^(Stall|Recover) A2$/ });
+  const before = (await page.locator('#artc .states').textContent())!;
+  await stall.click();
+  await expect(page.locator('#artc .states')).not.toHaveText(before);
 });
 
 test('hedged: the routing boy carries the carbon copy in hand from A2 to A3\'s window, on screen the whole way, and A3 takes it from him', async ({ page }) => {

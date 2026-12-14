@@ -30,7 +30,7 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 | artc.verdict.1 | Counter A2 held up request #4,812. | 90 |
 | artc.verdict.2 | A copy sent to A3 answered first. | 90 |
 
-**The queue you can call on** (living rooms, step 2, 2026-12-11: content/artc.ts `cast`; all [DRAFT]. The scene follows the room's switches: A2 healthy, A2 stalled with copies on, A2 stalled with copies off. No figures in it.)
+**The queue you can call on** (living rooms, step 2, 2026-12-11: content/artc.ts `cast`; all [DRAFT]. The scene follows the room's controls (in the case file): A2 healthy, A2 stalled with copies on, A2 stalled with copies off. No figures in it.)
 
 | id | current text |
 |---|---|
@@ -43,9 +43,6 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 | artc.cast.captions.healthy | [DRAFT] All three counters are healthy: A2 sent the form as soon as it came in. |
 | artc.cast.captions.hedged | [DRAFT] A2 was stalled, so a copy went to A3, which sent it first; A2’s copy was cancelled on the spike. That is hedging. |
 | artc.cast.captions.waits | [DRAFT] A2 is stalled and copies are off: the form waits in A2’s pile. Turn copies on to see it routed round. |
-| artc.switches.group (the switches on the exchange's wall) | [DRAFT] The exchange’s switches |
-| artc.switches.stall (the brass lever, thrown down = stalled) | [DRAFT] A2 stalled |
-| artc.switches.copies (the tick box) | [DRAFT] Carbon copies |
 | sign.artc (the hoarding on the exchange's roof, painted; also in the room's alt text) | [DRAFT] TELEGRAMS · TRUNK CALLS / DAY & NIGHT |
 | artc.cast.link | [DRAFT] How it works ↓ |
 
@@ -115,7 +112,6 @@ The simulation line "What the README guarantees is below." is approved and not l
 | kavachpay.cast.captions.revoked | [DRAFT] The mandate is revoked, so the chit was refused at once, and the refusal sealed on a receipt. | — |
 | kavachpay.cast.stamps (still frames) | [DRAFT] PAID / REFUSED | — |
 | kavachpay.cast amounts (chit tags, invented) | [DRAFT] Rs. 400 (the agent) / Rs. 200 / Rs. 300 | — |
-| kavachpay.switches | [DRAFT] The bank’s controls · Limit check: Hold the money first / Check, then pay · Rush at the window · Mandate revoked | — |
 | sign.kavachpay (the hanging sign, painted; also in the alt text) | [DRAFT] KAVACH BANK · कवच बैंक / BANKING HOURS 10.30 TO 3.30 | — |
 | fleetright.cast.group | [DRAFT] Travellers on the pavement: pick one to ask the desk for a room | — |
 | fleetright.cast.label (each traveller's button) | [DRAFT] {who}: ask the desk for a room | — |
@@ -127,7 +123,6 @@ The simulation line "What the README guarantees is below." is approved and not l
 | fleetright.cast.captions.opened | [DRAFT] The board was empty, so the desk planned {rooms} more: enough that every guest, the newcomer too, keeps a bed even if any one floor closes. The inspector checked the plan before it opened. | — |
 | fleetright.cast.captions.full | [DRAFT] Every room is already planned, so there was nothing more to open: {who} waits for one to free up. | — |
 | fleetright.cast.stamps (still frames) | [DRAFT] KEY / ROOM OPENED / NO ROOM | — |
-| fleetright.switches | [DRAFT] The street’s controls · Crowd in the street · Floor 3 closed · Hand the inspector a wrong plan (also the case file's plate) | — |
 | sign.fleetright (the hoarding, painted; also in the alt text if added) | [DRAFT] BOARDING & LODGING / ROOMS FOR TRAVELLERS | — |
 
 ## Case No. 5 · BharatTerminal
@@ -202,9 +197,6 @@ The simulation line "What the README guarantees is below." is approved and not l
 
 | where | current text |
 |---|---|
-| notice board by RECORDS, heading | [DRAFT] BHAV COPY |
-| bhav copy rows | [DRAFT] TISCO 212.50 · BOM. DYEING 487.25 · A.C.C. 268.00 · TATA POWER 148.75 · BOM. BURMAH 331.50 · MAHINDRA 96.25 (the board's own invented Prev figures; the scrips are the board's, already sourced above) |
-| bhav copy footer | [DRAFT] PRICES INVENTED |
 | scene description (alt text) | [DRAFT] Painted trading hall of a Bombay share bazaar by day, seen from a gallery … (components/BharatTerminalRoom.tsx `ALT`; describes the ring, the jobbers, the one board clerk, the bench clerks with red books, the kerb traders, the bhav copy) |
 
 No dates, trading hours or historical claims appear on any new sign. The handshake under a cloth (two brokers by the ring's far corner) is painted but not yet pointed to; it is a Phase 3 easter-egg candidate.

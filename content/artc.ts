@@ -59,9 +59,6 @@ export const artc = {
     } as Record<string, string>,
     link: { href: '#artc-how', text: 'How it works ↓' },
   },
-  // the room's two switches as period controls in the scene, by the counters (the same state as the plates below): a brass lever
-  // that stalls A2, a tick box on a card for the carbon copies. [DRAFT]
-  switches: { group: 'The exchange’s switches', stall: 'A2 stalled', copies: 'Carbon copies' },
   // the case, closed: the final beat after the interaction
   verdict: ['Counter A2 held up request #4,812.', 'A copy sent to A3 answered first.'],
   // hand-lettered tags in the X-ray, placed at the painting's attachment points; `for` is the object that reveals them

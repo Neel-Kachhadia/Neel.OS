@@ -23,13 +23,6 @@ async function open(page: Page, tier = 'high') {
   if (tier !== 'lite' && !(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
     await page.waitForFunction(() => ((window as unknown as { __kpCast?: { drawn: Map<number, unknown> } }).__kpCast?.drawn.size ?? 0) > 0, null, { timeout: 15000 }); await page.waitForTimeout(300); }
 }
-/** A real tap (or click) at the middle of a control, once it has stopped moving with the camera. */
-async function tapStill(page: Page, l: ReturnType<Page['locator']>) {
-  // (within a few px: the camera's slow drift never quite stops)
-  let prev: number[] | null = null; await expect.poll(async () => { const b = await l.boundingBox(); const k = b ? [b.x, b.y] : null; const same = !!k && !!prev && Math.hypot(k[0] - prev[0], k[1] - prev[1]) < 4; prev = k; return same; }, { intervals: [300], timeout: 15000 }).toBe(true);
-  const b = (await l.boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2;
-  if ((page.viewportSize()?.width ?? 1440) < 500) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
-}
 /** Presses the person with chit `amount` (by keyboard: the lamp stays off the cage). */
 async function hand(page: Page, amount: string, animated = true) {
   const b = page.locator('#kavachpay .cast-who', { has: page.locator('.cast-tag', { hasText: amount }) });
@@ -69,34 +62,27 @@ test('a runner\'s Rs. 200: held against the limit, then paid, the dial moves; hi
   await expect(page.locator('#kavachpay .cast-tag', { hasText: 'Rs. 200' })).toHaveCount(1);
 });
 
-test('the agent\'s Rs. 400 is over the cap: a person confirms first; with the mandate revoked from the scene\'s lever, refused', async ({ page }) => {
+test('the agent\'s Rs. 400 is over the cap: a person confirms first; with the mandate revoked from the case file, refused', async ({ page }) => {
   test.setTimeout(120000 * SLOW);
   await open(page);
   await hand(page, 'Rs. 400'); expect(await done(page)).toBe('stepup');
   await expect(page.locator('#kavachpay .cast-cap')).toContainText('a person confirmed it');
-  await page.getByRole('switch', { name: kp.switches.revoked }).click();
+  await page.locator('#kavachpay').getByRole('button', { name: kp.controls.revoke }).click();
   await expect(page.locator('#kavachpay .states')).toHaveText('Mandate: revoked');
   await hand(page, 'Rs. 300'); expect(await done(page)).toBe('revoked');
   await expect(page.locator('#kavachpay .cast-cap')).toContainText(kp.cast.captions.revoked);
 });
 
-test('the controls are in the scene, in the first view: the limit check, a burst, the mandate; the case file follows; they step aside in a scene', async ({ page }) => {
+test('no controls card over the scene: the limit check, a burst and the mandate are set from the case file below, and the room follows', async ({ page }) => {
   test.setTimeout(90000 * SLOW);
   await open(page);
-  const home = await page.evaluate(() => scrollY);
-  const g = page.getByRole('group', { name: kp.switches.group }), vp = page.viewportSize()!, r = (await g.boundingBox())!;
-  expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(vp.width); expect(r.y).toBeGreaterThanOrEqual(0); expect(r.y + r.height).toBeLessThanOrEqual(vp.height);
-  const wall = g.getByRole('radio', { name: kp.switches.wall }), naive = g.getByRole('radio', { name: kp.switches.naive }), lever = g.getByRole('switch', { name: kp.switches.revoked }), stamp = g.getByRole('button', { name: kp.switches.burst });
-  await expect(wall).toBeChecked();
-  for (const c of [wall, naive, lever, stamp]) { const q = (await c.boundingBox())!; expect(q.height).toBeGreaterThanOrEqual(44); expect(q.width).toBeGreaterThanOrEqual(44); }
-  await naive.check(); await expect(page.locator('#kavachpay').getByRole('button', { name: 'Check, then pay' })).toHaveAttribute('aria-pressed', 'true');
-  await wall.focus(); await page.keyboard.press('Space'); await expect(wall).toBeChecked();
-  await stamp.click(); await expect(stamp).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.locator('#kavachpay [role=status]')).toContainText('A burst');
-  await expect(stamp).toHaveAttribute('aria-disabled', 'false', { timeout: 20000 }); // (the burst over: the camera still again)
-  await lever.focus(); await page.keyboard.press('Space'); await expect(lever).toHaveAttribute('aria-checked', 'true'); await expect(page.locator('#kavachpay .states')).toHaveText('Mandate: revoked');
-  await page.evaluate((y) => scrollTo(0, y), home); await tapStill(page, lever); await expect(lever).toHaveAttribute('aria-checked', 'false'); // (a tap in the first view)
-  await hand(page, 'Rs. 200'); await expect(g).toBeHidden(); await done(page); await expect(g).toBeVisible({ timeout: 10000 });
+  // (the card by the mandate is gone: Neel's review, 2026-12-14)
+  await expect(page.locator('#kavachpay .switches')).toHaveCount(0);
+  await expect(page.locator('[data-stage="kavachpay"]').getByRole('radio')).toHaveCount(0);
+  const file = page.locator('#kavachpay');
+  await file.getByRole('button', { name: 'Check, then pay' }).click(); await expect(file.getByRole('button', { name: 'Check, then pay' })).toHaveAttribute('aria-pressed', 'true');
+  await file.getByRole('button', { name: kp.controls.revoke }).click(); await expect(page.locator('#kavachpay .states')).toHaveText('Mandate: revoked');
+  await file.getByRole('button', { name: kp.controls.restore }).click(); await expect(page.locator('#kavachpay .states')).toHaveText('Mandate: in force');
 });
 
 test('nothing draws over a scene: Reveal all pinned during it stays off until it ends', async ({ page }) => {

@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, floorOf, VERDICT_SECS, WINGS, PER_WING } from '@/lib/fleetright-sim';
 import type { fleetright as Content, FrState } from '@/content/fleetright';
@@ -20,36 +19,6 @@ const quadPath = (x: CanvasRenderingContext2D, q: [number, number][]) => { x.beg
 // a point at (u, v) inside a quad given as TL, TR, BR, BL
 const bil = (q: [number, number][], u: number, v: number): [number, number] => { const top = [q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u], bot = [q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u]; return [top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v]; };
 
-/**
- * The room's controls in the scene, on the wall of the shops to the left of the lodge (on a phone, on the road below the pavement),
- * the same state as the plates in the case file: the crowd in the street, a brass lever that closes floor 3, and a stamp that hands the
- * inspector a wrong plan (he refuses it). They step aside while a scene plays; the lamp reveals nothing under them.
- */
-function Controls({ words, pct, setLoad, out, setOut, stamping, spoil }: { words: typeof Content.switches; pct: number; setLoad: (l: number) => void; out: boolean; setOut: (o: boolean) => void; stamping: boolean; spoil: () => void }) {
-  const [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLDivElement>(null);
-  useEffect(() => { setHost(document.querySelector<HTMLElement>('[data-stage="fleetright"] .cam')); }, []);
-  useEffect(() => {
-    if (!host) return; let raf = 0;
-    const place = () => { raf = requestAnimationFrame(place); const b = box.current, s = engine.stages.find((x) => x.scene === 'fleetright'); if (!b) return;
-      const A = s?.loaded ? s.vr.anchors : undefined, kb = A?.keys as number[] | undefined; b.hidden = !s || !kb; if (!s || !kb) return;
-      if (s.rect.bottom < 0 || s.rect.top > innerHeight) return; // (off screen: nothing to place, no layout read)
-      const W = b.offsetWidth, H = b.offsetHeight, SW = s.rect.width, [KX, KY] = s.map.p([kb[0], kb[1]]);
-      // left of the reception, above the shopfronts' signs
-      let x = KX - W - 36, y = KY - H - 30;
-      // and clear of every X-ray tag (they stand where the painting puts them, centred on their anchor)
-      host.querySelectorAll<HTMLElement>('.tag').forEach((t) => { const w = t.offsetWidth / 2 + 12, h = t.offsetHeight / 2 + 12, l = t.offsetLeft, tp = t.offsetTop;
-        if (y < tp + h && y + H > tp - h && x + W > l - w && x < l + w) x = l - w - W; });
-      if (x < 8) { const feet = Math.max(...(A!.people as Anchor[]).filter((a) => a.role?.startsWith('queue.')).map((a) => s.map.p([a.x, a.y])[1])); x = (SW - W) / 2; y = feet + 40; } // a phone
-      b.style.transform = `translate(${Math.max(8, Math.min(SW - W - 8, x)).toFixed(1)}px, ${Math.max(8, y).toFixed(1)}px)`; };
-    place(); return () => cancelAnimationFrame(raf);
-  }, [host]);
-  if (!host) return null;
-  return createPortal(<div ref={box} className="switches fr-switches" role="group" aria-label={words.group} hidden onPointerEnter={() => { engine.quiet = true; }} onPointerLeave={() => { engine.quiet = false; }}>
-    <label className="sw-range"><span>{words.crowd}</span><input type="range" min={0} max={100} value={pct} aria-valuetext={`${pct}% of the street`} onChange={(e) => setLoad(+e.target.value / 100)} /></label>
-    <button type="button" className="sw-stamp" aria-disabled={stamping} data-stamped={stamping} onClick={spoil}>{words.spoil}</button>
-    <button type="button" role="switch" aria-checked={out} className="sw-lever" onClick={() => setOut(!out)}><span className="sw-slot" aria-hidden="true"><i /></span>{words.floor}</button>
-  </div>, host);
-}
 
 export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const [load, setLoad] = useState(0.45), [out, setOut] = useState(false), [state, setState] = useState<FrState>('steady'), [verdict, setVerdict] = useState('passed');
@@ -108,7 +77,7 @@ export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content }) {
       v.walking.forEach((g) => { const [x, y, h] = onPath(walk, g.p); street(g.id, x, y, h, g.p * 16); });
       const ql = Math.hypot(qa[1][0] - qa[0][0], qa[1][1] - qa[0][1]);
       v.queue.forEach((id, i) => { const [x, y, h] = onPath(qa, Math.min(1, (i * qa[0][2] * 0.5) / ql) + hash(id) * 0.004); street(id, x, y, h); });
-      v.leaving.forEach((g) => { const [X, Y, h] = onPath(leave, g.p); guest(sx, A.figures as Figs, X, Y, h * STYLE, g.id, now, g.p * 16); });
+      v.leaving.forEach((g) => { const [x, y, h] = onPath(leave, g.p), [X, Y] = P([x, y]); guest(sx, A.figures as Figs, X, Y, h * k, g.id, now, g.p * 16); });
       // reveal: each room's state, its guests in their beds, guests climbing the stair to their room
       v.rooms.forEach((r, i) => { const q = rooms[i];
         if (r.state === 'out') { rx.strokeStyle = C.mid; rx.lineWidth = 1.4 * k; rx.save(); quadPath(rx, q); rx.clip(); for (let d = -60; d < 60; d += 7) { rx.beginPath(); rx.moveTo(q[0][0] + d * k, q[0][1]); rx.lineTo(q[0][0] + (d + 30) * k, q[3][1]); rx.stroke(); } rx.restore(); return; }
@@ -139,7 +108,6 @@ export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content }) {
       <button className="plate" onClick={() => setOut(!out)}>{out ? c.controls.reopen : c.controls.floor}</button>
       {/* fires once: stamped while the inspector's verdict shows, then ready again */}
       <button className="plate once" aria-disabled={stamping} data-stamped={stamping} onClick={spoil}>{c.controls.spoil}</button>
-      <Controls words={c.switches} pct={pct} setLoad={setLoad} out={out} setOut={setOut} stamping={stamping} spoil={spoil} />{/* (portaled into the scene, left of the reception) */}
       {cast && <cast.UI />}{/* (portaled into the scene, over the travellers) */}
     </>} />
   );

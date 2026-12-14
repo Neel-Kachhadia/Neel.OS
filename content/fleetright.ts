@@ -86,7 +86,6 @@ export const fleetright = {
     stamps: { key: 'KEY', opened: 'ROOM OPENED', full: 'NO ROOM', passed: 'PASSED' },
   },
   /** the room's controls in the scene, on the wall of the shop to the left (lib/cast-fr; [DRAFT]) */
-  switches: { group: 'The street’s controls', crowd: 'Crowd in the street', floor: 'Floor 3 closed', spoil: 'Hand the inspector a wrong plan' },
 };
 
 export type FrState = 'steady' | 'more' | 'fewer' | 'floorOut' | 'floorBack' | `refused-${Rule}`;
