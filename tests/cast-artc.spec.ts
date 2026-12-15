@@ -4,7 +4,7 @@ import { artc } from '../content/artc';
 // Case 1's living room (lib/cast-artc): the people in A2's queue are buttons over their figures; pressed, one hands in a telegram
 // form and the scene follows the room's switches: A2 healthy (sent at once), A2 stalled with copies on (the boy runs a carbon copy
 // to A3, which sends first; A2's copy goes on the spike), copies off (it waits in A2's pile). The caption names the outcome and stays
-// inside the stage; the lamp over a person lights him and X-rays nothing behind him; reduced motion and Still play three frames.
+// inside the stage; the pointer on a person gives him the warm light; reduced motion and Still play three frames.
 type W = Window & { __cast?: { run: { busy: boolean }; last: { q: number; out: string } | null };
   __artcCast?: { lie: { form: string }; acts: Map<number, { dx?: number }>; drawn: Map<number, unknown> };
   __engine?: { stages: { scene: string; objs: { id: string; on: boolean }[] }[] }; __lieLog?: string[] };
@@ -52,14 +52,12 @@ test('the queue: a button over each person in it, one keyboard stop for the lot 
   await page.keyboard.press('ArrowLeft'); expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.id)).toBe(a);
 });
 
-test('the lamp over a person in the queue lights him, and X-rays nothing behind him (A2 stays painted)', async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 1440) < 500, 'a pointer lamp: desktop');
+test('the pointer resting on a person in the queue gives him the warm light; the page never turns on hover', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1440) < 500, 'a pointer: desktop');
   await open(page);
   const b = (await queue(page).first().boundingBox())!; await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.5); await page.waitForTimeout(600);
-  const a2 = () => page.evaluate(() => (window as W).__engine!.stages.find((s) => s.scene === 'artc')!.objs.find((o) => o.id === 'a2')!.on);
-  expect(await a2(), 'over a person: no X-ray').toBe(false);
-  await page.mouse.move(b.x + b.width / 2, b.y - b.height * 0.35); // over the counter's window, above the queue
-  await expect.poll(a2, { message: 'over the counter itself: the X-ray' }).toBe(true);
+  expect(await page.evaluate(() => !!(window as unknown as { __engine: { person: Element | null } }).__engine.person?.closest('.cast-who')), 'the warm light is his').toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { __engine: { turned: (s: string) => number } }).__engine.turned('artc')), 'the page stays').toBe(0);
 });
 
 test('A2 stalled, copies on: the form waits on A2\'s sill, a copy is run to A3 and sent, A2\'s copy goes on the spike; then the caption', async ({ page }) => {
@@ -106,9 +104,8 @@ for (const mode of ['reduced', 'still'] as const) test(`${mode === 'reduced' ? '
 });
 
 // Neel's review of the room (2026-12-12): the scene is pushed in on, nothing draws over it, and the switches are in the scene
-type E = { __engine: { stages: { scene: string; cam: { shot: { x: number }; c: { front: number[] } }; objs: { id: string; on: boolean; pinned: boolean; e: { x: number } }[] }[]; lamp: { on: boolean } } };
+type E = { __engine: { stages: { scene: string; cam: { shot: { x: number }; c: { front: number[] } } }[]; lamp: { on: boolean } } };
 const cam = (p: Page) => p.evaluate(() => { const s = (window as unknown as E).__engine.stages.find((x) => x.scene === 'artc')!; return { shot: s.cam.shot.x, zoom: 1 / s.cam.c.front[2] }; });
-const reveal = (p: Page) => p.evaluate(() => Math.max(...(window as unknown as E).__engine.stages.find((x) => x.scene === 'artc')!.objs.map((o) => o.e.x)));
 
 test('a scene: the camera glides in on the counters (about 2x at 1440), holds, and eases back out after the caption', async ({ page }) => {
   test.setTimeout(90000 * SLOW);
@@ -121,26 +118,6 @@ test('a scene: the camera glides in on the counters (about 2x at 1440), holds, a
   expect((await cam(page)).shot, 'held while the caption is read').toBeGreaterThan(0.9);
   expect(await page.locator('#artc .cast-cap').evaluate((e) => parseFloat(getComputedStyle(e).fontSize) * (e.getBoundingClientRect().width / (e as HTMLElement).offsetWidth))).toBeLessThan(17);
   await expect.poll(async () => (await cam(page)).shot, { timeout: 15000 * SLOW, message: 'eased back out' }).toBeLessThan(0.05);
-});
-
-test('nothing draws over a scene: clicking a person never X-rays, and the lamp, focus and Reveal all stay off the counters until it ends', async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 1440) < 500, 'a pointer lamp: desktop');
-  test.setTimeout(90000 * SLOW);
-  await open(page);
-  // pressed with the mouse (a real click, as a visitor would), then the pointer left over A2's counter as the person walks away
-  const id = await page.evaluate(() => { const all = [...document.querySelectorAll<HTMLElement>('#artc .cast-who')].filter((e) => { const r = e.getBoundingClientRect(); return r.y > 50 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height * 0.5) === e; }); return all[0]!.dataset.id!; });
-  const b = (await page.locator(`#artc .cast-who[data-id="${id}"]`).boundingBox())!;
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.5); await page.mouse.down(); await page.mouse.up();
-  await expect.poll(() => busy(page)).toBe(true);
-  await page.locator('#artc').getByRole('button', { name: 'Reveal all' }).evaluate((e: HTMLElement) => e.click()); // pinned during the scene: still nothing over it
-  // the reveals as drawn, every frame the scene plays (sampled in the page with its busy flag: the pins return the moment it ends)
-  await page.evaluate(() => { const w = window as unknown as E & W & { __peak: number }; w.__peak = 0; const f = () => { const s = w.__engine.stages.find((x) => x.scene === 'artc')!; if (w.__cast?.run.busy) { w.__peak = Math.max(w.__peak, ...s.objs.map((o) => o.e.x)); requestAnimationFrame(f); } }; f(); });
-  while (await busy(page)) { const box = await page.locator('#artc [data-object="a2"]').boundingBox(); if (box) await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4, { steps: 2 }); await page.waitForTimeout(150); }
-  expect(await page.evaluate(() => (window as unknown as { __peak: number }).__peak), 'no reveal layer over the scene').toBeLessThan(0.02);
-  // over: the pins come back
-  await expect.poll(() => reveal(page), { timeout: 5000 }).toBeGreaterThan(0.6);
-  await page.locator('#artc').getByRole('button', { name: 'Cover all' }).evaluate((e: HTMLElement) => e.click());
-  await expect.poll(() => reveal(page), { timeout: 5000 }).toBeLessThan(0.05);
 });
 
 test('no controls card over the scene: A2 and the carbon copies are set from the case file below, and the room follows', async ({ page }) => {

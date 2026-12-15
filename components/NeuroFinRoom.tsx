@@ -5,7 +5,7 @@ import { createSim, TINS, type Mode, type Pick, type Entry } from '@/lib/neurofi
 import { nextFestival } from '@/lib/festivals';
 import type { neurofin as Content, KINDS as Kinds, NfState } from '@/content/neurofin';
 import type { Figure } from '@/content/index';
-import { C, along, hash, crowd, dust, slip, figure, springEase, type Pt, type Anchor, type Figs, type Who } from '@/lib/sprites';
+import { along, hash, crowd, dust, slip, figure, springEase, type Pt, type Anchor, type Figs, type Who } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
 import { drawSprite, aspectOf } from '@/lib/chalk';
 import { loadLedger, inkSprite, inkBudget } from '@/lib/ledger';
@@ -65,12 +65,12 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
   useEffect(() => {
     // events as motion: keys pop and the drawer slides when a bill is rung up, coins arc between the till and the tins, the tins' heaps
     // settle on springs; under one drawer the tins are shoved aside and the drawer stands open on its heap, and Sorted springs it all back
-    const heaps = TINS.map(() => spring(0.5, 90, 0.5)), wheel = spring(0, 70, 0.6), aside = spring(0, 60, 0.55), open = spring(0, 80, 0.6), note = spring(1, 140, 0.45);
+    const heaps = TINS.map(() => spring(0.5, 90, 0.5)), aside = spring(0, 60, 0.55), open = spring(0, 80, 0.6), note = spring(1, 140, 0.45);
     const ev = { rung: -1, ringAt: -1e9, wrote: -1, pushAt: -1e9, note: -1, report: 0 };
     let loaded = false, stage: Element | null = null;
-    engine.setPainter('neurofin', (sx, rx, map: Mapper, dt, A) => {
+    engine.setPainter('neurofin', (sx, _rx, map: Mapper, dt, A) => {
       if (!loaded) { loaded = true; loadLedger(); }
-      const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000, shown = (id: string) => { const o = engine.obj(id); return !!o && (o.on || o.pinned || o.e.x > 0.003); };
+      const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
       const phone = map.w < map.h;
       inkBudget(3); // at most three new strings lettered per frame: the first frame of the room stays short
       (A.dust as Pt[] | undefined)?.forEach(([x, y, rx0, ry0], i) => { const [X, Y] = P([x, y]); dust(sx, X, Y, rx0 * k, ry0 * k, now + i * 7, 8, '#E8E2C4', 1.5 * k); });
@@ -105,8 +105,6 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
           else { const q = cell(lp, 0.06, 0.36, r), [a0, b0] = bil(q, 0, 0.62), [a1, b1] = bil(q, 1, 0.4); sx.strokeStyle = OX; sx.lineWidth = Math.max(2, 3 * k); sx.lineCap = 'round'; sx.beginPath(); sx.moveTo(a0, b0); sx.lineTo(a1, b1); sx.stroke(); }
           ink(sx, cell(rp, 0.44, 0.97, r), paidFrom(e), e.sorted ? ROUTE : OX);
         }
-        // the X-ray: the clerk's pencil under the ink, the kind and the tin it was paid from
-        if (shown('ledger')) { text(rx, cell(lp, 0.03, 0.38, r), e.sorted ? KINDS[e.kind] : '? no kind', e.sorted ? C.uv : C.line, 0.62, 600, 'left'); text(rx, cell(rp, 0.44, 0.97, r), e.sorted ? `→ ${e.kind === 'salary' ? 'three tins' : e.short ? 'savings' : e.from}` : '→ one pile', e.sorted ? C.uv : C.line, 0.62, 600, 'left'); }
       });
       // a push into the book as an entry is written: every handed-in bill, otherwise now and then
       const writing = rows.find((e) => e.writing && e.age < 0.3);
@@ -164,31 +162,13 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
 
       // ---- the calendar: the festival's name, printed (the next on the list by today's date in India; a label, not a figure)
       if (festRef.current) text(sx, quad(A.calHead as Pt[], map), festRef.current, PAPER, 0.62, 700);
-      // ---- reveal, the register: the wheel turns to the chute in use; that chute lit, its coin running up it to the tin
-      if (shown('register')) { const [wx, wy, wr] = A.wheel as number[], [WX, WY] = P([wx, wy]), R = wr * k, cn = v.coins.find((x) => TINS.includes(x.to as never) || TINS.includes(x.from as never)), ci = cn ? TINS.indexOf((TINS.includes(cn.to as never) ? cn.to : cn.from) as never) : -1;
-        if (ci >= 0) wheel.target = ci; step(wheel, dt); const an = -Math.PI / 2 + wheel.x * 0.9;
-        rx.strokeStyle = C.uv; rx.lineWidth = 2.2 * k; rx.beginPath(); rx.moveTo(WX, WY); rx.lineTo(WX + Math.cos(an) * R * 0.9, WY + Math.sin(an) * R * 0.9); rx.stroke();
-        (A.chutes as Pt[][]).forEach((ch, i) => { const pts = ch.map((p) => P(p)); rx.strokeStyle = i === ci && v.mode === 'sorted' ? C.uv : v.mode === 'sorted' ? C.mid : C.line; rx.globalAlpha = v.mode === 'sorted' ? 1 : 0.45; rx.lineWidth = (i === ci ? 3 : 1.6) * k; rx.beginPath(); pts.forEach(([a, b], j) => (j ? rx.lineTo(a, b) : rx.moveTo(a, b))); rx.stroke(); rx.globalAlpha = 1;
-          if (cn && i === ci) { const [x, y] = along(pts, Math.min(1, cn.p)); rx.fillStyle = C.uv; rx.beginPath(); rx.arc(x, y, 3.5 * k, 0, 7); rx.fill(); } });
-        if (v.mode === 'drawer') { const [ex, ey] = bil(drw, 0.5, 0.5); text(rx, [[ex - 60 * k, ey + 10 * k], [ex + 60 * k, ey + 10 * k], [ex + 60 * k, ey + 26 * k], [ex - 60 * k, ey + 26 * k]], 'CHUTES UNUSED', C.line, 0.9, 700); } }
-      // ---- reveal, the tins under UV: each note marked with what it is set aside for; the amount in each
-      if (shown('tins')) tins.forEach((_, i) => { const { f, lean: a, bc } = tinAt(i), tin = TINS[i], amt = v.mode === 'sorted' ? v.tins[tin] : 0; rx.save(); lean(rx, bc, a);
-        rx.strokeStyle = C.line; rx.lineWidth = 1.6 * k; path(rx, f); rx.stroke();
-        const notes = Math.min(5, Math.ceil(amt / 1500)); for (let j = 0; j < notes; j++) { const q = sub(f, 0.12, 0.62 - j * 0.1, 0.88, 0.7 - j * 0.1); rx.fillStyle = C.line; path(rx, q); rx.fill(); rx.fillStyle = C.uv; path(rx, sub(f, 0.6, 0.63 - j * 0.1, 0.84, 0.69 - j * 0.1)); rx.fill(); }
-        // shoved together under one drawer they overlap: the labels give way to one line for the three
-        if (as < 0.3) { text(rx, sub(f, 0.02, 0.06, 0.98, 0.24), tin === 'goals' ? festRef.current.toUpperCase() : tin.toUpperCase(), C.uv, 0.9, 700); text(rx, sub(f, 0.02, 0.76, 0.98, 0.96), `Rs. ${rs(amt)}`, C.uv, 0.9, 700); }
-        rx.restore(); });
-      if (shown('tins') && as >= 0.3) { const a0 = tinAt(0).f, a2 = tinAt(2).f; text(rx, [[a0[3][0], a0[3][1] + 4 * k], [a2[2][0], a2[2][1] + 4 * k], [a2[2][0], a2[2][1] + 20 * k], [a0[3][0], a0[3][1] + 20 * k]], 'THREE TINS, ALL EMPTY', C.line, 0.9, 700); }
-      // ---- reveal, the paper under infrared: the README's own line
-      if (shown('edition')) { const pr = quad(A.print as Pt[], map), f = tax; text(rx, sub(pr, 0, 0, 1, 0.35), `NeuroFin README, line ${f.line}`, C.line, 0.7, 700); text(rx, sub(pr, 0, 0.4, 1, 0.7), f.quote.slice(0, 16), C.uv, 0.8, 700); text(rx, sub(pr, 0, 0.7, 1, 1), f.quote.slice(17), C.uv, 0.8, 700); }
     });
     return () => engine.setPainter('neurofin', null);
   }, []);
 
-  const shows = (show: string) => show === 'any' || show === (mode === 'sorted' ? 'sorted' : 'drawer');
   const fill = (l: Seg[]): Seg[] => l.map((sg) => (typeof sg === 'string' ? sg.replace('{festival}', fest) : sg)), live = fill(c.live[view.state]);
   return (
-    <Room id="neurofin" m={m} alt={c.alt} c={c} live={live} lives={Object.values(c.live).map(fill)} shows={shows} states={[['Day', `${view.day} of 30`]]} controls={<>
+    <Room id="neurofin" m={m} alt={c.alt} c={c} live={live} lives={Object.values(c.live).map(fill)} states={[['Day', `${view.day} of 30`]]} controls={<>
       <Segmented label={c.controls.mode} value={mode} onChange={setMode} options={c.modes} />
       <span className="seg" role="group" aria-label={c.controls.hand}>
         <span className="seg-l" aria-hidden="true">{c.controls.hand}</span>

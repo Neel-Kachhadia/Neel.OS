@@ -1,7 +1,7 @@
 import type { Manifest } from '@/lib/engine';
 import { intro } from '@/content/artc';
 import { Letter } from './Letter';
-import { Painting, RmPair } from './Painting';
+import { Painting } from './Painting';
 import { Segs } from './Segs';
 import { IntroLife } from './IntroLife';
 import { HeroTickets } from './Site';
@@ -32,9 +32,6 @@ export function Intro({ m }: { m: Manifest }) {
         <div className="ticker" data-anchor-quad="ticker" aria-hidden="true" hidden>
           <span className="ticker-run">{[0, 1].map((k) => <span key={k}>ARTC &#9650; <Segs s={[intro.ticker[0]]} /> SUCCEEDED &middot; SLOWEST 1 IN 100 <Segs s={[intro.ticker[1]]} /> &middot; <Segs s={[intro.ticker[2]]} /> &middot;&nbsp;</span>)}</span>
         </div>
-        {/* a subtle hint that the clock hides something: a ring of brass ticks, gone once it is revealed */}
-        <span className="clock-hint" data-anchor="clock" data-for="clock" aria-hidden="true" hidden />
-        <button className="obj" data-object="clock" aria-pressed="false" aria-describedby="clock-text"><span className="sr">{intro.objects.clock.label}: reveal</span></button>
         </div>
         <div className="intro-title">
           <h1 id="intro-h">
@@ -52,8 +49,6 @@ export function Intro({ m }: { m: Manifest }) {
       </div>
       {/* on a phone the stage is one screen and the title and tickets fill it: the same block follows it, the column's copy hidden */}
       <Billing where="after" />
-      <p id="clock-text" className="sr">{intro.objects.clock.text}</p>
-      <RmPair m={m} alt={ALT} revealAlt={`Under the lamp: ${intro.objects.clock.text}`} />
     </section>
   );
 }

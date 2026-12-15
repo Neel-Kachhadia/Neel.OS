@@ -5,9 +5,8 @@ import type { Seg } from './artc';
 import type { Rule } from '@/lib/fleetright-sim';
 
 const p95 = part('fr.planner.p95', '196.9 ms'), target = part('fr.planner.p95', 'target 250 ms'), scale = part('fr.planner.scale', '1000 workloads / 500 nodes');
-const cost = part('fr.cost', '-8.6%'), scen = part('fr.scenarios', '15 simulated scenarios'), n1 = part('fr.plans', 'N-1');
+const cost = part('fr.cost', '-8.6%'), scen = part('fr.scenarios', '15 simulated scenarios');
 const SIM = 'Simulated · synthetic costs';
-const refused = (why: string) => ['Plan refused', why] as Seg[];
 
 export const fleetright = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
@@ -30,15 +29,6 @@ export const fleetright = {
     'refused-wings': ['The inspector was handed a wrong plan: every room in one wing. He refused it, and the lodge keeps the last plan that passed.'] as Seg[],
   },
   verdict: ['Just enough: the crowd, plus the spare to lose any one floor.', 'And the inspector checks every plan before a room opens.'],
-  tags: {
-    plan: { anchor: 'tag.plan', for: 'reception', kind: 'stamp' as const, show: 'any', lines: [p95, ['to plan ', scale] as Seg[], 'slowest 1 in 20', 'measured, Release build'] as (Seg | Seg[])[] },
-    passed: { anchor: 'tag.verdict', for: 'booth', kind: 'stamp' as const, show: 'passed', lines: ['Plan passed', 'enough beds', 'any one floor can close', 'both wings in use'] as Seg[] },
-    'refused-beds': { anchor: 'tag.verdict', for: 'booth', kind: 'stamp' as const, show: 'refused-beds', lines: refused('too few beds') },
-    'refused-n1': { anchor: 'tag.verdict', for: 'booth', kind: 'stamp' as const, show: 'refused-n1', lines: refused('no floor could close') },
-    'refused-wings': { anchor: 'tag.verdict', for: 'booth', kind: 'stamp' as const, show: 'refused-wings', lines: refused('one wing only') },
-    cost: { anchor: 'tag.cost', for: 'tariff', kind: 'tag' as const, show: 'any', lines: [cost, 'median cost against', 'an HPA-like baseline', 'simulated, synthetic costs'] as Seg[] },
-    n1: { anchor: 'tag.n1', for: 'lodge', kind: 'tag' as const, show: 'any', lines: [n1, 'any one floor can close;', 'the rest hold every guest'] as Seg[] },
-  },
   // one measured figure; the rest simulated, labelled so
   cards: [
     { big: p95, label: ['to plan ', scale, ', slowest 1 in 20; ', target] as Seg[], tech: 'p95 planning time', cls: 'Measured · Release build, one host' },
@@ -56,12 +46,6 @@ export const fleetright = {
     { term: 'RECOMMEND mode', plain: 'By default FleetRight only recommends a plan; it changes a cluster only when execution is explicitly enabled.', f: fig('fr.mode') },
     { term: 'Simulated, synthetic costs', plain: ['The cost results come from ', scen, ' with made-up prices; FleetRight has never run in production.'] as Seg[], f: fig('fr.synthetic') },
   ],
-  objects: {
-    lodge: { label: 'The rooms', text: 'The lodge as a blueprint: each floor is one machine and each room a server with three beds. Guests climb the stair to the room the plan gives them, and rooms light up as the plan opens them.' },
-    reception: { label: 'Reception', text: 'The reception, X-rayed: the manager\'s ledger is the plan, one row a floor and one box a room. He counts the crowd, divides by three beds a room, and adds enough spare that any one floor can close.' },
-    booth: { label: 'Inspector\'s booth', text: 'The inspector\'s booth, X-rayed: his own rule book. He checks every plan before a room opens: enough beds, any one floor can close, both wings in use.' },
-    tariff: { label: 'Tariff board', text: 'The tariff board under the lamp: the cost ledger. The costs come from simulated scenarios with synthetic prices.' },
-  },
   // the travellers a visitor can call on (lib/cast-fr): the group's and each button's name, what each still frame shows for each
   // ending, the ending in plain words with a link to the case below, and the stamp on the last still frame. All [DRAFT]
   cast: {

@@ -89,7 +89,7 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
 
   const state = !stalled ? 'healthy' : copies ? 'stalledCopies' : 'stalledNoCopies';
   return (
-    <Room id="artc" m={m} alt={artc.alt} c={artc} live={artc.live[state]} shows={(show) => show === state || (show === 'stalled' && stalled)}
+    <Room id="artc" m={m} alt={artc.alt} c={artc} live={artc.live[state]}
       states={[['A2', stalled ? 'stalled' : 'healthy'], ['Backup copies', copies ? 'on' : 'off']]} controls={<>
       {cast && <cast.UI />}{/* (portaled into the scene, over the queue) */}
       {/* the button names the action; the state reads beside the controls */}

@@ -4,16 +4,9 @@ import { engine, type Manifest } from '@/lib/engine';
 import { TIERS, type Tier, setOverride } from '@/lib/tier';
 
 export function Engine({ manifests }: { manifests: Manifest[] }) {
-  const canvas = useRef<HTMLCanvasElement>(null), ring = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    engine.start(canvas.current!, manifests);
-    const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse' || !ring.current) return; ring.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
-      // (prototype-feel: over a room with the warm light, the plain cursor; no lamp ring)
-      ring.current.hidden = !!(e.target as Element | null)?.closest?.('[data-feel]'); };
-    addEventListener('pointermove', move, { passive: true });
-    return () => removeEventListener('pointermove', move);
-  }, [manifests]);
-  return (<><canvas ref={canvas} className="gl" aria-hidden="true" /><div ref={ring} className="lamp-ring" aria-hidden="true" hidden /></>);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { engine.start(canvas.current!, manifests); }, [manifests]);
+  return <canvas ref={canvas} className="gl" aria-hidden="true" />;
 }
 
 const NAMES: Record<Tier, string> = { high: 'Full', mid: 'Reduced', lite: 'Still' };

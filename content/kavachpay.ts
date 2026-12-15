@@ -4,7 +4,7 @@ import { fig, part, PROJECTS } from './index';
 import type { Seg } from './artc';
 
 const EXCEEDED = part('kp.overdraft', 'LIMIT_EXCEEDED'), ZERO = part('kp.overdraft', '0 exposure'), REVOKED = part('kp.revoked', 'GRANT_REVOKED');
-const ALLOW = part('kp.decisions', 'ALLOW'), STEP_UP = part('kp.decisions', 'STEP_UP'), DENY = part('kp.decisions', 'DENY'), SIG = part('kp.receipt', 'RSASSA-PSS-SHA-256');
+const STEP_UP = part('kp.decisions', 'STEP_UP'), SIG = part('kp.receipt', 'RSASSA-PSS-SHA-256');
 const GUARANTEE = 'Design guarantee · the README gives no load-test figure';
 
 export type KpState = 'steady' | 'naive' | 'burst-wall' | 'burst-naive' | 'burst-full' | 'stepup' | 'revoked' | 'restored';
@@ -33,16 +33,6 @@ export const kavachpay = {
     restored: ['The mandate is signed again, and chits are decided against the limit as before.'] as Seg[],
   } satisfies Record<KpState, Seg[]>,
   verdict: ['Chits that arrived together were held one at a time, so none was paid past the limit.', 'And every decision, yes or no, is sealed on a receipt.'],
-  tags: {
-    wall: { anchor: 'tag.wall', for: 'vault', kind: 'tag' as const, show: 'calm', lines: [part('kp.nooverdraft.claim', 'zero overdrafts'), 'chits held one at a time', 'design statement'] as Seg[] },
-    refused: { anchor: 'tag.wall', for: 'vault', kind: 'stamp' as const, show: 'refused', lines: [EXCEEDED, ZERO, 'the README\'s failure mode'] as Seg[] },
-    over: { anchor: 'tag.wall', for: 'vault', kind: 'stamp' as const, show: 'over', lines: ['Overdrawn', 'checked, then paid', 'the gap KavachPay closes'] as Seg[] },
-    cage: { anchor: 'tag.cage', for: 'cage', kind: 'tag' as const, show: 'cage', lines: [part('kp.twophase', 'two-phase reservation protocol'), 'held first, then paid'] as Seg[] },
-    stepup: { anchor: 'tag.cage', for: 'cage', kind: 'stamp' as const, show: 'stepup', lines: [STEP_UP, 'over the cap:', 'a person confirms'] as Seg[] },
-    revoked: { anchor: 'tag.cage', for: 'cage', kind: 'stamp' as const, show: 'revoked', lines: [REVOKED, 'rejected immediately', 'agent and runners'] as Seg[] },
-    receipt: { anchor: 'tag.receipt', for: 'seal', kind: 'tag' as const, show: 'any', lines: [SIG, 'seals every decision:', [ALLOW, ' · ', STEP_UP, ' · ', DENY]] as (Seg | Seg[])[] },
-    mandate: { anchor: 'tag.mandate', for: 'mandate', kind: 'tag' as const, show: 'any', lines: [part('kp.bounded', 'bounded by the parent grant'), 'each runner\'s limit', 'sits inside the agent\'s'] as Seg[] },
-  },
   // design statements only, each labelled so
   cards: [
     { say: 'Refused at the limit', big: EXCEEDED, label: ['a payment that would pass the limit fails as one step, with ', ZERO] as Seg[], cls: GUARANTEE },
@@ -86,11 +76,5 @@ export const kavachpay = {
     } as Record<string, string>,
     link: { href: '#kavachpay-how', text: 'How it works ↓' },
     stamps: { paid: 'PAID', refused: 'REFUSED' },
-  },
-  objects: {
-    vault: { label: 'Strong room', text: 'The strong room, X-rayed: the limit wall. One compartment for each tenth of the limit; a chit fills its share while it is held, and keeps it once paid. Under "check, then pay", a burst spills past the wall.' },
-    cage: { label: 'Teller\'s cage', text: 'The teller\'s cage, X-rayed: two trays in the counter. A chit is first held, counted against the limit, and only then paid. The dial shows what is paid, and the arc beside it what is held.' },
-    seal: { label: 'Seal press', text: 'The receipt desk, X-rayed: every decision, yes, no, or wait for a person, is sealed and put on the spike, and each seal can be checked later.' },
-    mandate: { label: 'The mandate', text: 'The mandate under UV: the agent\'s limit, each runner\'s smaller limit inside it, and the signature.' },
   },
 };

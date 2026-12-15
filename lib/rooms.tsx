@@ -2,7 +2,7 @@
 // section comes within 2.5 screens, at once on a jump to it (a hash link, a section URL, the Cases menu, a tap or focus inside it),
 // whenever any part of it is on screen once scrolling stops (a fling can carry a room through the approach zone between two checks),
 // and the next room's code is fetched in idle time once a room opens; rooms flung past load in idle time after, nearest first. The engine, the street and the sprites stay in the main bundle.
-// Until its code arrives a room is its server HTML (readable, links and the lamp's object buttons working); then it hydrates in place
+// Until its code arrives a room is its server HTML (readable, its links working); then it hydrates in place
 // as its own React root (components/RoomIsland.tsx). A control pressed before that is held and pressed again once it is live.
 import { useLayoutEffect, type ComponentType, type ReactNode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
@@ -73,6 +73,8 @@ function Live({ id, children }: { id: string; children: ReactNode }) {
   // the visitor's own event hydrated the room (React does so synchronously), the give-back waits until React has finished that event
   useLayoutEffect(() => {
     log.live[id] = performance.now();
+    // every room has the warm light (lib/feel, loaded with the first room, never on first load)
+    if ((ROOMS as readonly string[]).includes(id)) import('./feel').then((f) => f.install(id));
     const t = typed.get(id), b = held.get(id); typed.delete(id); held.delete(id);
     queueMicrotask(() => { t?.forEach((value, el) => retype({ el, value })); if (b?.isConnected) b.click(); });
     idle(catchUp);

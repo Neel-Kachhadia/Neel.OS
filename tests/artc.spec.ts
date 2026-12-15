@@ -19,7 +19,7 @@ test('no markdown reaches the page: README lines are shown as read', async ({ pa
   expect(text).not.toMatch(/\*\*|`|\]\(|__\w/);
 });
 
-test('ARTC room: toggles drive the live region; objects reveal on their own; Reveal all stays in sync; sources open the pinned line', async ({ page }) => {
+test('ARTC room: toggles drive the live region; no X-ray left; sources open the pinned line', async ({ page }) => {
   await page.goto('/#artc');
   const live = page.locator('#artc [role=status]');
   await expect(live).toContainText('copied down the tube to another counter');
@@ -28,23 +28,11 @@ test('ARTC room: toggles drive the live region; objects reveal on their own; Rev
   await page.getByRole('button', { name: 'Recover A2' }).click();
   await expect(live).toContainText('All three counters healthy');
   await page.getByRole('button', { name: 'Stall A2' }).click();
-  // each object is its own target; focusing A2 reveals A2's tag, not A3's
-  await page.locator('[data-object=a2]').focus();
-  await expect(page.locator('#artc .tag[data-for=a2]')).toHaveClass(/\bon\b/, { timeout: 5000 });
-  await expect(page.locator('#artc .tag[data-for=a3]').first()).not.toHaveClass(/\bon\b/);
-  // Reveal all presses every object; unpinning one releases Reveal all
   // the state is read separately from the buttons, which name their action
   await expect(page.locator('#artc .states')).toHaveText('A2: stalledBackup copies: off');
-  const all = page.locator('#artc .controls .plate').last();
-  await expect(all).toHaveText('Reveal all');
-  await all.click();
-  for (const id of ['a1', 'a2', 'a3', 'desk']) await expect(page.locator(`[data-object=${id}]`)).toHaveAttribute('aria-pressed', 'true');
-  await expect(all).toHaveText('Cover all');
-  await page.locator('[data-object=a1]').dispatchEvent('click');
-  await expect(all).toHaveText('Reveal all');
-  await expect(page.locator('[data-object=a2]')).toHaveAttribute('aria-pressed', 'true');
-  for (const id of ['a1']) await page.locator(`[data-object=${id}]`).dispatchEvent('click');
-  await expect(all).toHaveText('Cover all');
+  // the X-ray is gone from every room: no object buttons, tags, Reveal all or lamp notes
+  await expect(page.locator('[data-object], .tag, .lampnote, .lamp-ring')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Reveal all' })).toHaveCount(0);
   await expect(page.locator('#artc .verdict')).toContainText('Case closed');
   await expect(page.locator('#artc .caseno')).toHaveText('Case No. 1');
   const src = page.locator('#artc .card a').first();
@@ -52,18 +40,13 @@ test('ARTC room: toggles drive the live region; objects reveal on their own; Rev
   await expect(src).toHaveAttribute('href', /ARTC\/blob\/[0-9a-f]{40}\/README\.md\?plain=1#L7$/);
 });
 
-test('InferScale room: the policy toggle drives the live region and the tags; Reveal all; the README line under the lamp', async ({ page }) => {
+test('InferScale room: the policy toggle drives the live region', async ({ page }) => {
   await page.goto('/#inferscale');
   const room = page.locator('#inferscale'), live = room.locator('[role=status]');
   await expect(room.locator('.caseno')).toHaveText('Case No. 2');
   await expect(live).toContainText('In order.');
-  await expect(room.locator('.tag[data-active=true] [data-fig="is.ttft"]')).toHaveText('471 ms');
   await room.getByRole('button', { name: /^Chat first/ }).click();
   await expect(live).toContainText('Chat first.');
-  await expect(room.locator('.tag[data-active=true] [data-fig="is.ttft"]')).toHaveText('442 ms');
-  await room.getByRole('button', { name: 'Reveal all' }).click();
-  for (const id of ['press', 'rack', 'tray', 'board']) await expect(page.locator(`[data-object=${id}]`)).toHaveAttribute('aria-pressed', 'true');
-  await expect(room.locator('.tag[data-for=board]')).toHaveClass(/\bon\b/, { timeout: 5000 });
   await expect(room.locator('.card')).toHaveCount(4);
   await expect(room.locator('.verdict')).toContainText('Serving in order stays the default');
 });
@@ -72,13 +55,11 @@ test('FleetRight room: the crowd, a closed floor and a wrong plan drive the live
   await page.goto('/#fleetright');
   const room = page.locator('#fleetright'), live = room.locator('[role=status]');
   await expect(room.locator('.caseno')).toHaveText('Case No. 3');
-  await expect(room.locator('.tag[data-active=true]', { hasText: 'Plan passed' })).toHaveCount(1);
   // (the case file's own plates: the scene's control card has the same stamp, and a slider named 'Crowd in the street')
   const bad = room.locator('.plate.once', { hasText: 'Hand the inspector a wrong plan' });
   await bad.click();
   await expect(live).toContainText('The inspector was handed a wrong plan');
   await expect(bad).toHaveAttribute('aria-disabled', 'true'); // fires once, stamped until the verdict clears
-  await expect(room.locator('.tag[data-active=true]', { hasText: 'Plan refused' })).toHaveCount(1);
   await expect(live).toContainText('The plan holds', { timeout: 8000 });
   await expect(bad).toHaveAttribute('aria-disabled', 'false');
   // the live line describes the change that was made
@@ -92,8 +73,6 @@ test('FleetRight room: the crowd, a closed floor and a wrong plan drive the live
   await room.getByRole('slider', { name: 'Crowd', exact: true }).fill('20');
   await expect(live).toContainText('The crowd thinned');
   await expect(room.getByRole('slider', { name: 'Crowd', exact: true })).toHaveAttribute('aria-valuetext', '20% of the street');
-  await room.getByRole('button', { name: 'Reveal all' }).click();
-  for (const id of ['lodge', 'reception', 'booth', 'tariff']) await expect(page.locator(`[data-object=${id}]`)).toHaveAttribute('aria-pressed', 'true');
   // one measured figure; every other card says simulated
   await expect(room.locator('.card .cls', { hasText: /^Measured/ })).toHaveCount(1);
   await expect(room.locator('.card .cls', { hasText: /^Simulated/ })).toHaveCount(3);
@@ -119,8 +98,6 @@ test('KavachPay room: a burst against the wall, the same burst checked-then-paid
   await expect(room.locator('.states')).toHaveText('Mandate: revoked');
   await room.getByRole('button', { name: 'Restore the mandate' }).click();
   await expect(live).toContainText('signed again');
-  await room.getByRole('button', { name: 'Reveal all' }).click();
-  for (const id of ['vault', 'cage', 'seal', 'mandate']) await expect(page.locator(`[data-object=${id}]`)).toHaveAttribute('aria-pressed', 'true');
   // a team project names everyone; no figure is presented as measured
   for (const name of ['Neel Kachhadia', 'Arnav Bhandari', 'NASHG80', 'Kalp Rambhia']) await expect(room.locator('.credits dt', { hasText: name })).toBeVisible();
   await expect(room.locator('.card .cls', { hasText: /measured/i })).toHaveCount(0);
@@ -149,8 +126,6 @@ test('BharatTerminal room: a cut feed leaves the board blank, a guess is always 
   await expect(live).toContainText('refusing option-chain requests');
   await expect(room.locator('.states')).toContainText('Option chain: refused');
   await expect(limit).toHaveAttribute('aria-disabled', 'false', { timeout: 12000 });
-  await room.getByRole('button', { name: 'Reveal all' }).click();
-  for (const id of ['quotes', 'ticker', 'wallclock', 'almirah']) await expect(page.locator(`[data-object=${id}]`)).toHaveAttribute('aria-pressed', 'true');
   await expect(room).toContainText('Solo project');
   // design statements only: no card is classed as a measurement
   await expect(room.locator('.card .cls', { hasText: /^\s*measured/i })).toHaveCount(0);
@@ -172,8 +147,6 @@ test('NeuroFin room: sorted by kind fills the tins and pays each bill from its t
   await expect(live).toContainText(/One drawer|drawer/);
   await room.getByRole('button', { name: 'Payday' }).click();
   await expect(live).toContainText('The salary goes into the one drawer');
-  await room.getByRole('button', { name: 'Reveal all' }).click();
-  for (const id of ['ledger', 'register', 'tins', 'edition']) await expect(page.locator(`[data-object=${id}]`)).toHaveAttribute('aria-pressed', 'true');
   await expect(room).toContainText('Solo project');
   await expect(room.locator('.how a', { hasText: 'Watch it run' })).toHaveAttribute('href', 'https://youtu.be/e44duKUrC7k');
   // features as the README lists them: no card is classed as a measurement
@@ -181,7 +154,7 @@ test('NeuroFin room: sorted by kind fills the tins and pays each bill from its t
   await expect(room.locator('.sim')).not.toContainText('Real results');
 });
 
-test('BharatTerminal board: figures change by hand (wiped, then chalked), never swapped at once; the back office\'s slips stand on their floors', async ({ page }) => {
+test('BharatTerminal board: figures change by hand (wiped, then chalked), never swapped at once', async ({ page }) => {
   test.setTimeout(90000);
   await page.goto('/?tier=mid#bharatterminal');
   await page.waitForFunction(() => !!(window as any).__btBoard, null, { timeout: 30000 });
@@ -196,8 +169,4 @@ test('BharatTerminal board: figures change by hand (wiped, then chalked), never 
   expect(r.swaps, 'no figure swapped in an instant').toEqual([]);
   expect(r.chalked, 'figures were chalked up by hand').toBeGreaterThan(0);
   expect(r.maxHands).toBeLessThanOrEqual(2);
-  const room = page.locator('#bharatterminal'); await room.locator('.controls .plate').last().click(); // Reveal all
-  await page.waitForFunction(() => ((window as any).__btSlips ?? []).length > 6, null, { timeout: 10000 });
-  const slips: number[][] = await page.evaluate(() => (window as any).__btSlips);
-  for (const [foot, floor] of slips) expect(Math.abs(foot - floor), 'a slip standing on its pigeonhole\'s floor').toBeLessThanOrEqual(2);
 });

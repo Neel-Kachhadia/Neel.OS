@@ -38,15 +38,6 @@ export const neurofin = {
   } satisfies Record<NfState, Seg[]>,
   verdict: ['Every rupee was sorted into its kind before any advice was given.', 'Sorted money can be followed; one drawer can\'t.'],
 
-  tags: {
-    classify: { anchor: 'tag.ledger', for: 'ledger', kind: 'tag' as const, show: 'sorted', lines: [CLASSIFY, 'each entry gets its kind', 'and the tin it is paid from'] as Seg[] },
-    unsorted: { anchor: 'tag.ledger', for: 'ledger', kind: 'stamp' as const, show: 'drawer', lines: ['Unsorted', 'no kind in the ledger', 'nothing to follow'] as Seg[] },
-    budget: { anchor: 'tag.register', for: 'register', kind: 'tag' as const, show: 'sorted', lines: [BUDGET, 'one till,', 'three chutes to three tins'] as Seg[] },
-    drawer: { anchor: 'tag.register', for: 'register', kind: 'stamp' as const, show: 'drawer', lines: ['One drawer', 'every rupee in one pile'] as Seg[] },
-    festive: { anchor: 'tag.tins', for: 'tins', kind: 'tag' as const, show: 'sorted', lines: [FESTIVE, 'the goals tin is filled', 'before the festival'] as Seg[] },
-    empty: { anchor: 'tag.tins', for: 'tins', kind: 'stamp' as const, show: 'drawer', lines: ['Empty tins', 'nothing set aside'] as Seg[] },
-    roles: { anchor: 'tag.edition', for: 'edition', kind: 'tag' as const, show: 'any', lines: [ROLES, 'a clerk, a cashier,', 'a merchant: one role each'] as Seg[] },
-  },
   // features as the README lists them, each labelled so
   cards: [
     { say: 'Every expense sorted into its kind', big: CLASSIFY, label: ['each expense is given its kind, and the budgeting and the advice are built on the kinds'] as Seg[], cls: FEATURE },
@@ -65,10 +56,4 @@ export const neurofin = {
     { term: 'Festive planning', plain: 'The next festival is planned for in advance. Here, the goals tin and the calendar.', f: fig('nf.festive') },
     { term: 'Watch it run', plain: 'A walkthrough of NeuroFin itself.', link: { href: 'https://youtu.be/e44duKUrC7k', text: 'Watch it run' } },
   ],
-  objects: {
-    ledger: { label: 'Ledger', text: 'The ledger, X-rayed: under each inked entry, the clerk\'s pencil note of its kind, and across the right page a pencilled line of next month\'s spending.' },
-    register: { label: 'Cash register', text: 'The cash register, opened: a wheel turns to the right chute for each rupee, and three chutes run up the wall to the savings, spending and goals tins on the ledge.' },
-    tins: { label: 'Three tins', text: 'The three tins under ultraviolet: each note carries a mark for what it is set aside for, such as the next festival.' },
-    edition: { label: 'Evening paper', text: 'The evening paper under infrared: the print fades and the line from NeuroFin\'s README shows through.' },
-  },
 };

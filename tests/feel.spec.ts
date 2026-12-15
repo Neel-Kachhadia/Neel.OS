@@ -2,10 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 import { bharatterminal as bt } from '../content/bharatterminal';
 import { keyOf } from '../lib/cast';
 
-// prototype-feel, on BharatTerminal: the lamp gives way to a warm light (the plain cursor, no lamp ring; the X-ray only on a click or
-// keyboard focus, never on hover); the mouse tilts the room; a broker's order shows a comic close-up of his hand as he signals (its
-// words read out, Esc puts it away), and the caption is a narration box whose key words end inked in oxblood. ?lamp: the room as on main.
-type W = Window & { __engine?: { woke: boolean; obj: (id: string) => { e: { x: number }; pinned: boolean } | null }; __cast?: { run: { busy: boolean } } };
+// The feel, on BharatTerminal (every room has it now): a warm light on the person under the pointer (the plain cursor); the mouse tilts the room; a broker's order shows a comic close-up of his hand as he signals (its
+// words read out, Esc puts it away), and the caption is a narration box whose key words end inked in oxblood.
+type W = Window & { __engine?: { woke: boolean; person: Element | null }; __cast?: { run: { busy: boolean } } };
 const stage = '[data-stage="bharatterminal"]';
 
 async function open(page: Page, q = '') {
@@ -15,9 +14,6 @@ async function open(page: Page, q = '') {
   await page.waitForFunction(() => !!(window as W).__engine?.woke);
   await expect.poll(() => page.locator('#bharatterminal .cast-who').count(), { timeout: 15000 }).toBeGreaterThan(10);
 }
-const reveal = (page: Page, id: string) => page.evaluate((i) => (window as W).__engine!.obj(i)?.e.x ?? -1, id);
-const firstObj = (page: Page) => page.locator(`${stage} [data-object]`).first();
-
 test('the key words of a caption: the longest run of figures and capitals', () => {
   const k = (t: string) => { const r = keyOf(t); return r ? t.slice(r[0], r[1]) : null; };
   expect(k('Your buy of 100 MAHINDRA came through the feed, so the board moved (prices invented).')).toBe('100 MAHINDRA');
@@ -25,17 +21,16 @@ test('the key words of a caption: the longest run of figures and capitals', () =
   expect(k('nothing here to ink')).toBeNull();
 });
 
-test('the warm light: the room opts in, no lamp ring over it, and hovering an object never X-rays it; a click does', async ({ page }) => {
+test('the warm light: every room opts in, and it comes up on the person under the pointer only', async ({ page }) => {
   test.setTimeout(process.env.CI ? 120000 : 60000); // (CI's software GL runs this room at a frame or two a second)
   test.skip((page.viewportSize()?.width ?? 0) < 500, 'a mouse');
   await open(page);
   await expect(page.locator(stage)).toHaveAttribute('data-feel', '');
-  const o = firstObj(page), id = (await o.getAttribute('data-object'))!; await o.scrollIntoViewIfNeeded();
-  const b = (await o.boundingBox())!; await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 }); await page.waitForTimeout(900);
-  expect(await reveal(page, id)).toBeLessThan(0.05);
-  await expect(page.locator('.lamp-ring')).toBeHidden();
-  await o.click({ force: true }); await expect(o).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => reveal(page, id)).toBeGreaterThan(0.5);
+  const st = (await page.locator(stage).boundingBox())!; await page.mouse.move(st.x + 8, st.y + st.height * 0.2, { steps: 3 }); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => !!(window as W).__engine!.person), 'no light over the empty scene').toBe(false);
+  const who = page.locator('#bharatterminal .cast-who').first(), b = (await who.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 }); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => !!(window as W).__engine!.person?.closest('.cast-who')), 'his warm light').toBe(true);
 });
 
 test('the tilt: with the pointer to a corner the room turns toward it in perspective, ', async ({ page }) => {
@@ -75,9 +70,4 @@ test('reduced motion: the close-up on the first still frame, and the key words i
   // (read in one step while it is there: it shows only on the first still frame, and a detached element has no style)
   await expect.poll(() => page.evaluate(() => { const e = document.querySelector('.cast-panel'); return e ? getComputedStyle(e).animationName : 'gone'; })).toMatch(/^(none|gone)$/);
   const key = page.locator('#bharatterminal .cast-cap mark.narr-key'); await expect(key).toBeVisible({ timeout: 30000 }); await expect(key).toHaveAttribute('data-on', 'true');
-});
-
-test('?lamp: the room as on main (the lamp, no warm light)', async ({ page }) => {
-  await open(page, '&lamp');
-  await expect(page.locator(stage)).not.toHaveAttribute('data-feel', '');
 });

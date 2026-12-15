@@ -21,9 +21,6 @@ test('nav, hero links and end card reach résumé and contact; every section has
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/resume$/);
   await page.goto('/');
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /^https?:\/\/[^/]+\/?$/);
-  // object ids address one object across the whole page (reveal, aria-describedby)
-  const ids = await page.locator('[data-object]').evaluateAll((ns) => ns.map((n) => (n as HTMLElement).dataset.object!));
-  expect(new Set(ids).size, ids.join(' ')).toBe(ids.length);
   for (const c of CASES.slice(2)) { await expect(page.locator(`#${c.slug} .tc-no`)).toHaveText(c.caseNo); await expect(page.locator(`#${c.slug} h2`)).toBeVisible(); }
   for (const s of ['', ...CASES.map((c) => c.slug), 'contact', 'ledger']) {
     const html = await (await request.get(`/${s}`)).text(), img = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
@@ -32,12 +29,16 @@ test('nav, hero links and end card reach résumé and contact; every section has
   }
 });
 
-test('reduced motion: Auto resolves to Reduced and shows surface and reveal side by side', async ({ browser }) => {
+test('reduced motion: Auto resolves to Reduced; Then / Now is a quick cross-fade, announced', async ({ browser }) => {
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
-  await page.goto('/');
+  await page.goto('/#artc');
   await expect(page.locator('html')).toHaveClass(/\brm\b/);
   await expect(page.locator('html')).not.toHaveAttribute('data-tier', 'high');
-  await expect(page.locator('#artc .rm-pair')).toBeVisible();
+  const watch = page.locator('#artc .tn-watch'); await expect(watch).toHaveAttribute('aria-pressed', 'false');
+  await watch.click(); await expect(watch).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#artc .now-still')).toHaveAttribute('data-on', '');
+  await expect(page.locator('#artc .now-still')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#artc .stage [role=status]')).toContainText('Ask twice, keep the first answer');
 });
 
 test('every case is a painted room now; solo projects say so, the team project credits its team', async ({ page }) => {

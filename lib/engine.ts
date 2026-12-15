@@ -4,7 +4,7 @@
  * The DOM stays the source of truth: text, buttons, tags and the static <picture> fallback (no JS, Lite, reduced motion).
  */
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
-import { spring, step, type Spring } from './spring';
+import { spring, step } from './spring';
 import { type Tier, override, hints, fromHints, down, governor, rendererOf, software } from './tier';
 import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
 import { visit, listen } from './visit';
@@ -16,11 +16,11 @@ import { manifest } from './manifests';
 const RIDE = 0.2, ARRIVE = 0.7, IRIS = 0.6;
 
 type Src = Record<string, string>;
-/** The forensic technique an object's reveal uses; the lamp modes (a later phase) key off it. */
-export type Lamp = 'xray' | 'uv' | 'infrared' | 'mechanism' | 'spotlight' | 'warm';
 type Layer = { id: string; depth: number; src: Src; still?: boolean }; // still: only for the still views (the cast WebGL animates itself)
 // figures: painted cut-outs by role (FIGURE_BRIEF.md), paths relative to the scene folder; painters get them as anchors.figures
-export type Variant = { size: [number, number]; crop: [number, number, number, number]; surface: Layer[]; reveal: Layer[]; objects: { id: string; mask: string; box: number[]; lamp?: Lamp }[]; anchors: Record<string, unknown>; figures?: Record<string, { src: string; frames?: number; foot?: [number, number]; face?: number }> };
+// reveal: Story 2, the same place in Mumbai today, under the page the 1950s scene turns over (Then / Now; empty until a room has its
+// Story 2); objects: the room's key areas (boxes, image px): the phone band centres on them
+export type Variant = { size: [number, number]; crop: [number, number, number, number]; surface: Layer[]; reveal: Layer[]; objects: { id: string; box: number[] }[]; anchors: Record<string, unknown>; figures?: Record<string, { src: string; frames?: number; foot?: [number, number]; face?: number }> };
 export type Manifest = { scene: string; variants: { desktop: Variant; phone: Variant } };
 export type Mapper = { p: (pt: number[]) => [number, number]; k: number; w: number; h: number };
 export type Painter = (surface: CanvasRenderingContext2D, reveal: CanvasRenderingContext2D, m: Mapper, dt: number, anchors: Record<string, unknown>) => void;
@@ -30,12 +30,11 @@ in vec2 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position 
 const FRAG = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D tFar, tMid, tFront, tFore, tRev, tMask, tSprS, tSprR;
-uniform vec4 uMap, uE, uO01, uO23, uLamp; uniform vec2 uStage; uniform float uHasMid, uHasSpr, uHasFore, uPaint;
+uniform sampler2D tFar, tMid, tFront, tFore, tRev, tSprS, tSprR;
+uniform vec4 uMap, uLamp, uFlip; uniform vec2 uStage; uniform float uHasMid, uHasSpr, uHasFore, uPaint, uT;
 // camera per depth: xy = the image point at the stage's centre (0..1 of the stage), z = 1 / zoom
 uniform vec3 uCFar, uCMid, uCFront, uCFore;
 //<decl>
-const vec3 MID = vec3(.498, .702, .761);
 // the room paints itself in as the iris opens: brush strokes (rows of dragged strokes at a slant, each with a ragged end) over a
 // plain two-tone underpainting; no textures. uPaint 0 = underpainting, 1 = finished.
 float painted(vec2 p) {
@@ -44,7 +43,10 @@ float painted(vec2 p) {
   float t = clamp((uPaint * 1.35 - h * .9) * 2.6, 0., 1.), rag = .07 * sin(f.y * 23. + h * 40.) + .04 * sin(f.y * 61. + h * 9.);
   return step(f.x + rag, t * 1.12);
 }
-vec2 org(int k) { return k == 0 ? uO01.xy : k == 1 ? uO01.zw : k == 2 ? uO23.xy : uO23.zw; }
+// the page turn's helpers (stage px): a point of the front layer, whether a point is on the page, the page's paper back there
+vec2 frontUv(vec2 q) { return uMap.xy + (uCFront.xy + (q / uStage - .5) * uCFront.z) * uMap.zw; }
+bool onPage(vec2 q) { return q.x >= 0. && q.y >= 0. && q.x <= uStage.x && q.y <= uStage.y; }
+vec3 paperBack(vec2 q) { vec3 PAPER = vec3(.925, .893, .80); float l = dot(texture(tFront, frontUv(q)).rgb, vec3(.33)); return PAPER * mix(1., .82 + .18 * l, .55); }
 void main() {
   vec2 s0 = vec2(vUv.x, 1. - vUv.y);
   //<uv>
@@ -54,17 +56,27 @@ void main() {
   vec4 f = texture(tFront, iu); col = mix(col, f.rgb, f.a);
   // the living sprites are drawn through the camera already (screen space: crisp at any push-in)
   vec4 sp = texture(tSprS, s0); col = mix(col, sp.rgb, sp.a * uHasSpr);
-  vec3 rv = texture(tRev, iu).rgb; vec4 sr = texture(tSprR, s0); rv = mix(rv, sr.rgb, sr.a * uHasSpr);
-  vec4 mk = texture(tMask, iu); float a = 0., edge = 0.;
-  for (int k = 0; k < 4; k++) {
-    float e = uE[k]; if (e < .002) continue;
-    vec2 c = org(k); float mm = mk[k], m2 = texture(tMask, c + (iu - c) / e)[k];
-    a = max(a, mm * smoothstep(.4, .6, m2));                                        // the object's own shape, grown from the lamp point
-    edge = max(edge, mm * (1. - smoothstep(0., .14, abs(m2 - .5))) * step(e, .995)); // the wipe front
-    edge = max(edge, (1. - smoothstep(0., .3, abs(mm - .5))) * e * .7);             // silhouette line once revealed
-  }
-  col = mix(col, rv, a); col = mix(col, MID, edge * .85);
   vec4 fo = texture(tFore, uMap.xy + (uCFore.xy + (s0 - .5) * uCFore.z) * uMap.zw); col = mix(col, fo.rgb, fo.a * uHasFore); // props nearest the camera
+  // Then / Now: the 1950s scene turns over like a printed comic page, from its lower-right corner, onto Mumbai today underneath.
+  // A cylinder curl (radius uFlip.y px) whose fold line crosses the stage along n as uFlip.x goes 0..1: past the fold, today shows
+  // (in the curl's shadow); on the curl, the page's paper back (the print showing through faintly), shaded round the cylinder; the
+  // flap folded back lies on the page, paper side up, with a soft shadow beyond its edge. uFlip.z: 1 = a page is turning or turned.
+  if (uFlip.z > .5) {
+    vec2 P = s0 * uStage, n = normalize(vec2(1., .62)); float R = uFlip.y, d1 = dot(uStage, n);
+    float L = mix(d1 + 2., -R * 1.1, clamp(uFlip.x, 0., 1.)), x = dot(P, n) - L;
+    vec3 rv = texture(tRev, iu).rgb; vec4 sr = texture(tSprR, s0); rv = mix(rv, sr.rgb, sr.a * uHasSpr);
+    if (x > R) col = rv * (1. - .38 * exp(-(x - R) / (R * .9)));
+    else if (x > 0.) {
+      float a = asin(clamp(x / R, 0., 1.)); vec2 qb = P + n * ((3.14159 - a) * R - x), qf = P + n * (a * R - x);
+      if (onPage(qb)) col = paperBack(qb) * (.72 + .28 * cos(a));
+      else if (onPage(qf)) col = texture(tFront, frontUv(qf)).rgb * (.6 + .4 * cos(a));
+      else col = rv * .66;
+    } else {
+      vec2 qb = P + n * (3.14159 * R - 2. * x);
+      if (onPage(qb)) col = paperBack(qb) * (.9 + .1 * smoothstep(0., R * 2., -x));
+      else { vec2 e = qb - clamp(qb, vec2(0.), uStage); col *= 1. - .28 * exp(-length(e) / (R * .35)); }
+    }
+  }
   //<col>
   { vec2 d = (s0 - uLamp.xy) * uStage; float w = uLamp.w * exp(-dot(d, d) / (uLamp.z * uLamp.z));
   col = mix(col, col * vec3(1.1, 1.04, .9) + vec3(.035, .02, 0.), w * .55); }      // empty areas only warm a little
@@ -81,7 +93,6 @@ const loadImg = (src: string): Promise<ImageBitmap | HTMLImageElement> => typeof
 const idle = () => new Promise<void>((ok) => { if ('requestIdleCallback' in window) requestIdleCallback(() => ok(), { timeout: 200 }); else setTimeout(ok, 16); });
 const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 2; return c; };
 
-type Obj = { id: string; k: number; e: Spring; o: [number, number]; pinned: boolean; was: boolean; on: boolean };
 /** prototype-feel (lib/feel): its shader additions and uniforms; the tilt now (-0.5..0.5 each way, toward the pointer); each frame's
  *  step, the stage's tilt as CSS (setting its tiltInv), and its uniforms for a draw (`on`: this room has the warm light). */
 export type Fx = { glsl: { decl: string; uv: string; col: string }; uniforms: Record<string, { value: unknown }>; t: [number, number];
@@ -89,7 +100,7 @@ export type Fx = { glsl: { decl: string; uv: string; col: string }; uniforms: Re
 export class Stage {
   el: HTMLElement; section: HTMLElement; scene: string; manifest?: Manifest;
   v: 'desktop' | 'phone' = 'desktop'; vr!: Variant; loaded = false; loading = false; near = false; gen = 0;
-  tex: { far?: Texture; mid?: Texture; front?: Texture; fore?: Texture; rev?: Texture; mask?: Texture; sprS?: Texture; sprR?: Texture } = {};
+  tex: { far?: Texture; mid?: Texture; front?: Texture; fore?: Texture; rev?: Texture; sprS?: Texture; sprR?: Texture } = {};
   /** camera: dolly and orbit follow scroll through the room; push is an event's push-in toward ev (0..1 of the stage); shot is a
    *  living room's scene framed close (0..1 of the way to `shotZ` times closer, centred on shotAt), held until released */
   cam = { dolly: spring(0, 40, 1), orbit: spring(0, 40, 1), push: spring(0, 160, 0.75), ev: [0.5, 0.5] as [number, number], until: 0,
@@ -98,32 +109,38 @@ export class Stage {
   camEl: HTMLElement | null = null;
   /** prototype-feel: screen px (in the stage) to stage px through the tilt (row-major 3x3), or null when untilted */
   tiltInv: number[] | null = null;
-  hit?: { data: Uint8ClampedArray; w: number; h: number };
-  objs: Obj[] = []; map: Mapper = { p: () => [0, 0], k: 1, w: 1, h: 1 }; uMap = [0, 0, 1, 1];
+  map: Mapper = { p: () => [0, 0], k: 1, w: 1, h: 1 }; uMap = [0, 0, 1, 1];
   spr?: { s: HTMLCanvasElement; r: HTMLCanvasElement; sx: CanvasRenderingContext2D; rx: CanvasRenderingContext2D; dpr: number };
-  rect = new DOMRect(); revealAll = false; panel: HTMLElement | null; band = '';
+  rect = new DOMRect(); panel: HTMLElement | null; band = '';
+  /** Story 2 drawn without WebGL (Still tier, reduced motion): its pictures inside a clipped circle (components/Painting NowStill) */
+  nowEl: HTMLElement | null = null;
   /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
   iris = -1; arrive = -1; streetKey = ''; reached = '';
   /** the ride and the arrival as drawn: they glide toward where the scroll puts them (follow), never jump; when last drawn (s) */
   rideS = { x: 0, v: 0 }; arrS = { x: 0, v: 0 }; drawn = -1;
   /** the manifest comes with the page for the intro; a room's is fetched before its scene first loads (its stop needs none) */
-  constructor(el: HTMLElement, manifest?: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = el.dataset.stage!; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
+  constructor(el: HTMLElement, manifest?: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = el.dataset.stage!; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); this.nowEl = el.querySelector<HTMLElement>('.now-still'); }
 }
 
 class Engine {
   street?: HTMLCanvasElement; streetX?: CanvasRenderingContext2D; painted = new Map<string, Painted>(); prepares: string[] = [];
-  stages: Stage[] = []; painters = new Map<string, Painter>(); revealAll = new Map<string, boolean>(); osRm = false;
+  stages: Stage[] = []; painters = new Map<string, Painter>(); osRm = false;
   tier: Tier = 'lite'; rm = false; started = false;
   /** WebGL waits for the visitor's first interaction (WAKE): until then every stage shows its painting, as the Still tier draws it */
   woke = false; gpuWaiters = new Set<() => void>();
   renderer?: Renderer; gl?: WebGL2RenderingContext; mesh?: Mesh; program?: Program; empty?: Texture;
-  canvas?: HTMLCanvasElement; lamp = { x: -1e4, y: -1e4, on: false, touch: false }; focus: string | null = null;
-  /** a living room's person under the pointer (lib/cast): the lamp lights him, and X-rays nothing behind him */
-  quiet = false;
-  /** rooms where a cast scene plays: no reveal of any kind draws over it (lamp, focus, pins) */
+  canvas?: HTMLCanvasElement; lamp = { x: -1e4, y: -1e4, on: false, touch: false };
+  /** rooms where a cast scene plays */
   hush = new Set<string>();
-  /** after a scene, the lamp reveals nothing until the pointer moves on from where it was (a click on a person never X-rays) */
-  calm: { x: number; y: number } | null = null;
+  /** a person a visitor can call on (or the Investigator) under the pointer or keyboard focus: the warm light is his (lib/feel) */
+  person: HTMLElement | null = null;
+  /**
+   * Then / Now per room: 0 = 1950s Bombay, 1 = Mumbai today (Story 2). A flip is a page turn (~1.05 s: eased in, out, and the curl
+   * flattening as the page lands); a drag of the page corner sets the page where the pointer is (`drag`) and, let go, completes it or
+   * snaps it back from there. Rooms keep their side while the visitor stays on the page; every room starts in the 1950s.
+   */
+  flips = new Map<string, { to: 0 | 1; from: number; t0: number; p: number; drag: number | null }>();
+  flipListeners = new Set<(scene: string, now: boolean) => void>();
   scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0;
   /** prototype-feel: the rooms that opt in, and lib/feel once one loads it (the warm light, the tilt, the hatching; never on first load) */
   feel = new Set<string>(); fx?: Fx;
@@ -137,11 +154,33 @@ class Engine {
   gov = governor((reason) => { const from = this.tier, to = down(from); this.downgrades.push({ from, to, reason, at: performance.now() }); console.info(`[effects] ${from} -> ${to}: ${reason}`); this.setTier(to, false); });
 
   setPainter(scene: string, p: Painter | null) { if (p) this.painters.set(scene, p); else this.painters.delete(scene); }
-  /** Reveal all = every object pinned; the object buttons' aria-pressed follows. */
-  setRevealAll(scene: string, on: boolean) { this.revealAll.set(scene, on); const s = this.stages.find((x) => x.scene === scene); if (s) { s.objs.forEach((o) => { o.pinned = on; }); this.sync(s); } }
-  /** Mirror pins to the object buttons and tell the room whether every object is pinned (its "Reveal all" button). */
-  sync(s: Stage) { s.objs.forEach((o) => s.el.querySelector(`[data-object="${o.id}"]`)?.setAttribute('aria-pressed', String(o.pinned))); s.el.dispatchEvent(new CustomEvent('pins', { detail: s.objs.length > 0 && s.objs.every((o) => o.pinned) })); }
-  toggle(id: string) { for (const s of this.stages) { const o = s.objs.find((x) => x.id === id); if (o) { o.pinned = !o.pinned; this.sync(s); } } }
+  /** Whether a room has its Story 2 (its manifest names one). */
+  hasNow(scene: string) { const s = this.stages.find((x) => x.scene === scene); const m = s?.manifest ?? null; return !!m && m.variants.desktop.reveal.length > 0; }
+  flipOf(scene: string) { let f = this.flips.get(scene); if (!f) { f = { to: 0, from: 0, t0: -1e9, p: 0, drag: null }; this.flips.set(scene, f); } return f; }
+  /** Which side a room shows (the side it is turning to). */
+  isNow(scene: string) { return this.flipOf(scene).to === 1; }
+  /** How far the page is turned, 0..1 (painters draw the live people of whichever side shows: both only while it turns). */
+  turned(scene: string) { return this.flipOf(scene).p; }
+  /** Turn a room's page to `now` (Mumbai today) or back; listeners hear it (the watch, the corner, the announcement). */
+  setNow(scene: string, now: boolean) {
+    const f = this.flipOf(scene), to = now ? 1 : 0; if (f.to === to && f.drag === null) return;
+    f.from = f.p; f.to = to; f.t0 = performance.now(); f.drag = null; if (now) visit.revealed(scene, 'now');
+    this.flipListeners.forEach((cb) => cb(scene, now));
+  }
+  /** A drag of the page corner: `p` 0..1 while dragging, then null to let go (completes past a third of the way, else snaps back). */
+  dragFlip(scene: string, p: number | null) {
+    const f = this.flipOf(scene);
+    if (p !== null) { f.drag = Math.max(0, Math.min(1, p)); f.p = f.drag; return; }
+    if (f.drag === null) return; const was = f.to, d = f.drag; f.drag = null; f.from = d; f.t0 = performance.now();
+    f.to = (was === 0 ? d > 0.33 : d > 0.67) ? 1 : 0; if (f.to !== was) { if (f.to) visit.revealed(scene, 'now'); this.flipListeners.forEach((cb) => cb(scene, f.to === 1)); }
+  }
+  onFlip(cb: (scene: string, now: boolean) => void) { this.flipListeners.add(cb); return () => this.flipListeners.delete(cb); }
+  /** The page's turn this frame: eased in and out over ~1.05 s, by distance (a drag let go part way takes the rest of the time). */
+  flipStep(scene: string) {
+    const f = this.flipOf(scene); if (f.drag !== null) return f.p;
+    const span = Math.abs(f.to - f.from), dur = 1050 * Math.max(0.35, span), t = this.rm || this.tier === 'lite' ? 1 : Math.min(1, (performance.now() - f.t0) / dur);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; f.p = f.from + (f.to - f.from) * e; return f.p;
+  }
   onTier(cb: (t: Tier) => void) { this.listeners.add(cb); cb(this.tier); return () => this.listeners.delete(cb); }
 
   start(canvas: HTMLCanvasElement, manifests: Manifest[]) {
@@ -153,13 +192,13 @@ class Engine {
     this.stages.forEach((s) => io.observe(s.el));
     // the page brings the intro's manifest; the rooms' are fetched in idle time (or first by their scene's load)
     idle().then(() => this.stages.forEach((s) => { if (!s.manifest) manifest(s.scene).then((m) => { s.manifest = m; }, () => {}); }));
-    addEventListener('pointermove', (e) => { if (this.calm && Math.hypot(e.clientX - this.calm.x, e.clientY - this.calm.y) > 24) this.calm = null; this.lamp = { x: e.clientX, y: e.clientY, on: e.pointerType !== 'touch', touch: e.pointerType === 'touch' }; }, { passive: true });
-    addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; if ((e.target as HTMLElement).closest('a,button,summary,input,label')) return; this.tap(e.clientX, e.clientY); }, { passive: true });
+    const personOf = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('.cast-who, .investigator') ?? null;
+    addEventListener('focusin', (e) => { const p = personOf(e.target); this.person = p && p.matches(':focus-visible') ? p : this.lamp.on ? this.person : null; });
+    addEventListener('focusout', () => { if (this.person && !this.person.matches(':hover')) this.person = null; });
+    addEventListener('pointermove', (e) => { const touch = e.pointerType === 'touch'; this.lamp = { x: e.clientX, y: e.clientY, on: !touch, touch };
+      if (!touch) { const p = personOf(e.target); if (p || !(document.activeElement as HTMLElement | null)?.matches?.('.cast-who:focus-visible, .investigator:focus-visible')) this.person = p; }
+    }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { this.lamp.on = false; });
-    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-object]')) {
-      b.addEventListener('focus', () => { this.focus = b.dataset.object!; }); b.addEventListener('blur', () => { if (this.focus === b.dataset.object) this.focus = null; });
-      b.addEventListener('click', () => this.toggle(b.dataset.object!));
-    }
     // Auto never goes above Reduced when the OS asks for reduced motion; a tier the visitor picks is honoured
     const o = override(), t = fromHints(hints()); this.setTier(o ?? (this.osRm && t === 'high' ? 'mid' : t), !!o);
     // the page opens on its paintings; the first scroll, pointer or key makes the WebGL context and the scenes come alive in place
@@ -209,9 +248,9 @@ class Engine {
     // (never on a software renderer: there the feel is off, and its additions, though never run, still slowed every pixel)
     const g = this.gl && !software(rendererOf(this.gl)) ? this.fx?.glsl : undefined, frag = g ? FRAG.replace('//<decl>', g.decl).replace('//<uv>', g.uv).replace('//<col>', g.col) : FRAG;
     return new Program(this.gl as never, { vertex: VERT, fragment: frag, uniforms: {
-        tFar: { value: this.empty }, tMid: { value: this.empty }, tFront: { value: this.empty }, tFore: { value: this.empty }, tRev: { value: this.empty }, tMask: { value: this.empty }, tSprS: { value: this.empty }, tSprR: { value: this.empty },
-        uMap: { value: [0, 0, 1, 1] }, uCFar: { value: [0.5, 0.5, 1] }, uCMid: { value: [0.5, 0.5, 1] }, uCFront: { value: [0.5, 0.5, 1] }, uCFore: { value: [0.5, 0.5, 1] }, uE: { value: [0, 0, 0, 0] }, uO01: { value: [0, 0, 0, 0] }, uO23: { value: [0, 0, 0, 0] }, uLamp: { value: [0, 0, 1, 0] },
-        uStage: { value: [1, 1] }, uHasMid: { value: 0 }, uHasSpr: { value: 0 }, uHasFore: { value: 0 }, uPaint: { value: 1 }, ...this.fx?.uniforms } });
+        tFar: { value: this.empty }, tMid: { value: this.empty }, tFront: { value: this.empty }, tFore: { value: this.empty }, tRev: { value: this.empty }, tSprS: { value: this.empty }, tSprR: { value: this.empty },
+        uMap: { value: [0, 0, 1, 1] }, uCFar: { value: [0.5, 0.5, 1] }, uCMid: { value: [0.5, 0.5, 1] }, uCFront: { value: [0.5, 0.5, 1] }, uCFore: { value: [0.5, 0.5, 1] }, uLamp: { value: [0, 0, 1, 0] }, uFlip: { value: [0, 1, 0, 0] },
+        uStage: { value: [1, 1] }, uHasMid: { value: 0 }, uHasSpr: { value: 0 }, uHasFore: { value: 0 }, uPaint: { value: 1 }, uT: { value: 0 }, ...this.fx?.uniforms } });
   }
   initGL() {
     try {
@@ -227,8 +266,6 @@ class Engine {
   dpr() { return this.tier === 'high' ? Math.min(devicePixelRatio, 2) : 1; }
   resize() { this.stages.forEach((s) => { s.streetKey = ''; }); if (this.renderer) { this.renderer.dpr = this.dpr(); this.renderer.setSize(innerWidth, innerHeight); } this.stages.forEach((s) => { s.spr = undefined; }); }
 
-  obj(id: string) { for (const s of this.stages) for (const o of s.objs) if (o.id === id) return o; return null; }
-
   free(s: Stage) { const gl = this.gl; if (gl) for (const t of new Set(Object.values(s.tex))) if (t) gl.deleteTexture(t.texture as unknown as WebGLTexture); s.tex = {}; }
 
   async load(s: Stage) {
@@ -241,20 +278,12 @@ class Engine {
     // without WebGL the <picture> shows: decode it now, a screen before the title card, not on its first visible frame
     if (!gpu) s.el.querySelectorAll<HTMLImageElement>('.painting > picture img').forEach((i) => { i.loading = 'eager'; i.decode().catch(() => {}); });
     // fetch and decode everything in parallel; the CPU work below runs one piece per idle moment
-    const masksP = Promise.all(vr.objects.slice(0, 4).map((o) => loadImg(`/scenes/${s.scene}/${o.mask}`)));
     const bins: Layer[][] = [[], [], [], []]; vr.surface.filter((l) => !l.still).forEach((l) => bins[l.depth < 0.5 ? 0 : l.depth < 0.9 ? 1 : l.depth <= 1.05 ? 2 : 3].push(l)); // far, mid, front, fore (props nearest the camera)
-    const layersP = gpu ? Promise.all([...bins, vr.reveal].map((ls) => Promise.all(ls.map((l) => loadImg(url(l.src)))))) : Promise.resolve([]);
-    // masks: one channel per object, packed into one texture; the same pixels drive the lamp's hit test
-    const pack = document.createElement('canvas'); pack.width = W; pack.height = H; const px = pack.getContext('2d', { willReadFrequently: true })!;
-    const out = px.createImageData(W, H), masks = await masksP;
-    // read back in row strips, one per idle moment: a whole mask read and repacked at once is a long task
-    const SH = 240;
-    for (const [k, img] of masks.entries()) {
-      await idle(); if (!live()) return; px.clearRect(0, 0, W, H); px.drawImage(img, 0, 0, W, H);
-      for (let y = 0; y < H; y += SH) { await idle(); if (!live()) return; const d = px.getImageData(0, y, W, Math.min(SH, H - y)).data, o = out.data, off = y * W * 4; for (let i = 0; i < d.length; i += 4) o[off + i + k] = d[i + 3]; }
-    }
-    s.hit = { data: out.data, w: W, h: H };
-    s.objs = vr.objects.slice(0, 4).map((o, k) => { const ob = this.obj(o.id); return ob ? { ...ob, k, pinned: this.revealAll.get(s.scene) ?? ob.pinned } : { id: o.id, k, e: spring(0, 90, 1), o: [0.5, 0.5] as [number, number], pinned: this.revealAll.get(s.scene) ?? false, was: false, on: false }; }); this.sync(s);
+    // Story 2 (under the page) with the room, as one layer (its live people are drawn by the room's painter); without WebGL, its pictures
+    // (components/Painting NowStill) are given their sources now, never on first load
+    const layersP = gpu ? Promise.all([...bins, vr.reveal.filter((l) => !l.still)].map((ls) => Promise.all(ls.map((l) => loadImg(url(l.src)))))) : Promise.resolve([]);
+    if (!gpu) s.nowEl?.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.srcset = i.dataset.srcset ?? ''; i.src = i.dataset.src!; i.removeAttribute('data-src'); });
+    void W; void H;
     if (gpu) {
       // surface layers, binned by depth into far / mid / front / fore (each bin composited once); each texture is uploaded in its own idle moment
       const gl = this.gl as never, made: Texture[] = [], drop = () => made.forEach((t) => this.gl!.deleteTexture(t.texture as unknown as WebGLTexture));
@@ -282,15 +311,14 @@ class Engine {
         await idle(); if (!live()) return drop(); const t = await strips(c); if (!t) return drop(); done.push(t);
       }
       await idle(); if (!live()) return drop();
-      // ImageData uploads unpremultiplied; a canvas would zero the colour channels wherever alpha (mask 4) is 0
       const [far, mid, front, fore, rev] = done;
-      s.tex = { far: far ?? front, mid, front: front ?? far, fore, rev, mask: tex(out) };
+      s.tex = { far: far ?? front, mid, front: front ?? far, fore, rev };
       s.el.dataset.gl = 'on';
     }
     s.loaded = true; s.loading = false; s.el.dataset.loaded = 'on'; this.layout(s);
   }
 
-  /** Cover-fit the variant's crop into the stage; place DOM attachments (tags, ticker, object buttons). */
+  /** Cover-fit the variant's crop into the stage; place DOM attachments (the ticker, signs lettered in HTML). */
   layout(s: Stage) {
     const r = s.el.getBoundingClientRect(), [cx, cy, cw, ch] = s.vr.crop, [W, H] = s.vr.size;
     const k = Math.max(r.width / cw, r.height / ch), ox = cx + cw / 2 - r.width / 2 / k; let oy = cy + ch / 2 - r.height / 2 / k;
@@ -306,60 +334,10 @@ class Engine {
     s.uMap = [ox / W, oy / H, r.width / k / W, r.height / k / H];
     s.el.style.setProperty('--k', String(k));
     for (const a of s.el.querySelectorAll<HTMLElement>('[data-anchor]')) { const pt = s.vr.anchors[a.dataset.anchor!] as number[] | undefined; if (!pt) continue; const [x, y] = s.map.p(pt); a.hidden = false; if (pt.length > 2) a.style.setProperty('--ar', `${pt[2] * k}px`);
-      // keep a tag inside the stage, so a phone crop never cuts its lettering
+      // kept inside the stage, so a phone crop never cuts it
       const hw = a.offsetWidth / 2 + 8, hh = a.offsetHeight / 2 + 8; a.style.left = `${hw * 2 < r.width ? Math.max(hw, Math.min(r.width - hw, x)) : x}px`; a.style.top = `${hh * 2 < r.height ? Math.max(hh, Math.min(r.height - hh, y)) : y}px`; }
-    this.declutter(s, r);
     for (const a of s.el.querySelectorAll<HTMLElement>('[data-anchor-quad]')) { const q = s.vr.anchors[a.dataset.anchorQuad!] as number[][] | undefined; if (q) quad(a, q.map((p) => s.map.p(p))); }
-    for (const b of s.el.querySelectorAll<HTMLElement>('[data-object]')) { const o = s.vr.objects.find((x) => x.id === b.dataset.object); if (!o) continue; const [x, y] = s.map.p(o.box), [x2, y2] = s.map.p([o.box[0] + o.box[2], o.box[1] + o.box[3]]);
-      // the button is the tap target: at least 44 x 44 px (WCAG 2.5.5), centred on the painted object; --ow/--oh keep the focus ring at the object's own size
-      const w = x2 - x, h = y2 - y, W = Math.max(44, w), H = Math.max(44, h); Object.assign(b.style, { left: `${x - (W - w) / 2}px`, top: `${y - (H - h) / 2}px`, width: `${W}px`, height: `${H}px` }); b.style.setProperty('--ow', `${w}px`); b.style.setProperty('--oh', `${h}px`); }
     s.rect = r;
-  }
-
-  /**
-   * Tags never cover each other or the site's nav, even under "Reveal all": the tags on one anchor (alternatives for one place,
-   * sized by the largest, with room for their tilt) are pushed apart from their painted anchors only as far as needed, kept below
-   * the nav and, on a phone, inside the scene band above the panel. Works on any painting (placeholders and commissioned art).
-   */
-  declutter(s: Stage, r: DOMRect, compact = false): void {
-    s.el.classList.toggle('tags-compact', compact);
-    const groups = new Map<string, { x: number; y: number; w: number; h: number; els: HTMLElement[] }>(), T = 0.08, M = 8;
-    for (const a of s.el.querySelectorAll<HTMLElement>('.tag[data-anchor]')) {
-      if (a.hidden) continue; const id = a.dataset.anchor!, g = groups.get(id) ?? { x: parseFloat(a.style.left), y: parseFloat(a.style.top), w: 0, h: 0, els: [] };
-      g.w = Math.max(g.w, a.offsetWidth + a.offsetHeight * T); g.h = Math.max(g.h, a.offsetHeight + a.offsetWidth * T); g.els.push(a); groups.set(id, g);
-    }
-    const G = [...groups.values()]; if (!G.length) return;
-    const nav = document.querySelector('.topnav')?.getBoundingClientRect(), navH = nav ? nav.height : 0;
-    // the part of the stage that is seen: all of it on a desktop (the nav over its top right), the band on a phone (the nav over its top)
-    let top = 0, bottom = r.height, nx0 = nav ? nav.left - r.left : 0, nx1 = nav ? nav.right - r.left : 0;
-    if (this.phone?.matches && s.panel && s.vr.objects.length) {
-      const vh = innerHeight, B = Math.round(vh * 0.4); let y0 = Infinity, y1 = -Infinity;
-      for (const o of s.vr.objects) { y0 = Math.min(y0, s.map.p(o.box)[1]); y1 = Math.max(y1, s.map.p([0, o.box[1] + o.box[3]])[1]); }
-      // the band as bandOf slides it with the room pinned (T = 0), the signs' rule included, so the tags land where the band is seen
-      top = this.signSafe(s, 0, Math.max(0, Math.min(vh - B, (y0 + y1) / 2 - B / 2)), vh - B); bottom = top + B; nx0 = -1e4; nx1 = 1e4;
-    }
-    const clamp = (g: (typeof G)[number]) => {
-      g.x = Math.max(g.w / 2 + M, Math.min(r.width - g.w / 2 - M, g.x));
-      const under = g.x + g.w / 2 > nx0 && g.x - g.w / 2 < nx1 ? navH : 0;
-      g.y = Math.max(top + under + g.h / 2 + M, Math.min(bottom - g.h / 2 - M, g.y));
-    };
-    G.forEach(clamp);
-    for (let it = 0; it < 60; it++) {
-      let moved = false;
-      for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) {
-        const a = G[i], b = G[j], ox = (a.w + b.w) / 2 + M - Math.abs(a.x - b.x), oy = (a.h + b.h) / 2 + M - Math.abs(a.y - b.y);
-        if (ox <= 0 || oy <= 0) continue; moved = true;
-        // apart along the shorter way out (up and down preferred: tags read in a column); always up and down when the two cannot
-        // stand side by side within the stage (the edges would only push them back together)
-        if (oy <= ox * 1.5 || a.w + b.w + M * 3 > r.width) { const d = a.y <= b.y ? -oy / 2 - 0.5 : oy / 2 + 0.5; a.y += d; b.y -= d; }
-        else { const d = a.x <= b.x ? -ox / 2 - 0.5 : ox / 2 + 0.5; a.x += d; b.x -= d; }
-      }
-      G.forEach(clamp); if (!moved) break;
-    }
-    // a phone band too small for every tag at full length: each keeps its big line and its last line, and they are laid out again
-    const clash = G.some((a, i) => G.some((b, j) => j > i && (a.w + b.w) / 2 + M - 1 > Math.abs(a.x - b.x) && (a.h + b.h) / 2 + M - 1 > Math.abs(a.y - b.y)));
-    if (clash && !compact && this.phone?.matches) { for (const g of G) for (const a of g.els) { const [x, y] = s.map.p(s.vr.anchors[a.dataset.anchor!] as number[]); a.style.left = `${x}px`; a.style.top = `${y}px`; } return this.declutter(s, r, true); }
-    for (const g of G) for (const a of g.els) { a.style.left = `${g.x}px`; a.style.top = `${g.y}px`; }
   }
 
   /** A screen point to the stage's own px (prototype-feel: back through the tilt). */
@@ -371,17 +349,6 @@ class Engine {
   toImg(s: Stage, x: number, y: number): [number, number] {
     const r = s.rect, [X, Y] = this.untilt(s, x, y), [cx, cy, iz] = s.cam.c.front, qx = cx + (X / r.width - 0.5) * iz, qy = cy + (Y / r.height - 0.5) * iz;
     return [s.uMap[0] + qx * s.uMap[2], s.uMap[1] + qy * s.uMap[3]];
-  }
-
-  hitAt(s: Stage, x: number, y: number) {
-    if (!s.hit) return -1; const [u, v] = this.toImg(s, x, y), ix = Math.floor(u * s.hit.w), iy = Math.floor(v * s.hit.h);
-    if (ix < 0 || iy < 0 || ix >= s.hit.w || iy >= s.hit.h) return -1;
-    const i = (iy * s.hit.w + ix) * 4; for (let c = 0; c < s.objs.length; c++) if (s.hit.data[i + c] > 127) return c; return -1;
-  }
-
-  tap(x: number, y: number) {
-    for (const s of this.stages) { if (!s.loaded || y < s.rect.top || y > s.rect.bottom) continue; const c = this.hitAt(s, x, y); if (c < 0) continue;
-      const o = s.objs[c]; o.pinned = !o.pinned; this.lamp = { x, y, on: false, touch: true }; this.sync(s); }
   }
 
   frame(t: number) {
@@ -401,13 +368,7 @@ class Engine {
       if (s.section.dataset.iris !== undefined) this.stop(s, dt);
       const vis = r.bottom > 0 && r.top < innerHeight; if (!vis || !s.loaded) continue;
       this.camera(s, dt, gpu);
-      const hushed = this.hush.has(s.scene), hit = this.lamp.on && !this.quiet && !this.calm && !hushed && !this.feel.has(s.scene) ? this.hitAt(s, this.lamp.x, this.lamp.y) : -1; // (a feel room X-rays only on a click or focus)
-      for (const o of s.objs) {
-        const want = !hushed && (o.pinned || this.focus === o.id || hit === o.k);
-        if (want && !o.was && o.e.x < 0.05) { const lx = this.lamp.on || this.lamp.touch ? this.lamp.x : r.left + r.width / 2, ly = this.lamp.on || this.lamp.touch ? this.lamp.y : r.top + r.height / 2; o.o = this.toImg(s, lx, ly); }
-        o.was = want; o.e.target = want ? 1 : 0; if (this.rm) o.e.x = o.e.target; else step(o.e, dt);
-        const on = o.e.x > 0.6; if (on !== o.on) { o.on = on; if (on) visit.revealed(o.id, (s.vr.objects.find((x) => x.id === o.id) as { lamp?: string } | undefined)?.lamp); s.el.querySelectorAll(`[data-for="${o.id}"]`).forEach((n) => { n.classList.toggle('on', on); if (on) { n.querySelectorAll<HTMLElement>('[data-mask]').forEach((d) => { const u = `url(${d.dataset.mask})`; d.style.maskImage = u; d.style.setProperty('-webkit-mask-image', u); d.removeAttribute('data-mask'); }); n.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.src = i.dataset.src!; i.removeAttribute('data-src'); }); } }); }
-      }
+      this.flipIn(s, gpu);
       if (!gpu || !s.tex.front) continue;
       const p = this.painters.get(s.scene);
       if (p) {
@@ -511,14 +472,20 @@ class Engine {
     if (full !== c.css && s.camEl) { c.css = full; s.camEl.style.transform = full; }
   }
 
+  /** The page turn in one room this frame. Without WebGL (Still tier, reduced motion) Story 2's pictures cross-fade instead. */
+  flipIn(s: Stage, gpu: boolean) {
+    const p = this.flipStep(s.scene); if (gpu || !s.nowEl) return;
+    const on = this.flipOf(s.scene).to === 1; if (on !== ('on' in s.nowEl.dataset)) { if (on) s.nowEl.dataset.on = ''; else delete s.nowEl.dataset.on; } void p;
+  }
+
   draw(s: Stage, r: DOMRect, spr: boolean) {
-    const gl = this.gl!, u = this.program!.uniforms, dpr = this.renderer!.dpr, e = [0, 0, 0, 0], o = [0, 0, 0, 0, 0, 0, 0, 0];
-    s.objs.forEach((ob) => { e[ob.k] = ob.e.x; o[ob.k * 2] = ob.o[0]; o[ob.k * 2 + 1] = ob.o[1]; });
-    Object.assign(u.tFar, { value: s.tex.far }); Object.assign(u.tMid, { value: s.tex.mid ?? this.empty }); Object.assign(u.tFront, { value: s.tex.front }); Object.assign(u.tFore, { value: s.tex.fore ?? this.empty }); u.uHasFore.value = s.tex.fore ? 1 : 0; Object.assign(u.tRev, { value: s.tex.rev ?? s.tex.front }); Object.assign(u.tMask, { value: s.tex.mask });
+    const gl = this.gl!, u = this.program!.uniforms, dpr = this.renderer!.dpr;
+    Object.assign(u.tFar, { value: s.tex.far }); Object.assign(u.tMid, { value: s.tex.mid ?? this.empty }); Object.assign(u.tFront, { value: s.tex.front }); Object.assign(u.tFore, { value: s.tex.fore ?? this.empty }); u.uHasFore.value = s.tex.fore ? 1 : 0; Object.assign(u.tRev, { value: s.tex.rev ?? s.tex.front });
+    // the page: its curl is widest mid-turn and flattens as it lands (the settle)
+    { const p = s.tex.rev ? this.flipOf(s.scene).p : 0, R = Math.min(r.width, r.height) * (0.05 + 0.09 * Math.sin(Math.PI * Math.min(1, Math.max(0, p)))); u.uFlip.value = [p, Math.max(14, R), p > 0.0005 ? 1 : 0, 0]; u.uT.value = performance.now() / 1000; }
     u.tSprS.value = spr ? s.tex.sprS : this.empty; u.tSprR.value = spr ? s.tex.sprR : this.empty; u.uHasSpr.value = spr ? 1 : 0; u.uHasMid.value = s.tex.mid ? 1 : 0;
     u.uMap.value = s.uMap; u.uCFar.value = s.cam.c.far; u.uCMid.value = s.cam.c.mid; u.uCFront.value = s.cam.c.front; u.uCFore.value = s.cam.c.fore;
-    u.uE.value = e; u.uO01.value = o.slice(0, 4); u.uO23.value = o.slice(4);
-    u.uPaint.value = this.rm || s.iris < 0 ? 1 : Math.min(1, s.iris * 1.25); u.uLamp.value = [(this.lamp.x - r.left) / r.width, (this.lamp.y - r.top) / r.height, 170, this.lamp.on ? 1 : 0]; u.uStage.value = [r.width, r.height];
+    u.uPaint.value = this.rm || s.iris < 0 ? 1 : Math.min(1, s.iris * 1.25); u.uLamp.value = [0, 0, 170, 0]; // (the old lamp's warmth on empty areas: off; the warm light is the people's alone, lib/feel) u.uStage.value = [r.width, r.height];
     this.fx?.draw(s, r, u, this.feel.has(s.scene) && !this.rm);
     gl.viewport(Math.round(r.left * dpr), Math.round((innerHeight - r.bottom) * dpr), Math.round(r.width * dpr), Math.round(r.height * dpr));
     this.mesh!.draw();

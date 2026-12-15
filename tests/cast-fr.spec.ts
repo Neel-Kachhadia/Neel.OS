@@ -11,8 +11,6 @@ type W = Window & { __cast?: { run: { busy: boolean }; last: { q: number; out: s
 // (the three painted travellers on the pavement; the guests the street sends up are buttons too, data-role="street")
 const who = (p: Page) => p.locator('#fleetright .cast-who:not([data-role="street"])');
 const street = (p: Page) => p.locator('#fleetright .cast-who[data-role="street"]');
-type O = { id: string; pinned: boolean; e: number };
-const objs = (p: Page): Promise<O[]> => p.evaluate(() => (window as W).__engine.stages.find((x: any) => x.scene === 'fleetright').objs.map((o: any) => ({ id: o.id as string, pinned: o.pinned as boolean, e: o.e.x as number })));
 const busy = (p: Page) => p.evaluate(() => !!(window as W).__cast?.run.busy);
 const view = (p: Page) => p.evaluate(() => (window as W).__frSim!.view()) as Promise<V>;
 const SLOW = process.env.CI ? 2 : 1;
@@ -73,19 +71,6 @@ test('a scene: the camera pushes in on the desk, the door and the pavement (abou
   await done(page); await expect.poll(async () => (await cam()).shot, { timeout: 15000 }).toBeLessThan(0.05);
 });
 
-test('nothing draws over a scene: Reveal all during it stays off until it ends', async ({ page }) => {
-  test.setTimeout(90000 * SLOW);
-  await open(page);
-  await ask(page, 1);
-  await page.evaluate(() => { const w = window as unknown as W & { __peak: number }; w.__peak = 0; let prev: number[] | null = null;
-    const f = () => { const s = w.__engine.stages.find((x: any) => x.scene === 'fleetright'); if (!w.__cast?.run.busy) return; const now = s.objs.map((o: any) => o.e.x as number);
-      if (prev) now.forEach((v: number, i: number) => { w.__peak = Math.max(w.__peak, v - prev![i]); }); prev = now; requestAnimationFrame(f); }; f(); });
-  await page.locator('#fleetright').getByRole('button', { name: 'Reveal all' }).evaluate((e: HTMLElement) => e.click());
-  await done(page);
-  expect(await page.evaluate(() => (window as unknown as { __peak: number }).__peak), 'a reveal rose during the scene').toBeLessThan(0.005);
-  await expect.poll(() => page.evaluate(() => Math.max(...(window as W).__engine.stages.find((x: any) => x.scene === 'fleetright').objs.map((o: any) => o.e.x))), { timeout: 5000 }).toBeGreaterThan(0.6);
-});
-
 test('the caption never covers the traveller, the desk and its key board, or the inspector\'s booth', async ({ page }) => {
   test.setTimeout(120000 * SLOW);
   await open(page);
@@ -132,7 +117,7 @@ for (const mode of ['reduced', 'still'] as const) test(`${mode === 'reduced' ? '
   await ctx.close();
 });
 
-test('every guest walking up to the lodge or waiting at its door is a button too: the lamp over him reveals nothing behind him, and pressed he asks the desk', async ({ page }) => {
+test('every guest walking up to the lodge or waiting at its door is a button too: the pointer on him gives him the warm light, and pressed he asks the desk', async ({ page }) => {
   test.setTimeout(120000 * SLOW);
   await open(page);
   // a guest is in the street only a few seconds, and a slow machine's round trips are slower: once one is on screen the street's
@@ -151,49 +136,14 @@ test('every guest walking up to the lodge or waiting at its door is a button too
   expect(g, 'no guest in the street to call on').not.toBeNull();
   expect(g!.label).toMatch(/^The traveller in the (kurta|shirt|sari|jacket), (walking up the street|waiting at the door): ask the desk for a room$/);
   expect(g!.w).toBeGreaterThanOrEqual(44); expect(g!.h).toBeGreaterThanOrEqual(44);
-  // a person before the object behind him: in every frame with someone under the lamp (two frames running), the lamp asks no reveal
-  await page.evaluate(() => { const w = window as unknown as { __watch: { under: number; bad: string[]; on: boolean } }, eng = (window as W).__engine, st = eng.stages.find((x: any) => x.scene === 'fleetright');
-    const m: { under: number; bad: string[]; on: boolean } = (w.__watch = { under: 0, bad: [], on: true }); let was = false;
-    const f = () => { if (!m.on) return; const l = eng.lamp, now = !!(l.on && (document.elementFromPoint(l.x, l.y) as Element | null)?.closest('.cast-who'));
-      if (now && was) { m.under++; st.objs.forEach((o: any) => { if (o.e.target > 0) m.bad.push(o.id); }); }
-      was = now; requestAnimationFrame(f); }; f(); });
   await page.mouse.move(g!.x, g!.y); await page.waitForTimeout(1200);
-  const watch = await page.evaluate(() => { const m = (window as unknown as { __watch: { under: number; bad: string[]; on: boolean } }).__watch; m.on = false; return m; });
-  expect(watch.under, 'no frame with the guest under the lamp').toBeGreaterThan(0);
-  expect(watch.bad, 'a reveal asked for with a person under the lamp').toEqual([]);
-  for (const o of await objs(page)) expect(o.e, `${o.id} X-rayed under a traveller`).toBeLessThan(0.05);
-  // pressed with the mouse: he is the cast's, asks the desk, and the scene ends with its caption; no reveal pinned by the click
+  expect(await page.evaluate(() => !!(window as W).__engine.person?.closest('.cast-who')), 'the warm light is his').toBe(true);
+  // pressed with the mouse: he is the cast's, asks the desk, and the scene ends with its caption
   await page.mouse.click(g!.x, g!.y); await hold(false);
   await expect.poll(() => busy(page)).toBe(true);
   expect(await page.evaluate(() => (window as W).__cast!.last!.q)).toBe(+g!.id);
   const out = await done(page); expect(['key', 'opened', 'full']).toContain(out);
   await expect(page.locator('#fleetright .cast-cap')).toBeVisible();
-  for (const o of await objs(page)) expect(o.pinned, `${o.id} pinned by the click`).toBe(false);
-});
-
-test('a reveal open before a scene closes as it starts and stays closed after it, under the caption; the X-ray tags fit their words', async ({ page }) => {
-  test.setTimeout(120000 * SLOW);
-  await open(page);
-  // every tag in the room, revealed: each line inside its tag, each tag inside the window
-  await page.locator('#fleetright').getByRole('button', { name: 'Reveal all' }).evaluate((e: HTMLElement) => e.click());
-  await expect.poll(async () => Math.min(...(await objs(page)).map((o) => o.e)), { timeout: 5000 }).toBeGreaterThan(0.6);
-  await page.waitForTimeout(800);
-  const tags = await page.locator('#fleetright .tag.on[data-active=true]').evaluateAll((ts) => ts.map((t) => { const r = t.getBoundingClientRect();
-    return { a: (t as HTMLElement).dataset.anchor, r: [r.left, r.right], vw: innerWidth, over: [...t.children].filter((k) => (k as HTMLElement).offsetWidth > 0 && ((k as HTMLElement).scrollWidth > (k as HTMLElement).clientWidth + 1 || k.getBoundingClientRect().width > t.getBoundingClientRect().width)).map((k) => k.textContent) }; }));
-  expect(tags.length).toBeGreaterThan(0);
-  for (const t of tags) { expect(t.over, `${t.a}: lines cut off`).toEqual([]); expect(t.r[0], `${t.a} off the left`).toBeGreaterThanOrEqual(0); expect(t.r[1], `${t.a} off the right`).toBeLessThanOrEqual(t.vw); }
-  // Reveal all off, the reception alone pinned (as a click on it leaves it), then a traveller asks
-  await page.locator('#fleetright').getByRole('button', { name: 'Cover all' }).evaluate((e: HTMLElement) => e.click());
-  await page.evaluate(() => (window as W).__engine.toggle('reception'));
-  await expect.poll(async () => (await objs(page)).find((o) => o.id === 'reception')!.e, { timeout: 5000 }).toBeGreaterThan(0.6);
-  await ask(page, 1);
-  for (const o of await objs(page)) expect(o.pinned, `${o.id} still pinned in the scene`).toBe(false);
-  await expect.poll(async () => Math.max(...(await objs(page)).map((o) => o.e)), { timeout: 3000 }).toBeLessThan(0.05);
-  await done(page); await expect(page.locator('#fleetright .cast-cap')).toBeVisible();
-  await page.waitForTimeout(1500);
-  expect(Math.max(...(await objs(page)).map((o) => o.e)), 'a reveal back under the caption').toBeLessThan(0.05);
-  await expect(page.locator('#fleetright .tag.on[data-active=true]')).toHaveCount(0);
-  await expect(page.locator('#fleetright').getByRole('button', { name: 'Reveal all' })).toBeVisible();
 });
 
 // Neel's review (2026-12-14): a moving person is hard to catch. The pointer (not a touch) or the keyboard's focus resting on a walker

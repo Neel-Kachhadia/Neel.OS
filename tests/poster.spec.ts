@@ -8,8 +8,8 @@ test('the visit poster: drawn from this visit, plain-text name, this tab only', 
   await page.goto('/?tier=lite#artc');
   await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('dsf.visit') ?? '{}').cases ?? [])).toContain('artc');
   await page.locator('#artc .controls button').first().click();
-  await page.locator('#artc').getByRole('button', { name: 'Reveal all' }).click();
-  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('dsf.visit') ?? '{}').techniques ?? [])).toContain('X-ray');
+  await page.locator('#artc').getByRole('button', { name: 'Show Mumbai today' }).first().click(); // (Then / Now: the page turned)
+  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('dsf.visit') ?? '{}').techniques ?? [])).toContain('Then & now');
   await page.locator('#contact').scrollIntoViewIfNeeded();
   const input = page.getByLabel('Starring');
   await input.fill('<b>Ada</b> Lovelace of the Dalal Street Ledger');

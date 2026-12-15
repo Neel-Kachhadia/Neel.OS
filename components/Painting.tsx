@@ -23,30 +23,19 @@ function Layered({ m, which, alt, eager }: { m: Manifest; which: 'surface' | 're
 }
 
 export function Painting({ m, alt, eager }: { m: Manifest; alt: string; eager?: boolean }) {
+  const now = m.variants.desktop.reveal.length > 0 && m.variants.phone.reveal.length > 0;
   return (
     <div className="painting" style={cropVars(m)}>
       <Layered m={m} which="surface" alt={alt} eager={eager} />
-      {/* Lite tier: each object's reveal, cut to its own mask; the engine sets the image's src and the mask the first time the object is
-          revealed (Still budget: a mask in the page's styles is fetched by some browsers for every room at load) */}
-      {m.variants.desktop.objects.map((o) => (
-        <div key={o.id} className="lite-reveal" data-for={o.id} aria-hidden="true">
-          {(['desktop', 'phone'] as const).map((v) => (
-            <div key={v} className={`v-${v} crop`} data-mask={`/scenes/${m.scene}/${m.variants[v].objects.find((x) => x.id === o.id)!.mask}`}>
-              <img data-src={`/scenes/${m.scene}/${m.variants[v].reveal[0].src['1']}`} alt="" decoding="async" />
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Reduced motion: the surface and what the lamp shows, side by side, still. */
-export function RmPair({ m, alt, revealAlt }: { m: Manifest; alt: string; revealAlt: string }) {
-  return (
-    <div className="rm-pair">
-      <figure><div className="painting" style={cropVars(m)}><Layered m={m} which="surface" alt={alt} /></div><figcaption>The scene</figcaption></figure>
-      <figure><div className="painting" style={cropVars(m)}><Layered m={m} which="reveal" alt={revealAlt} /></div><figcaption>Under the lamp</figcaption></figure>
+      {/* without WebGL (Still tier, reduced motion, JS off) Story 2 shows through the same lens, a circle clipped in CSS; the engine
+          gives its pictures their sources when the room loads (never on first load) and places the circle (lib/engine lensIn) */}
+      {now && <div className="now-still" aria-hidden="true">
+        {(['desktop', 'phone'] as const).map((v) => (
+          <div key={v} className={`v-${v} crop`}>
+            {m.variants[v].reveal.map((l) => <img key={l.id} data-src={`/scenes/${m.scene}/${l.src['1']}`} data-srcset={set(m, l.src)} alt="" decoding="async" />)}
+          </div>
+        ))}
+      </div>}
     </div>
   );
 }

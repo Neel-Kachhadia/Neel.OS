@@ -85,20 +85,6 @@ test('no controls card over the scene: the limit check, a burst and the mandate 
   await file.getByRole('button', { name: kp.controls.restore }).click(); await expect(page.locator('#kavachpay .states')).toHaveText('Mandate: in force');
 });
 
-test('nothing draws over a scene: Reveal all pinned during it stays off until it ends', async ({ page }) => {
-  test.setTimeout(90000 * SLOW);
-  await open(page);
-  await hand(page, 'Rs. 200');
-  // (no reveal rises while it plays: one already fading as it began may finish fading)
-  await page.evaluate(() => { const w = window as unknown as W & { __peak: number }; w.__peak = 0; let prev: number[] | null = null;
-    const f = () => { const s = w.__engine.stages.find((x: any) => x.scene === 'kavachpay'); if (!w.__cast?.run.busy) return; const now = s.objs.map((o: any) => o.e.x as number);
-      if (prev) now.forEach((v: number, i: number) => { w.__peak = Math.max(w.__peak, v - prev![i]); }); prev = now; requestAnimationFrame(f); }; f(); });
-  await page.locator('#kavachpay').getByRole('button', { name: 'Reveal all' }).evaluate((e: HTMLElement) => e.click());
-  await done(page);
-  expect(await page.evaluate(() => (window as unknown as { __peak: number }).__peak), 'a reveal rose during the scene').toBeLessThan(0.005);
-  await expect.poll(() => page.evaluate(() => Math.max(...(window as W).__engine.stages.find((x: any) => x.scene === 'kavachpay').objs.map((o: any) => o.e.x))), { timeout: 5000 }).toBeGreaterThan(0.6);
-});
-
 for (const mode of ['reduced', 'still'] as const) test(`${mode === 'reduced' ? 'reduced motion' : 'the Still tier'}: a chit handed in plays as three still frames, then the caption`, async ({ browser }) => {
   test.setTimeout(90000 * SLOW);
   const ctx = await browser.newContext({ reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference' }), page = await ctx.newPage();

@@ -8,7 +8,7 @@ const num = (id: string, text: string) => parseFloat(part(id, text).text.replace
 const ttftS = part('is.ttft', '442 ms'), ttftF = part('is.ttft', '471 ms');
 const tputF = part('is.throughput', '258.23'), tputS = part('is.throughput', '218.07 tokens/s');
 const gpF = part('is.goodput', '6.48'), gpS = part('is.goodput', '5.35 requests/s');
-const rjF = part('is.rejections', '25'), rjTo = part('is.rejections', '43'), rjS = part('is.rejections', '43 per 240 offers'), offers = part('is.rejections', '240 offers');
+const rjF = part('is.rejections', '25'), rjTo = part('is.rejections', '43'), offers = part('is.rejections', '240 offers');
 const setup = part('is.setup', 'TinyLlama-1.1B Chat Q4_K_M and an RTX 4060 Laptop GPU');
 const DEV = 'Development · small sample';
 
@@ -33,16 +33,6 @@ export const inferscale = {
     sawds: ['Chat first. Chat requests go ahead of batch jobs in the queue, and more requests are turned away.'] as Seg[],
   },
   verdict: ['Putting chat first got the first word out sooner.', 'The price: less printed, more turned away. Serving in order stays the default.'],
-  // tags in the X-ray, by policy; `for` is the object that reveals them
-  tags: {
-    ttftF: { anchor: 'tag.ttft', for: 'rack', kind: 'stamp' as const, show: 'fifo', lines: [ttftF, 'slowest 1 in 100 chat requests', 'wait for the first word', 'development, small sample'] as Seg[] },
-    ttftS: { anchor: 'tag.ttft', for: 'rack', kind: 'stamp' as const, show: 'sawds', lines: [ttftS, 'slowest 1 in 100 chat requests', 'wait for the first word', 'development, small sample'] as Seg[] },
-    tputF: { anchor: 'tag.tput', for: 'press', kind: 'tag' as const, show: 'fifo', lines: [[tputF, ' tokens/s'] as Seg[], 'printed, in order'] as (Seg | Seg[])[] },
-    tputS: { anchor: 'tag.tput', for: 'press', kind: 'tag' as const, show: 'sawds', lines: [tputS, 'printed, chat first'] as Seg[] },
-    rejF: { anchor: 'tag.reject', for: 'tray', kind: 'tag' as const, show: 'fifo', lines: [rjF, ['turned away per ', offers] as Seg[]] as (Seg | Seg[])[] },
-    rejS: { anchor: 'tag.reject', for: 'tray', kind: 'tag' as const, show: 'sawds', lines: [rjS, 'turned away'] as Seg[] },
-    paper: { anchor: 'tag.paper', for: 'board', kind: 'stamp' as const, show: 'any', lines: [part('is.default', 'FIFO remains'), part('is.default', 'the recommended default.'), 'InferScale README, line 18'] as Seg[] },
-  },
   // one pair per card: in order -> chat first, on the same README line
   pair: ['In order', 'Chat first'] as [string, string],
   cards: [
@@ -60,10 +50,4 @@ export const inferscale = {
     { term: 'Chunked prefill', plain: 'A long prompt is read in slices, so the scheduler can step in between slices.', f: fig('is.chunked') },
     { term: 'Development evidence', plain: 'Small-sample measurements on one laptop GPU, not release-grade estimates.', f: fig('is.tradeoff') },
   ],
-  objects: {
-    press: { label: 'Teleprinter', text: 'The teleprinter, X-rayed: one print head on one carriage serves all four lines, as one GPU serves every request.' },
-    rack: { label: 'Copy desk', text: 'The copy desk, X-rayed: requests wait in two rows, chat and batch, and the scale beside the rack weighs whose turn comes next.' },
-    tray: { label: 'Held-over basket', text: 'The held-over basket: requests turned away when the room is full.' },
-    board: { label: 'Edition board', text: 'The edition board and the day\'s front page: under the lamp the front page shows the README\'s own line on which policy to use.' },
-  },
 };

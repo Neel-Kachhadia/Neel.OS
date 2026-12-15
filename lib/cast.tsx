@@ -188,7 +188,6 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const anchor = open >= 0 ? open : who;
   useEffect(() => {
     if (!host) return; let raf = 0;
-    let over = false;
     /** A person always comes before the object behind him: while the lamp is on anyone (who walks in under it, or it on him), it
      *  reveals nothing. Checked each frame, as people move under a still pointer: by geometry, against each person's button box
      *  (as `put` lays it), not by a hit test, which would cost a full layout and hit test of the page every frame. */
@@ -207,7 +206,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
           if (hit >= 0 && hit !== stopped.current) at0 = [L.x, L.y]; } }
       // (the keyboard's focus on a walker stops him too, and comes first)
       want(run.busy || playing.current ? -1 : focused.current >= 0 ? focused.current : hit); hit = -1;
-      if (on) engine.quiet = true; else if (over) engine.quiet = false; over = on; };
+      void on; };
     const place = () => { raf = requestAnimationFrame(place);
       const A = cast.actors(), b = box.current; if (!b) return lamp([]); seen.current = new Map(A.map((a) => [a.id, a]));
       b.hidden = !A.length; if (!A.length) return lamp(A);
@@ -314,11 +313,10 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     // (a scene that cannot start leaves the room as it was, never stuck busy)
     let s: Scene; try { s = cast.scene(b, o); } catch (e) { setBusy(false); console.error(e); return; }
     scene.current = s; setSay(fill(copy.start, s.vars));
-    // nothing draws over the scene: the room's reveals wait until it is over
     // (the stage says so too: the room's own controls in the scene step aside until the camera is back)
-    engine.setRevealAll(id, false); engine.hush.add(id); clearTimeout(outT.current); const st = host?.parentElement; st?.setAttribute('data-cast', 'play');
+    engine.hush.add(id); clearTimeout(outT.current); const st = host?.parentElement; st?.setAttribute('data-cast', 'play');
     const end = () => { setBusy(false); setFr(-1); const c = fill(copy.captions[s.caption() ?? s.fallback()], s.vars); setCap(c); setSay(c);
-      engine.hush.delete(id); engine.calm = { x: engine.lamp.x, y: engine.lamp.y };
+      engine.hush.delete(id);
       clearTimeout(outT.current); outT.current = window.setTimeout(() => { engine.release(id); st?.removeAttribute('data-cast'); }, HOLD);
       clearTimeout(capT.current); capT.current = window.setTimeout(() => setCap(null), 12000); btns.current.get(b)?.focus({ preventScroll: true }); };
     if (live()) { const f = cast.shot?.(); if (f) frame(f.box, f.min ?? 1, f.max ?? 2); run.play(s, end); return; }

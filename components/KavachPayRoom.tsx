@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
-import { createSim, LIMIT, RUNNER_LIMIT, type Mode } from '@/lib/kavachpay-sim';
+import { createSim, LIMIT, type Mode } from '@/lib/kavachpay-sim';
 import type { kavachpay as Content, KpState } from '@/content/kavachpay';
 import { C, along, hash, slip, figure, crowd, dust, fan, flutter, springEase, SKIN, type Pt, type Anchor, type Figs } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
@@ -57,7 +57,7 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   useEffect(() => {
     // events as motion: the needle on a loose spring (it overshoots and settles), the shutter dropping with a bounce, the bell swinging
     const ndl = spring(0, 90, 0.32), ev = { shut: -1e9, open: -1e9, was: false, bell: -1e9, ring: false, receipts: 0 };
-    engine.setPainter('kavachpay', (sx, rx, map: Mapper, dt, A) => {
+    engine.setPainter('kavachpay', (sx, _rx, map: Mapper, dt, A) => {
       const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), Q = (a: number[]) => quad(a).map((p) => P(p) as [number, number]), now = performance.now() / 1000;
       if (v.revoked !== ev.was) { ev.was = v.revoked; if (v.revoked) ev.shut = now; else ev.open = now; }
       if (v.confirming && !ev.ring) ev.bell = now; ev.ring = v.confirming;
@@ -98,29 +98,14 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
       flutter(sx, PX + W * 2.2, PY - 1 * k, 12 * k, 8 * k, now, 3);
       const spiked = v.receipts.slice(-n);
       spiked.forEach((r, i) => { const age = v.t - r.t, drop = age < 0.35 ? (1 - age / 0.35) * 18 * k : 0, Y = PY - 2 * k - i * 2.4 * k - drop, a = (hash(r.id, 4) - 0.5) * 0.5;
-        for (const [x, col, mark] of [[sx, C.paper, MARK[r.decision]], [rx, C.line, C.uv]] as const) { x.save(); x.translate(PX, Y); x.rotate(a); x.fillStyle = col; x.fillRect(-W, -1.2 * k, W * 2, 2.2 * k); x.fillStyle = mark; x.fillRect(W * 0.2, -1.2 * k, W * 0.6, 2.2 * k); x.restore(); } });
-      // reveal, the strong room: the limit wall, one compartment for each tenth of the limit; paid fills, held is outlined; a spill past the wall
-      const [vx, vy, vr] = A.vault as number[], [VX, VY] = P([vx, vy]), VR = vr * k, seg = (i: number, r0: number, r1: number) => { const a0 = -Math.PI / 2 + (i / 10) * Math.PI * 2 + 0.05, a1 = a0 + Math.PI * 2 / 10 - 0.1; rx.beginPath(); rx.arc(VX, VY, VR * r0, a0, a1); rx.arc(VX, VY, VR * r1, a1, a0, true); rx.closePath(); };
-      for (let i = 0; i < LIMIT; i++) { if (i < Math.min(v.spent, LIMIT)) { seg(i, 0.52, 0.82); rx.fillStyle = C.uv; rx.fill(); } else if (i < v.spent + v.held) { seg(i, 0.52, 0.82); rx.strokeStyle = C.uv; rx.lineWidth = 2 * k; rx.stroke(); } }
-      if (v.over && Math.sin(v.t * 8) > -0.4) for (let i = 0; i < v.spent - LIMIT; i++) { seg(i, 0.87, 0.99); rx.fillStyle = C.line; rx.fill(); rx.strokeStyle = C.xray; rx.lineWidth = 1.5 * k; rx.stroke(); }
-      // reveal, the cage: paid and held arcs on the dial, held chits in the first tray, the last ones paid in the second
-      rx.lineCap = 'butt'; rx.lineWidth = R * 0.16; rx.strokeStyle = C.uv; rx.beginPath(); rx.arc(DX, DY, R * 0.82, A0, ang(Math.min(v.spent / LIMIT, 1.2))); rx.stroke();
-      if (v.held) { rx.setLineDash([3 * k, 3 * k]); rx.strokeStyle = C.line; rx.beginPath(); rx.arc(DX, DY, R * 0.82, ang(v.spent / LIMIT), ang((v.spent + v.held) / LIMIT)); rx.stroke(); rx.setLineDash([]); }
-      const held = Q(A.held as number[]), paid = Q(A.paid as number[]);
-      v.heldChits.forEach((h, i) => { const [X, Y] = bil(held, 0.15 + (i % 4) * 0.23, 0.35 + Math.floor(i / 4) * 0.3); slip(rx, X, Y, (hash(h.id) - 0.5) * 0.6, 5 * k, C.uv, C.xray); });
-      v.paidChits.filter((h) => h.age < 4).forEach((h, i) => { const [X, Y] = bil(paid, 0.15 + (i % 4) * 0.23, 0.35 + (Math.floor(i / 4) % 2) * 0.3); slip(rx, X, Y, (hash(h.id) - 0.5) * 0.6, 5 * k, C.line, C.xray, 1 - h.age / 4); });
-      // reveal, the mandate: each runner's limit filling inside the agent's; a revocation crosses out the grant and every runner's
-      (A.subs as number[][]).forEach((b, i) => { const q = Q(b), u = Math.min(1, v.runners[i] / RUNNER_LIMIT); if (u > 0) { rx.globalAlpha = 0.55; rx.fillStyle = C.uv; quadPath(rx, [bil(q, 0, 1 - u), bil(q, 1, 1 - u), q[2], q[3]]); rx.fill(); rx.globalAlpha = 1; }
-        if (v.revoked) { rx.strokeStyle = C.line; rx.lineWidth = 2 * k; rx.beginPath(); rx.moveTo(...q[0]); rx.lineTo(...q[2]); rx.moveTo(...q[1]); rx.lineTo(...q[3]); rx.stroke(); } });
-      if (v.revoked) { rx.strokeStyle = C.line; rx.lineWidth = 3 * k; rx.beginPath(); rx.moveTo(...md[0]); rx.lineTo(...md[2]); rx.moveTo(...md[1]); rx.lineTo(...md[3]); rx.stroke(); }
+        for (const [x, col, mark] of [[sx, C.paper, MARK[r.decision]]] as const) { x.save(); x.translate(PX, Y); x.rotate(a); x.fillStyle = col; x.fillRect(-W, -1.2 * k, W * 2, 2.2 * k); x.fillStyle = mark; x.fillRect(W * 0.2, -1.2 * k, W * 0.6, 2.2 * k); x.restore(); } });
     });
     return () => engine.setPainter('kavachpay', null);
   }, []);
 
   const burst = () => { if (view.bursting) return; sim.current.burst(); engine.push('kavachpay', 'window'); setView((o) => ({ ...o, bursting: true })); };
-  const shows = (show: string) => show === 'any' || show === view.vault || show === view.cage;
   return (
-    <Room id="kavachpay" m={m} alt={c.alt} c={c} live={c.live[view.state]} shows={shows} states={[['Mandate', revoked ? 'revoked' : 'in force']]} controls={<>
+    <Room id="kavachpay" m={m} alt={c.alt} c={c} live={c.live[view.state]} states={[['Mandate', revoked ? 'revoked' : 'in force']]} controls={<>
       {cast && <cast.UI />}{/* (portaled into the scene, over the queue) */}
       <Segmented label={c.controls.check} value={mode} onChange={setMode} options={c.modes} />
       {/* fires once: stamped while the chits are in the air and until the limit has room again */}

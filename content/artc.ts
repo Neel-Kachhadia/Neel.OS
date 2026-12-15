@@ -17,7 +17,6 @@ export const intro = {
     with: 'KavachPay with Arnav Bhandari, NASHG80 and Kalp Rambhia',
     tag: 'Six cases where milliseconds and money matter',
   },
-  objects: { clock: { label: 'Exchange clock', text: 'Inside the clock: a gear train turns the hands, regulated by a pendulum.' } },
 };
 
 const unhedged = part('artc.trial.unhedged', '154.111 ms'), hedged = part('artc.trial.hedged', '9.063 ms'), p99 = part('artc.soak.p99', '1.732 ms'), hedgeDelay = part('artc.trial.hedge.delay', '5 ms');
@@ -61,13 +60,6 @@ export const artc = {
   },
   // the case, closed: the final beat after the interaction
   verdict: ['Counter A2 held up request #4,812.', 'A copy sent to A3 answered first.'],
-  // hand-lettered tags in the X-ray, placed at the painting's attachment points; `for` is the object that reveals them
-  tags: {
-    pile: { anchor: 'tag.pile', for: 'a2', kind: 'tag' as const, show: 'stalled', lines: [unhedged, 'without copies', 'slowest 1 in 100', 'one exploratory trial'] as Seg[] },
-    copy: { anchor: 'tag.copy', for: 'a3', kind: 'tag' as const, show: 'stalledCopies', lines: [['a copy after ', hedgeDelay] as Seg[]] },
-    stamp: { anchor: 'stamp', for: 'a3', kind: 'stamp' as const, show: 'stalledCopies', lines: [hedged, 'with copies', 'one exploratory trial'] as Seg[] },
-    healthy: { anchor: 'router', for: 'desk', kind: 'stamp' as const, show: 'healthy', lines: [p99, 'slowest 1 in 100', 'one-hour run'] as Seg[] },
-  },
   // one figure per card, each shown once
   cards: [
     { big: part('artc.soak.ok', '900,000 of 900,000'), label: ['requests succeeded ', part('artc.soak.rate', 'at 250 requests/s')] as Seg[], cls: 'Measured · one-hour run' },
@@ -84,10 +76,4 @@ export const artc = {
     { term: 'Best-effort cancellation', plain: 'Once one answer arrives, the other copies are told to stop, but some may finish their work anyway.', f: fig('artc.besteffort') },
     { term: 'Exploratory trial', plain: 'A single run to try an idea, not a repeated measurement; its result is not a headline estimate.', f: fig('artc.trial.notheadline') },
   ],
-  objects: {
-    a1: { label: 'Counter A1', text: 'Counter A1, X-rayed: its clerk is free and slips are answered as they drop from the tube.' },
-    a2: { label: 'Counter A2', text: 'Counter A2, X-rayed: the clerk has stalled and is buried under a growing pile of waiting slips.' },
-    a3: { label: 'Counter A3', text: `Counter A3, X-rayed: when a slip has waited ${hedgeDelay.text} at A2, a copy shoots down the tube to A3, and whichever answer comes back first is used.` },
-    desk: { label: 'Routing desk', text: 'The routing desk upstairs, X-rayed: telegrams arrive by wire and the ARTC clerk drops each one down a pneumatic tube to a counter.' },
-  },
 };

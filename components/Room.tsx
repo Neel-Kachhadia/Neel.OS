@@ -1,33 +1,30 @@
 'use client';
-// One case room: a painted stage (objects to reveal, tags, iris and title card) and its case file
+// One case room: a painted stage (its two stories, Then / Now, the iris and title card) and its case file
 // (question, one sentence, the simulation's controls, live line, cards, verdict, how it works).
-// Each case supplies its content, its controls and which tags its current state shows.
-import { useEffect, useState, type ReactNode } from 'react';
+// Each case supplies its content and its controls.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { engine, type Manifest } from '@/lib/engine';
 import { ADS } from '@/lib/street';
 import type { Seg } from '@/content/artc';
 import { Letter } from './Letter';
-import { Painting, RmPair } from './Painting';
+import { Painting } from './Painting';
 import { Segs, Source } from './Segs';
 
 type Fig = Extract<Seg, object>;
 const NONE = { __html: '' };
-type Line = Seg | Seg[];
 export type RoomContent = {
   caseNo: string; question: string[]; headline: string; sentence: string;
   sim: string; caption: Seg[];
   verdict: string[];
-  tags: Record<string, { anchor: string; for: string; kind: 'tag' | 'stamp'; show: string; lines: Line[] }>;
+  /** Story 2, Mumbai today ([DRAFT], COPY_REVIEW.md): the one line each flip announces, for each side, and its handwritten note */
+  now?: { then: string; now: string; note: string };
   cards: { big: Fig; from?: Fig; tally?: Fig[]; label: Seg[]; cls: string; tech?: string; say?: string }[]; pair?: [string, string]; note?: string;
   how: { term: string; plain: string | Seg[]; f?: { href: string; line: number; quote: string; repo: string }; link?: { href: string; text: string } }[]; // link: a page about the project itself (a demo), not evidence
-  objects: Record<string, { label: string; text: string }>;
   role?: string; credits?: { name: string; part: string }[]; // a team project names everyone and their part
 };
 
-export function Room({ id, m, alt, c, live, shows, controls, states = [], lives }: { id: string; m: Manifest; alt: string; c: RoomContent; live: Seg[]; shows: (show: string) => boolean; controls: ReactNode; states?: [string, string][]; lives?: Seg[][] }) {
-  const [all, setAll] = useState(false), objects = Object.entries(c.objects);
-  // "Reveal all" mirrors the objects: it reads "Cover all" exactly when every object is pinned
-  useEffect(() => { const st = document.querySelector(`[data-stage="${id}"]`)!, on = (e: Event) => setAll((e as CustomEvent<boolean>).detail); st.addEventListener('pins', on); return () => st.removeEventListener('pins', on); }, [id]);
+export function Room({ id, m, alt, c, live, controls, states = [], lives }: { id: string; m: Manifest; alt: string; c: RoomContent; live: Seg[]; controls: ReactNode; states?: [string, string][]; lives?: Seg[][] }) {
+  const hasNow = !!c.now && m.variants.desktop.reveal.length > 0 && m.variants.phone.reveal.length > 0;
   // keyboard focus entering before the iris has opened (the tram ride, the arrival, then the iris) jumps to the opened scene
   const focusRoom = () => { const r = document.getElementById(id)!.getBoundingClientRect(); if (-r.top < innerHeight * 1.5) scrollTo({ top: scrollY + r.top + innerHeight * 1.5 + 1, behavior: 'instant' as ScrollBehavior }); };
 
@@ -37,13 +34,8 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [], lives 
         <Painting m={m} alt={alt} />
         {/* the painting's attachments ride with the camera's front layer (engine: camera) */}
         <div className="cam">
-        {objects.map(([oid, o]) => <button key={oid} className="obj" data-object={oid} aria-pressed="false" aria-describedby={`${oid}-text`}><span className="sr">{o.label}: reveal</span></button>)}
-        {Object.entries(c.tags).map(([tid, t]) => (
-          <div key={tid} className={`tag tag-${t.kind}`} data-anchor={t.anchor} data-for={t.for} data-active={shows(t.show)} aria-hidden="true">
-            {t.lines.map((l, i) => <span key={i} className={i === 0 && t.lines.length > 1 ? 'big' : ''}><Segs s={Array.isArray(l) ? l : [l]} /></span>)}
-          </div>
-        ))}
         </div>
+        {hasNow && <ThenNow id={id} now={c.now!} />}
         {/* the tram's stop: the street (engine: street canvas), the case's building with the title card on its signboard; the iris opens on its doorway */}
         <div className="iris" aria-hidden="true">
           {/* the engine's street canvas goes in here: a leaf React never compares, so a room that hydrates after the street was drawn
@@ -76,7 +68,6 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [], lives 
             {states.length > 0 && <p className="states">{states.map(([k, v]) => <span key={k}>{k}: <b>{v}</b></span>)}</p>}
             <div className="controls" role="group" aria-label="Simulation controls">
               {controls}
-              <button className="plate" onClick={() => engine.setRevealAll(id, !all)}>{all ? 'Cover all' : 'Reveal all'}</button>
             </div>
             {/* the live line keeps the height of its longest message (invisible copies in the same cell), so the simulation changing
                 its message on its own never moves what is below (no layout shift) */}
@@ -86,7 +77,6 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [], lives 
             </div>
           </div>
           <p className="caption"><Segs s={c.caption} /></p>
-          <details className="lampnote"><summary>What the lamp shows</summary>{objects.map(([oid, o]) => <p key={oid} id={`${oid}-text`}>{o.text}</p>)}</details>
           <div className="results">
             {c.cards.map((k) => (
               <div className="card" key={k.big.id + k.big.text}>
@@ -111,11 +101,44 @@ export function Room({ id, m, alt, c, live, shows, controls, states = [], lives 
             <summary>How it works</summary>
             <dl>{c.how.map((h) => <div key={h.term}><dt>{h.term}</dt><dd><Segs s={typeof h.plain === 'string' ? [h.plain] : h.plain} /> {h.f && <Source f={h.f} />}{h.link && <span className="source"><a href={h.link.href} target="_blank" rel="noopener noreferrer">{h.link.text}<span aria-hidden="true"> &#8599;</span><span className="sr"> (opens a video in a new tab)</span></a></span>}</dd></div>)}</dl>
           </details>
-          <RmPair m={m} alt={alt} revealAlt={`Under the lamp: ${objects.map(([, o]) => o.text).join(' ')}`} />
         </div>
       </div>
     </section>
   );
+}
+
+/**
+ * Then / Now: two ways to turn the room's page, both the same toggle. A brass pocket watch in the stage's corner ("1950 · 2026"), and
+ * the page's own folded corner at its lower right, which lifts a little on hover or focus and is clicked, or dragged to turn the page
+ * by hand (let go, it completes or falls back). Each flip is announced with a line on the scene now shown. Neither covers a person,
+ * a sign, a caption or the case file (app/globals.css). A swipe elsewhere scrolls as ever; only the corner itself takes a drag.
+ */
+function ThenNow({ id, now }: { id: string; now: { then: string; now: string; note: string } }) {
+  const [on, setOn] = useState(false), [say, setSay] = useState(''), drag = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
+  useEffect(() => { setOn(engine.isNow(id)); const off = engine.onFlip((sc, n) => { if (sc !== id) return; setOn(n); setSay(n ? `${now.now} A note reads: “${now.note}”` : now.then); }); return () => { off(); }; }, [id, now]);
+  const flip = () => engine.setNow(id, !engine.isNow(id));
+  const label = on ? 'Show 1950s Bombay' : 'Show Mumbai today';
+  // the page's fold follows the pointer: its corner (the stage's lower right) is held where the pointer is, the fold halfway between
+  const at = (e: React.PointerEvent) => {
+    const st = (e.currentTarget as HTMLElement).closest('[data-stage]')!.getBoundingClientRect(), n = [1 / Math.hypot(1, 0.62), 0.62 / Math.hypot(1, 0.62)];
+    const d1 = st.width * n[0] + st.height * n[1], ptr = (e.clientX - st.left) * n[0] + (e.clientY - st.top) * n[1], L = (d1 + ptr) / 2, R = Math.min(st.width, st.height) * 0.1;
+    return Math.max(0, Math.min(1, (d1 + 2 - L) / (d1 + 2 + R * 1.1)));
+  };
+  return (<>
+    <button className="tn-watch plate" aria-pressed={on} aria-label={label} title={label} onClick={flip}>
+      <span className="tn-face" aria-hidden="true"><span className="tn-hand" /></span>
+      <span className="tn-years" aria-hidden="true"><b className={on ? '' : 'on'}>1950</b> · <b className={on ? 'on' : ''}>2026</b></span>
+    </button>
+    <button className="tn-corner" aria-label={`${label} (turn the page)`} data-now={on || undefined}
+      onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; e.currentTarget.setPointerCapture(e.pointerId); }}
+      onPointerMove={(e) => { const d = drag.current; if (!d || d.id !== e.pointerId) return; if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return; d.moved = true; const p = at(e); engine.dragFlip(id, engine.isNow(id) ? 1 - p : p); }}
+      onPointerUp={(e) => { const d = drag.current; drag.current = null; if (d?.moved) { e.currentTarget.dataset.dragged = ''; engine.dragFlip(id, null); } }}
+      onPointerCancel={() => { if (drag.current?.moved) engine.dragFlip(id, null); drag.current = null; }}
+      onClick={(e) => { if ('dragged' in e.currentTarget.dataset) { delete e.currentTarget.dataset.dragged; return; } flip(); }}>
+      <span aria-hidden="true" />
+    </button>
+    <p className="sr" role="status" aria-live="polite">{say}</p>
+  </>);
 }
 
 /** A two-or-more option control: one pressed plate per option, in one ink frame. */

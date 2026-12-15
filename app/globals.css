@@ -29,9 +29,6 @@ a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thicknes
 canvas.gl { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; display: none; }
 html[data-tier=high]:not(.rm) canvas.gl, html[data-tier=mid]:not(.rm) canvas.gl { display: block; }
 main, .foot { position: relative; z-index: 1; }
-.lamp-ring { position: fixed; left: -14px; top: -14px; width: 28px; height: 28px; border: 1.5px solid var(--brass); border-radius: 50%; pointer-events: none; z-index: 5; }
-.lamp-ring::after { content: ''; position: absolute; left: 11px; top: 11px; width: 4px; height: 4px; border-radius: 50%; background: var(--brass); }
-@media (pointer: coarse) { .lamp-ring { display: none; } }
 
 /* ---------- lettering ---------- */
 .letter { display: inline-grid; font-family: var(--display); font-weight: 400; line-height: .95; --face: var(--paper); --face2: var(--celadon); --ext: var(--oxblood); --shadow: var(--ink); --stroke: .045em; --o: var(--ink); }
@@ -83,23 +80,13 @@ main, .foot { position: relative; z-index: 1; }
 /* WebGL is drawing the same layers in this box: the painting dissolves into it (its sampling, the far layer's overscan and the live
    cast differ by a few pixels), and comes back at once when WebGL stops, so the scene is never blank */
 .stage[data-gl=on] > .painting { opacity: 0; visibility: hidden; transition: opacity .5s ease-in-out, visibility 0s .5s; }
-.lite-reveal { display: none; }
-/* the Still reveal also serves a WebGL tier until its scene is on the GPU (before the first interaction, while textures upload) */
-html[data-tier=lite] .lite-reveal, html:not([data-tier=lite]) .stage:not([data-gl=on]) .lite-reveal { display: block; position: absolute; inset: 0; opacity: 0; transition: opacity .35s var(--ink-in); }
-html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([data-gl=on]) .lite-reveal.on { opacity: 1; }
-.lite-reveal > div { mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; }
+/* Story 2 without WebGL (Still tier, reduced motion): the same Then / Now, as a quick cross-fade (lib/engine flipIn sets data-on) */
+.now-still { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s var(--ink-in); }
+.now-still[data-on] { opacity: 1; }
+.stage[data-gl=on] .now-still { display: none; }
 .v-phone { display: none; }
 @media (max-aspect-ratio: 1/1) { .v-desktop { display: none; } .v-phone { display: block; } }
 .cam { position: absolute; inset: 0; transform-origin: 0 0; z-index: 2; pointer-events: none; } /* engine: camera */
-.obj { position: absolute; background: none; border: 0; padding: 0; cursor: inherit; z-index: 2; pointer-events: auto; }
-.obj:focus-visible { outline: none; box-shadow: none; }
-/* the focus ring traces the painted object, not the (possibly larger) tap target around it */
-.obj:focus-visible::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--ow, 100%); height: var(--oh, 100%); transform: translate(-50%, -50%); outline: 3px solid var(--uv); pointer-events: none; }
-.rm-pair { display: none; }
-.rm .rm-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0; }
-.rm-pair figure { margin: 0; } .rm-pair .painting { position: relative; aspect-ratio: 16 / 10; }
-.rm-pair figcaption { font: 600 15px/1.3 var(--body); color: var(--teal); margin-top: 6px; }
-@media (max-aspect-ratio: 1/1) { .rm-pair .painting { aspect-ratio: 390 / 844; } }
 
 /* intro: a painted poster; title lettered on, billing block like a one-sheet's credits */
 /* Title, tickets and the full credit block are one column from 7.5vh to 30px off the foot (70px on a tall window, --e), in that order, the block pushed to the foot,
@@ -171,8 +158,8 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .live-box { display: grid; } .live-box > .live { grid-area: 1 / 1; } .live-size { visibility: hidden; }
 .live { margin-top: 10px; font-size: 15px; border-left: 3px solid var(--oxblood); padding: 2px 0 2px 12px; max-width: 30em; }
 .caption { margin-top: 8px; font-size: 15px; color: var(--teal); max-width: 32em; }
-.lampnote, .how { margin-top: 12px; font-size: 15px; max-width: 32em; }
-.lampnote summary, .how summary { font-weight: 600; cursor: pointer; padding: 11px 0; }
+.how { margin-top: 12px; font-size: 15px; max-width: 32em; }
+.how summary { font-weight: 600; cursor: pointer; padding: 11px 0; }
 .how dl { margin-top: 8px; } .how dt { font-weight: 600; margin-top: 8px; } .how dd { margin: 0; }
 .results { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
 .card { background: var(--paper); padding: 14px 16px 12px; border-top: 3px solid var(--ink); }
@@ -200,12 +187,6 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .source:hover .srcline, .source:focus-within .srcline { clip-path: inset(0 0 0 0); }
 
 /* tags and stamps in the X-ray, hand-lettered, at the painting's attachment points */
-.tag { position: absolute; z-index: 2; transform: translate(-50%, -50%) rotate(-3deg); pointer-events: none; opacity: 0; display: flex; flex-direction: column; font: 600 15px/1.25 var(--body); white-space: nowrap; width: max-content; }
-.tag.on[data-active=true] { opacity: 1; animation: stamp .55s var(--stamp) both; }
-.tag-tag { background: var(--uv); color: var(--ink); padding: 6px 10px 6px 18px; clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); }
-.tag-tag::before { content: ''; position: absolute; left: 6px; top: calc(50% - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--xray); }
-.tag-stamp { color: var(--line); background: var(--xray); border: 2px solid var(--line); outline: 1px solid var(--line); outline-offset: -6px; padding: 8px 12px; text-align: center; transform: translate(-50%, -50%) rotate(4deg); }
-.tag .big { font: 600 20px/1.05 var(--body); font-variant-numeric: tabular-nums; }
 @keyframes stamp { from { transform: translate(-50%, -50%) rotate(-3deg) scale(1.25); animation-timing-function: var(--stamp); } }
 
 /* verdict: the case, closed */
@@ -269,9 +250,6 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 a.plate { text-decoration: none; }
 
 /* the clock's hint: brass ticks around the face, turning like a second hand */
-.clock-hint { position: absolute; z-index: 1; width: calc(var(--ar, 30px) * 2 + 14px); height: calc(var(--ar, 30px) * 2 + 14px); transform: translate(-50%, -50%); border-radius: 50%; border: 2px dashed var(--brass); pointer-events: none; opacity: 0; transition: opacity .4s var(--ink-in); }
-.js .clock-hint { animation: hint-in .67s 2.6s var(--ink-in) both, tick 60s 2.6s var(--stamp) infinite; }
-.clock-hint.on { opacity: 0 !important; animation: none; }
 @keyframes hint-in { from { animation-timing-function: var(--ink-in); } to { opacity: .9; } }
 /* each second: hold, then a .55s spring tick (8% overshoot) */
 @keyframes tick { 0.000%, 0.750% { rotate: 0deg; animation-timing-function: var(--stamp); } 1.667%, 2.417% { rotate: 6deg; animation-timing-function: var(--stamp); } 3.333%, 4.083% { rotate: 12deg; animation-timing-function: var(--stamp); } 5.000%, 5.750% { rotate: 18deg; animation-timing-function: var(--stamp); } 6.667%, 7.417% { rotate: 24deg; animation-timing-function: var(--stamp); } 8.333%, 9.083% { rotate: 30deg; animation-timing-function: var(--stamp); } 10.000%, 10.750% { rotate: 36deg; animation-timing-function: var(--stamp); } 11.667%, 12.417% { rotate: 42deg; animation-timing-function: var(--stamp); } 13.333%, 14.083% { rotate: 48deg; animation-timing-function: var(--stamp); } 15.000%, 15.750% { rotate: 54deg; animation-timing-function: var(--stamp); } 16.667%, 17.417% { rotate: 60deg; animation-timing-function: var(--stamp); } 18.333%, 19.083% { rotate: 66deg; animation-timing-function: var(--stamp); } 20.000%, 20.750% { rotate: 72deg; animation-timing-function: var(--stamp); } 21.667%, 22.417% { rotate: 78deg; animation-timing-function: var(--stamp); } 23.333%, 24.083% { rotate: 84deg; animation-timing-function: var(--stamp); } 25.000%, 25.750% { rotate: 90deg; animation-timing-function: var(--stamp); } 26.667%, 27.417% { rotate: 96deg; animation-timing-function: var(--stamp); } 28.333%, 29.083% { rotate: 102deg; animation-timing-function: var(--stamp); } 30.000%, 30.750% { rotate: 108deg; animation-timing-function: var(--stamp); } 31.667%, 32.417% { rotate: 114deg; animation-timing-function: var(--stamp); } 33.333%, 34.083% { rotate: 120deg; animation-timing-function: var(--stamp); } 35.000%, 35.750% { rotate: 126deg; animation-timing-function: var(--stamp); } 36.667%, 37.417% { rotate: 132deg; animation-timing-function: var(--stamp); } 38.333%, 39.083% { rotate: 138deg; animation-timing-function: var(--stamp); } 40.000%, 40.750% { rotate: 144deg; animation-timing-function: var(--stamp); } 41.667%, 42.417% { rotate: 150deg; animation-timing-function: var(--stamp); } 43.333%, 44.083% { rotate: 156deg; animation-timing-function: var(--stamp); } 45.000%, 45.750% { rotate: 162deg; animation-timing-function: var(--stamp); } 46.667%, 47.417% { rotate: 168deg; animation-timing-function: var(--stamp); } 48.333%, 49.083% { rotate: 174deg; animation-timing-function: var(--stamp); } 50.000%, 50.750% { rotate: 180deg; animation-timing-function: var(--stamp); } 51.667%, 52.417% { rotate: 186deg; animation-timing-function: var(--stamp); } 53.333%, 54.083% { rotate: 192deg; animation-timing-function: var(--stamp); } 55.000%, 55.750% { rotate: 198deg; animation-timing-function: var(--stamp); } 56.667%, 57.417% { rotate: 204deg; animation-timing-function: var(--stamp); } 58.333%, 59.083% { rotate: 210deg; animation-timing-function: var(--stamp); } 60.000%, 60.750% { rotate: 216deg; animation-timing-function: var(--stamp); } 61.667%, 62.417% { rotate: 222deg; animation-timing-function: var(--stamp); } 63.333%, 64.083% { rotate: 228deg; animation-timing-function: var(--stamp); } 65.000%, 65.750% { rotate: 234deg; animation-timing-function: var(--stamp); } 66.667%, 67.417% { rotate: 240deg; animation-timing-function: var(--stamp); } 68.333%, 69.083% { rotate: 246deg; animation-timing-function: var(--stamp); } 70.000%, 70.750% { rotate: 252deg; animation-timing-function: var(--stamp); } 71.667%, 72.417% { rotate: 258deg; animation-timing-function: var(--stamp); } 73.333%, 74.083% { rotate: 264deg; animation-timing-function: var(--stamp); } 75.000%, 75.750% { rotate: 270deg; animation-timing-function: var(--stamp); } 76.667%, 77.417% { rotate: 276deg; animation-timing-function: var(--stamp); } 78.333%, 79.083% { rotate: 282deg; animation-timing-function: var(--stamp); } 80.000%, 80.750% { rotate: 288deg; animation-timing-function: var(--stamp); } 81.667%, 82.417% { rotate: 294deg; animation-timing-function: var(--stamp); } 83.333%, 84.083% { rotate: 300deg; animation-timing-function: var(--stamp); } 85.000%, 85.750% { rotate: 306deg; animation-timing-function: var(--stamp); } 86.667%, 87.417% { rotate: 312deg; animation-timing-function: var(--stamp); } 88.333%, 89.083% { rotate: 318deg; animation-timing-function: var(--stamp); } 90.000%, 90.750% { rotate: 324deg; animation-timing-function: var(--stamp); } 91.667%, 92.417% { rotate: 330deg; animation-timing-function: var(--stamp); } 93.333%, 94.083% { rotate: 336deg; animation-timing-function: var(--stamp); } 95.000%, 95.750% { rotate: 342deg; animation-timing-function: var(--stamp); } 96.667%, 97.417% { rotate: 348deg; animation-timing-function: var(--stamp); } 98.333%, 99.083% { rotate: 354deg; animation-timing-function: var(--stamp); } to { rotate: 360deg; } }
@@ -356,7 +334,6 @@ a.plate { text-decoration: none; }
   .case-body { grid-template-columns: 1fr; padding: 32px 20px 56px; } .case-role { margin: 8px 0 0; display: table; }
   .tc-q { font-size: 8.6vw; } .tc-no { margin-bottom: 3vw; } .tc-board { padding: 18px 16px 20px; gap: 6px; }
   /* phone tags: the figure, its first label line and its class or source; the cards carry the full labels */
-  .tag > span:nth-child(n+3):not(:last-child) { display: none; } .tag .big { font-size: 18px; } .tag { max-width: calc(100vw - 20px); } .tag-stamp { padding: 6px 9px; } .tag-tag { padding: 5px 9px 5px 16px; }
   .case-q { font-size: 40px; } .h3 { font-size: 25px; margin-top: 24px; } .lede { font-size: 16px; }
   .results { grid-template-columns: 1fr; } .card .tally { font-size: 21px; } .tally span { padding-right: 8px; } .tally span + span { padding-left: 8px; }
   .seg { display: flex; width: 100%; } .seg-l { display: none; } .seg .plate { flex: 1; }
@@ -366,9 +343,7 @@ a.plate { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-.rm .tag { display: none; }
 /* engine.declutter: a phone band too small for every tag at full length keeps each tag's big line and its last line */
-.tags-compact .tag > span:not(:first-child):not(:last-child) { display: none; }
 
 /* web résumé option (/resume): plain, printable, on the celadon ground */
 .resume { max-width: 52em; margin: 0 auto; padding: 48px 24px 72px; }
@@ -498,3 +473,22 @@ a.plate { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { [data-feel] .cast-slip, [data-feel] .cast-cap, .cast-panel { animation: none; } [data-feel] .cast-who:hover { box-shadow: inset 0 0 0 2px var(--brass); } }
 .rm [data-feel] .cast-slip, .rm [data-feel] .cast-cap, .rm .cast-panel { animation: none; }
 .rm [data-feel] .cast-who:hover { box-shadow: inset 0 0 0 2px var(--brass); }
+
+/* Then / Now (components/Room ThenNow): the brass pocket watch in the stage's upper-left corner and the page's folded lower-right
+   corner. Both sit in the scene's margins, clear of the people, the signs and the case file; only with JS (they turn the page). */
+.tn-watch, .tn-corner { display: none; }
+.js .tn-watch, .js .tn-corner { display: flex; }
+.tn-watch { position: absolute; z-index: 3; left: max(16px, 1.6vw); top: calc(var(--nav-h, 56px) + 14px); align-items: center; gap: 8px; padding: 6px 12px 6px 6px; min-height: 44px; }
+.tn-face { position: relative; width: 30px; height: 30px; border-radius: 50%; background: var(--paper, #F3ECD6); box-shadow: inset 0 0 0 2.5px var(--brass), 0 0 0 1.5px var(--ink); }
+.tn-face::before { content: ''; position: absolute; left: 50%; top: -7px; width: 8px; height: 6px; margin-left: -4px; border-radius: 3px 3px 0 0; background: var(--brass); box-shadow: 0 0 0 1.5px var(--ink); }
+.tn-hand { position: absolute; left: 50%; top: 50%; width: 2px; height: 10px; margin-left: -1px; background: var(--ink); transform-origin: 50% 100%; transform: translateY(-100%) rotate(-40deg); transition: transform .9s var(--stamp); }
+.tn-watch[aria-pressed=true] .tn-hand { transform: translateY(-100%) rotate(140deg); }
+.tn-years { font: 600 15px/1 var(--body); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.tn-years b { font-weight: 500; opacity: .62; } .tn-years b.on { font-weight: 700; opacity: 1; }
+.tn-corner { position: absolute; z-index: 3; right: 0; bottom: 0; width: 76px; height: 76px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+.tn-corner:active { cursor: grabbing; }
+/* the fold: the page's paper back, lifted at its corner, its shadow on the scene below */
+.tn-corner span { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; background: linear-gradient(135deg, transparent 49.5%, #EDE3C9 50%, #D8CCAB 100%); clip-path: polygon(100% 0, 100% 100%, 0 100%); filter: drop-shadow(-3px -3px 2px rgba(10, 20, 16, .35)); transition: width .25s var(--stamp), height .25s var(--stamp); }
+.tn-corner:hover span, .tn-corner:focus-visible span { width: 58px; height: 58px; }
+.tn-corner:focus-visible { outline: 3px solid var(--brass); outline-offset: -3px; }
+.rm .tn-hand, .rm .tn-corner span { transition: none; }

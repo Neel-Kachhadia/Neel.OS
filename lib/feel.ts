@@ -2,9 +2,9 @@
  * prototype-feel: what a room that opts in (engine.feel) gets instead of the lamp. Loaded by that room as it approaches, never on
  * first load (tests/budget.spec.ts); installed once into the engine (engine.setFx), which then recompiles its shader with these
  * additions.
- *  - The warm light: the plain cursor, a warm light ~150 px across skimming the paint, brighter on the brush strokes that face it
- *    (their relief from the painting's own tone; High tier only), a trail fading over 0.6 s; a touch leaves a glow; keyboard focus
- *    brings the light to rest on the focused person or object. The X-ray is no longer on hover: only a click or focus pins it.
+ *  - The warm light: on the person a visitor can call on under the pointer or keyboard focus (the scene's own hover effect is the
+ *    lens), ~150 px across, skimming the paint, brighter on the brush strokes that face it (their relief from the painting's own
+ *    tone; High tier only), with a short trail as the pointer moves over him.
  *  - The tilt: the room turns 2.5 degrees across and 2 up and down toward the pointer, in perspective (the DOM on the camera layer
  *    turns with it; the shader reads the same turn back), on a ~0.4 s spring.
  *  - Woodcut hatching: the painting's darker tones cut in ink lines (three sets coming in as the tone darkens), never on the people,
@@ -60,14 +60,16 @@ const fx: Fx = {
     uTilt: { value: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, uNoHatch: { value: new Array<number>(8).fill(0) } }, // (plain arrays: ogl sets an array uniform only from an Array)
   t: [0, 0],
   step(dt) {
-    const now = performance.now() / 1000, lp = engine.lamp; let tx = lp.x, ty = lp.y, on = lp.on;
-    const ae = document.activeElement as HTMLElement | null, st = ae?.closest?.<HTMLElement>('[data-stage]');
-    if (ae && st && engine.feel.has(st.dataset.stage!) && ae.matches('.cast-who, [data-object]') && ae.matches(':focus-visible')) { const r = ae.getBoundingClientRect(); tx = r.left + r.width / 2; ty = r.top + r.height * 0.4; on = true; }
-    if (lit.a.x < 0.02) { lit.x.x = tx; lit.y.x = ty; lit.x.v = lit.y.v = 0; } // (it comes on where the pointer is, never sweeping in from the last place)
+    // the warm light is the people's hover effect (the lens is the scene's): it comes up on the person under the pointer or keyboard
+    // focus, and nowhere else; the two never overlap
+    const now = performance.now() / 1000, lp = engine.lamp, p = engine.person, r = p?.isConnected ? p.getBoundingClientRect() : null;
+    const tx = r ? r.left + r.width / 2 : lit.x.target, ty = r ? r.top + r.height * 0.4 : lit.y.target, on = !!r;
+    if (lit.a.x < 0.02) { lit.x.x = tx; lit.y.x = ty; lit.x.v = lit.y.v = 0; } // (it comes on where he is, never sweeping in from the last place)
     lit.x.target = tx; lit.y.target = ty; lit.a.target = on ? 1 : 0; step(lit.x, dt); step(lit.y, dt); step(lit.a, dt);
-    const last = trail.at(-1); if (lp.on && (!last || Math.hypot(last.x - lp.x, last.y - lp.y) > 26)) trail.push({ x: lp.x, y: lp.y, t: now, s: 0.5 });
-    if (trail.length && now - trail[0].t > 0.6) trail = trail.filter((p) => now - p.t < 0.6);
-    tiltS.x.target = on ? Math.max(-0.5, Math.min(0.5, lit.x.target / innerWidth - 0.5)) : 0; tiltS.y.target = on ? Math.max(-0.5, Math.min(0.5, lit.y.target / innerHeight - 0.5)) : 0;
+    const last = trail.at(-1); if (on && lp.on && (!last || Math.hypot(last.x - lp.x, last.y - lp.y) > 26)) trail.push({ x: lp.x, y: lp.y, t: now, s: 0.5 });
+    if (trail.length && now - trail[0].t > 0.6) trail = trail.filter((q) => now - q.t < 0.6);
+    // the room turns a little toward the pointer wherever it is (motion, not a hover effect)
+    tiltS.x.target = lp.on ? Math.max(-0.5, Math.min(0.5, lp.x / innerWidth - 0.5)) : 0; tiltS.y.target = lp.on ? Math.max(-0.5, Math.min(0.5, lp.y / innerHeight - 0.5)) : 0;
     step(tiltS.x, dt); step(tiltS.y, dt); fx.t = [tiltS.x.x * 2, tiltS.y.x * 2];
   },
   tilt(s, tx, ty) {
@@ -98,11 +100,10 @@ const fx: Fx = {
 let on = false;
 /** Opt room `scene` in (and install the feel into the engine, once). */
 export function install(scene: string) {
-  engine.feel.add(scene);
+  engine.feel.add(scene); document.querySelector<HTMLElement>(`[data-stage="${scene}"]`)?.setAttribute('data-feel', '');
   if (on) return; on = true; engine.setFx(fx);
-  addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') trail.push({ x: e.clientX, y: e.clientY, t: performance.now() / 1000, s: 1.1 }); }); // (a touch's glow)
 }
-export const uninstall = (scene: string) => engine.feel.delete(scene);
+export const uninstall = (scene: string) => { engine.feel.delete(scene); document.querySelector<HTMLElement>(`[data-stage="${scene}"]`)?.removeAttribute('data-feel'); };
 
 /** Where the warm light is in a room's painter px (as its painter draws: stage px before the front camera), how strong (a) and the
  *  camera's zoom (z: painter px per screen px is 1/z); null when the room has no light up. */

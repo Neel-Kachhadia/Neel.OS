@@ -7,18 +7,19 @@ import { test, expect, type Page } from '@playwright/test';
 const VIEWS: [string, (p: Page) => Promise<void>][] = [
   ['hero', async (p) => { await p.waitForTimeout(3800); }], // the title painted (to 2.7 s) and the billing printed (to 3.5 s)
   ['artc title card', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop)); }],
-  ['artc room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.9)); await p.locator('#artc').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
-  ['inferscale room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('inferscale')!.offsetTop + innerHeight * 1.9)); await p.locator('#inferscale').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['artc room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.9)); await p.waitForTimeout(600); }],
+  ['artc room, today', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.9)); await p.locator('#artc').getByRole('button', { name: 'Show Mumbai today' }).first().click(); await p.waitForTimeout(1600); }],
+  ['inferscale room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('inferscale')!.offsetTop + innerHeight * 1.9)); await p.waitForTimeout(600); }],
   ['inferscale cards', async (p) => { await p.locator('#inferscale .results').scrollIntoViewIfNeeded(); }],
-  ['fleetright room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('fleetright')!.offsetTop + innerHeight * 1.9)); await p.locator('#fleetright').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['fleetright room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('fleetright')!.offsetTop + innerHeight * 1.9)); await p.waitForTimeout(600); }],
   ['fleetright cards', async (p) => { await p.locator('#fleetright .results').scrollIntoViewIfNeeded(); }],
-  ['kavachpay room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('kavachpay')!.offsetTop + innerHeight * 1.9)); await p.locator('#kavachpay').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['kavachpay room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('kavachpay')!.offsetTop + innerHeight * 1.9)); await p.waitForTimeout(600); }],
   ['kavachpay credits', async (p) => { await p.locator('#kavachpay .credits').scrollIntoViewIfNeeded(); }],
-  ['bharatterminal room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('bharatterminal')!.offsetTop + innerHeight * 1.9)); await p.locator('#bharatterminal').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['bharatterminal room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('bharatterminal')!.offsetTop + innerHeight * 1.9)); await p.waitForTimeout(600); }],
   ['bharatterminal cards', async (p) => { await p.locator('#bharatterminal .card').first().scrollIntoViewIfNeeded(); }],
   ['artc cards', async (p) => { await p.locator('#artc .results').scrollIntoViewIfNeeded(); }],
   ['artc verdict', async (p) => { await p.locator('#artc .verdict').scrollIntoViewIfNeeded(); }],
-  ['neurofin room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('neurofin')!.offsetTop + innerHeight * 1.9)); await p.locator('#neurofin').getByRole('button', { name: 'Reveal all' }).click(); await p.waitForTimeout(600); }],
+  ['neurofin room', async (p) => { await p.evaluate(() => scrollTo(0, document.getElementById('neurofin')!.offsetTop + innerHeight * 1.9)); await p.waitForTimeout(600); }],
   ['neurofin cards', async (p) => { await p.locator('#neurofin .card').first().scrollIntoViewIfNeeded(); }],
   ['credits', async (p) => { await p.locator('#credits .roll-cases li').nth(3).scrollIntoViewIfNeeded(); }],
   ['credits end', async (p) => { await p.locator('#credits .roll-by').scrollIntoViewIfNeeded(); }],
@@ -34,7 +35,7 @@ const collect = (p: Page) => p.evaluate(() => {
   const seen = new Set<Element>();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement!; if (!n.textContent!.trim() || seen.has(el)) continue; seen.add(el);
-    if (el.closest('.sr, .tier-l, [aria-hidden="true"]:not(.ticker):not(.tag):not(.titlecard):not(.l-face), .l-ext, .l-out, script, style, option, .srcline')) continue;
+    if (el.closest('.sr, .tier-l, [aria-hidden="true"]:not(.ticker):not(.titlecard):not(.l-face), .l-ext, .l-out, script, style, option, .srcline')) continue;
     const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
     let vis = true; for (let a: Element | null = el; a; a = a.parentElement) { const s = getComputedStyle(a); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.5) { vis = false; break; } } if (!vis) continue;
     // topmost at its centre? (text covered by the nav or a panel is not what the visitor reads)

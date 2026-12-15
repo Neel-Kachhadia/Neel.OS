@@ -3,10 +3,6 @@
 export type Visit = { cases: string[]; reveals: string[]; techniques: string[]; controls: string[]; eggs: string[] };
 
 const KEY = 'dsf.visit', NAME = 'dsf.name';
-// the forensic technique each object is revealed with (manifest `lamp` wins where a scene names one)
-const TECH: Record<string, string> = { clock: 'mechanism', a1: 'X-ray', a2: 'X-ray', a3: 'X-ray', desk: 'X-ray', press: 'mechanism', rack: 'mechanism', tray: 'infrared', board: 'X-ray', lodge: 'X-ray', reception: 'X-ray', booth: 'X-ray', tariff: 'infrared', vault: 'mechanism', cage: 'mechanism', seal: 'UV', mandate: 'UV' };
-const LAMP: Record<string, string> = { xray: 'X-ray', uv: 'UV', infrared: 'infrared', mechanism: 'mechanism' };
-
 const empty = (): Visit => ({ cases: [], reveals: [], techniques: [], controls: [], eggs: [] });
 export function read(): Visit {
   try { const v = JSON.parse(sessionStorage.getItem(KEY) ?? 'null'); return v && Array.isArray(v.cases) ? { ...empty(), ...v } : empty(); } catch { return empty(); }
@@ -17,7 +13,8 @@ const add = (k: keyof Visit, item: string) => {
 export const visit = {
   /** the iris fully open on a case */
   reached: (scene: string) => add('cases', scene),
-  revealed: (id: string, lamp?: string) => { add('reveals', id); add('techniques', (lamp && LAMP[lamp]) || TECH[id] || 'X-ray'); },
+  /** a room's page turned to Mumbai today (Then / Now): the poster's "techniques" line names it */
+  revealed: (scene: string, _how?: 'now') => { add('reveals', scene); add('techniques', 'Then & now'); },
   control: (label: string) => add('controls', label.replace(/\s+/g, ' ').trim().slice(0, 48)),
   /** for the effects phases: an easter egg found ("Special appearances by ...") */
   egg: (name: string) => add('eggs', name.slice(0, 32)),
