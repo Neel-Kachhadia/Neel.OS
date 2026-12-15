@@ -85,7 +85,7 @@ const fx: Fx = {
   draw(s, r, u, on) {
     on = on && !soft(); u.uFeel.value = on ? 1 : 0; if (!on) return;
     const now = performance.now() / 1000, tr = u.uTrail.value as number[], [W, H] = s.vr.size; tr.fill(0);
-    u.uRelief.value = engine.tier === 'high' ? 1 : 0; u.uTex.value = [W, H];
+    const motion = engine.feelMotion.has(s.scene); u.uRelief.value = engine.tier === 'high' && motion ? 1 : 0; u.uTex.value = [W, H];
     u.uLight.value = [(lit.x.x - r.left) / r.width, (lit.y.x - r.top) / r.height, 150, lit.a.x * 0.9];
     trail.slice(-8).forEach((p, i) => { const age = (now - p.t) / 0.6; tr.splice(i * 4, 4, (p.x - r.left) / r.width, (p.y - r.top) / r.height, 95, p.s * Math.max(0, 1 - age) ** 2); });
     const m = s.tiltInv; u.uTilt.value = m ? [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]] : [1, 0, 0, 0, 1, 0, 0, 0, 1]; // (column-major)
@@ -93,10 +93,11 @@ const fx: Fx = {
     let nh = noHatch.get(s.vr); if (!nh) { nh = new Array<number>(8).fill(0); const q0 = nh;
       (['board', 'title'] as const).forEach((n, i) => { const q = s.vr.anchors[n] as number[][] | undefined; if (!q?.length) return; const xs = q.map((p) => p[0] / W), ys = q.map((p) => p[1] / H);
         q0.splice(i * 4, 4, Math.min(...xs) - 0.004, Math.min(...ys) - 0.006, Math.max(...xs) + 0.004, Math.max(...ys) + 0.006); }); noHatch.set(s.vr, nh); }
-    u.uNoHatch.value = nh;
+    u.uNoHatch.value = motion ? nh : FULL; // (the woodcut hatching only in the room that tries the feel: elsewhere one quad covers the image)
   },
 };
 
+const FULL = [-1, -1, 2, 2, 0, 0, 0, 0];
 let on = false;
 /** Opt room `scene` in (and install the feel into the engine, once). */
 export function install(scene: string) {

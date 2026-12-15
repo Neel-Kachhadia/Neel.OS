@@ -31,7 +31,7 @@ const FRAG = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D tFar, tMid, tFront, tFore, tRev, tSprS, tSprR;
-uniform vec4 uMap, uLamp, uFlip; uniform vec2 uStage; uniform float uHasMid, uHasSpr, uHasFore, uPaint, uT;
+uniform vec4 uMap, uFlip; uniform vec2 uStage; uniform float uHasMid, uHasSpr, uHasFore, uPaint, uT;
 // camera per depth: xy = the image point at the stage's centre (0..1 of the stage), z = 1 / zoom
 uniform vec3 uCFar, uCMid, uCFront, uCFore;
 //<decl>
@@ -78,8 +78,6 @@ void main() {
     }
   }
   //<col>
-  { vec2 d = (s0 - uLamp.xy) * uStage; float w = uLamp.w * exp(-dot(d, d) / (uLamp.z * uLamp.z));
-  col = mix(col, col * vec3(1.1, 1.04, .9) + vec3(.035, .02, 0.), w * .55); }      // empty areas only warm a little
   if (uPaint < 1.) { float l = dot(col, vec3(.299, .587, .114)); vec3 under = mix(vec3(.086, .2, .216), vec3(.55, .6, .53), step(.42, l)); col = mix(under, col, painted(s0 * uStage)); }
   o = vec4(col, 1.);
 }`;
@@ -144,6 +142,8 @@ class Engine {
   scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0;
   /** prototype-feel: the rooms that opt in, and lib/feel once one loads it (the warm light, the tilt, the hatching; never on first load) */
   feel = new Set<string>(); fx?: Fx;
+  /** two-stories: every room has the people's warm light; the prototype's motion (the glide, the tilt, the dolly-out) and its hatching stay in BharatTerminal */
+  feelMotion = new Set(['bharatterminal']);
   setFx(fx: Fx) {
     this.fx = fx; if (!this.gl || !this.mesh) return;
     if (software(rendererOf(this.gl))) { Object.assign(this.program!.uniforms, fx.uniforms); return; } const old = this.program!.uniforms; this.program = this.prog(); // (a software renderer never gets the feel's shader: no recompile)
@@ -250,7 +250,7 @@ class Engine {
     const g = this.gl && !software(rendererOf(this.gl)) ? this.fx?.glsl : undefined, frag = g ? FRAG.replace('//<decl>', g.decl).replace('//<uv>', g.uv).replace('//<col>', g.col) : FRAG;
     return new Program(this.gl as never, { vertex: VERT, fragment: frag, uniforms: {
         tFar: { value: this.empty }, tMid: { value: this.empty }, tFront: { value: this.empty }, tFore: { value: this.empty }, tRev: { value: this.empty }, tSprS: { value: this.empty }, tSprR: { value: this.empty },
-        uMap: { value: [0, 0, 1, 1] }, uCFar: { value: [0.5, 0.5, 1] }, uCMid: { value: [0.5, 0.5, 1] }, uCFront: { value: [0.5, 0.5, 1] }, uCFore: { value: [0.5, 0.5, 1] }, uLamp: { value: [0, 0, 1, 0] }, uFlip: { value: [0, 1, 0, 0] },
+        uMap: { value: [0, 0, 1, 1] }, uCFar: { value: [0.5, 0.5, 1] }, uCMid: { value: [0.5, 0.5, 1] }, uCFront: { value: [0.5, 0.5, 1] }, uCFore: { value: [0.5, 0.5, 1] }, uFlip: { value: [0, 1, 0, 0] },
         uStage: { value: [1, 1] }, uHasMid: { value: 0 }, uHasSpr: { value: 0 }, uHasFore: { value: 0 }, uPaint: { value: 1 }, uT: { value: 0 }, ...this.fx?.uniforms } });
   }
   initGL() {
@@ -274,7 +274,7 @@ class Engine {
     if (!s.manifest) { try { s.manifest = await manifest(s.scene); } catch (e) { console.error('[engine]', e); s.loading = false; return; } if (!live()) return; }
     const r = s.el.getBoundingClientRect(); s.v = r.width < r.height ? 'phone' : 'desktop'; s.vr = s.manifest.variants[s.v];
     const scale = s.v === 'phone' || this.tier === 'high' ? '2' : '1', url = (src: Src) => `/scenes/${s.scene}/${src[scale] ?? Object.values(src)[0]}`;
-    const vr = s.vr, [W, H] = vr.size, gpu = this.gpu();
+    const vr = s.vr, gpu = this.gpu();
     if (vr.figures && !vr.anchors.figures) vr.anchors.figures = Object.fromEntries(Object.entries(vr.figures).map(([k, f]) => [k, { ...f, src: `/scenes/${s.scene}/${f.src}` }]));
     // without WebGL the <picture> shows: decode it now, a screen before the title card, not on its first visible frame
     if (!gpu) s.el.querySelectorAll<HTMLImageElement>('.painting > picture img').forEach((i) => { i.loading = 'eager'; i.decode().catch(() => {}); });
@@ -284,7 +284,6 @@ class Engine {
     // (components/Painting NowStill) are given their sources now, never on first load
     const layersP = gpu ? Promise.all([...bins, vr.reveal.filter((l) => !l.still)].map((ls) => Promise.all(ls.map((l) => loadImg(url(l.src)))))) : Promise.resolve([]);
     // (without WebGL Story 2's pictures load on the first turn: the Still tier's visit stays in its budget)
-    void W; void H;
     if (gpu) {
       // surface layers, binned by depth into far / mid / front / fore (each bin composited once); each texture is uploaded in its own idle moment
       const gl = this.gl as never, made: Texture[] = [], drop = () => made.forEach((t) => this.gl!.deleteTexture(t.texture as unknown as WebGLTexture));
@@ -345,11 +344,6 @@ class Engine {
   untilt(s: Stage, x: number, y: number): [number, number] {
     const r = s.rect, X = x - r.left, Y = y - r.top, m = s.tiltInv; if (!m) return [X, Y];
     const w = m[6] * X + m[7] * Y + m[8]; return [(m[0] * X + m[1] * Y + m[2]) / w, (m[3] * X + m[4] * Y + m[5]) / w];
-  }
-  /** A screen point to the image (0..1), through the front layer's camera. */
-  toImg(s: Stage, x: number, y: number): [number, number] {
-    const r = s.rect, [X, Y] = this.untilt(s, x, y), [cx, cy, iz] = s.cam.c.front, qx = cx + (X / r.width - 0.5) * iz, qy = cy + (Y / r.height - 0.5) * iz;
-    return [s.uMap[0] + qx * s.uMap[2], s.uMap[1] + qy * s.uMap[3]];
   }
 
   frame(t: number) {
@@ -450,7 +444,7 @@ class Engine {
   camera(s: Stage, dt: number, gpu: boolean) {
     const c = s.cam, sec = s.section.getBoundingClientRect(), prog = Math.max(0, Math.min(1, -sec.top / Math.max(innerHeight * 0.5, sec.height - innerHeight)));
     // (prototype-feel: the room glides after the scroll, critically damped, ~1.4 s to settle)
-    const feel = !!this.fx && this.feel.has(s.scene) && gpu && !this.rm; if (feel && c.dolly.k !== 16) for (const sp of [c.dolly, c.orbit]) Object.assign(sp, { k: 16, c: 8 });
+    const feel = !!this.fx && this.feel.has(s.scene) && this.feelMotion.has(s.scene) && gpu && !this.rm; if (feel && c.dolly.k !== 16) for (const sp of [c.dolly, c.orbit]) Object.assign(sp, { k: 16, c: 8 });
     if (c.push.target > 0 && performance.now() > c.until) Object.assign(c.push, { target: 0, k: 22, c: 2 * Math.sqrt(22) }); // drift back, slower than the push
     c.dolly.target = 0.04 * prog; c.orbit.target = prog * 2 - 1;
     c.arr.target = s.iris < 0 ? 1 : s.iris;
@@ -488,7 +482,7 @@ class Engine {
     { const p = s.tex.rev ? this.flipOf(s.scene).p : 0, R = Math.min(r.width, r.height) * (0.05 + 0.09 * Math.sin(Math.PI * Math.min(1, Math.max(0, p)))); u.uFlip.value = [p, Math.max(14, R), p > 0.0005 ? 1 : 0, 0]; u.uT.value = performance.now() / 1000; }
     u.tSprS.value = spr ? s.tex.sprS : this.empty; u.tSprR.value = spr ? s.tex.sprR : this.empty; u.uHasSpr.value = spr ? 1 : 0; u.uHasMid.value = s.tex.mid ? 1 : 0;
     u.uMap.value = s.uMap; u.uCFar.value = s.cam.c.far; u.uCMid.value = s.cam.c.mid; u.uCFront.value = s.cam.c.front; u.uCFore.value = s.cam.c.fore;
-    u.uPaint.value = this.rm || s.iris < 0 ? 1 : Math.min(1, s.iris * 1.25); u.uLamp.value = [0, 0, 170, 0]; u.uStage.value = [r.width, r.height]; // (the old lamp's warmth on empty areas: off; the warm light is the people's alone, lib/feel)
+    u.uPaint.value = this.rm || s.iris < 0 ? 1 : Math.min(1, s.iris * 1.25); u.uStage.value = [r.width, r.height]; // (the old lamp's warmth on empty areas: off; the warm light is the people's alone, lib/feel)
     this.fx?.draw(s, r, u, this.feel.has(s.scene) && !this.rm);
     gl.viewport(Math.round(r.left * dpr), Math.round((innerHeight - r.bottom) * dpr), Math.round(r.width * dpr), Math.round(r.height * dpr));
     this.mesh!.draw();
