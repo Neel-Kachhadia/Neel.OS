@@ -10,6 +10,10 @@
 - The Investigator (ARTC): walks in from the left the first time and stays between A1 and A2 (coat, fedora, case file, lamp). Pressed (button, Enter, tap): the lamp comes up onto A2's window and his notebook opens: one finding with one figure (artc.trial.hedged, "one exploratory trial"), its source, "Read the case file". Esc closes and returns focus. After a scene he nods and scribbles; while the room is untried he glances toward the queue.
 - Tests: tests/then-now.spec.ts (watch toggle and announcement, corner by keyboard and drag, controls clear of people and the case file, wheel still scrolls, the Investigator). tags.spec deleted; reveal checks in artc/cast/feel/site/readability/poster specs rewritten.
 - Budget rule updated in CLAUDE.md (film loader, per-visit cap 340 KB until it exists).
+- CI green on `4439dd6` (run 49587509620); preview https://neel-d14i63kan-kachhadianeel155-9935s-projects.vercel.app (the hands sheet at /sheet). Sent to Neel; STOP until his review.
+- Every room keeps only the people's warm light; the prototype's motion (glide, tilt, dolly-out), hatching and relief stay in BharatTerminal (installed everywhere they changed every room's arrival timing).
+- Sizes: first-load JS 190.0 KB gzip (limit 190; Then / Now's controls and turning are their own 1.2 KB chunk, loaded as the room comes on screen; the feel likewise); per-visit JS under the 340 KB cap (budget.spec green). Story 2 images (ARTC): desktop 55 / 147 KB (1x / 2x) + its people baked for Still 10 KB; phone 20 / 52 KB + 4 KB; loaded with the room on WebGL, on the first turn on Still.
+- Frames (RTX 4060 laptop, headed, /artc): High median 10.2 ms, p95 15.8; during a turn p95 21 ms, one 93 ms frame on the first turn (Story 2's texture upload); Mid median 10.0, p95 15.3. The ARTC painter takes 7-8 ms of that (the illustrated people): too heavy for a mid laptop. Next: cache each idle person's pose as a sprite (redraw only while moving or acting), and upload Story 2's texture ahead of the first turn.
 
 
 **Live on main** (tag `checkpoint-2026-12-12` = `ac451a0`; production https://neelkachhadia.vercel.app, deploy of ac451a0 confirmed, /kavachpay 200):
