@@ -478,7 +478,7 @@ a.plate { text-decoration: none; }
    corner. Both sit in the scene's margins, clear of the people, the signs and the case file; only with JS (they turn the page). */
 .tn-watch, .tn-corner { display: none; }
 .js .tn-watch, .js .tn-corner { display: flex; }
-.tn-watch { position: absolute; z-index: 3; left: max(16px, 1.6vw); top: calc(var(--nav-h, 56px) + 14px); align-items: center; gap: 8px; padding: 6px 12px 6px 6px; min-height: 44px; }
+.tn-watch { position: absolute; z-index: 3; right: max(16px, 1.6vw); top: calc(var(--nav-h, 56px) + 14px); align-items: center; gap: 8px; padding: 6px 12px 6px 6px; min-height: 44px; }
 .tn-face { position: relative; width: 30px; height: 30px; border-radius: 50%; background: var(--paper, #F3ECD6); box-shadow: inset 0 0 0 2.5px var(--brass), 0 0 0 1.5px var(--ink); }
 .tn-face::before { content: ''; position: absolute; left: 50%; top: -7px; width: 8px; height: 6px; margin-left: -4px; border-radius: 3px 3px 0 0; background: var(--brass); box-shadow: 0 0 0 1.5px var(--ink); }
 .tn-hand { position: absolute; left: 50%; top: 50%; width: 2px; height: 10px; margin-left: -1px; background: var(--ink); transform-origin: 50% 100%; transform: translateY(-100%) rotate(-40deg); transition: transform .9s var(--stamp); }
@@ -488,7 +488,23 @@ a.plate { text-decoration: none; }
 .tn-corner { position: absolute; z-index: 3; right: 0; bottom: 0; width: 76px; height: 76px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
 .tn-corner:active { cursor: grabbing; }
 /* the fold: the page's paper back, lifted at its corner, its shadow on the scene below */
-.tn-corner span { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; background: linear-gradient(135deg, transparent 49.5%, #EDE3C9 50%, #D8CCAB 100%); clip-path: polygon(100% 0, 100% 100%, 0 100%); filter: drop-shadow(-3px -3px 2px rgba(10, 20, 16, .35)); transition: width .25s var(--stamp), height .25s var(--stamp); }
+.tn-corner span { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; background: #E2D8BC; clip-path: polygon(0 100%, 100% 0, 100% 100%); box-shadow: inset 2px 2px 0 var(--ink); filter: drop-shadow(-3px -3px 0 rgba(10, 20, 16, .35)); /* the page's back, flat, its fold inked */ transition: width .25s var(--stamp), height .25s var(--stamp); }
 .tn-corner:hover span, .tn-corner:focus-visible span { width: 58px; height: 58px; }
 .tn-corner:focus-visible { outline: 3px solid var(--brass); outline-offset: -3px; }
 .rm .tn-hand, .rm .tn-corner span { transition: none; }
+
+/* the people's review sheet (app/sheet; removed before merge) */
+.sheet { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; background: var(--celadon); color: var(--ink); font: 400 16px/1.5 var(--body); }
+.sheet h1 { font: 400 34px/1.1 var(--display); } .sheet h2 { font: 400 24px/1.2 var(--display); margin: 32px 0 10px; }
+.sheet canvas { margin: 8px 0; border: 2px solid var(--ink); }
+
+/* the Investigator (lib/cast-artc): his button stands over him like a person's; his notebook opens beside him, above the street */
+.inv { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.investigator { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.investigator:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.notebook { position: absolute; z-index: 3000; width: 250px; padding: 12px 34px 10px 14px; transform: translate(-100%, -100%) rotate(-1.5deg); background: #E9ECE0; color: var(--ink);
+  font: 500 15px/1.35 var(--body); box-shadow: 3px 3px 0 rgb(19 35 28 / .5); border-top: 10px solid #5E2A2A; pointer-events: auto; }
+.notebook[hidden] { display: none; }
+.notebook p { margin: 0 0 6px; } .notebook .nb-cls { display: block; margin-top: 4px; font-size: 13px; color: var(--oxblood); }
+.notebook .nb-close { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; background: none; font: 400 26px/1 var(--display); color: var(--ink); cursor: pointer; }
+.notebook:focus-visible, .notebook .nb-close:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

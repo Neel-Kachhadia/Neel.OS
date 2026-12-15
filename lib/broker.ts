@@ -45,7 +45,7 @@ function tube(pts: V[], w: number[]): V[] {
 const bbox = (pts: V[]) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
 
 /** What the drawing needs from the canvas: the ink width, the hatch spacing (both in body units, never under a screen px), mono. */
-type Pen = { x: CanvasRenderingContext2D; lw: number; sp: number; mono?: string; light: V };
+type Pen = { x: CanvasRenderingContext2D; lw: number; sp: number; mono?: string; light: V; px?: number }; // px: screen px per unit (the hand's detail)
 
 /** Fill a part, hatch its shadow side (the band the light does not reach: the shape less itself moved toward the light), outline it. */
 function part(P: Pen, pts: V[], fill: string, o: { hatch?: number; ang?: number; deep?: number; line?: number; open?: boolean } = {}) {
@@ -99,6 +99,18 @@ function capsule(pts: V[], w: number[], round0 = false): V[] {
 export function hand(P: Pen, w: V, ang: number, L: number, pose: HandPose, skin: string, side = 1) {
   const fw = (v: V): V => add(w, rot([v[0] * L * side, v[1] * L], ang - Math.PI / 2));
   const back = pose.view === 'back', palmC = mix(skin, '#E2B48E', 0.34), nail = mix(skin, '#E8CDB4', 0.55), hz = 0.075 * L;
+  // at room size (a hand under ~18 px long) the fingers cannot each be drawn: the hand is its silhouette, the palm and the fingers in
+  // one mitten (shortened as they curl), the thumb apart, the fingers' gaps inked where there is room for them
+  const S = L * (P.px ?? 1e3);
+  if (S < 18) {
+    const c = [0, 1, 2, 3].reduce((a, i) => a + Math.max(0, Math.min(1, pose.curl[i] ?? 0)), 0) / 4, fl = 0.5 - c * 0.3, sp = (pose.spread ?? 0.03) * 0.6;
+    const m: V[] = [[-0.15, 0], [0.13, 0], [0.19, 0.16], [0.2, 0.5], [0.19 + sp, 0.5 + fl * 0.8], [0.1 + sp * 0.5, 0.5 + fl], [0.0, 0.5 + fl * 1.04], [-0.1 - sp * 0.5, 0.48 + fl * 0.92], [-0.18 - sp, 0.45 + fl * 0.6], [-0.2, 0.3], [-0.17, 0.06]];
+    part(P, m.map(fw), back ? skin : palmC, { hatch: S > 9 ? hz * 0.7 : 0, ang, line: 0.85 });
+    if (S > 9 && c < 0.6) for (const gx of [0.1, 0.0, -0.1]) ink(P, [fw([gx, 0.5 + fl * 0.3]), fw([gx + sp * (gx * 6), 0.5 + fl * 0.95])], 0.012 * L, 0.9);
+    const t = Math.max(0, Math.min(1, pose.thumb)), tip: V = lerp([0.33, 0.38], [0.05, 0.34], t);
+    part(P, capsule([[0.12, 0.14], lerp([0.25, 0.27], [0.12, 0.26], t), tip], [0.15, 0.12, 0.1]).map(fw), skin, { line: 0.8 });
+    return;
+  }
   // the fingers: index, middle, ring, little (centre of each base on the knuckle line, width, length)
   const F = [[0.152, 0.52, 0.096, 0.38], [0.05, 0.545, 0.1, 0.43], [-0.054, 0.53, 0.093, 0.4], [-0.148, 0.48, 0.079, 0.31]];
   const curl = (i: number) => Math.max(0, Math.min(1, pose.curl[i] ?? 0));
@@ -119,10 +131,14 @@ export function hand(P: Pen, w: V, ang: number, L: number, pose: HandPose, skin:
     // held up (or half bent): three joints foreshortened by their bends, round at the tip
     const pts: V[] = [base]; let p: V = [bx, by], a = spr;
     [0.46, 0.3, 0.24].forEach((sl, j) => { const bend = c * [1.0, 1.5, 0.9][j], k = Math.cos(Math.min(1.45, [1.0, 2.5, 3.4][j] * c)); a += bend * 0.05 * (i - 1.5); p = add(p, mul([Math.sin(a), 1], sl * fl * Math.max(0.15, k))); pts.push(p); });
-    const ws = [fwd * 1.02, fwd, fwd * 0.94, fwd * 0.88]; draw(capsule(pts, ws), skin, { hatch: hz * 0.55 });
+    // each finger tapers to its tip, a little fuller at the middle joint's pad
+    const ws = [fwd * 1.06, fwd * 0.97, fwd * 0.9, fwd * 0.78]; draw(capsule(pts, ws), skin, { hatch: hz * 0.55 });
     if (back) { const tip = pts[3], d = norm(sub(pts[3], pts[2])); const n0 = add(pts[2], mul(d, 0.25 * len(sub(tip, pts[2])))), n1 = add(tip, mul(d, -0.01));
-      part(P, capsule([n0, n1], [fwd * 0.6, fwd * 0.56], true).map(fw), nail, { line: 0.5 });
-      for (const j of [1, 2]) crease([add(pts[j], [-fwd * 0.22, -0.005]), add(pts[j], [0, 0.006]), add(pts[j], [fwd * 0.22, -0.005])], 0.7); }
+      part(P, capsule([n0, n1], [fwd * 0.56, fwd * 0.5], true).map(fw), nail, { line: 0.5 });
+      // the nail's root (a fine arc where the skin folds over it)
+      crease([add(n0, mul(perp(d), fwd * 0.24)), add(n0, mul(d, -0.008)), add(n0, mul(perp(d), -fwd * 0.24))], 0.45);
+      // the wrinkles over each joint: three short arcs at the middle joint, two at the last
+      for (const j of [1, 2]) for (let k = 0; k < (j === 1 ? 3 : 2); k++) crease([add(pts[j], [-fwd * 0.2, -0.006 + k * 0.007]), add(pts[j], [0, 0.002 + k * 0.007]), add(pts[j], [fwd * 0.2, -0.006 + k * 0.007])], 0.5); }
     else for (const j of [1, 2]) crease([add(pts[j], [-fwd * 0.38, 0]), add(pts[j], [fwd * 0.38, 0])], 0.75);
   };
   const thumb = () => {
@@ -134,12 +150,13 @@ export function hand(P: Pen, w: V, ang: number, L: number, pose: HandPose, skin:
     crease([lerp(j1, mid, 0.1), lerp(j1, mid, 0.12)], 0.01);
   };
   // the palm (the back of the hand from behind): wrist, the thumb's mound, the knuckles, the little finger's side
-  const palm: V[] = [[-0.14, 0], [0.13, 0], [0.2, 0.1], [0.22, 0.22], [0.2, 0.42], [0.18, 0.52], [0.1, 0.56], [0.0, 0.565], [-0.1, 0.545], [-0.18, 0.5], [-0.21, 0.38], [-0.2, 0.2], [-0.17, 0.06]];
+  // (the thumb's mound swells out on its side below the thumb; the heel of the hand rounds at the wrist; the little finger's edge is fuller)
+  const palm: V[] = [[-0.135, 0], [0.12, 0], [0.19, 0.06], [0.235, 0.17], [0.225, 0.3], [0.2, 0.43], [0.18, 0.52], [0.1, 0.56], [0.0, 0.567], [-0.1, 0.547], [-0.18, 0.5], [-0.215, 0.4], [-0.215, 0.22], [-0.185, 0.07]];
   if (back) {
     if (pose.thumb > 0.5) thumb(); // tucked in front of the fingers: from behind, only its side shows past the palm
     open.forEach(finger); draw(palm, skin, { hatch: hz * 0.6, deep: 0.4 }); folded.forEach(finger);
-    // the tendons and the knuckles' bumps on the back of the hand
-    for (const i of open) crease([[F[i][0] * 0.5, 0.18], [F[i][0] * 0.95, 0.44]], 0.5);
+    // the tendons fanning to the knuckles, and each knuckle's bump
+    for (const i of open) { crease([[F[i][0] * 0.5, 0.18], [F[i][0] * 0.95, 0.44]], 0.5); crease([[F[i][0] - F[i][2] * 0.3, F[i][1] - 0.035], [F[i][0], F[i][1] - 0.022], [F[i][0] + F[i][2] * 0.3, F[i][1] - 0.035]], 0.6); }
     if (pose.thumb <= 0.5) thumb();
   } else {
     open.forEach(finger); draw(palm, palmC, { hatch: hz * 0.5, deep: 0.4 }); if (pose.thumb <= 0.5) thumb();
@@ -162,7 +179,7 @@ export function broker(x: CanvasRenderingContext2D, X: number, Y: number, h: num
   // the rim: his silhouette in the warm light, a hair to each side and above, under him (as person)
   if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012); x.globalAlpha = a * 0.6 * Math.min(1, w.rim); for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d]]) broker(x, X + ox, Y + oy, h, { ...w, rim: 0, mono: '#F4DFA0' }); x.globalAlpha = a; }
   const skin = w.skin ?? '#7A5236', cloth = w.mono ?? PAPER, dh = w.mono ?? (w.dhoti ?? PAPER);
-  const P: Pen = { x, lw: Math.max(0.0052, 1.05 / h), sp: Math.max(0.0085, 2.3 / h), mono: w.mono, light: norm([-face, 0.45]) };
+  const P: Pen = { x, lw: Math.max(0.0052, 1.05 / h), sp: Math.max(0.0085, 2.3 / h), mono: w.mono, light: norm([-face, 0.45]), px: h };
   const ft = walk ? feetAt(w.phase ?? 0, gw) : null;
   const breath = 0.005 * Math.sin((t / 3.6 + hash(seed, 3)) * Math.PI * 2), bob = ft ? (1 - Math.abs(ft.near.u - ft.far.u) / 0.28) * 0.01 * gw : 0;
   const sway = walk || w.grip ? 0 : 0.012 * Math.sin((t / 8.5 + hash(seed, 4)) * Math.PI * 2);
@@ -303,7 +320,7 @@ function cap(P: Pen) {
 export function handPanel(x: CanvasRenderingContext2D, W: number, H: number, o: { fingers: number; palm: 'in' | 'out'; skin?: string; t: number }) {
   x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.fillStyle = '#C9D3BF'; x.fillRect(0, 0, W, H);
   x.translate(W / 2, H * 1.02); x.scale(H, -H);
-  const P: Pen = { x, lw: 2.4 / H, sp: 4.6 / H, light: norm([0.6, 0.5]) }, side = o.palm === 'out' ? 1 : -1;
+  const P: Pen = { x, lw: 2.4 / H, sp: 4.6 / H, light: norm([0.6, 0.5]), px: H }, side = o.palm === 'out' ? 1 : -1;
   const shake = 0.06 * Math.sin(Math.min(o.t, 0.9) * 15) * Math.max(0, 1 - o.t / 0.9), wr: V = [0.03 * side, 0.2], ang = Math.PI / 2 + 0.1 * side + shake;
   // the shout: short strokes round the fingertips (drawn first, behind the hand)
   const c: V = add(wr, [0, 0.42]); for (let i = 0; i < 7; i++) { const a = Math.PI / 2 + (i - 3) * 0.36, r0 = 0.47, d: V = [Math.cos(a), Math.sin(a)]; ink(P, [add(c, mul(d, r0)), add(c, mul(d, r0 + 0.09 + 0.03 * (i % 2)))], 0.012); }
@@ -315,3 +332,6 @@ export function handPanel(x: CanvasRenderingContext2D, W: number, H: number, o: 
 }
 
 export { C };
+/** The drawing kit (lib/people: the illustrated people of every room share it). */
+export { ik, curve, tube, part, shadeIn, ink, capsule, dot, bbox, INK, PAPER, SHADE, mix, add, sub, mul, len, norm, perp, lerp, rot };
+export type { Pen, V };

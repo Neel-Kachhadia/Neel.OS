@@ -69,7 +69,9 @@ const K = { celadon:'#C3D1BC', paper:'#D5DFCE', ink:'#13231C', oxblood:'#7B1F24'
 const DISP = "'Rozha One', serif", BODY = 'Mukta, sans-serif';
 
 // ---------- seeded colour and brush helpers ----------
-let seed = (+Q.get('seed') || 11) >>> 0;
+let seed = (+Q.get('seed') || 11) >>> 0; const SEED0 = seed;
+// two-stories: 'then' paints 1950s Bombay; 'now' paints the same place in Mumbai today (Story 2, under the page the site turns)
+let ERA = 'then';
 const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const R = (a, b) => a + (b - a) * rnd();
 const rgb = (h) => typeof h !== 'string' ? h : [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -196,6 +198,8 @@ const archUV = (u0, u1, vTop, vBot, aspect) => { const pts = [[u0, vBot]], r = (
 // ---------- period people (Bombay, 1950s–60s): kurta and cap, bush shirt, sari, jacket and felt hat, messenger boy ----------
 const SKIN = ['#6B4630', '#7A5236', '#5C3D2A', '#86603F'];
 function figure(x, fx, fy, h, sp) {
+  // today's kinds (lib/people draws them live): baked for the still views as their nearest period cut
+  if (sp.kind && { tee: 1, office: 1, rider: 1, kurti: 1 }[sp.kind]) sp = { ...sp, kind: { tee: 'shirt', office: 'shirt', rider: 'jacket', kurti: 'sari' }[sp.kind], ...(sp.kind === 'kurti' ? { cloth: sp.cloth2, cloth2: sp.cloth } : {}) };
   const { kind = 'kurta', pose = 'stand', face: fc = 1, light = 'side', rim = mix(K.brass, K.paper, .45), rimSide = -1, cloth = K.paper, cloth2 = K.teal, skin = SKIN[0], mono, ga = 1 } = sp;
   const s = pose === 'walk' ? .14 : .04, dark = mix(K.ink, K.teal, .3);
   const hd = { walk: [[-.1, .53], [.11, .55]], stand: [[-.03, .49], [.05, .5]], read: [[.14, .64], [.16, .67]], watch: [[.13, .7], [.12, .66]], talk: [[.21, .7], [.02, .5]], bag: [[.05, .5], [-.03, .51]], sit: [[.2, .52], [.22, .55]], buried: [[.13, 1.02], [.2, .56]] }[pose];
@@ -292,6 +296,24 @@ function lampPost(x, X, Z, dir = -1) {
   ANCH.lantern = [...[ax, ly + L * .8].map((v) => Math.round(v * 10) / 10), Math.round(L * 10) / 10];
 }
 // the case's sign: a painted board (hoarding, hanging sign) the site letters the case title onto (ANCH.title, a quad); posts or chains hold it up
+// today's street light: a tall grey pole, a curved arm, a flat lamp head (two-stories)
+function streetLight(x, X, Z) {
+  const [bx, by] = cam.P([X, 0, Z]), [tx, ty] = cam.P([X, 6.4, Z]), [ax, ay] = cam.P([X - 1.6, 6.6, Z]), w = Math.max(3, .12 * cam.f / Math.max(.3, cam.P([X, 0, Z])[2]));
+  paint(x, [[bx - w, by], [bx + w, by], [tx + w * .5, ty], [tx - w * .5, ty]], (px) => mix(mix(K.paper, K.celadon, .3), mix(K.teal, K.ink, .3), cl((px - bx + w) / (w * 2))), { dir: Math.PI / 2, dens: 6, cell: 2, len: 10 });
+  x.strokeStyle = css(mix(K.teal, K.ink, .3)); x.lineWidth = w * .7; x.lineCap = 'round'; x.beginPath(); x.moveTo(tx, ty); x.quadraticCurveTo(tx, ay - w * 3, ax, ay); x.stroke();
+  paint(x, [[ax - w * 3, ay - w * .2], [ax + w * 1.2, ay - w * .4], [ax + w * 1.2, ay + w * .9], [ax - w * 3, ay + w * 1.1]], flat(mix(K.teal, K.ink, .4)), { dens: 5, cell: 2 });
+  paint(x, [[ax - w * 2.6, ay + w * 1.05], [ax + w * .9, ay + w * .85], [ax + w * .9, ay + w * 1.3], [ax - w * 2.6, ay + w * 1.5]], flat(mix(K.paper, '#FFFFFF', .4)), { dens: 5, cell: 2 });
+}
+// a parked scooter (generic, no marks): two small wheels, a step-through body, a seat, handlebars
+function scooter(x, fx, fy, h, fc) {
+  const P = ([u, v]) => [fx + u * h * fc, fy - v * h], lw = Math.max(1.2, h * .013), body = mix(K.oxblood, K.ink, .15);
+  x.save(); x.lineWidth = lw; x.strokeStyle = css(K.ink);
+  [[-.3, .12], [.34, .12]].forEach((c) => { const [a, b] = P(c); x.fillStyle = css(K.ink); x.beginPath(); x.ellipse(a, b, .12 * h, .12 * h, 0, 0, 7); x.fill(); x.fillStyle = css(mix(K.paper, K.celadon, .4)); x.beginPath(); x.ellipse(a, b, .05 * h, .05 * h, 0, 0, 7); x.fill(); });
+  const poly = (pts, c) => { x.fillStyle = css(c); x.beginPath(); pts.map(P).forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); x.stroke(); };
+  poly([[-.42, .2], [-.05, .2], [.06, .26], [.3, .3], [.33, .5], [.26, .52], [.2, .32], [.0, .34], [-.12, .44], [-.44, .42]], body);
+  poly([[-.38, .44], [-.08, .44], [-.06, .49], [-.36, .5]], K.ink);
+  x.beginPath(); [[.27, .5], [.26, .7], [.18, .72], [.36, .7]].map(P).forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); x.restore();
+}
 function signBoard(x, F, o = {}) {
   const { posts, chains, face = mix(K.teal, K.ink, .45), frame = mix(K.brass, K.paper, .2) } = o;
   if (posts) posts.forEach(([X, Y0, Y1, Z]) => { edge(x, cam.P([X, Y0, Z]), cam.P([X, Y1, Z]), mix(K.ink, K.teal, .2), Math.max(2, cam.f * .14 / Math.max(1, Z - cam.pos[2]))); });
@@ -312,8 +334,9 @@ function newsStand(x, X, Z) {
   paint(x, fq(F, .08, .72, .92, .86), flat(K.oxblood), { dens: 5, cell: 2 }); faceText(x, F, .1, .72, .9, .86, 'समाचार · NEWS', K.paper, BODY, .7);
   ANCH.kiosk = [...pt(fs(F, .41, .29)), Math.round(Math.hypot(...[0, 1].map((i) => fs(F, .46, 0)[i] - fs(F, .29, 0)[i])) * 10) / 10]; // the paper that lifts off (centre, width px)
   const [hx, hy] = cam.P([X + 1.9, 0, Z + .2]), hh = hy - cam.P([X + 1.9, 1.3 * STYLE, Z + .2])[1];
-  paint(x, [[hx - hh * .12, hy], [hx + hh * .12, hy], [hx + hh * .12, hy - hh * .42], [hx - hh * .12, hy - hh * .42]], flat(mix(K.brass, K.ink, .5)), { dens: 5, cell: 2 });
-  figure(x, hx, hy - hh * .1, hh * 1.05, { kind: 'kurta', pose: 'read', face: -1, light: 'side', skin: SKIN[1], cloth: mix(K.paper, K.celadon, .2) });
+  // the vendor, reading his own paper beside the stand (a live person where the site draws people: lib/people)
+  const vsp = { kind: 'kurta', pose: 'read', face: -1, light: 'side', skin: SKIN[1], cloth: mix(K.paper, K.celadon, .2), role: 'vendor' };
+  if (EXPORT && SCENE === 'artc') figAnchor(hx, hy, hh * 1.05, vsp); else figure(x, hx, hy, hh * 1.05, vsp);
 }
 
 // ---------- lettering: extruded, outlined, two-tone face ----------
@@ -373,7 +396,7 @@ function stamp(x, cx, cy, ang, lines, col, scale = 1) {
 // ---------- scene plumbing ----------
 // export=1: leave out everything code animates (slips, pile, tags) and expose layers, masks and attachment points
 const EXPORT = !!Q.get('export'), ANCH = {}, WIRES = [];
-let surf = layer(); const rev = layer(), cast = layer(), objects = [], surfs = [surf]; // cast: what the site animates, baked for the still views (Still tier, reduced motion, no JS)
+let surf = layer(), cast = layer(), revCast = null; const rev = layer(), objects = [], surfs = [surf]; // cast: what the site animates, baked for the still views (Still tier, reduced motion, no JS)
 const nextLayer = () => { surf = layer(); surfs.push(surf); return surf.x; }; // sky and far city stay on layer 0 for parallax
 const pt = (p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
 const ui = document.getElementById('ui');
@@ -1462,6 +1485,7 @@ function inkQ(c, q, s, col, fam, wt = 400, align = 'center') {
 // ARTC: the telegraph exchange, late afternoon, sun low from the left
 // =====================================================================================
 function artc() {
+  const NOW = ERA === 'now';
   cam = camera(PORT ? { pos: [17, 1.6, 10], yaw: 0, pitch: 3, f: 290, cx: W * .5, cy: H * .56, upright: true } : { pos: [14, 1.5, 7], yaw: 8, pitch: 6, f: 441, cx: W * .745, cy: H * .728, upright: true });
   S = norm([-.75, .5, -.45]); FOG = { c: mix(K.celadon, K.paper, .5), near: 40, far: 160, max: .5 };
   let x = surf.x; const VPx = cam.P([cam.pos[0] + 1e6, cam.pos[1], cam.pos[2]]), HZ = cam.P([0, cam.pos[1], 1e6])[1];
@@ -1470,6 +1494,10 @@ function artc() {
   [[.25, .1, .14], [.62, .05, .1], [.9, .17, .12]].forEach(([cx0, cy0, rx]) => { for (let i = 0; i < 4; i++) { const ex = W * (cx0 + R(-rx, rx) * .5), ey = H * (cy0 + R(-.01, .01)), erx = W * rx * R(.3, .5), ery = H * R(.012, .02); paint(x, ellipsePts(ex, ey, erx, ery), (px, py) => mix(K.paper, mix(K.celadon, K.sky, .25), sm(ey - ery, ey + ery, py) * .7), { dir: 0, len: 18, w: 3, spread: .08, dens: 18, wob: 2.5 }); } });
   // far city across the road
   for (let X = -70; X < 90; X += R(6, 12)) { const hgt = R(8, 16); paint(x, wp([[X, hgt, 150], [X + R(6, 12), hgt, 150], [X + 12, 0, 150], [X, 0, 150]]), flat(mix(FOG.c, K.sky, R(.15, .35))), { dens: 30, dir: Math.PI / 2 }); }
+  // today: towers stand behind the old roofline, their windows in rows (a crane on one still building)
+  if (NOW) { for (const [X, tw, th] of [[-300, 22, 120], [-262, 18, 150], [-228, 26, 105], [-190, 20, 165], [-150, 24, 128], [-112, 18, 98], [98, 22, 175], [128, 26, 140], [160, 20, 160], [-40, 30, 135], [40, 26, 150]]) { paint(x, wp([[X, th, 140], [X + tw, th, 140], [X + tw, 0, 140], [X, 0, 140]]), flat(mix(FOG.c, K.sky, X < -100 ? .2 : .4)), { dens: 24, dir: Math.PI / 2 });
+      for (let fy = 4; fy < th - 2; fy += 6) edge(x, cam.P([X + .8, fy, 140]), cam.P([X + tw - .8, fy, 140]), mix(FOG.c, K.paper, .5), 1, X < -100 ? .3 : .5); }
+    { const [ca, cb] = [cam.P([40, 62, 168]), cam.P([60, 64, 168])]; edge(x, cam.P([42, 0, 168]), cam.P([42, 62, 168]), mix(FOG.c, K.ink, .35), 1.6, .7); edge(x, ca, cb, mix(FOG.c, K.ink, .35), 1.4, .7); } }
   x = nextLayer();
   // road and pavement: strokes run along the street
   const along = (px, py) => Math.atan2(VPx[1] - py, VPx[0] - px);
@@ -1486,13 +1514,16 @@ function artc() {
     const N = box(x0, x1, y0, y1, z0, z1), nlo = calm ? mix(K.celadon, K.teal, .12) : mix(K.celadon, K.teal, .45), nhi = calm ? mix(K.celadon, K.paper, .5) : mix(K.celadon, K.paper, .55);
     ['left', 'right', 'front'].forEach((k) => { if (!seen(N[k])) return; const f = N[k]; face(x, f, nlo, nhi, { ax: k === 'front' ? 'v' : 'u', k: 1.6, grad: .4 });
       if (k !== 'front') return; frontage(x, f, nhi, calm, x0);
-      if (!calm) { edge(x, fs(f, 0, 0), fs(f, 1, 0), mix(K.paper, K.brass, .3), 2); edge(x, fs(f, 0, 1 - 4.2 / f.h), fs(f, 1, 1 - 4.2 / f.h), mix(nlo, K.ink, .2), 1.6); } }); });
+      if (!calm) { edge(x, fs(f, 0, 0), fs(f, 1, 0), mix(K.paper, K.brass, .3), 2); edge(x, fs(f, 0, 1 - 4.2 / f.h), fs(f, 1, 1 - 4.2 / f.h), mix(nlo, K.ink, .2), 1.6); }
+      // today: window air-conditioners on the upper floors, their drip stains under them
+      if (NOW) for (let i = 0; i < 5; i++) { const u = .12 + i * .19, v = .22 + (i % 2) * .2; paint(x, fq(f, u, v, u + .05, v + .06), flat(mix(K.paper, K.celadon, .2)), { dens: 6, cell: 2 }); paint(x, fq(f, u + .015, v + .06, u + .03, v + .16), flat(mix(nlo, K.ink, .15)), { dens: 6, cell: 2, a0: .3, a1: .45, under: false }); } }); });
 
   // a hoarding on the roof, behind the crown, sign-painted: the exchange's services in two lines, each letter with an oxblood drop
   // [DRAFT copy, COPY_REVIEW.md: sign.artc]
   { const HB = { c: [[8.6, 28.6, 27], [21.4, 28.6, 27], [21.4, 23.6, 27], [8.6, 23.6, 27]], n: [0, 0, -1], w: 12.8, h: 5 };
     signBoard(x, HB, { posts: [[10, 17, 23.6, 27], [15, 19.6, 23.6, 27], [20, 17, 23.6, 27]] });
-    const sh = hex(mix(K.oxblood, K.ink, .25)), lines = [[.12, .5, 'TELEGRAMS · TRUNK CALLS', K.paper, .7], [.52, .88, 'DAY & NIGHT', hex(mix(K.brass, K.paper, .35)), .78]];
+    // [DRAFT, COPY_REVIEW.md: sign.artc.now] today the same hoarding sells the kitchens downstairs
+    const sh = hex(mix(K.oxblood, K.ink, .25)), lines = NOW ? [[.12, .5, 'HOT MEALS · DELIVERED', K.paper, .7], [.52, .88, 'DAY & NIGHT', hex(mix(K.brass, K.paper, .35)), .78]] : [[.12, .5, 'TELEGRAMS · TRUNK CALLS', K.paper, .7], [.52, .88, 'DAY & NIGHT', hex(mix(K.brass, K.paper, .35)), .78]];
     for (const [v0, v1, str, col, k] of lines) { faceText(x, HB, .085, v0 + .025, .935, v1 + .025, str, sh, DISP, k); faceText(x, HB, .08, v0, .93, v1, str, col, DISP, k); } }
   // the exchange: wings and a taller centre, stone lit from the left
   const lo = mix(K.brass, K.teal, .45), hi = mix(K.brass, K.paper, .5), foot = mix(K.brass, K.teal, .3);
@@ -1514,9 +1545,10 @@ function artc() {
   windows(L.front, 3, [[5.6, 9.6]]); windows(Rw.front, 3, [[5.6, 9.6]]); windows(C.front, 6, [[5.6, 9.6], [10.4, 12.6]]); windows(L.left, 4, [[5.6, 9.6], [1.2, 3.6]]);
   // sign plate, bilingual
   paint(x, fq(C.front, .12, 1 - 15.9 / 17, .88, 1 - 13.4 / 17), flat(K.oxblood), { dir: axis(C.front, 'u'), dens: 10, cell: 3 });
-  faceText(x, C.front, .14, 1 - 15.85 / 17, .86, 1 - 14.75 / 17, 'CENTRAL TELEGRAPH EXCHANGE', K.paper);
+  // [DRAFT, COPY_REVIEW.md: sign.artc.now] the old exchange, today a building of food kitchens
+  faceText(x, C.front, .14, 1 - 15.85 / 17, .86, 1 - 14.75 / 17, NOW ? 'EXCHANGE KITCHENS' : 'CENTRAL TELEGRAPH EXCHANGE', K.paper);
   ANCH.exchange = pt(fs(C.front, .5, 1 - 15.3 / 17));
-  faceText(x, C.front, .3, 1 - 14.7 / 17, .7, 1 - 13.5 / 17, 'केन्द्रीय तार घर', hex(mix(K.brass, K.paper, .5)));
+  faceText(x, C.front, .3, 1 - 14.7 / 17, .7, 1 - 13.5 / 17, NOW ? 'रसोई घर' : 'केन्द्रीय तार घर', hex(mix(K.brass, K.paper, .5)));
   // counters: A1 left wing, A2 centre, A3 right wing
   const counters = [[L.front, .5, 'A1'], [C.front, .5, 'A2'], [Rw.front, .5, 'A3']].map(([F, u, name]) => {
     const hw = 2.4 / F.w, u0 = u - hw, u1 = u + hw, v0 = 1 - 3.0 / F.h, v1 = 1 - .3 / F.h, X0 = fw(F, u0, 0)[0], X1 = fw(F, u1, 0)[0], Z = F.c[0][2];
@@ -1524,7 +1556,8 @@ function artc() {
     paint(x, q, (px, py) => mix(mix(K.teal, K.ink, .35), mix(K.brass, K.paper, .35), cl((py - q[0][1]) / (q[3][1] - q[0][1])) * (name === 'A2' ? .45 : .8)), { dir: Math.PI / 2, dens: 10, cell: 3 });
     // the clerk behind the window; at A2, a heap of slips already shows
     const [cx0, cy0] = fs(F, u, 1 - 1.15 / F.h), ch = q[3][1] - q[0][1];
-    const csp = { kind: 'shirt', pose: 'sit', face: name === 'A1' ? 1 : -1, cloth: mix(K.paper, K.teal, .3), cloth2: K.teal, light: 'side', skin: SKIN[2], clip: cy0, role: 'clerk.' + name };
+    const csp = NOW ? { kind: 'tee', pose: 'stand', face: name === 'A1' ? 1 : -1, cloth: mix(K.paper, K.celadon, .1), cloth2: K.ink, light: 'side', skin: SKIN[name === 'A2' ? 0 : 3], clip: cy0, role: 'cook.' + name }
+      : { kind: 'shirt', pose: 'sit', face: name === 'A1' ? 1 : -1, cloth: mix(K.paper, K.teal, .3), cloth2: K.teal, light: 'side', skin: SKIN[2], clip: cy0, role: 'clerk.' + name };
     if (EXPORT) figAnchor(cx0 + (name === 'A1' ? -ch * .12 : ch * .15), cy0 + ch * .5, ch * .95, csp); else if (name !== 'A2') figure(x, cx0 + (name === 'A1' ? -ch * .12 : ch * .15), cy0 + ch * .5, ch * .95, csp);
     else if (!EXPORT) for (let i = 0; i < 30; i++) { const [px, py] = fs(F, u + R(-hw * .8, hw * .8), 1 - R(1.15, 1.15 + 1.1 * (1 - Math.abs(R(-1, 1)))) / F.h); x.save(); x.translate(px, py); x.rotate(R(-.6, .6)); x.fillStyle = css(mix(K.paper, K.celadon, R(0, .4))); x.fillRect(-5, -3, 10, 6); x.restore(); }
     paint(x, fq(F, u0, 1 - 1.15 / F.h, u1, 1 - .9 / F.h), flat(mix(K.brass, K.ink, .15)), { dir: axis(F, 'u'), dens: 8, cell: 2 });
@@ -1532,10 +1565,16 @@ function artc() {
     const st = 7, a0 = 3.5, a1 = 2.75, d = 1.25;
     shadowOn(F, u0 + 1.4 / F.w, 1 - (a1 - .2) / F.h, u1 + 1.6 / F.w, 1 - (a1 - 1.25) / F.h, .3);
     for (let s = 0; s < st; s++) { const xa = X0 - .3 + (X1 - X0 + .6) * s / st, xb = X0 - .3 + (X1 - X0 + .6) * (s + 1) / st;
-      paint(x, wp([[xa, a0, Z - .02], [xb, a0, Z - .02], [xb, a1, Z - d], [xa, a1, Z - d]]), flat(s % 2 ? mix(K.paper, K.brass, .1) : K.oxblood), { dens: 8, len: 6, cell: 3, dir: Math.PI / 2 }); }
+      paint(x, wp([[xa, a0, Z - .02], [xb, a0, Z - .02], [xb, a1, Z - d], [xa, a1, Z - d]]), flat(NOW ? (s % 2 ? mix(K.paper, K.celadon, .2) : K.ticker) : s % 2 ? mix(K.paper, K.brass, .1) : K.oxblood), { dens: 8, len: 6, cell: 3, dir: Math.PI / 2 }); }
     paint(x, wp([[X0 - .3, a1, Z - d], [X1 + .3, a1, Z - d], [X1 + .3, a1 - .3, Z - d], [X0 - .3, a1 - .3, Z - d]]), flat(mix(K.oxblood, K.ink, .2)), { dens: 8, cell: 2 });
     // brass name plate
     paint(x, fq(F, u - 1 / F.w, 1 - 4.25 / F.h, u + 1 / F.w, 1 - 3.65 / F.h), flat(K.brass), { dens: 6, cell: 2 }); faceText(x, F, u - 1 / F.w, 1 - 4.25 / F.h, u + 1 / F.w, 1 - 3.65 / F.h, name, K.ink, DISP, .8);
+    // today: each window a kitchen, its board over the awning (invented names, [DRAFT] COPY_REVIEW.md: sign.artc.now), and order tickets
+    // clipped on a rail across the window (A2's rail full: the slow kitchen; the site adds the live ones)
+    if (NOW) { const nm = { A1: 'TIFFIN HOUSE', A2: 'TAWA CORNER', A3: 'THALI POINT' }[name];
+      paint(x, fq(F, u - 2.1 / F.w, 1 - 5.35 / F.h, u + 2.1 / F.w, 1 - 4.45 / F.h), flat(name === 'A2' ? K.oxblood : K.teal), { dens: 6, cell: 2 }); faceText(x, F, u - 2 / F.w, 1 - 5.3 / F.h, u + 2 / F.w, 1 - 4.5 / F.h, nm, K.paper, DISP, .72);
+      edge(x, fs(F, u0 + .02, 1 - 2.75 / F.h), fs(F, u1 - .02, 1 - 2.75 / F.h), K.ink, 1.6, .8);
+      ANCH['rail.' + name] = [...pt(fs(F, u0 + .03, 1 - 2.75 / F.h)), ...pt(fs(F, u1 - .03, 1 - 2.75 / F.h))]; }
     ANCH['sill.' + name] = [...pt(fs(F, u, 1 - 1.15 / F.h)), Math.round(Math.hypot(...[0, 1].map((k) => fs(F, u1, .5)[k] - fs(F, u0, .5)[k])))];
     return { F, u, name, X: (X0 + X1) / 2, Z };
   });
@@ -1548,11 +1587,24 @@ function artc() {
     x.strokeStyle = css(K.ink, .85); x.lineWidth = 1.2; x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke();
     WIRES.push(pts.map(pt)); if (slip && !EXPORT) { const [px, py] = pts[Math.round(slip * 23)]; x.save(); x.translate(px, py); x.rotate(R(-.3, .3)); x.fillStyle = css(K.paper); x.fillRect(-7, -5, 14, 9); x.fillStyle = css(K.oxblood); x.fillRect(-4, -1, 8, 1.5); x.restore(); } };
   { const q2 = wp([[PX2 - .12, ph, PZ], [PX2 + .12, ph, PZ], [PX2 + .12, 0, PZ], [PX2 - .12, 0, PZ]]); paint(x, q2, flat(mix(K.brass, K.ink, .55)), { dir: Math.PI / 2, dens: 8, cell: 2 }); paint(x, wp([[PX2 - .9, ph - .28, PZ], [PX2 + .9, ph - .28, PZ], [PX2 + .9, ph - .4, PZ], [PX2 - .9, ph - .4, PZ]]), flat(K.ink), { dens: 6, cell: 2 }); }
-  [-.7, -.25, .25, .7].forEach((o, i) => { wire([PX + o, ph - .3, PZ], [28.6 - i * 1.1, 9.9, 23.95], .35, i === 1 ? .55 : 0); wire([PX + o, ph - .3, PZ], [PX2 + o, ph - .3, PZ], .9, i === 2 ? .4 : 0); wire([PX2 + o, ph - .3, PZ], [PX2 + 40, ph + .5, PZ], 1.4); });
+  [-.7, -.25, .25, .7].forEach((o, i) => { wire([PX + o, ph - .3, PZ], [28.6 - i * 1.1, 9.9, 23.95], .35, i === 1 && !NOW ? .55 : 0); wire([PX + o, ph - .3, PZ], [PX2 + o, ph - .3, PZ], .9, i === 2 && !NOW ? .4 : 0); wire([PX2 + o, ph - .3, PZ], [PX2 + 40, ph + .5, PZ], 1.4); });
+  // today: the same pole carries the city's cables: a sagging tangle of more of them, a bundle looped round it, a junction box
+  if (NOW) { for (let i = 0; i < 9; i++) { const o = -.8 + i * .2; wire([PX + o * .3, ph - .9 - i * .12, PZ], [27 - i * .7, 7.6 - i * .25, 23.95], .5 + i * .08, 0); wire([PX + o * .3, ph - .9 - i * .12, PZ], [PX2, ph - 1.2 - i * .1, PZ], 1.1 + i * .1, 0); }
+    paint(x, wp([[PX - .35, 3.4, PZ - .1], [PX + .35, 3.4, PZ - .1], [PX + .35, 2.3, PZ - .1], [PX - .35, 2.3, PZ - .1]]), flat(mix(K.celadon, K.ink, .45)), { dens: 6, cell: 2 });
+    for (let k = 0; k < 3; k++) { const y = ph - 1.6 - k * .35; x.strokeStyle = css(K.ink, .9); x.lineWidth = 2; x.beginPath(); const [a1, b1] = cam.P([PX - .45, y, PZ]), [a2, b2] = cam.P([PX + .45, y - .2, PZ]); x.ellipse((a1 + a2) / 2, (b1 + b2) / 2, Math.abs(a2 - a1) / 2 + 2, 4, .1, 0, 7); x.stroke(); } }
   // people: a short queue at A2 (one checking his watch), one at A1, a messenger leaving A3
   const sh = { c: mix(K.teal, K.celadon, .25), a: .38, clipZ: 23.9 };
   const QX = counters[1].X;
-  [[QX + .2, 22.3, 1.66, { kind: 'sari', pose: 'bag', face: -1, cloth: K.ticker, cloth2: K.brass, skin: SKIN[3], role: 'queue.0' }],
+  // today: riders wait at the slow kitchen's window, one leaves the quick one with the meal; an office worker by the street light
+  // has ordered the same meal twice, from two apps (people: lib/people kinds, drawn and moved by the site)
+  if (NOW) [[QX + .3, 22.3, 1.72, { kind: 'rider', pose: 'stand', face: -1, cloth: K.teal, cloth2: K.ink, skin: SKIN[1], role: 'rider.0' }],
+    [QX + 1.4, 21.1, 1.7, { kind: 'rider', pose: 'stand', face: -1, cloth: K.oxblood, cloth2: mix(K.ink, K.teal, .3), skin: SKIN[3], role: 'rider.1' }],
+    [QX + 2.4, 19.9, 1.74, { kind: 'rider', pose: 'stand', face: -1, cloth: mix(K.teal, K.ink, .3), cloth2: K.ink, skin: SKIN[0], role: 'rider.2' }],
+    [QX + 4.6, 14.2, 1.7, { kind: 'office', pose: 'stand', face: -1, cloth: mix(K.paper, K.sky, .15), cloth2: mix(K.ink, K.teal, .35), skin: SKIN[2], role: 'office' }],
+    [counters[0].X + 3.5, 19.5, 1.62, { kind: 'kurti', pose: 'walk', face: 1, cloth: K.brass, cloth2: mix(K.ink, K.teal, .2), skin: SKIN[3], role: 'walk.a1' }],
+    [counters[2].X - 1.6, 17.0, 1.72, { kind: 'rider', pose: 'walk', face: -1, cloth: K.ticker, cloth2: K.ink, skin: SKIN[1], role: 'rider.out' }]]
+    .sort((a, b) => b[1] - a[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, { light: 'side', ...sp }, sh));
+  else [[QX + .2, 22.3, 1.66, { kind: 'sari', pose: 'bag', face: -1, cloth: K.ticker, cloth2: K.brass, skin: SKIN[3], role: 'queue.0' }],
    [QX + 1.3, 21.1, 1.74, { kind: 'kurta', pose: 'watch', face: -1, skin: SKIN[1], role: 'queue.1' }],
    [QX + 2.3, 19.9, 1.72, { kind: 'shirt', pose: 'read', face: -1, cloth: mix(K.paper, K.brass, .2), cloth2: K.teal, skin: SKIN[0], role: 'queue.2' }],
    [QX + 2.9, 18.3, 1.7, { kind: 'jacket', pose: 'stand', face: -1, cloth2: mix(K.teal, K.ink, .2), skin: SKIN[2], role: 'queue.3' }],
@@ -1568,76 +1620,29 @@ function artc() {
   castShadow(x, LP[0], LP[1], 5.2, mix(K.teal, K.celadon, .3), .35, .18); castShadow(x, NS_[0] + .7, NS_[1] + .4, 2.3, mix(K.teal, K.celadon, .3), .32, 1.3);
   x = nextLayer();
   newsStand(x, NS_[0], NS_[1]);
-  lampPost(x, LP[0], LP[1], -1);
-  { const [bx, by] = cam.P([LP[0] - .9, 0, LP[1] + .15]), bh = by - cam.P([LP[0] - .9, 1.7, LP[1] + .15])[1]; bicycle(x, bx, by, bh, 1, mix(K.ink, K.teal, .2)); }
+  if (!NOW) { lampPost(x, LP[0], LP[1], -1);
+    { const [bx, by] = cam.P([LP[0] - .9, 0, LP[1] + .15]), bh = by - cam.P([LP[0] - .9, 1.7, LP[1] + .15])[1]; bicycle(x, bx, by, bh, 1, mix(K.ink, K.teal, .2)); } }
+  else { streetLight(x, LP[0], LP[1]);
+    { const [bx, by] = cam.P([LP[0] - .9, 0, LP[1] + .15]), bh = by - cam.P([LP[0] - .9, 1.7, LP[1] + .15])[1]; scooter(x, bx, by, bh, 1); }
+    // the note, handwritten on a slip taped to the street light: [DRAFT] COPY_REVIEW.md: note.artc
+    { const [nx, ny] = cam.P([LP[0], 2.2, LP[1]]), sz = PORT ? 15 : Math.max(16, W * .0125), ww = sz * 10.5, hh = sz * 2.9; x.save(); x.translate(Math.min(W - ww - 12, nx - ww * 1.08), ny - hh * (PORT ? 1.7 : 1.9)); x.rotate(-.05);
+      x.fillStyle = css(mix(K.paper, '#FFFFFF', .35)); x.fillRect(0, 0, ww, hh); x.strokeStyle = css(K.ink, .8); x.lineWidth = 1.2; x.strokeRect(0, 0, ww, hh);
+      x.fillStyle = css(mix(K.paper, K.brass, .5), .9); x.fillRect(ww * .4, -sz * .3, ww * .2, sz * .6);
+      x.fillStyle = css(K.ink); x.font = `600 ${sz}px ${BODY}`; x.textBaseline = 'top'; x.fillText('Ask twice,', sz * .5, sz * .35); x.fillText('keep the first answer.', sz * .5, sz * 1.45); x.restore();
+      ANCH.note = pt([nx, ny]); }
+    // A2's slip of the cancelled order, pinned to its window: [DRAFT] COPY_REVIEW.md: slip.artc
+    { const [sx0, sy0] = fs(counters[1].F, counters[1].u + 2.3 / counters[1].F.w, 1 - 5.3 / counters[1].F.h), sz = PORT ? 9 : Math.max(10, W * .0078); x.save(); x.translate(sx0, sy0); x.rotate(.06);
+      x.fillStyle = css('#F2EFE2'); x.fillRect(0, 0, sz * 8.6, sz * 3); x.fillStyle = css(K.oxblood); x.font = `700 ${sz}px ${BODY}`; x.textBaseline = 'top'; x.fillText('CANCEL', sz * .4, sz * .3); x.fillStyle = css(K.ink); x.font = `600 ${sz * .9}px ${BODY}`; x.fillText('if it can be', sz * .4, sz * 1.55); x.restore();
+      ANCH.slip = pt([sx0, sy0]); } }
 
-  // ---------------------------------------------------------------- reveal: the same building, X-rayed
-  const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);
-  const xr = (pts, col, ga, o = {}) => paint(r, pts, flat(col), { dens: 8, len: 8, w: 2.4, cell: 3, ga, jit: 2, ...o });
-  // floors seen through the walls
-  [4.6, 9.4, 12.2].forEach((y) => xr(wp([[0, y, 24.1], [30, y, 24.1], [30, y, 40], [0, y, 40]]), K.line, .06, { dir: axis(C.front, 'u') }));
-  // ground floor: three counters with clerks at their desks; A2's clerk is buried
-  counters.forEach((c, i) => { const Zd = c.Z + 1.0, X0 = c.X - 1.6, X1 = c.X + 1.6;
-    const desk = wp([[X0, .95, Zd], [X1, .95, Zd], [X1, 0, Zd], [X0, 0, Zd]]);
-    const [fx, fy] = cam.P([c.X, .42, Zd + .8]), hh = (fy - cam.P([c.X, 1.75, Zd + .8])[1]) * 1.7; // painted a little larger than life so they read
-    figure(r, fx, fy, hh, { kind: 'shirt', pose: c.name === 'A2' && !EXPORT ? 'buried' : 'sit', face: i ? -1 : 1, mono: K.line, ga: .8 });
-    xr(desk, K.mid, .7, { dir: Math.PI / 2 });
-    if (c.name === 'A2') { const pb = cam.P([c.X, 0, Zd]); ANCH.pile = [...pt(pb), Math.round(pb[0] - cam.P([c.X - 1.9, 0, Zd])[0])]; for (let k = 0; k < (EXPORT ? 0 : 220); k++) { const a = R(-1, 1), X = c.X + a * 1.9, Y = R(0, 1.55 * (1 - a * a) + .25), Zs = Zd - .2 + R(-.3, .5), [px, py, pz] = cam.P([X, Y, Zs]), s = cam.f * .16 / pz;
-        r.save(); r.translate(px, py); r.rotate(R(-1.2, 1.2)); r.fillStyle = css(mix(K.uv, K.line, R(0, .25)), R(.55, .95)); r.fillRect(-s, -s * .62, s * 2, s * 1.24); r.fillStyle = css(K.xray, .55); r.fillRect(-s * .6, -s * .1, s * 1.2, s * .18); r.restore(); }
-      c.pile = cam.P([c.X + 1.3, 1.6, Zd]); }
-    c.desk = cam.P([c.X, 1.0, Zd]); ANCH['desk.' + c.name] = pt(c.desk); });
-  // first floor: the routing desk, its pigeonholes and a sorting clerk
-  const rd = { X0: 12.4, X1: 17.6, Y: 4.6, Z: 30 };
-  xr(wp([[rd.X0, rd.Y + 4, rd.Z + 2], [rd.X1, rd.Y + 4, rd.Z + 2], [rd.X1, rd.Y + 1.2, rd.Z + 2], [rd.X0, rd.Y + 1.2, rd.Z + 2]]), K.line, .12);
-  for (let i = 0; i <= 8; i++) edge(r, cam.P([rd.X0 + (rd.X1 - rd.X0) * i / 8, rd.Y + 1.2, rd.Z + 2]), cam.P([rd.X0 + (rd.X1 - rd.X0) * i / 8, rd.Y + 4, rd.Z + 2]), K.mid, 1, .5);
-  for (let j = 0; j <= 4; j++) edge(r, cam.P([rd.X0, rd.Y + 1.2 + j * .7, rd.Z + 2]), cam.P([rd.X1, rd.Y + 1.2 + j * .7, rd.Z + 2]), K.mid, 1, .5);
-  { const [fx, fy] = cam.P([15, rd.Y, rd.Z + 1.2]), hh = (fy - cam.P([15, rd.Y + 1.72, rd.Z + 1.2])[1]) * 1.7; figure(r, fx, fy, hh, { kind: 'kurta', pose: 'read', face: 1, mono: K.line, ga: .8 }); }
-  const rdesk = { c: [[rd.X0, rd.Y + 1, rd.Z], [rd.X1, rd.Y + 1, rd.Z], [rd.X1, rd.Y, rd.Z], [rd.X0, rd.Y, rd.Z]], n: [0, 0, -1], w: rd.X1 - rd.X0, h: 1 };
-  xr(fq(rdesk), K.line, .3, { dir: axis(rdesk, 'u') }); faceText(r, rdesk, .25, .12, .75, .88, 'ARTC', hex(K.line), DISP, .8);
-  // pneumatic tubes: translucent glass with bright walls and rings
-  const tubeW = .34;
-  const tube = (pts, slips = [], copy) => { const sp = pts.map(cam.P);
-    const run = (w, col, al) => { r.strokeStyle = css(col, al); r.lineJoin = 'round'; r.lineCap = 'round'; for (let i = 0; i < sp.length - 1; i++) { r.lineWidth = Math.max(1, cam.f * w / ((sp[i][2] + sp[i + 1][2]) / 2)); r.beginPath(); r.moveTo(sp[i][0], sp[i][1]); r.lineTo(sp[i + 1][0], sp[i + 1][1]); r.stroke(); } };
-    run(tubeW, K.line, .9); run(tubeW * .72, K.xray, .9); run(tubeW * .72, K.mid, .22); run(tubeW * .12, K.line, .5);
-    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
-      for (let k = .6; k < len; k += 1.4) { const p = lerp3(a, b, k / len), [px, py, pz] = cam.P(p), wpx = cam.f * tubeW / pz, q = cam.P([p[0] + d[0] * .05, p[1] + d[1] * .05, p[2] + d[2] * .05]), an = Math.atan2(q[1] - py, q[0] - px) + Math.PI / 2;
-        edge(r, [px - Math.cos(an) * wpx * .55, py - Math.sin(an) * wpx * .55], [px + Math.cos(an) * wpx * .55, py + Math.sin(an) * wpx * .55], K.line, 1.4, .6); } }
-    const at = (t) => { const segs = pts.slice(1).map((b, i) => Math.hypot(...b.map((v, j) => v - pts[i][j]))), tot = segs.reduce((a, b) => a + b, 0); let d = t * tot; for (let i = 0; i < segs.length; i++) { if (d <= segs[i]) return [lerp3(pts[i], pts[i + 1], d / segs[i]), norm(pts[i + 1].map((v, j) => v - pts[i][j]))]; d -= segs[i]; } return [pts.at(-1), [0, -1, 0]]; };
-    ANCH['tube.' + (pts[0][0] > 25 ? 'in' : counters[outs.indexOf(pts)]?.name)] = sp.map((q) => [...pt(q), Math.round(cam.f * tubeW / q[2] * 10) / 10]);
-    (EXPORT ? [] : slips).forEach((t) => { const [p, d] = at(t), [px, py, pz] = cam.P(p), s = cam.f * .17 / pz, q = cam.P(p.map((v, j) => v + d[j] * .1)), an = Math.atan2(q[1] - py, q[0] - px);
-      if (copy) for (let k = 1; k < 11; k++) { const bp = cam.P(p.map((v, j) => v - d[j] * k * .32)); edge(r, [bp[0], bp[1]], [px, py], K.uv, Math.max(1, s * .5 * (1 - k / 7)), .5 * (1 - k / 8)); }
-      r.save(); r.translate(px, py); r.rotate(an); r.fillStyle = css(K.uv); r.fillRect(-s * 1.1, -s * .7, s * 2.2, s * 1.4); r.fillStyle = css(K.xray, .6); r.fillRect(-s * .7, -s * .1, s * 1.4, s * .2); r.restore(); });
-    return at; };
-  // in: wires enter the left wing and run to the routing desk
-  // out: down through the floor to each counter
-  let outs = [];
-  outs = counters.map((c, i) => [[14 + i, rd.Y + .3, rd.Z - .4], [14 + i, 4.0, rd.Z - .6], [c.X, 4.0, c.Z + 1.3], [c.X, 1.25, c.Z + 1.3]]);
-  tube([[29.8, 9.0, 30], [25, 9.0, 30], [18.4, 7.6, rd.Z], [17, 5.9, rd.Z - .3]], [.32, .7]);
-  tube(outs[0], []); tube(outs[1], [.8, .86, .92, .97]); const a3 = tube(outs[2], [.62], true);
-  // walls last, translucent: brighter where the stone is thick
-  blocks.forEach((F) => ['left', 'front'].forEach((k) => { if (!seen(F[k])) return; const f = F[k];
-    xr(fq(f), K.line, .06, { dir: axis(f, 'u'), len: 22, dens: 400 });
-    [[0, 0, 1, 0], [0, 0, 0, 1], [1, 0, 1, 1]].forEach(([u0, v0, u1, v1]) => edge(r, fs(f, u0, v0), fs(f, u1, v1), K.line, 2.2, .75)); }));
-  [[L.front, 3], [C.front, 6], [Rw.front, 3]].forEach(([F, n]) => { for (let i = 1; i < n; i++) xr(fq(F, i / n - .3 / F.w, .06, i / n + .3 / F.w, 1 - 4.6 / F.h), K.line, .12, { dens: 400 }); });
-  [[L.front, 3, [[5.6, 9.6]]], [Rw.front, 3, [[5.6, 9.6]]], [C.front, 6, [[5.6, 9.6], [10.4, 12.6]]]].forEach(([F, n, rows]) => rows.forEach(([y0, y1]) => { for (let i = 0; i < n; i++) { const pts = archUV((i + .24) / n, (i + .76) / n, 1 - y1 / F.h, 1 - y0 / F.h, (F.w / n * .52 / 2) / F.h * 1.4).map(([u, v]) => fs(F, u, v)); pts.forEach((p, j) => j && edge(r, pts[j - 1], p, K.mid, 1.5, .8)); } }));
-  [[L.front, 11.6], [Rw.front, 11.6], [C.front, 16.6], [L.front, 4.6], [C.front, 4.6], [Rw.front, 4.6]].forEach(([F, y]) => { edge(r, fs(F, 0, 1 - y / F.h), fs(F, 1, 1 - y / F.h), K.line, 2, .8); edge(r, fs(F, 0, 1 - (y - .9) / F.h), fs(F, 1, 1 - (y - .9) / F.h), K.mid, 1.2, .6); });
-  { const q = fq(C.front, .12, 1 - 15.9 / 17, .88, 1 - 13.4 / 17); q.forEach((pt, i) => edge(r, pt, q[(i + 1) % 4], K.line, 1.6, .8)); faceText(r, C.front, .14, 1 - 15.85 / 17, .86, 1 - 14.75 / 17, 'CENTRAL TELEGRAPH EXCHANGE', css(K.mid, .8)); }
-  counters.forEach(({ F, u }) => { const hw = 2.4 / F.w; [[u - hw, 1 - 3 / F.h, u + hw, 1 - 3 / F.h], [u - hw, 1 - 3 / F.h, u - hw, 1 - .3 / F.h], [u + hw, 1 - 3 / F.h, u + hw, 1 - .3 / F.h]].forEach(([a, b, c2, d]) => edge(r, fs(F, a, b), fs(F, c2, d), K.mid, 1.3, .55)); });
-  // figures as a hand-lettered tag, a stamp and a small tag, placed in the scene
-  const sc = PORT ? .5 : .72, pile = counters[1].pile;
-  ANCH['tag.pile'] = pt([pile[0] - 160 * sc, pile[1] - (PORT ? 40 : 5) * sc]); ANCH.router = pt(cam.P([15, rd.Y + 1, rd.Z]));
-  if (!EXPORT) tag(r, pile[0] - 160 * sc, pile[1] - (PORT ? 40 : 5) * sc, -.06, [['154.111 ms', 26, 'b'], ['without copies', 13], ['slowest 1 in 100', 11], ['one exploratory trial', 11]], { anchor: pile, scale: sc });
-  const cps = cam.P(a3(.62)[0]);
-  ANCH['tag.copy'] = pt([cps[0] + 10 * sc, cps[1] + 44 * sc]);
-  if (!EXPORT) tag(r, cps[0] + 10 * sc, cps[1] + 44 * sc, .07, [['a copy after 5 ms', 13]], { anchor: [cps[0] - 6, cps[1]], scale: sc });
-  const d3 = counters[2].desk;
-  ANCH.stamp = pt([d3[0] - (PORT ? 70 : 6) * sc, d3[1] - 150 * sc]); ANCH.wires = [0, 1, 2, 3].map((i) => [...[...WIRES[i * 3 + 2]].reverse(), ...[...WIRES[i * 3 + 1]].reverse(), ...WIRES[i * 3]]); // off-frame → far pole → pole → building
-  if (!EXPORT) stamp(r, d3[0] - (PORT ? 70 : 6) * sc, d3[1] - 150 * sc, .08, [['9.063 ms', 24, 'b'], ['with copies', 13], ['one exploratory trial', 11]], K.line, sc);
-  const lampText = 'Cutaway of the exchange: telegrams come in by wire to the ARTC routing desk on the first floor and drop by pneumatic tube to counters A1, A2 and A3. The A2 clerk is buried under a growing pile of slips. After 5 ms, a copy of a waiting slip shoots down the tube to A3, and whichever answer comes back first is used.';
-  // four objects, each revealed on its own: the three counters and the routing floor above them
+  // anchors the site uses (the reveal's X-ray is gone: two-stories)
+  counters.forEach((c) => { const Zd = c.Z + 1.0; c.desk = cam.P([c.X, 1.0, Zd]); ANCH['desk.' + c.name] = pt(c.desk); if (c.name === 'A2') { const pb = cam.P([c.X, 0, Zd]); ANCH.pile = [...pt(pb), Math.round(pb[0] - cam.P([c.X - 1.9, 0, Zd])[0])]; } });
+  ANCH.wires = [0, 1, 2, 3].map((i) => [...[...WIRES[i * 3 + 2]].reverse(), ...[...WIRES[i * 3 + 1]].reverse(), ...WIRES[i * 3]]); // off-frame → far pole → pole → building
+  // the room's key areas (the phone band centres on them): the three counters and the floor above them
   const faces = (F, v0 = 0, v1 = 1) => ['left', 'front'].filter((k) => seen(F[k])).map((k) => fq(F[k], 0, v0, 1, v1)), split = 1 - 4.6 / 17;
-  [['a1', faces(L)], ['a2', faces(C, split, 1)], ['a3', faces(Rw)], ['desk', [...faces(C, 0, split), ...faces(blocks[3]), ...faces(blocks[4])]]]
-    .forEach(([id, polys]) => objects.push({ id, label: id, text: lampText, path: union(polys), box: bbox(polys.flat()) }));
+  if (!NOW) [['a1', faces(L)], ['a2', faces(C, split, 1)], ['a3', faces(Rw)], ['desk', [...faces(C, 0, split), ...faces(blocks[3]), ...faces(blocks[4])]]]
+    .forEach(([id, polys]) => objects.push({ id, label: id, text: '', path: union(polys), box: bbox(polys.flat()) }));
+  if (NOW) return [];
 
   // ---------------------------------------------------------------- text
   const pad = PORT ? 20 : W * .04, sx = W * .37;
@@ -1649,10 +1654,9 @@ function artc() {
   const body = el(`<div class="panel" style="left:${pad}px;top:${PORT ? H * .64 : H * .345}px;width:${PORT ? W - pad * 2 : sx - pad - 30}px">
     <h3 class="disp h3" style="${PORT ? 'font-size:25px' : ''}">Traffic that routes around trouble <span class="draft">DRAFT</span></h3>
     <p class="lede" style="${PORT ? 'font-size:16px' : ''}">When one server stalls, ARTC sends a backup request to another and keeps whichever answer arrives first. <a href="#how">How it works</a></p>
-    <div class="controls"><button class="plate" aria-pressed="true">A2 stalled</button><button class="plate" aria-pressed="true">Backup copies: on</button><button class="plate" aria-pressed="false">Reveal all</button></div>
+    <div class="controls"><button class="plate" aria-pressed="true">A2 stalled</button><button class="plate" aria-pressed="true">Backup copies: on</button></div>
     <p class="sim">A simulation of how ARTC works. Real results below.</p>
     <p class="live" role="status">A2 stalled. Slow messages are copied to another counter. In the one trial, the slowest 1 in 100 fell from ${fig('artc.trial.unhedged', '154.111 ms')} to ${fig('artc.trial.hedged', '9.063 ms')}. <span class="draft">DRAFT</span></p>
-    <details class="lampnote"><summary>What the lamp shows</summary><p>${lampText}</p></details>
     <div class="results" style="${PORT ? 'grid-template-columns:1fr' : ''}">
       <div class="card"><div class="disp big">${fig('artc.soak.ok', '900,000 of 900,000')}</div><p class="label">requests succeeded ${fig('artc.soak.rate', 'at 250 requests/s')}</p><p class="cls">Measured · one-hour run</p><a href="${srcHref('artc.soak.ok')}" target="_blank" rel="noopener">Source &#8599;</a></div>
       <div class="card"><div class="disp big">${fig('artc.trial.hedged', '9.063 ms')}</div><p class="label">slowest 1 in 100, with backup copies</p><p class="cls">Measured · one exploratory trial</p><a href="${srcHref('artc.trial.hedged')}" target="_blank" rel="noopener">Source &#8599;</a></div>
@@ -1666,6 +1670,7 @@ const v = document.getElementById('paint'); v.width = W * DPR; v.height = H * DP
 const lamp = { x: -999, y: -999, on: false };
 function draw() {
   vx.setTransform(DPR, 0, 0, DPR, 0, 0); vx.clearRect(0, 0, W, H); surfs.forEach((l) => vx.drawImage(l.c, 0, 0, W, H));
+  if (Q.get('now')) { vx.drawImage(rev.c, 0, 0, W, H); if (revCast) vx.drawImage(revCast.c, 0, 0, W, H); }
   if (lamp.on) { const g = vx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 170); g.addColorStop(0, css(K.brass, .3)); g.addColorStop(1, css(K.brass, 0)); vx.globalCompositeOperation = 'soft-light'; vx.fillStyle = g; vx.fillRect(0, 0, W, H); vx.globalCompositeOperation = 'source-over'; }
   for (const o of objects) {
     const want = Q.get('reveal') === 'all' || (lamp.on && vx.isPointInPath(o.path, lamp.x * DPR, lamp.y * DPR)) ? 1 : 0;
@@ -1685,15 +1690,28 @@ addEventListener('pointermove', (e) => { lamp.x = e.clientX; lamp.y = e.clientY;
 document.fonts.ready.then(async () => {
   await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
   const t0 = performance.now();
-  const letters = SCENE === 'artc' ? artc() : SCENE === 'inferscale' ? inferscale() : SCENE === 'fleetright' ? fleetright() : SCENE === 'kavachpay' ? kavachpay() : SCENE === 'bharatterminal' ? bharatterminal() : SCENE === 'neurofin' ? neurofin() : intro();
+  let letters = SCENE === 'artc' ? artc() : SCENE === 'inferscale' ? inferscale() : SCENE === 'fleetright' ? fleetright() : SCENE === 'kavachpay' ? kavachpay() : SCENE === 'bharatterminal' ? bharatterminal() : SCENE === 'neurofin' ? neurofin() : intro();
   letters.forEach((s) => s._fit());
+  // Story 2 (two-stories): the same room in Mumbai today, the same seed and camera, painted into its own layers and flattened into
+  // the reveal; its anchors (its people, the note, the rails) go under ANCH.now, its people baked for the still views under revCast
+  const STORY2 = { artc };
+  if (STORY2[SCENE]) {
+    const keep = { surf, surfs: surfs.slice(), cast, anch: JSON.parse(JSON.stringify(ANCH)), wires: WIRES.splice(0), objs: objects.length };
+    for (const k of Object.keys(ANCH)) delete ANCH[k];
+    ERA = 'now'; seed = SEED0; surf = layer(); surfs.length = 0; surfs.push(surf); cast = layer();
+    STORY2[SCENE]();
+    rev.x.clearRect(0, 0, W, H); surfs.forEach((l) => rev.x.drawImage(l.c, 0, 0, W, H)); revCast = cast;
+    const now = { ...ANCH }; for (const k of Object.keys(ANCH)) delete ANCH[k]; Object.assign(ANCH, keep.anch, { now: { people: now.people, note: now.note, slip: now.slip, rails: ['A1', 'A2', 'A3'].map((n) => now['rail.' + n]) } });
+    WIRES.length = 0; WIRES.push(...keep.wires); objects.length = keep.objs; surf = keep.surf; surfs.length = 0; surfs.push(...keep.surfs); cast = keep.cast; ERA = 'then';
+  }
   const lq = Q.get('lamp');
   if (lq) { const o = objects.find((ob) => ob.id === lq); const [a, b] = o ? [o.box.x + o.box.w * (+Q.get('lx') || .5), o.box.y + o.box.h * (+Q.get('ly') || .5)] : lq.split(',').map(Number).map((n, i) => n * (i ? H : W)); Object.assign(lamp, { x: a, y: b, on: true }); }
   // every figure shown must sit verbatim inside its evidence quote (evidence injected by shoot.mjs)
   if (window.EVIDENCE) document.querySelectorAll('[data-fig]').forEach((n) => { const f = EVIDENCE.figures.find((x) => x.id === n.dataset.fig); if (!f || !f.quote.includes(n.textContent.trim())) console.error('figure mismatch', n.dataset.fig, n.textContent); });
   objects.forEach((o) => { const b = document.createElement('button'); b.className = 'sr'; b.textContent = `${o.label}: reveal. ${o.text}`; b.onfocus = () => { lamp.x = o.box.x + o.box.w / 2; lamp.y = o.box.y + o.box.h / 2; lamp.on = true; }; ui.append(b); });
   draw();
-  if (EXPORT) window.EXPORT_DATA = { W, H, DPR, layers: surfs.map((l) => l.c), cast: cast.c, reveal: rev.c, anchors: ANCH, objects: objects.map((o) => { const m = layer(); m.x.fillStyle = '#fff'; m.x.fill(o.path); return { id: o.id, box: o.box, mask: m.c, ...(o.lamp ? { lamp: o.lamp } : {}) }; }) };
+  // reveal: Story 2 where the room has one (null otherwise); objects: the key areas' boxes only (the X-ray's masks are gone)
+  if (EXPORT) window.EXPORT_DATA = { W, H, DPR, layers: surfs.map((l) => l.c), cast: cast.c, reveal: revCast ? rev.c : null, revealCast: revCast?.c ?? null, anchors: ANCH, objects: objects.map((o) => ({ id: o.id, box: o.box })) };
   document.title = `ready ${Math.round(performance.now() - t0)}ms`;
 }).catch((e) => { console.error(e.stack); document.title = 'ready (error)'; });
 </script>

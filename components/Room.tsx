@@ -129,7 +129,7 @@ function ThenNow({ id, now }: { id: string; now: { then: string; now: string; no
       <span className="tn-face" aria-hidden="true"><span className="tn-hand" /></span>
       <span className="tn-years" aria-hidden="true"><b className={on ? '' : 'on'}>1950</b> · <b className={on ? 'on' : ''}>2026</b></span>
     </button>
-    <button className="tn-corner" aria-label={`${label} (turn the page)`} data-now={on || undefined}
+    <button className="tn-corner" aria-label={on ? 'Turn the page back to 1950s Bombay' : 'Turn the page to Mumbai today'} data-now={on || undefined}
       onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { const d = drag.current; if (!d || d.id !== e.pointerId) return; if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return; d.moved = true; const p = at(e); engine.dragFlip(id, engine.isNow(id) ? 1 - p : p); }}
       onPointerUp={(e) => { const d = drag.current; drag.current = null; if (d?.moved) { e.currentTarget.dataset.dragged = ''; engine.dragFlip(id, null); } }}
@@ -137,7 +137,7 @@ function ThenNow({ id, now }: { id: string; now: { then: string; now: string; no
       onClick={(e) => { if ('dragged' in e.currentTarget.dataset) { delete e.currentTarget.dataset.dragged; return; } flip(); }}>
       <span aria-hidden="true" />
     </button>
-    <p className="sr" role="status" aria-live="polite">{say}</p>
+    <p className="sr tn-say" role="status" aria-live="polite">{say}</p>
   </>);
 }
 

@@ -36,7 +36,7 @@ const uv = `if (uFeel > .5) { vec3 q = uTilt * vec3(s0 * uStage, 1.); s0 = q.xy 
 const col = `if (uFeel > .5) {
     float spa = sp.a * uHasSpr * (1. - fo.a * uHasFore);
     float keep = 1.; for (int i = 0; i < 2; i++) { vec4 r = uNoHatch[i]; if (r.z > r.x && iu.x > r.x && iu.x < r.z && iu.y > r.y && iu.y < r.w) keep = 0.; }
-    col = mix(col, INK, hatch(iu * uTex, 1. - lum(col)) * .3 * keep * (1. - spa) * (1. - a));
+    col = mix(col, INK, hatch(iu * uTex, 1. - lum(col)) * .3 * keep * (1. - spa));
     vec2 tx = 4. / uTex; float k = 2.2 * uRelief;
     vec3 n = normalize(vec3((lum(texture(tFront, iu - vec2(tx.x, 0.)).rgb) - lum(texture(tFront, iu + vec2(tx.x, 0.)).rgb)) * k,
                             (lum(texture(tFront, iu - vec2(0., tx.y)).rgb) - lum(texture(tFront, iu + vec2(0., tx.y)).rgb)) * k, 1.));

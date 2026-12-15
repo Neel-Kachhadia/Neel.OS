@@ -32,14 +32,14 @@ export type Who = {
   raised?: boolean;
   /** prototype-feel: the light near him, toward the screen's right (+) or left (-), 0..1: he turns his head (and eyes) a little toward it */
   look?: number;
-  kind?: 'kurta' | 'shirt' | 'jacket' | 'sari' | 'boy' | 'conductor'; pose?: 'stand' | 'hold' | 'walk' | 'sit' | 'read' | 'watch' | 'bag' | 'talk' | 'buried' | 'strap';
+  kind?: 'kurta' | 'shirt' | 'jacket' | 'sari' | 'boy' | 'conductor' | 'coat' | 'tee' | 'office' | 'rider' | 'kurti'; pose?: 'stand' | 'hold' | 'walk' | 'sit' | 'read' | 'watch' | 'bag' | 'talk' | 'buried' | 'strap';
   face?: number; cloth?: string; cloth2?: string; skin?: string; hair?: string;
   t?: number; seed?: number; phase?: number; mono?: string; chit?: string; seat?: boolean; // seat: false when the painting has the bench
   file?: string; // a case file carried under the near arm (the Investigator)
   /** walking: how far into the stride (1 = full stride, 0 = standing, feet together); settles between the two in a few frames */
   gait?: number;
   /** headwear over the head: a pheta (turban), a black topi, a white Gandhi cap, or a Parsi broker's dark cap */
-  hat?: 'pheta' | 'topi' | 'gandhi' | 'parsi';
+  hat?: 'pheta' | 'topi' | 'gandhi' | 'parsi' | 'fedora' | 'felt' | 'helmet' | 'none';
   /** the trading ring's hand signals: the near arm raised (0 down .. 1 high over the head), the palm turned in (buy) or out (sell),
    *  and how many fingers are held up (quantity or price) */
   raise?: number; palm?: 'in' | 'out'; fingers?: number;
@@ -63,6 +63,15 @@ export type Who = {
   tuck?: number;
   /** a faint warm rim of light round the figure (0..1): someone a visitor can call on, where nothing hovers (touch, keyboard) */
   rim?: number;
+  /** the illustrated people (lib/people), where a room has them: drawn by it instead of this block figure (registered by the room) */
+  drawn?: boolean;
+  /** lib/people: the person's key for his physics (cloth, weight), the frame's step (s), build (-1 slight .. 1 heavy), age (0..1) */
+  id?: string; dt?: number; build?: number; age?: number;
+  /** lib/people: what the near hand holds: a phone, a hand lamp (the Investigator's), a tea tray, a cloth bag; `aim`: where the lamp
+   *  points (screen px) and `lit` its beam (0..1); `notebook` 0..1: his notebook open in the far hand, the near hand writing */
+  hold?: 'phone' | 'lamp' | 'tray' | 'cloth'; aim?: [number, number]; lit?: number; notebook?: number;
+  /** lib/people: a delivery box on the back (a rider's, plain, no marks), a lanyard (an office worker's) */
+  box?: string; lanyard?: string;
 };
 /** The rim's colour: the lamp's warm paper light, flat (no glow). */
 export const RIM = '#F4DFA0';
@@ -82,7 +91,7 @@ export function feetAt(phase: number, gait = 1) {
   const n = one(phase), b = one(phase + 0.5), g = Math.max(0, Math.min(1, gait));
   return { near: { u: n.u * g + 0.02 * (1 - g), lift: n.lift * g, down: n.down && g >= 1 }, far: { u: b.u * g - 0.012 * (1 - g), lift: b.lift * g, down: b.down && g >= 1 } };
 }
-const HANDS: Record<string, number[][]> = { hold: [[0.19, 0.76], [0.04, 0.5]], strap: [[0.08, 1.1], [0.04, 0.5]], walk: [[-0.1, 0.53], [0.11, 0.55]], stand: [[-0.03, 0.49], [0.05, 0.5]], read: [[0.14, 0.64], [0.16, 0.67]], watch: [[0.13, 0.7], [0.12, 0.66]], talk: [[0.21, 0.7], [0.02, 0.5]], bag: [[0.05, 0.5], [-0.03, 0.51]], sit: [[0.2, 0.52], [0.22, 0.55]], buried: [[0.13, 1.02], [0.2, 0.56]] };
+export const HANDS: Record<string, number[][]> = { hold: [[0.19, 0.76], [0.04, 0.5]], strap: [[0.08, 1.1], [0.04, 0.5]], walk: [[-0.1, 0.53], [0.11, 0.55]], stand: [[-0.03, 0.49], [0.05, 0.5]], read: [[0.14, 0.64], [0.16, 0.67]], watch: [[0.13, 0.7], [0.12, 0.66]], talk: [[0.21, 0.7], [0.02, 0.5]], bag: [[0.05, 0.5], [-0.03, 0.51]], sit: [[0.2, 0.52], [0.22, 0.55]], buried: [[0.13, 1.02], [0.2, 0.56]] };
 
 /** Tests only (window.__feet, set by a test; the engine marks a room's surface canvas): where each figure walks, as [room, X, Y, h, walking, seated]. */
 export const recordFeet = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => { const t = x as unknown as { __rec?: string; __inv?: DOMMatrix }; if (!t.__rec || !t.__inv) return;
@@ -92,7 +101,13 @@ export const recordFeet = (x: CanvasRenderingContext2D, X: number, Y: number, h:
  * A person standing (or seated) with feet at (X, Y), h px tall. Alive: breathing (shoulders and head rise ~1.2% on a ~3.6 s cycle),
  * and a walk cycle when pose is 'walk' (phase 0..1 drives the legs, the arms swing against them, the body bobs).
  */
+/** The illustrated people (lib/people), once a room that has them has loaded it; until then, and for rooms without them, the block figure. */
+let DRAWN: ((x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => Drawn) | null = null;
+export const useDrawn = (f: typeof DRAWN) => { DRAWN = f; };
+/** Whether the illustrated people are loaded (the street's tram and walkers use them from then on). */
+export const drawnReady = () => !!DRAWN;
 export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who = {}): Drawn {
+  if (DRAWN && w.drawn) return DRAWN(x, X, Y, h, w);
   if (!w.mono) recordFeet(x, X, Y, h, w);
   // the rim: his silhouette in the warm light, a hair to each side and above, under him
   if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012); x.globalAlpha = a * 0.55 * Math.min(1, w.rim);

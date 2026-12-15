@@ -46,6 +46,25 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 | sign.artc (the hoarding on the exchange's roof, painted; also in the room's alt text) | [DRAFT] TELEGRAMS · TRUNK CALLS / DAY & NIGHT |
 | artc.cast.link | [DRAFT] How it works ↓ |
 
+**Then / Now: Story 2, Mumbai today** (two-stories, 2026-12-15: content/artc.ts `now`, painted in mockups/dalal.html; all [DRAFT]. The README's terms: a backup request after a wait ("bounded hedging"), the first answer kept, the other cancelled best effort ("Cancellation is best effort."). No real brands; the kitchens' names are invented.)
+
+| id | current text |
+|---|---|
+| artc.now.then (announced on turning back) | [DRAFT] 1950s Bombay: the Central Telegraph Exchange, a queue at counter A2. |
+| artc.now.now (announced on turning) | [DRAFT] Mumbai today: the same building is a row of food kitchens. One office worker ordered the same meal from two apps because one kitchen was slow; the first rider to arrive wins, and the other order is cancelled if it can be. |
+| note.artc (handwritten, taped to the street light) | [DRAFT] Ask twice, keep the first answer. |
+| slip.artc (pinned in A2's window) | [DRAFT] CANCEL / if it can be |
+| sign.artc.now (the building and the hoarding) | [DRAFT] EXCHANGE KITCHENS / रसोई घर · HOT MEALS · DELIVERED / DAY & NIGHT |
+| sign.artc.now (the three kitchens, invented) | [DRAFT] TIFFIN HOUSE (A1) · TAWA CORNER (A2, the slow one) · THALI POINT (A3) |
+
+**The Investigator** (content/artc.ts `investigator`; [DRAFT]; one figure through part(): artc.trial.hedged "9.063 ms", shown with its class "one exploratory trial")
+
+| id | current text |
+|---|---|
+| artc.investigator.label | [DRAFT] The Investigator: open his notebook |
+| artc.investigator.finding | [DRAFT] With A2 slowed, a copy sent after a short wait kept the slowest requests (p99) to 9.063 ms. · one exploratory trial |
+| artc.investigator.link | [DRAFT] Read the case file ↓ |
+
 ## Case No. 2 · InferScale
 
 | id | current text | limit |

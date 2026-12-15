@@ -9,8 +9,18 @@
  * No figures in the scene (they live on the cards). The atmosphere: the queue shuffles and checks pocket watches, a tea boy goes by
  * with his glasses, a newsboy calls the evening paper, now and then a cyclist rides past, pigeons on the awnings. Loaded with
  * lib/cast as the room is reached, never on first load.
+ *
+ * two-stories: everyone here is drawn by lib/people (illustrated, with physics), registered as this chunk loads. Story 2's people
+ * (Mumbai today: the cooks at their windows, riders waiting at the slow kitchen, one leaving with the meal, the office worker
+ * watching both apps) idle on the reveal while it shows. The Investigator walks in and stays by the exchange with his case file and
+ * lamp; pressed, he raises the lamp onto A2's window and opens his notebook (one finding, one figure, the case file).
  */
-import { person, C, STRIDE, hash, type Who, type Anchor } from './sprites';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { person, crowd, useDrawn, C, STRIDE, hash, type Who, type Anchor } from './sprites';
+import { drawPerson, tune } from './people';
+import { Segs, Source } from '@/components/Segs';
+import type { Seg } from '@/content/artc';
 import { CastUI, player, beckon, type Actor, type Cast, type CastCopy, type Scene } from './cast';
 import type { createSim } from './artc-sim';
 import { engine } from './engine';
@@ -20,10 +30,15 @@ type Over = Partial<Who> & { dx?: number; alpha?: number; hide?: boolean };
 export type Outcome = 'healthy' | 'hedged' | 'waits';
 const ID = 'artc', CARBON = '#B4C4CF', TEA = '#9A6432';
 const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+useDrawn(drawPerson);
+const ease = (u: number) => { u = clamp(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+export type InvCopy = { label: string; finding: Seg[]; cls: string; link: { href: string; text: string }; close: string };
 
-export function createCast({ sim, copy }: { sim: Sim; copy: CastCopy & { lines: Record<Outcome, [string, string, string]> } }) {
+export function createCast({ sim, copy, inv }: { sim: Sim; copy: CastCopy & { lines: Record<Outcome, [string, string, string]> }; inv?: InvCopy }) {
   const run = player();
-  let painted = 0, lampId = -1, P: P = () => [0, 0], k = 1, A: Record<string, unknown> = {}, now = 0, still = false;
+  let painted = 0, lampId = -1, P: P = () => [0, 0], k = 1, A: Record<string, unknown> = {}, now = 0, still = false, dt = 0;
+  /** the Investigator: where he stands (stage px, set each frame), when he walked in, the lamp raised (0..1), the notebook, a nod */
+  const inv0 = { x: 0, y: 0, h: 0, at: -1, raise: 0, open: false, nod: -99, tried: false, busy: false, seen: false };
   /** the queue as drawn this frame (stage px) */
   const drawn = new Map<number, Actor>();
   /** per person, while a scene plays: offsets from where the room puts him (dx, image px) and his pose */
@@ -105,15 +120,15 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CastCopy & { lines: 
     const counter = (cx: number, label: string, clerk: Who | null) => {
       const ww = w * 0.3, top = hgt * 0.22, sy = hgt * 0.58;
       x.fillStyle = '#2E4A4F'; x.fillRect(cx - ww / 2, top, ww, sy - top);
-      if (clerk) person(x, cx, sy + H * 0.36, H * 0.62, { kind: 'shirt', pose: 'sit', face: -1, cloth: '#9eb3aa', cloth2: '#1f4b55', skin: '#5C3D2A', seat: false, t: 0, ...clerk });
+      if (clerk) person(x, cx, sy + H * 0.36, H * 0.62, { drawn: true, kind: 'shirt', pose: 'sit', face: -1, cloth: '#9eb3aa', cloth2: '#1f4b55', skin: '#5C3D2A', seat: false, t: 0, ...clerk });
       x.fillStyle = '#C6B27A'; x.fillRect(cx - ww / 2, sy, ww, hgt * 0.05); x.fillStyle = '#B7A98A'; x.fillRect(cx - ww / 2, sy + hgt * 0.05, ww, Y - 6 - sy - hgt * 0.05);
       for (let s = 0; s < 6; s++) { x.fillStyle = s % 2 ? C.paper : C.ox; x.fillRect(cx - ww / 2 - 4 + (s * (ww + 8)) / 6, top - hgt * 0.075, (ww + 8) / 6, hgt * 0.075); }
       const u = hgt / 160; x.fillStyle = '#C6B27A'; x.fillRect(cx - 12 * u, top - 26 * u, 24 * u, 13 * u); x.fillStyle = C.ink; x.font = `600 ${(10 * u).toFixed(1)}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, cx, top - 19 * u); x.textAlign = 'left'; // (the card's size: 240 x 160 at least)
       return sy;
     };
     const sheet = (X: number, Y2: number, col = C.paper, a = 0) => { x.save(); x.translate(X, Y2); x.rotate(a); x.fillStyle = col; x.fillRect(-7, -5, 14, 10); x.fillStyle = C.ox; x.fillRect(-5, -2, 10, 1.4); x.restore(); };
-    const caller: Who = { kind: 'kurta', cloth: '#D8CFB4', cloth2: '#6B5B43', skin: '#7A5236', hat: 'gandhi', face: -1, t: 0 };
-    const runner: Who = { kind: 'boy', cloth: '#C9B98F', cloth2: '#3E4F49', skin: '#6B4630', t: 0 };
+    const caller: Who = { drawn: true, kind: 'kurta', cloth: '#D8CFB4', cloth2: '#6B5B43', skin: '#7A5236', hat: 'gandhi', face: -1, t: 0 };
+    const runner: Who = { drawn: true, kind: 'boy', cloth: '#C9B98F', cloth2: '#3E4F49', skin: '#6B4630', t: 0 };
     if (i === 0) { const sy = counter(w * 0.36, 'A2', out === 'healthy' ? {} : { pose: 'buried' }); person(x, w * 0.62, Y, H, { ...caller, grip: [w * 0.44, sy - 2], chit: C.paper }); return; }
     if (out === 'healthy') { const sy = counter(w * 0.36, 'A2', i === 1 ? { pad: C.paper, scribble: 1, lean: 0.2 } : {}); if (i === 1) sheet(w * 0.4, sy - 3); person(x, w * (i === 1 ? 0.7 : 0.86), Y, H, { ...caller, face: 1, pose: 'walk', phase: 0.3 }); return; }
     if (out === 'waits') { const sy = counter(w * 0.36, 'A2', { pose: 'buried' }); for (let n = 0; n < (i === 1 ? 6 : 11); n++) sheet(w * 0.3 + (n % 5) * 7, sy - 3 - Math.floor(n / 5) * 4, C.paper, (hash(n) - 0.5) * 0.8); person(x, w * 0.66, Y, H, { ...caller, pose: 'watch' }); return; }
@@ -139,18 +154,16 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CastCopy & { lines: 
     { const h = far.h * 0.82, y = far.y + (near.y - far.y) * 0.55, span = W + 160, per = 46, pause = 0.12, f = Math.max(0.1, Math.min(0.9, (near.x + near.h * 0.7 - (x0 - 80)) / span));
       const u = (T / per) % 1, go = 1 - pause, at = u < f * go ? u / go : u < f * go + pause ? f : (u - pause) / go, walking = !still && !(u >= f * go && u < f * go + pause);
       const X = x0 - 80 + span * at, [X2, Y2] = P([X, y]);
-      const d = person(sx, X2, Y2, h * k, { kind: 'boy', pose: walking ? 'walk' : 'stand', phase: X / (STRIDE * h), face: walking ? 1 : -1, cloth: '#D9CFB0', cloth2: '#5B4A33', skin: '#6B4630', t: T, seed: 41 });
-      const [hx, hy] = d.near, s = h * k * 0.05; sx.fillStyle = '#5A4528'; sx.fillRect(hx - s * 1.6, hy, s * 3.2, s * 0.25); sx.fillRect(hx - 0.3, hy - s * 1.6, 0.9, s * 1.6);
-      for (let g = 0; g < 4; g++) { const gx = hx - s * 1.4 + g * s * 0.85; sx.fillStyle = '#CFD8CF'; sx.fillRect(gx, hy - s * 0.9, s * 0.6, s * 0.9); sx.fillStyle = TEA; sx.fillRect(gx, hy - s * 0.55, s * 0.6, s * 0.55); } }
+      person(sx, X2, Y2, h * k, { kind: 'boy', pose: walking ? 'walk' : 'stand', phase: X / (STRIDE * h), gait: walking ? 1 : 0, face: walking ? 1 : -1, cloth: '#D9CFB0', cloth2: '#5B4A33', skin: '#6B4630', t: T, seed: 41, hold: 'tray', drawn: true, id: 'artc.tea', dt }); void TEA; }
     // the newsboy: the other way, the evening paper held up, calling it
     { const h = near.h * 0.66, y = near.y + near.h * 0.12, span = W + 200, per = 58, u = ((T + 21) / per) % 1, X = x0 + W + 100 - u * span, [X2, Y2] = P([X, y]);
-      person(sx, X2, Y2, h * k, { kind: 'boy', pose: still ? 'stand' : 'walk', phase: (u * span) / (STRIDE * h), face: -1, cloth: '#B9C3B3', cloth2: '#3D3A33', skin: '#5C3D2A', chit: C.paper, mouth: !still && (T % 3.2) < 0.7 ? 0.7 : 0, t: T, seed: 57 }); }
+      person(sx, X2, Y2, h * k, { kind: 'boy', pose: still ? 'stand' : 'walk', phase: (u * span) / (STRIDE * h), face: -1, cloth: '#B9C3B3', cloth2: '#3D3A33', skin: '#5C3D2A', chit: C.paper, mouth: !still && (T % 3.2) < 0.7 ? 0.7 : 0, t: T, seed: 57, drawn: true, id: 'artc.news', dt }); }
     // the cyclist: now and then along the road
     if (!still) { const per = 31, u = ((T + 9) % per) / 6; if (u < 1) { const h = near.h * 0.92, y = crop[1] + crop[3] * 0.97, X = x0 - 120 + u * (W + 240), [X2, Y2] = P([X, y]), H = h * k, r = H * 0.2, a = (u * (W + 240) * k) / r;
       sx.strokeStyle = C.ink; sx.lineWidth = Math.max(1, H * 0.018);
       for (const wx of [X2 - H * 0.3, X2 + H * 0.3]) { sx.beginPath(); sx.arc(wx, Y2 - r, r, 0, 7); sx.stroke(); for (let sp = 0; sp < 3; sp++) { const b = a + (sp * Math.PI) / 3; sx.beginPath(); sx.moveTo(wx - Math.cos(b) * r, Y2 - r - Math.sin(b) * r); sx.lineTo(wx + Math.cos(b) * r, Y2 - r + Math.sin(b) * r); sx.stroke(); } }
       sx.beginPath(); sx.moveTo(X2 - H * 0.3, Y2 - r); sx.lineTo(X2 - H * 0.05, Y2 - H * 0.5); sx.lineTo(X2 + H * 0.22, Y2 - H * 0.52); sx.lineTo(X2 + H * 0.3, Y2 - r); sx.moveTo(X2 - H * 0.05, Y2 - H * 0.5); sx.lineTo(X2 + 0.0, Y2 - r); sx.lineTo(X2 + H * 0.22, Y2 - H * 0.52); sx.moveTo(X2 + H * 0.22, Y2 - H * 0.52); sx.lineTo(X2 + H * 0.24, Y2 - H * 0.62); sx.stroke();
-      person(sx, X2 - H * 0.04, Y2 - H * 0.12, H * 0.98, { kind: 'shirt', pose: 'sit', seat: false, face: 1, cloth: '#E1E3D4', cloth2: '#2F4A45', skin: '#7A5236', hat: 'gandhi', grip: [X2 + H * 0.22, Y2 - H * 0.62], lean: 0.25, t: T, seed: 73 }); } }
+      person(sx, X2 - H * 0.04, Y2 - H * 0.12, H * 0.98, { kind: 'shirt', pose: 'sit', seat: false, face: 1, cloth: '#E1E3D4', cloth2: '#2F4A45', skin: '#7A5236', hat: 'gandhi', grip: [X2 + H * 0.22, Y2 - H * 0.62], lean: 0.25, t: T, seed: 73, drawn: true }); } }
     // pigeons on the awnings: pecking at the ridge; now and then one flutters up and settles again
     for (let c = 1; c <= 3; c++) { const [ax, ay, aw] = sill(c), top = ay - Math.min(70, aw * 0.5) - 1;
       for (let n = 0; n < 2 + (c === 2 ? 1 : 0); n++) { const id = c * 7 + n, f = hash(id, 3) > 0.5 ? 1 : -1, cyc = 9 + hash(id, 5) * 8, ph = ((T + hash(id, 9) * cyc) % cyc) / cyc, fly = !still && ph > 0.9 ? Math.sin(((ph - 0.9) / 0.1) * Math.PI) : 0;
@@ -160,11 +173,31 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CastCopy & { lines: 
         if (fly > 0.05) { sx.fillStyle = '#7C898B'; const wv = Math.sin(T * 30 + id) * s * 1.6; sx.beginPath(); sx.moveTo(X - s, yy - s); sx.lineTo(X, yy - s - wv - s); sx.lineTo(X + s, yy - s); sx.fill(); } } }
   }
 
+  /** The Investigator: walks in from the left (the tram's side of the street) the first time the room is drawn and stays between A1
+   *  and A2; lamp down, case file under his arm. Pressed: the lamp comes up onto A2's window and the notebook opens. After a scene he
+   *  nods and scribbles; while the room is untried he glances now and then toward the queue. */
+  function investigator(sx: CanvasRenderingContext2D) {
+    const [x1, y1, w1] = sill(1), [x2] = sill(2), q0 = people().find((p) => p.role === 'queue.1'); if (!q0) return;
+    const hx = x1 + (x2 - x1) * 0.56, hy = Math.max(y1, q0.y) + 10, h = q0.h * 1.12; void w1;
+    if (inv0.at < 0) inv0.at = still ? -99 : now;
+    const walkU = clamp((now - inv0.at) / 3.6), crop = ((stage()?.vr as { crop?: number[] } | undefined)?.crop) ?? [0, 0, 1440, 900], from = crop[0] - 60;
+    const wx = from + (hx - from) * ease(walkU), walking = walkU > 0 && walkU < 1;
+    inv0.raise += ((inv0.open ? 1 : 0) - inv0.raise) * Math.min(1, dt * 6); if (still) inv0.raise = inv0.open ? 1 : 0;
+    const nod = clamp((now - inv0.nod) / 1.6), nodding = nod < 1, glance = !inv0.tried && !inv0.open && !walking && (now % 9) < 1.4;
+    const [X, Y] = P([wx, hy]), [AX, AY] = P([x2, sill(2)[1] - 8]);
+    Object.assign(inv0, { x: X, y: Y, h: h * k, seen: true });
+    person(sx, X, Y, h * k, { drawn: true, id: 'artc.inv', dt, kind: 'coat', cloth2: '#5A4A38', skin: '#7A5236', seed: 21, age: 0.15, build: 0.1, t: now,
+      pose: walking ? 'walk' : 'stand', gait: walking ? 1 : 0, phase: wx / (STRIDE * h), face: 1, hold: 'lamp', raise: inv0.raise, lit: inv0.raise > 0.5 ? (inv0.raise - 0.5) * 2 : 0, aim: [AX, AY],
+      file: inv0.raise > 0.3 ? undefined : '#A9853F', notebook: Math.max(inv0.open ? 1 : 0, nodding ? 1 - Math.abs(nod * 2 - 1) : 0), scribble: nodding || inv0.open ? 1 : 0,
+      look: glance ? 1 : nodding ? -0.3 * Math.sin(nod * Math.PI * 3) : 0, lean: nodding ? 0.05 * Math.sin(nod * Math.PI * 3) : 0 });
+  }
+
   return {
     run, cast, get last() { return last; },
     /** Before the painting's people: a scene moves on; the lamp's warm pool at the feet of the one under it. */
-    begin(sx: CanvasRenderingContext2D, anchors: Record<string, unknown>, p: P, kk: number, dt: number, t: number) {
-      A = anchors; P = p; k = kk; now = t; still = reduced(); painted = performance.now(); run.tick(dt);
+    begin(sx: CanvasRenderingContext2D, anchors: Record<string, unknown>, p: P, kk: number, dtt: number, t: number) {
+      A = anchors; P = p; k = kk; now = t; still = reduced(); painted = performance.now(); dt = dtt; tune(); run.tick(dtt);
+      if (run.busy) { inv0.busy = true; inv0.tried = true; } else if (inv0.busy) { inv0.busy = false; inv0.nod = now; } // after a scene, he nods and scribbles
       const a = drawn.get(lampId); if (a) { sx.globalAlpha = 0.45; sx.fillStyle = '#F0DC98'; sx.beginPath(); sx.ellipse(a.x, a.y, a.h * 0.32, a.h * 0.07, 0, 0, 7); sx.fill(); sx.globalAlpha = 1; }
       drawn.clear();
     },
@@ -187,10 +220,48 @@ export function createCast({ sim, copy }: { sim: Sim; copy: CastCopy & { lines: 
       if (lie.form === 'sill') { const [X, Y] = P([x2 + w2 * 0.08, y2 - 2]); sheet(X, Y - s, 0.05); }
       if (lie.form === 'pile') { const [X, Y] = P([x2 - w2 * 0.05, y2 - 4]); sheet(X, Y - s * 1.5, -0.3); }
       if (lie.form === 'spike') sheet(SX, SY - s * 3.4, 0.25);
-      extras(sx);
-      (window as unknown as { __artcCast?: unknown }).__artcCast = { acts, lie, drawn };
+      extras(sx); investigator(sx);
+      (window as unknown as { __artcCast?: unknown }).__artcCast = { acts, lie, drawn, inv: inv0 };
+    },
+    /** Story 2's people, on the reveal while it shows: idle but alive (their own scenes come later). */
+    now(rx: CanvasRenderingContext2D, ps: Anchor[], p: P, kk: number, dtt: number, t: number) {
+      tune(); const T = reduced() ? 9 : t;
+      crowd(rx, ps, p, kk, T, (a, i) => {
+        const o: Over & { drawn: boolean; id: string; dt: number } = { drawn: true, id: 'artc.now.' + i, dt: dtt, seed: 200 + i };
+        const r = a.role ?? '';
+        if (r.startsWith('rider.') && r !== 'rider.out') Object.assign(o, { box: '#C9B98E', ...(r === 'rider.0' ? { hold: 'phone' as const, look: 0.3 } : (T + i * 3) % 11 < 2 ? { pose: 'watch' as const } : {}) });
+        if (r === 'rider.out') { const u = ((T / 14) % 1), d = u * 260; Object.assign(o, { box: '#C9B98E', pose: 'walk' as const, gait: 1, dx: d, face: 1, phase: d / (STRIDE * a.h), alpha: Math.min(1, (1 - u) * 5), hold: 'cloth' as const }); }
+        if (r === 'office') Object.assign(o, { hold: 'phone' as const, lanyard: '#1F4B55', look: (T % 7) < 1.2 ? -0.8 : 0.2 }); // he glances up at the slow kitchen, then back to the two apps
+        if (r === 'walk.a1') { const u = T * 0.22, v = Math.cos(u); Object.assign(o, { dx: Math.sin(u) * 60, face: v > 0 ? 1 : -1, pose: Math.abs(v) > 0.12 ? 'walk' as const : 'stand' as const, gait: Math.min(1, Math.abs(v) * 3), phase: T * 1.15 }); }
+        if (r.startsWith('cook.')) Object.assign(o, { lean: 0.06 * Math.sin(T * 1.3 + i), look: Math.sin(T * 0.4 + i) * 0.5, ...(r === 'cook.A2' ? { pad: C.paper, scribble: 1 } : {}) });
+        return o;
+      });
     },
     UI: () => <CastUI id={ID} copy={copy} cast={cast} run={run} live={() => !reduced() && drawing()} />,
+    Inv: () => (inv ? <Investigator copy={inv} st={inv0} /> : null),
   };
 }
 export type CastARTC = ReturnType<typeof createCast>;
+
+/** The Investigator's button (over him, as a person's) and his notebook: one finding with one figure, its class in the README's words,
+ *  the source, the case file. Esc or the close button puts it away and gives focus back to him. */
+function Investigator({ copy, st }: { copy: InvCopy; st: { x: number; y: number; h: number; open: boolean; seen: boolean } }) {
+  const [host, setHost] = useState<HTMLElement | null>(null), [open, setOpen] = useState(false), btn = useRef<HTMLButtonElement>(null), pad = useRef<HTMLDivElement>(null);
+  useEffect(() => { setHost(document.querySelector<HTMLElement>(`[data-stage="${ID}"] .cam`)); }, []);
+  useEffect(() => { if (!host) return; let f = 0; const tick = () => { const b = btn.current; if (b) { const w = Math.max(44, st.h * 0.5), h = Math.max(44, st.h);
+      b.hidden = !st.seen; b.style.transform = `translate(${(st.x - w / 2).toFixed(1)}px, ${(st.y - h).toFixed(1)}px)`; b.style.width = `${w.toFixed(1)}px`; b.style.height = `${h.toFixed(1)}px`; b.style.zIndex = String(Math.round(st.y));
+      const n = pad.current; if (n) { n.style.left = `${(st.x - 20).toFixed(1)}px`; n.style.top = `${(st.y - h).toFixed(1)}px`; } }
+    f = requestAnimationFrame(tick); }; tick(); return () => cancelAnimationFrame(f); }, [host, st]);
+  useEffect(() => { st.open = open; if (!open) return; pad.current?.focus({ preventScroll: true });
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus({ preventScroll: true }); } }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc); }, [open, st]);
+  if (!host) return null;
+  return createPortal(<div className="inv">
+    <button ref={btn} className="investigator" hidden aria-expanded={open} aria-controls="artc-notebook" aria-label={copy.label} onClick={() => setOpen(!open)} />
+    <div ref={pad} id="artc-notebook" className="notebook" role="group" aria-label="The Investigator's notebook" tabIndex={-1} hidden={!open}>
+      <p className="nb-find"><Segs s={copy.finding} /> <span className="nb-cls">{copy.cls}</span></p>
+      {copy.finding.map((x, i) => (typeof x === 'string' ? null : <Source key={i} f={x} />))}
+      <p className="nb-link"><a href={copy.link.href}>{copy.link.text}</a></p>
+      <button className="nb-close" onClick={() => { setOpen(false); btn.current?.focus({ preventScroll: true }); }} aria-label={copy.close}>&times;</button>
+    </div>
+  </div>, host);
+}

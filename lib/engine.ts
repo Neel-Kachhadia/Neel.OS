@@ -485,7 +485,7 @@ class Engine {
     { const p = s.tex.rev ? this.flipOf(s.scene).p : 0, R = Math.min(r.width, r.height) * (0.05 + 0.09 * Math.sin(Math.PI * Math.min(1, Math.max(0, p)))); u.uFlip.value = [p, Math.max(14, R), p > 0.0005 ? 1 : 0, 0]; u.uT.value = performance.now() / 1000; }
     u.tSprS.value = spr ? s.tex.sprS : this.empty; u.tSprR.value = spr ? s.tex.sprR : this.empty; u.uHasSpr.value = spr ? 1 : 0; u.uHasMid.value = s.tex.mid ? 1 : 0;
     u.uMap.value = s.uMap; u.uCFar.value = s.cam.c.far; u.uCMid.value = s.cam.c.mid; u.uCFront.value = s.cam.c.front; u.uCFore.value = s.cam.c.fore;
-    u.uPaint.value = this.rm || s.iris < 0 ? 1 : Math.min(1, s.iris * 1.25); u.uLamp.value = [0, 0, 170, 0]; // (the old lamp's warmth on empty areas: off; the warm light is the people's alone, lib/feel) u.uStage.value = [r.width, r.height];
+    u.uPaint.value = this.rm || s.iris < 0 ? 1 : Math.min(1, s.iris * 1.25); u.uLamp.value = [0, 0, 170, 0]; u.uStage.value = [r.width, r.height]; // (the old lamp's warmth on empty areas: off; the warm light is the people's alone, lib/feel)
     this.fx?.draw(s, r, u, this.feel.has(s.scene) && !this.rm);
     gl.viewport(Math.round(r.left * dpr), Math.round((innerHeight - r.bottom) * dpr), Math.round(r.width * dpr), Math.round(r.height * dpr));
     this.mesh!.draw();

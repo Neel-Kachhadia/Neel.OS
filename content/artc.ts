@@ -26,6 +26,21 @@ const attempts = part('artc.attempts', 'at most two active attempts and three to
 export const artc = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
   alt: 'Painted street scene: the Central Telegraph Exchange, its rooftop hoarding reading “Telegrams · Trunk calls · Day & night”, with three counters, A1, A2 and A3, under striped awnings. A queue waits at A2 and runs out across the pavement; a news stand, a lamp post and a bicycle stand in the foreground.',
+  // Then / Now (two-stories): one line for each story, announced as the page turns, and Story 2's handwritten note. [DRAFT] in
+  // COPY_REVIEW.md; they say what the README says (a backup request after a wait, the first answer kept, the other cancelled if it can be)
+  now: {
+    then: '1950s Bombay: the Central Telegraph Exchange, a queue at counter A2.',
+    now: 'Mumbai today: the same building is a row of food kitchens. One office worker ordered the same meal from two apps because one kitchen was slow; the first rider to arrive wins, and the other order is cancelled if it can be.',
+    note: 'Ask twice, keep the first answer.',
+  },
+  // the Investigator's notebook (lib/cast-artc): one finding, one real figure (its class in the README's words), the case file. [DRAFT]
+  investigator: {
+    label: 'The Investigator: open his notebook',
+    finding: ['With A2 slowed, a copy sent after a short wait kept the slowest requests (p99) to ', hedged, '.'] as Seg[],
+    cls: 'one exploratory trial',
+    link: { href: '#artc-how', text: 'Read the case file ↓' },
+    close: 'Close the notebook',
+  },
   caseNo: 'Case No. 1',
   question: ['Who held up', 'request #4,812?'],
   headline: 'Traffic that routes around trouble',
