@@ -26,6 +26,7 @@ test('the key words of a caption: the longest run of figures and capitals', () =
 });
 
 test('the warm light: the room opts in, no lamp ring over it, and hovering an object never X-rays it; a click does', async ({ page }) => {
+  test.setTimeout(process.env.CI ? 120000 : 60000); // (CI's software GL runs this room at a frame or two a second)
   test.skip((page.viewportSize()?.width ?? 0) < 500, 'a mouse');
   await open(page);
   await expect(page.locator(stage)).toHaveAttribute('data-feel', '');
@@ -50,17 +51,17 @@ test('the tilt: with the pointer to a corner the room turns toward it in perspec
 });
 
 test('the order: a close-up of his hand as he signals, its words read out; Esc puts it away; the caption inks its key words', async ({ page }) => {
-  test.setTimeout(120000); // (an order's caption can take up to 24 s: it waits for the board)
+  test.setTimeout(process.env.CI ? 240000 : 120000); // (an order's caption can take up to 24 s: it waits for the board; CI's software GL is slow)
   await open(page);
   const phone = (page.viewportSize()?.width ?? 1440) < 500, who = page.locator('#bharatterminal .cast-who[data-id="10"]');
   await who.scrollIntoViewIfNeeded(); if (phone) await who.tap({ force: true }); else await who.click({ force: true });
   const slip = page.getByRole('dialog', { name: bt.cast.slip.title }); await expect(slip).toBeVisible();
   await slip.getByRole('button', { name: bt.cast.slip.give }).focus(); await page.keyboard.press('Enter'); // (on a phone the room's own panel lies under the slip's foot)
-  const panel = page.locator('.cast-panel'); await expect(panel).toBeVisible({ timeout: 8000 });
+  const panel = page.locator('.cast-panel'); await expect(panel).toBeVisible({ timeout: 30000 }); // (the scene's clock moves at most 0.1 s a frame: at CI's frame or two a second it reaches the close-up ~16 s in)
   await expect(panel.locator('figcaption')).toContainText(bt.cast.panel!.text.split(':')[0]);
   await expect(page.locator('#bharatterminal .cast-say')).toContainText(bt.cast.panel!.text.split(':')[0]);
   if (!phone) { await page.keyboard.press('Escape'); await expect(panel).toHaveCount(0); }
-  const cap = page.locator('#bharatterminal .cast-cap'); await expect(cap).toBeVisible({ timeout: 30000 });
+  const cap = page.locator('#bharatterminal .cast-cap'); await expect(cap).toBeVisible({ timeout: 60000 });
   const key = cap.locator('mark.narr-key'); await expect(key).toHaveText(/\d/); await expect(key).toHaveAttribute('data-on', 'true', { timeout: 4000 });
 });
 

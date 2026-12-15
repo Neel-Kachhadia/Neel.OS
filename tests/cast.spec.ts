@@ -20,7 +20,7 @@ async function open(page: Page, tier = 'high') {
   await page.waitForFunction(() => !!(window as W).__cast, null, { timeout: 30000 });
   await page.mouse.move(4, 300); await page.mouse.wheel(0, 1); // the first interaction starts the scene's GL
   await expect.poll(() => brokers(page).count(), { timeout: 15000 }).toBeGreaterThan(10);
-  await expect.poll(async () => (await brokers(page).first().boundingBox())?.y ?? -1, { message: 'placed over their figures' }).toBeGreaterThan(0);
+  await expect.poll(async () => (await brokers(page).first().boundingBox())?.y ?? -1, { message: 'placed over their figures', timeout: 15000 }).toBeGreaterThan(0);
   home = await page.evaluate(() => scrollY);
 }
 /** Back to the ring, as it stood when opened (after using the room's controls below it). */
@@ -157,7 +157,7 @@ test('the order played: matching hand signs, the deal on the board (a buy up, a 
   await expect.poll(() => page.evaluate((i) => (window as W & { __signs?: Record<number, string> }).__signs![i] ?? null, id), { timeout: 15000 }).toBe('out 3');
   // presses during the scene are ignored
   await brokers(page).nth(0).dispatchEvent('click'); await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
+  await expect.poll(() => busy(page), { timeout: 60000 }).toBe(false);
   const cap = page.locator('#bharatterminal .cast-cap');
   await expect(cap).toContainText('Your sell of 500 A.C.C.'); await expect(cap).toContainText('so the board moved');
   await expect(cap.getByRole('link', { name: bt.cast.link.text })).toHaveAttribute('href', bt.cast.link.href);
@@ -168,7 +168,7 @@ test('the order played: matching hand signs, the deal on the board (a buy up, a 
   // replayed, by keyboard: a buy of 50 TISCO (off the feed), a quarter up
   const t0 = await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown);
   await order(page, { scrip: 'TISCO', side: 'Buy', qty: '50' }, 'keyboard');
-  await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
+  await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 60000 }).toBe(false);
   await expect(cap).toContainText('Your buy of 50 TISCO came through the feed');
   l = await deal(); expect(l.price! - l.from!).toBeCloseTo(0.25); expect(Math.abs(l.from! - +t0!.replace(/,/g, ''))).toBeLessThan(5);
   expect(await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown)).toBe(fmt(l.price!));
@@ -181,7 +181,7 @@ test('the feed cut: the deal is struck, and TISCO\'s row stays blank; the captio
   await page.getByRole('button', { name: bt.controls.cut }).click();
   await expect.poll(() => page.evaluate(() => (window as W).__btBoard!.tiles[1].shown), { timeout: 40000 }).toBeNull();
   await order(page, { scrip: 'TISCO', side: 'Buy', qty: '1,000' });
-  await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 35000 }).toBe(false);
+  await expect.poll(() => busy(page)).toBe(true); await expect.poll(() => busy(page), { timeout: 60000 }).toBe(false);
   await expect(page.locator('#bharatterminal .cast-cap')).toContainText('Your buy of 1,000 TISCO was struck, but the feed is cut');
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => (window as W).__btBoard!.tiles[1].shown)).toBeNull();
