@@ -73,8 +73,8 @@ function Live({ id, children }: { id: string; children: ReactNode }) {
   // the visitor's own event hydrated the room (React does so synchronously), the give-back waits until React has finished that event
   useLayoutEffect(() => {
     log.live[id] = performance.now();
-    // every room has the warm light (lib/feel, loaded with the first room, never on first load)
-    if ((ROOMS as readonly string[]).includes(id)) import('./feel').then((f) => f.install(id));
+    // the feel (the people's warm light, the tilt) loads as the room comes on screen, never with the first load
+    if ((ROOMS as readonly string[]).includes(id)) { const el = document.getElementById(id); if (el) { const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); import('./feel').then((f) => f.install(id)); }, { rootMargin: '0px 0px -10% 0px' }); io.observe(el); } } // (an edge touching counts as intersecting)
     const t = typed.get(id), b = held.get(id); typed.delete(id); held.delete(id);
     queueMicrotask(() => { t?.forEach((value, el) => retype({ el, value })); if (b?.isConnected) b.click(); });
     idle(catchUp);

@@ -256,7 +256,7 @@ function Investigator({ copy, st }: { copy: InvCopy; st: { x: number; y: number;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus({ preventScroll: true }); } }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc); }, [open, st]);
   if (!host) return null;
   return createPortal(<div className="inv">
-    <button ref={btn} className="investigator" hidden aria-expanded={open} aria-controls="artc-notebook" aria-label={copy.label} onClick={() => setOpen(!open)} />
+    <button ref={btn} className="investigator" data-person="" hidden aria-expanded={open} aria-controls="artc-notebook" aria-label={copy.label} onClick={() => setOpen(!open)} />
     <div ref={pad} id="artc-notebook" className="notebook" role="group" aria-label="The Investigator's notebook" tabIndex={-1} hidden={!open}>
       <p className="nb-find"><Segs s={copy.finding} /> <span className="nb-cls">{copy.cls}</span></p>
       {copy.finding.map((x, i) => (typeof x === 'string' ? null : <Source key={i} f={x} />))}

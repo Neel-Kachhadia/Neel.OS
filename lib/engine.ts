@@ -145,7 +145,8 @@ class Engine {
   /** prototype-feel: the rooms that opt in, and lib/feel once one loads it (the warm light, the tilt, the hatching; never on first load) */
   feel = new Set<string>(); fx?: Fx;
   setFx(fx: Fx) {
-    this.fx = fx; if (!this.gl || !this.mesh) return; const old = this.program!.uniforms; this.program = this.prog();
+    this.fx = fx; if (!this.gl || !this.mesh) return;
+    if (software(rendererOf(this.gl))) { Object.assign(this.program!.uniforms, fx.uniforms); return; } const old = this.program!.uniforms; this.program = this.prog(); // (a software renderer never gets the feel's shader: no recompile)
     for (const k in old) if (this.program.uniforms[k]) this.program.uniforms[k].value = old[k].value; this.mesh.program = this.program;
   }
   manual = false; phone = typeof window !== 'undefined' ? matchMedia('(max-aspect-ratio: 1/1)') : null; frames: number[] = []; listeners = new Set<(t: Tier) => void>();
@@ -192,11 +193,11 @@ class Engine {
     this.stages.forEach((s) => io.observe(s.el));
     // the page brings the intro's manifest; the rooms' are fetched in idle time (or first by their scene's load)
     idle().then(() => this.stages.forEach((s) => { if (!s.manifest) manifest(s.scene).then((m) => { s.manifest = m; }, () => {}); }));
-    const personOf = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('.cast-who, .investigator') ?? null;
+    const personOf = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('[data-person]') ?? null;
     addEventListener('focusin', (e) => { const p = personOf(e.target); this.person = p && p.matches(':focus-visible') ? p : this.lamp.on ? this.person : null; });
     addEventListener('focusout', () => { if (this.person && !this.person.matches(':hover')) this.person = null; });
     addEventListener('pointermove', (e) => { const touch = e.pointerType === 'touch'; this.lamp = { x: e.clientX, y: e.clientY, on: !touch, touch };
-      if (!touch) { const p = personOf(e.target); if (p || !(document.activeElement as HTMLElement | null)?.matches?.('.cast-who:focus-visible, .investigator:focus-visible')) this.person = p; }
+      if (!touch) { const p = personOf(e.target); if (p || !(document.activeElement as HTMLElement | null)?.matches?.('[data-person]:focus-visible')) this.person = p; }
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { this.lamp.on = false; });
     // Auto never goes above Reduced when the OS asks for reduced motion; a tier the visitor picks is honoured
@@ -282,7 +283,7 @@ class Engine {
     // Story 2 (under the page) with the room, as one layer (its live people are drawn by the room's painter); without WebGL, its pictures
     // (components/Painting NowStill) are given their sources now, never on first load
     const layersP = gpu ? Promise.all([...bins, vr.reveal.filter((l) => !l.still)].map((ls) => Promise.all(ls.map((l) => loadImg(url(l.src)))))) : Promise.resolve([]);
-    if (!gpu) s.nowEl?.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.srcset = i.dataset.srcset ?? ''; i.src = i.dataset.src!; i.removeAttribute('data-src'); });
+    // (without WebGL Story 2's pictures load on the first turn: the Still tier's visit stays in its budget)
     void W; void H;
     if (gpu) {
       // surface layers, binned by depth into far / mid / front / fore (each bin composited once); each texture is uploaded in its own idle moment
@@ -475,7 +476,9 @@ class Engine {
   /** The page turn in one room this frame. Without WebGL (Still tier, reduced motion) Story 2's pictures cross-fade instead. */
   flipIn(s: Stage, gpu: boolean) {
     const p = this.flipStep(s.scene); if (gpu || !s.nowEl) return;
-    const on = this.flipOf(s.scene).to === 1; if (on !== ('on' in s.nowEl.dataset)) { if (on) s.nowEl.dataset.on = ''; else delete s.nowEl.dataset.on; } void p;
+    const on = this.flipOf(s.scene).to === 1;
+    if (on) s.nowEl.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((i) => { i.srcset = i.dataset.srcset ?? ''; i.src = i.dataset.src!; i.removeAttribute('data-src'); });
+    if (on !== ('on' in s.nowEl.dataset)) { if (on) s.nowEl.dataset.on = ''; else delete s.nowEl.dataset.on; } void p;
   }
 
   draw(s: Stage, r: DOMRect, spr: boolean) {

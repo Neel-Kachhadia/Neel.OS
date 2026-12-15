@@ -38,7 +38,7 @@ test('reduced motion: Auto resolves to Reduced; Then / Now is a quick cross-fade
   await watch.click(); await expect(watch).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#artc .now-still')).toHaveAttribute('data-on', '');
   await expect(page.locator('#artc .now-still')).toHaveCSS('opacity', '1');
-  await expect(page.locator('#artc .stage [role=status]')).toContainText('Ask twice, keep the first answer');
+  await expect(page.locator('#artc .tn-say')).toContainText('Ask twice, keep the first answer');
 });
 
 test('every case is a painted room now; solo projects say so, the team project credits its team', async ({ page }) => {

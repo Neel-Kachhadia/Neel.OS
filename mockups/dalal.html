@@ -333,7 +333,7 @@ function newsStand(x, X, Z) {
     for (let l = 0; l < 3; l++) edge(x, fs(F, u0 + .03, v0 + .04 + l * .04), fs(F, u0 + .17 - (l ? .05 : 0), v0 + .04 + l * .04), l ? K.ink : K.oxblood, l ? 1 : 1.8, .8); }
   paint(x, fq(F, .08, .72, .92, .86), flat(K.oxblood), { dens: 5, cell: 2 }); faceText(x, F, .1, .72, .9, .86, 'समाचार · NEWS', K.paper, BODY, .7);
   ANCH.kiosk = [...pt(fs(F, .41, .29)), Math.round(Math.hypot(...[0, 1].map((i) => fs(F, .46, 0)[i] - fs(F, .29, 0)[i])) * 10) / 10]; // the paper that lifts off (centre, width px)
-  const [hx, hy] = cam.P([X + 1.9, 0, Z + .2]), hh = hy - cam.P([X + 1.9, 1.3 * STYLE, Z + .2])[1];
+  const [hx, hy] = cam.P([X + 1.9, 0, Z + .2]), hh = hy - cam.P([X + 1.9, 1.62 * STYLE, Z + .2])[1];
   // the vendor, reading his own paper beside the stand (a live person where the site draws people: lib/people)
   const vsp = { kind: 'kurta', pose: 'read', face: -1, light: 'side', skin: SKIN[1], cloth: mix(K.paper, K.celadon, .2), role: 'vendor' };
   if (EXPORT && SCENE === 'artc') figAnchor(hx, hy, hh * 1.05, vsp); else figure(x, hx, hy, hh * 1.05, vsp);

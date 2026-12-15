@@ -55,7 +55,7 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
       const cr = castR.current, turned = engine.turned('artc'), drawn = !!cr; // (the illustrated people come with the cast's chunk)
       // Story 1's people unless the page is fully turned; Story 2's (in the reveal) only while it shows
       if (turned < 1) { cr?.begin(sx, A, P, k, dt, now);
-        crowd(sx, A.people as Anchor[], P, k, now, (a, i) => { const o = { ...room(a, i), ...(drawn ? { drawn: true, id: 'artc.' + i, dt } : {}) }; return cr ? cr.each(a, i, o) : o; }, drawn ? undefined : A.figures as Figs);
+        crowd(sx, A.people as Anchor[], P, k, now, (a, i) => { const o = { ...room(a, i), ...(drawn ? { drawn: true, id: 'artc.' + i, dt } : {}) }; return cr ? cr.each(a, i, o) : o; }, A.figures as Figs);
         cr?.front(sx); }
       const S2 = (A.now as { people?: Anchor[] } | undefined)?.people;
       if (turned > 0 && S2 && cr) cr.now(rx, S2, P, k, dt, now);

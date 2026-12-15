@@ -485,7 +485,7 @@ a.plate { text-decoration: none; }
 .tn-watch[aria-pressed=true] .tn-hand { transform: translateY(-100%) rotate(140deg); }
 .tn-years { font: 600 15px/1 var(--body); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .tn-years b { font-weight: 500; opacity: .62; } .tn-years b.on { font-weight: 700; opacity: 1; }
-.tn-corner { position: absolute; z-index: 3; right: 0; bottom: 0; width: 76px; height: 76px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+.tn-corner { position: absolute; z-index: 3; right: 0; bottom: 4px; width: 76px; height: 76px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
 .tn-corner:active { cursor: grabbing; }
 /* the fold: the page's paper back, lifted at its corner, its shadow on the scene below */
 .tn-corner span { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; background: #E2D8BC; clip-path: polygon(0 100%, 100% 0, 100% 100%); box-shadow: inset 2px 2px 0 var(--ink); filter: drop-shadow(-3px -3px 0 rgba(10, 20, 16, .35)); /* the page's back, flat, its fold inked */ transition: width .25s var(--stamp), height .25s var(--stamp); }
