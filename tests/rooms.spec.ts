@@ -54,17 +54,19 @@ test('scrolling through: each room is live before its iris opens; islands hydrat
 });
 
 test('jumps: the room goes live first, and a control pressed right after a Cases jump works', async ({ page }) => {
+  test.setTimeout(60000 * SLOW);
   await watchIris(page);
   await page.goto('/#kavachpay');
   await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('kavachpay')!).getPropertyValue('--iris')))).toBe(1);
   expect(await early(page)).toEqual([]);
   await page.goto('/'); await page.waitForFunction(() => 'artc' in ((window as any).__rooms?.live ?? {}));
-  // the room's code held back 1.5 s on the network, so the press lands before the room is live: it is held, then pressed
-  await page.route('**/_next/static/chunks/**', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
+  // the room's code held back on the network (4 s, longer on CI: its idle prefetch may already be on its way when the jump starts), so
+  // the press lands before the room is live: it is held, then pressed
+  await page.route('**/_next/static/chunks/**', async (r) => { await new Promise((ok) => setTimeout(ok, 4000 * SLOW)); await r.continue(); });
   await page.locator('.menu summary').click(); await page.locator('.menu a[href="/#fleetright"]').click();
   await page.locator('#fleetright').getByRole('button', { name: /Close floor 3/ }).click();
   expect(await page.evaluate(() => 'fleetright' in (window as any).__rooms.live), 'pressed before the room was live').toBe(false);
-  await expect(page.locator('#fleetright').getByRole('button', { name: /Reopen floor 3/ })).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('#fleetright').getByRole('button', { name: /Reopen floor 3/ })).toBeVisible({ timeout: 10000 + 8000 * SLOW });
   await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('fleetright')!).getPropertyValue('--iris')))).toBe(1);
   expect(await early(page)).toEqual([]);
 });

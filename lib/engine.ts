@@ -138,7 +138,6 @@ class Engine {
    * snaps it back from there. Rooms keep their side while the visitor stays on the page; every room starts in the 1950s.
    */
   flips = new Map<string, { to: 0 | 1; from: number; t0: number; p: number; drag: number | null }>();
-  flipListeners = new Set<(scene: string, now: boolean) => void>();
   scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0;
   /** prototype-feel: the rooms that opt in, and lib/feel once one loads it (the warm light, the tilt, the hatching; never on first load) */
   feel = new Set<string>(); fx?: Fx;
@@ -156,26 +155,12 @@ class Engine {
 
   setPainter(scene: string, p: Painter | null) { if (p) this.painters.set(scene, p); else this.painters.delete(scene); }
   /** Whether a room has its Story 2 (its manifest names one). */
-  hasNow(scene: string) { const s = this.stages.find((x) => x.scene === scene); const m = s?.manifest ?? null; return !!m && m.variants.desktop.reveal.length > 0; }
   flipOf(scene: string) { let f = this.flips.get(scene); if (!f) { f = { to: 0, from: 0, t0: -1e9, p: 0, drag: null }; this.flips.set(scene, f); } return f; }
   /** Which side a room shows (the side it is turning to). */
   isNow(scene: string) { return this.flipOf(scene).to === 1; }
   /** How far the page is turned, 0..1 (painters draw the live people of whichever side shows: both only while it turns). */
   turned(scene: string) { return this.flipOf(scene).p; }
-  /** Turn a room's page to `now` (Mumbai today) or back; listeners hear it (the watch, the corner, the announcement). */
-  setNow(scene: string, now: boolean) {
-    const f = this.flipOf(scene), to = now ? 1 : 0; if (f.to === to && f.drag === null) return;
-    f.from = f.p; f.to = to; f.t0 = performance.now(); f.drag = null; if (now) visit.revealed(scene, 'now');
-    this.flipListeners.forEach((cb) => cb(scene, now));
-  }
-  /** A drag of the page corner: `p` 0..1 while dragging, then null to let go (completes past a third of the way, else snaps back). */
-  dragFlip(scene: string, p: number | null) {
-    const f = this.flipOf(scene);
-    if (p !== null) { f.drag = Math.max(0, Math.min(1, p)); f.p = f.drag; return; }
-    if (f.drag === null) return; const was = f.to, d = f.drag; f.drag = null; f.from = d; f.t0 = performance.now();
-    f.to = (was === 0 ? d > 0.33 : d > 0.67) ? 1 : 0; if (f.to !== was) { if (f.to) visit.revealed(scene, 'now'); this.flipListeners.forEach((cb) => cb(scene, f.to === 1)); }
-  }
-  onFlip(cb: (scene: string, now: boolean) => void) { this.flipListeners.add(cb); return () => this.flipListeners.delete(cb); }
+  // (turning it, by the watch, the corner or a drag: components/ThenNow, its own chunk)
   /** The page's turn this frame: eased in and out over ~1.05 s, by distance (a drag let go part way takes the rest of the time). */
   flipStep(scene: string) {
     const f = this.flipOf(scene); if (f.drag !== null) return f.p;
