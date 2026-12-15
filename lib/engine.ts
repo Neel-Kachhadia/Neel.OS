@@ -206,7 +206,8 @@ class Engine {
 
   /** The program: the shader, with lib/feel's additions once a room has loaded it. */
   prog() {
-    const g = this.fx?.glsl, frag = g ? FRAG.replace('//<decl>', g.decl).replace('//<uv>', g.uv).replace('//<col>', g.col) : FRAG;
+    // (never on a software renderer: there the feel is off, and its additions, though never run, still slowed every pixel)
+    const g = this.gl && !software(rendererOf(this.gl)) ? this.fx?.glsl : undefined, frag = g ? FRAG.replace('//<decl>', g.decl).replace('//<uv>', g.uv).replace('//<col>', g.col) : FRAG;
     return new Program(this.gl as never, { vertex: VERT, fragment: frag, uniforms: {
         tFar: { value: this.empty }, tMid: { value: this.empty }, tFront: { value: this.empty }, tFore: { value: this.empty }, tRev: { value: this.empty }, tMask: { value: this.empty }, tSprS: { value: this.empty }, tSprR: { value: this.empty },
         uMap: { value: [0, 0, 1, 1] }, uCFar: { value: [0.5, 0.5, 1] }, uCMid: { value: [0.5, 0.5, 1] }, uCFront: { value: [0.5, 0.5, 1] }, uCFore: { value: [0.5, 0.5, 1] }, uE: { value: [0, 0, 0, 0] }, uO01: { value: [0, 0, 0, 0] }, uO23: { value: [0, 0, 0, 0] }, uLamp: { value: [0, 0, 1, 0] },
