@@ -251,7 +251,7 @@ function castShadow(x, X, Z, hm, col, al, wM = .5, clipZ) {
 function figAnchor(fx, fy, h, sp) {
   const r1 = (v) => Math.round(v * 10) / 10;
   cast.x.save(); if (sp.clip) { cast.x.beginPath(); cast.x.rect(0, 0, W, sp.clip); cast.x.clip(); } figure(cast.x, fx, fy, h, sp); cast.x.restore();
-  (ANCH.people ||= []).push({ x: r1(fx), y: r1(fy), h: r1(h), kind: sp.kind || 'kurta', pose: sp.pose || 'stand', face: sp.face || 1, cloth: hex(sp.cloth ?? K.paper), cloth2: hex(sp.cloth2 ?? K.teal), skin: sp.skin || SKIN[0], ...(sp.clip ? { clip: r1(sp.clip) } : {}), ...(sp.role ? { role: sp.role } : {}) });
+  (ANCH.people ||= []).push({ x: r1(fx), y: r1(fy), h: r1(h), kind: sp.kind || 'kurta', pose: sp.pose || 'stand', face: sp.face || 1, cloth: hex(sp.cloth ?? K.paper), cloth2: hex(sp.cloth2 ?? K.teal), skin: sp.skin || SKIN[0], ...(sp.clip ? { clip: r1(sp.clip) } : {}), ...(sp.grip ? { grip: sp.grip.map(r1) } : {}), ...(sp.role ? { role: sp.role } : {}) });
 }
 const STYLE = 1.35; // poster licence: people a third larger than life, so they read as people
 function placeFig(x, X, Z, hm, sp, shadow) {
@@ -304,15 +304,39 @@ function streetLight(x, X, Z) {
   paint(x, [[ax - w * 3, ay - w * .2], [ax + w * 1.2, ay - w * .4], [ax + w * 1.2, ay + w * .9], [ax - w * 3, ay + w * 1.1]], flat(mix(K.teal, K.ink, .4)), { dens: 5, cell: 2 });
   paint(x, [[ax - w * 2.6, ay + w * 1.05], [ax + w * .9, ay + w * .85], [ax + w * .9, ay + w * 1.3], [ax - w * 2.6, ay + w * 1.5]], flat(mix(K.paper, '#FFFFFF', .4)), { dens: 5, cell: 2 });
 }
-// a parked scooter (generic, no marks): two small wheels, a step-through body, a seat, handlebars
-function scooter(x, fx, fy, h, fc) {
-  const P = ([u, v]) => [fx + u * h * fc, fy - v * h], lw = Math.max(1.2, h * .013), body = mix(K.oxblood, K.ink, .15);
-  x.save(); x.lineWidth = lw; x.strokeStyle = css(K.ink);
-  [[-.3, .12], [.34, .12]].forEach((c) => { const [a, b] = P(c); x.fillStyle = css(K.ink); x.beginPath(); x.ellipse(a, b, .12 * h, .12 * h, 0, 0, 7); x.fill(); x.fillStyle = css(mix(K.paper, K.celadon, .4)); x.beginPath(); x.ellipse(a, b, .05 * h, .05 * h, 0, 0, 7); x.fill(); });
-  const poly = (pts, c) => { x.fillStyle = css(c); x.beginPath(); pts.map(P).forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); x.stroke(); };
-  poly([[-.42, .2], [-.05, .2], [.06, .26], [.3, .3], [.33, .5], [.26, .52], [.2, .32], [.0, .34], [-.12, .44], [-.44, .42]], body);
-  poly([[-.38, .44], [-.08, .44], [-.06, .49], [-.36, .5]], K.ink);
-  x.beginPath(); [[.27, .5], [.26, .7], [.18, .72], [.36, .7]].map(P).forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); x.restore();
+// a scooter (generic, no marks): side on, facing `fc`; small wheels with tyres, a rounded rear cowl, the floorboard, the leg shield
+// rising to the headset, the front mudguard, seat, handlebars, headlamp and mirror; ink outline, a flat shade on the lower half
+function scooter(x, fx, fy, h, fc, col = mix(K.oxblood, K.ink, .1)) {
+  const P = ([u, v]) => [fx + u * h * fc, fy - v * h], lw = Math.max(1.2, h * .012), shade = mix(col, K.ink, .38), hi = mix(col, K.paper, .35);
+  const smooth = (pts) => { const q = pts.map(P), n = q.length; x.beginPath(); const m = (i) => [(q[i % n][0] + q[(i + 1) % n][0]) / 2, (q[i % n][1] + q[(i + 1) % n][1]) / 2]; x.moveTo(...m(n - 1)); for (let i = 0; i < n; i++) x.quadraticCurveTo(q[i][0], q[i][1], ...m(i)); x.closePath(); };
+  const shape = (pts, c, line = true) => { smooth(pts); x.fillStyle = css(c); x.fill(); if (line) x.stroke(); };
+  x.save(); x.lineWidth = lw; x.strokeStyle = css(K.ink); x.lineJoin = 'round'; x.lineCap = 'round';
+  // the ground shadow, then the wheels: tyre, rim, hub
+  x.fillStyle = css(K.ink, .25); x.beginPath(); x.ellipse(fx + .03 * h * fc, fy, .5 * h, .035 * h, 0, 0, 7); x.fill();
+  for (const [u, v] of [[-.3, .11], [.36, .11]]) { const [a, b] = P([u, v]); x.fillStyle = css(K.ink); x.beginPath(); x.arc(a, b, .11 * h, 0, 7); x.fill();
+    x.fillStyle = css(mix(K.paper, K.celadon, .35)); x.beginPath(); x.arc(a, b, .062 * h, 0, 7); x.fill(); x.stroke(); x.fillStyle = css(shade); x.beginPath(); x.arc(a, b, .022 * h, 0, 7); x.fill(); }
+  // the front fork and mudguard
+  x.beginPath(); x.moveTo(...P([.3, .5])); x.lineTo(...P([.36, .11])); x.stroke();
+  shape([[.22, .2], [.3, .25], [.42, .24], [.49, .17], [.46, .15], [.4, .2], [.3, .2]], col);
+  // the rear cowl over the engine and wheel, the floorboard, the leg shield up to the headset
+  shape([[-.5, .2], [-.5, .32], [-.42, .44], [-.2, .47], [-.04, .44], [.0, .3], [.02, .22], [.22, .22], [.27, .34], [.29, .5], [.3, .64], [.36, .64], [.36, .5], [.33, .3], [.26, .16], [.02, .15], [-.12, .15], [-.3, .25], [-.42, .19]], col);
+  // the shade: the cowl's lower half and the shield's inside edge (one flat ink), a highlight along the top
+  shape([[-.49, .22], [-.44, .3], [-.3, .33], [-.12, .3], [-.03, .24], [.02, .17], [-.12, .16], [-.3, .25], [-.42, .2]], shade, false);
+  shape([[.25, .23], [.28, .36], [.3, .55], [.32, .55], [.3, .36], [.27, .22]], shade, false);
+  x.strokeStyle = css(hi); x.beginPath(); x.moveTo(...P([-.44, .41])); x.quadraticCurveTo(...P([-.3, .47]), ...P([-.1, .45])); x.stroke(); x.strokeStyle = css(K.ink);
+  // a few strokes of hatching along the cowl's curve, the floorboard's ribs
+  for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(...P([-.44 + i * .05, .25 - i * .005])); x.lineTo(...P([-.4 + i * .05, .3 - i * .005])); x.lineWidth = lw * .5; x.stroke(); }
+  for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(...P([.05 + i * .055, .225])); x.lineTo(...P([.08 + i * .055, .225])); x.stroke(); } x.lineWidth = lw;
+  // the seat, the tail lamp
+  shape([[-.44, .46], [-.4, .52], [-.1, .53], [-.05, .49], [-.08, .45], [-.42, .44]], mix(K.ink, K.teal, .2));
+  shape([[-.52, .3], [-.5, .35], [-.47, .34], [-.48, .29]], mix(K.oxblood, K.paper, .2));
+  // the headset, the handlebars and grips, the headlamp, the mirror on its stalk
+  shape([[.27, .63], [.28, .7], [.4, .71], [.41, .64]], col);
+  x.lineWidth = lw * 1.4; x.beginPath(); x.moveTo(...P([.24, .72])); x.lineTo(...P([.42, .73])); x.stroke(); x.lineWidth = lw;
+  shape([[.4, .63], [.44, .66], [.44, .7], [.4, .71]], mix(K.paper, '#FFFFFF', .3));
+  x.beginPath(); x.moveTo(...P([.3, .72])); x.lineTo(...P([.27, .84])); x.stroke(); shape([[.24, .83], [.25, .87], [.3, .87], [.3, .83]], mix(K.celadon, K.paper, .4));
+  x.restore();
+  return { grip: P([.28, .72]), sit: P([-.1, 0]) }; // a seated person's feet line is the ground under the seat (lib/people: the pelvis at .47 of his height)
 }
 function signBoard(x, F, o = {}) {
   const { posts, chains, face = mix(K.teal, K.ink, .45), frame = mix(K.brass, K.paper, .2) } = o;
@@ -323,19 +347,32 @@ function signBoard(x, F, o = {}) {
   const inner = fq(F, .025, .06, .975, .94); inner.forEach((pt0, i) => edge(x, pt0, inner[(i + 1) % 4], mix(frame, K.ink, .3), 1.2, .8));
   ANCH.title = fq(F, .04, .08, .96, .92).map(pt); signAt(x, q);
 }
+// today the same kiosk sells phone recharges and snacks: packets hung in strips along the top, phone covers and chargers on the board,
+// a lettered sign (generic: no brands). [DRAFT] COPY_REVIEW.md: stall.artc
+function nowStall(x, F) {
+  const cols = [K.oxblood, K.ticker, mix(K.brass, K.paper, .2), mix(K.teal, K.paper, .2), mix(K.oxblood, K.brass, .5)];
+  for (let c = 0; c < 9; c++) for (let r = 0; r < 3; r++) { const u0 = .05 + c * .1, v0 = .45 + r * .085; paint(x, fq(F, u0, v0, u0 + .08, v0 + .075), flat(cols[(c * 2 + r) % cols.length]), { dens: 5, cell: 2, len: 3 });
+    edge(x, fs(F, u0 + .02, v0 + .05), fs(F, u0 + .06, v0 + .05), mix(K.paper, '#FFFFFF', .3), 1, .8); }
+  edge(x, fs(F, .04, .705), fs(F, .96, .705), K.ink, 1.4, .9); // the wire the strips hang from
+  for (let c = 0; c < 6; c++) { const u0 = .07 + c * .15; paint(x, fq(F, u0, .1, u0 + .08, .34), flat(c % 2 ? mix(K.ink, K.teal, .3) : mix(K.teal, K.ink, .15)), { dens: 5, cell: 2 });
+    paint(x, fq(F, u0 + .015, .14, u0 + .065, .3), flat(mix(K.celadon, K.paper, .3)), { dens: 5, cell: 2 });
+    edge(x, fs(F, u0 + .1, .34), fs(F, u0 + .12, .18), K.ink, 1, .8); }
+  paint(x, fq(F, .08, .76, .92, .9), flat(K.ticker), { dens: 5, cell: 2 }); faceText(x, F, .1, .76, .9, .9, 'रिचार्ज · RECHARGE', K.paper, BODY, .7);
+}
 // a newspaper stand: a wooden kiosk, papers pegged across the front, a tin roof, a hawker on his stool
 function newsStand(x, X, Z) {
   const K0 = box(X, X + 1.5, 0, 2.1, Z, Z + .8), F = K0.front, wood = mix(K.brass, K.ink, .35), woodHi = mix(K.brass, K.paper, .25);
   face(x, F, wood, woodHi, { L: .8, grad: .5 }); if (seen(K0.left)) face(x, K0.left, mix(wood, K.ink, .3), wood, { ax: 'u', L: .2 }); if (seen(K0.right)) face(x, K0.right, mix(wood, K.ink, .3), wood, { ax: 'u', L: .2 });
   paint(x, wp([[X - .25, 2.35, Z - .35], [X + 1.75, 2.35, Z - .35], [X + 1.75, 2.1, Z + .9], [X - .25, 2.1, Z + .9]]), flat(mix(K.teal, K.ink, .25)), { dens: 6, cell: 2, dir: axis(F, 'u') });
   edge(x, cam.P([X - .25, 2.35, Z - .35]), cam.P([X + 1.75, 2.35, Z - .35]), mix(K.paper, K.teal, .3), 2, .9);
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const u0 = .06 + c * .23, v0 = .1 + r * .2, q = fq(F, u0, v0, u0 + .2, v0 + .17); paint(x, q, flat(mix(K.paper, K.celadon, R(0, .35))), { dens: 5, cell: 2, len: 3 });
+  if (ERA !== 'now') for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const u0 = .06 + c * .23, v0 = .1 + r * .2, q = fq(F, u0, v0, u0 + .2, v0 + .17); paint(x, q, flat(mix(K.paper, K.celadon, R(0, .35))), { dens: 5, cell: 2, len: 3 });
     for (let l = 0; l < 3; l++) edge(x, fs(F, u0 + .03, v0 + .04 + l * .04), fs(F, u0 + .17 - (l ? .05 : 0), v0 + .04 + l * .04), l ? K.ink : K.oxblood, l ? 1 : 1.8, .8); }
-  paint(x, fq(F, .08, .72, .92, .86), flat(K.oxblood), { dens: 5, cell: 2 }); faceText(x, F, .1, .72, .9, .86, 'समाचार · NEWS', K.paper, BODY, .7);
+  if (ERA === 'now') nowStall(x, F); else { paint(x, fq(F, .08, .72, .92, .86), flat(K.oxblood), { dens: 5, cell: 2 }); faceText(x, F, .1, .72, .9, .86, 'समाचार · NEWS', K.paper, BODY, .7); }
   ANCH.kiosk = [...pt(fs(F, .41, .29)), Math.round(Math.hypot(...[0, 1].map((i) => fs(F, .46, 0)[i] - fs(F, .29, 0)[i])) * 10) / 10]; // the paper that lifts off (centre, width px)
   const [hx, hy] = cam.P([X + 1.9, 0, Z + .2]), hh = hy - cam.P([X + 1.9, 1.62 * STYLE, Z + .2])[1];
   // the vendor, reading his own paper beside the stand (a live person where the site draws people: lib/people)
-  const vsp = { kind: 'kurta', pose: 'read', face: -1, light: 'side', skin: SKIN[1], cloth: mix(K.paper, K.celadon, .2), role: 'vendor' };
+  const vsp = ERA === 'now' ? { kind: 'tee', pose: 'stand', face: -1, light: 'side', skin: SKIN[1], cloth: mix(K.ticker, K.paper, .25), cloth2: mix(K.teal, K.ink, .55), role: 'vendor' }
+    : { kind: 'kurta', pose: 'read', face: -1, light: 'side', skin: SKIN[1], cloth: mix(K.paper, K.celadon, .2), role: 'vendor' };
   if (EXPORT && SCENE === 'artc') figAnchor(hx, hy, hh * 1.05, vsp); else figure(x, hx, hy, hh * 1.05, vsp);
 }
 
@@ -1600,7 +1637,7 @@ function artc() {
   if (NOW) [[QX + .3, 22.3, 1.72, { kind: 'rider', pose: 'stand', face: -1, cloth: K.teal, cloth2: K.ink, skin: SKIN[1], role: 'rider.0' }],
     [QX + 1.4, 21.1, 1.7, { kind: 'rider', pose: 'stand', face: -1, cloth: K.oxblood, cloth2: mix(K.ink, K.teal, .3), skin: SKIN[3], role: 'rider.1' }],
     [QX + 2.4, 19.9, 1.74, { kind: 'rider', pose: 'stand', face: -1, cloth: mix(K.teal, K.ink, .3), cloth2: K.ink, skin: SKIN[0], role: 'rider.2' }],
-    [QX + 4.6, 14.2, 1.7, { kind: 'office', pose: 'stand', face: -1, cloth: mix(K.paper, K.sky, .15), cloth2: mix(K.ink, K.teal, .35), skin: SKIN[2], role: 'office' }],
+    [QX + 1.9, 14.2, 1.7, { kind: 'office', pose: 'stand', face: -1, cloth: mix(K.paper, K.sky, .15), cloth2: mix(K.ink, K.teal, .35), skin: SKIN[2], role: 'office' }],
     [counters[0].X + 3.5, 19.5, 1.62, { kind: 'kurti', pose: 'walk', face: 1, cloth: K.brass, cloth2: mix(K.ink, K.teal, .2), skin: SKIN[3], role: 'walk.a1' }],
     [counters[2].X - 1.6, 17.0, 1.72, { kind: 'rider', pose: 'walk', face: -1, cloth: K.ticker, cloth2: K.ink, skin: SKIN[1], role: 'rider.out' }]]
     .sort((a, b) => b[1] - a[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, { light: 'side', ...sp }, sh));
@@ -1623,7 +1660,10 @@ function artc() {
   if (!NOW) { lampPost(x, LP[0], LP[1], -1);
     { const [bx, by] = cam.P([LP[0] - .9, 0, LP[1] + .15]), bh = by - cam.P([LP[0] - .9, 1.7, LP[1] + .15])[1]; bicycle(x, bx, by, bh, 1, mix(K.ink, K.teal, .2)); } }
   else { streetLight(x, LP[0], LP[1]);
-    { const [bx, by] = cam.P([LP[0] - .9, 0, LP[1] + .15]), bh = by - cam.P([LP[0] - .9, 1.7, LP[1] + .15])[1]; scooter(x, bx, by, bh, 1); }
+    { const [bx, by] = cam.P([LP[0] - .9, 0, LP[1] + .15]), bh = by - cam.P([LP[0] - .9, 1.7, LP[1] + .15])[1]; const sc = scooter(x, bx, by, bh, 1);
+      // its rider, seated, hands on the grips, helmet on, waiting for the street to move (a live person: lib/people)
+      const rsp = { kind: 'rider', pose: 'sit', face: 1, light: 'side', skin: SKIN[2], cloth: mix(K.teal, K.ink, .25), cloth2: mix(K.ink, K.teal, .2), role: 'scooter', grip: sc.grip };
+      if (EXPORT && SCENE === 'artc') figAnchor(sc.sit[0], sc.sit[1], bh * 1.1, rsp); else figure(x, sc.sit[0], sc.sit[1], bh * 1.1, rsp); }
     // the note, handwritten on a slip taped to the street light: [DRAFT] COPY_REVIEW.md: note.artc
     { const [nx, ny] = cam.P([LP[0], 2.2, LP[1]]), sz = PORT ? 15 : Math.max(16, W * .0125), ww = sz * 10.5, hh = sz * 2.9; x.save(); x.translate(Math.min(W - ww - 12, nx - ww * 1.08), ny - hh * (PORT ? 1.7 : 1.9)); x.rotate(-.05);
       x.fillStyle = css(mix(K.paper, '#FFFFFF', .35)); x.fillRect(0, 0, ww, hh); x.strokeStyle = css(K.ink, .8); x.lineWidth = 1.2; x.strokeRect(0, 0, ww, hh);

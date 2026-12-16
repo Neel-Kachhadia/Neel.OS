@@ -246,7 +246,7 @@ export function flutter(x: CanvasRenderingContext2D, X: number, Y: number, w: nu
   x.fillStyle = mark; x.globalAlpha = 0.5; x.fillRect(X - w * 0.3, Y - lift * 0.5, w * 0.5, Math.max(1, h * 0.06)); x.globalAlpha = 1;
 }
 
-export type Anchor = { x: number; y: number; h: number; kind: Who['kind']; pose: Who['pose']; face: number; cloth: string; cloth2: string; skin: string; clip?: number; role?: string; fig?: string };
+export type Anchor = { x: number; y: number; h: number; kind: Who['kind']; pose: Who['pose']; face: number; cloth: string; cloth2: string; skin: string; clip?: number; role?: string; fig?: string; grip?: [number, number] };
 
 /**
  * A painted figure cut-out named in the scene manifest (variant.figures; FIGURE_BRIEF.md): a transparent image, or a strip of

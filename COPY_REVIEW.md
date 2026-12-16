@@ -53,6 +53,7 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 | artc.now.then (announced on turning back) | [DRAFT] 1950s Bombay: the Central Telegraph Exchange, a queue at counter A2. |
 | artc.now.now (announced on turning) | [DRAFT] Mumbai today: the same building is a row of food kitchens. One office worker ordered the same meal from two apps because one kitchen was slow; the first rider to arrive wins, and the other order is cancelled if it can be. |
 | note.artc (handwritten, taped to the street light) | [DRAFT] Ask twice, keep the first answer. |
+| stall.artc (lettered on today's kiosk, replacing समाचार · NEWS; a phone-recharge and snacks stall, no brands) | [DRAFT] रिचार्ज · RECHARGE |
 | slip.artc (pinned in A2's window) | [DRAFT] CANCEL / if it can be |
 | sign.artc.now (the building and the hoarding) | [DRAFT] EXCHANGE KITCHENS / रसोई घर · HOT MEALS · DELIVERED / DAY & NIGHT |
 | sign.artc.now (the three kitchens, invented) | [DRAFT] TIFFIN HOUSE (A1) · TAWA CORNER (A2, the slow one) · THALI POINT (A3) |

@@ -233,6 +233,8 @@ export function createCast({ sim, copy, inv }: { sim: Sim; copy: CastCopy & { li
         if (r === 'rider.out') { const u = ((T / 14) % 1), d = u * 260; Object.assign(o, { box: '#C9B98E', pose: 'walk' as const, gait: 1, dx: d, face: 1, phase: d / (STRIDE * a.h), alpha: Math.min(1, (1 - u) * 5), hold: 'cloth' as const }); }
         if (r === 'office') Object.assign(o, { hold: 'phone' as const, lanyard: '#1F4B55', look: (T % 7) < 1.2 ? -0.8 : 0.2 }); // he glances up at the slow kitchen, then back to the two apps
         if (r === 'walk.a1') { const u = T * 0.22, v = Math.cos(u); Object.assign(o, { dx: Math.sin(u) * 60, face: v > 0 ? 1 : -1, pose: Math.abs(v) > 0.12 ? 'walk' as const : 'stand' as const, gait: Math.min(1, Math.abs(v) * 3), phase: T * 1.15 }); }
+        if (r === 'vendor') Object.assign(o, { hold: 'phone' as const, look: (T % 9) < 1.5 ? 0.6 : -0.2 }); // today's stall keeper, on his phone between customers
+        if (r === 'scooter' && a.grip) Object.assign(o, { seat: false, grip: p(a.grip), lean: 0.12, look: Math.sin(T * 0.3) * 0.4 }); // the rider, hands on the grips
         if (r.startsWith('cook.')) Object.assign(o, { lean: 0.06 * Math.sin(T * 1.3 + i), look: Math.sin(T * 0.4 + i) * 0.5, ...(r === 'cook.A2' ? { pad: C.paper, scribble: 1 } : {}) });
         return o;
       });
