@@ -212,7 +212,7 @@ export function createCast({ sim, copy, inv }: { sim: Sim; copy: CastCopy & { li
 
   /** The Investigator: walks in from the left (the tram's side of the street) the first time the room is drawn and stays between A1
    *  and A2; lamp down, case file under his arm. Pressed: the lamp comes up onto A2's window and the notebook opens. After a scene he
-   *  nods and scribbles; while the room is untried he glances now and then toward the queue. */
+   *  nods and scribbles; while the room is untried he glances now and then toward the queue's first action (J01). */
   function investigator(sx: CanvasRenderingContext2D) {
     const [x1, y1, w1] = sill(1), [x2] = sill(2), q0 = people().find((p) => p.role === 'queue.1'); if (!q0) return;
     const hx = x1 + (x2 - x1) * 0.56, hy = Math.max(y1, q0.y) + 10, h = q0.h * 1.12; void w1;
@@ -222,11 +222,13 @@ export function createCast({ sim, copy, inv }: { sim: Sim; copy: CastCopy & { li
     inv0.raise += ((inv0.open ? 1 : 0) - inv0.raise) * Math.min(1, dt * 6); if (still) inv0.raise = inv0.open ? 1 : 0;
     const nod = clamp((now - inv0.nod) / 1.6), nodding = nod < 1, glance = !inv0.tried && !inv0.open && !walking && (now % 9) < 1.4;
     const [X, Y] = P([wx, hy]), [AX, AY] = P([x2, sill(2)[1] - 8]);
+    // (J01: he glances toward the room's first action, the person the cast offers first, while nobody has been called on)
+    const L = cast.beck?.lead ?? -1, lx = L >= 0 ? drawn.get(L)?.x : undefined;
     Object.assign(inv0, { x: X, y: Y, h: h * k, seen: true });
     person(sx, X, Y, h * k, { drawn: true, id: 'artc.inv', dt, kind: 'coat', cloth2: '#5A4A38', skin: '#7A5236', seed: 21, age: 0.15, build: 0.1, t: now,
       pose: walking ? 'walk' : 'stand', gait: walking ? 1 : 0, phase: wx / (STRIDE * h), face: 1, hold: 'lamp', raise: inv0.raise, lit: inv0.raise > 0.5 ? (inv0.raise - 0.5) * 2 : 0, aim: [AX, AY],
       file: inv0.raise > 0.3 ? undefined : '#A9853F', notebook: Math.max(inv0.open ? 1 : 0, nodding ? 1 - Math.abs(nod * 2 - 1) : 0), scribble: nodding || inv0.open ? 1 : 0,
-      look: glance ? 1 : nodding ? -0.3 * Math.sin(nod * Math.PI * 3) : 0, lean: nodding ? 0.05 * Math.sin(nod * Math.PI * 3) : 0 });
+      look: glance ? (lx === undefined || lx >= X ? 1 : -1) : nodding ? -0.3 * Math.sin(nod * Math.PI * 3) : 0, lean: nodding ? 0.05 * Math.sin(nod * Math.PI * 3) : 0 });
   }
 
   return {

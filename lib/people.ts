@@ -41,7 +41,7 @@ function looks(w: Who) {
 /** Draw a person (feet at X, Y, h px tall), as lib/sprites person would place him; returns where his hands and papers are. */
 export function drawPerson(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who): Drawn {
   if (!w.mono) recordFeet(x, X, Y, h, w);
-  if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012); x.globalAlpha = a * 0.55 * Math.min(1, w.rim); for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d]]) drawPerson(x, X + ox, Y + oy, h, { ...w, rim: 0, mono: '#F4DFA0', id: undefined }); x.globalAlpha = a; }
+  if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012) * Math.max(1, w.rim); x.globalAlpha = a * Math.min(0.9, 0.55 * w.rim); /* (over 1: the room first action, J01: warmer, wider) */ for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d]]) drawPerson(x, X + ox, Y + oy, h, { ...w, rim: 0, mono: '#F4DFA0', id: undefined }); x.globalAlpha = a; }
   const L = looks(w), face = w.face ?? 1, t = w.t ?? 0, seed = w.seed ?? 0, pose = w.pose ?? 'stand', walk = pose === 'walk', seated = pose === 'sit' || pose === 'buried';
   const gw = walk ? Math.max(0, Math.min(1, w.gait ?? 1)) : 0, kind = w.kind ?? 'shirt', now = performance.now() / 1000;
   const b: Body | null = w.id && !w.mono && w.dt !== undefined && !quality.calm ? bodyOf(w.id, X, Y, h, face, w.dt, gw, now) : null, dt = b ? (w.dt ?? 0) : 0;

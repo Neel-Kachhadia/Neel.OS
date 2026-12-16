@@ -332,3 +332,13 @@ Invented period ads matching each case (never a real brand), on a board fixed to
 | poster.footer (painted) | Made in your browser from this visit · nothing uploaded | 60 |
 | poster.invite (empty visit, painted and listed) | No case opened yet: open the cases on Dalal Street and this poster fills in | 80 |
 | poster.billing (painted) | starring · in <cases> · with <techniques> · and <controls> · special appearances by <eggs> | — |
+
+## Jury round, 16 Dec 2026 [DRAFT] (finding IDs from review/jury-2026-12-16)
+| Key | Text | Limit |
+|---|---|---|
+| artc.cast.hint (screen readers, J01) | Start with the person in the warmest light: press to hand in a telegram form. | 100 |
+| bharatterminal.cast.hint (J01) | Start with the broker in the warmest light: press to give an order. | 100 |
+| fleetright.cast.hint (J01) | Start with the traveller in the warmest light: press to ask the desk for a room. | 100 |
+| kavachpay.cast.hint (J01) | Start with the person in the warmest light: press to hand in their chit. | 100 |
+| inferscale.hint (J01) | Start with Queue order in the case file below the scene: switch it and watch which copy prints first. | 110 |
+| neurofin.hint (J01) | Start with Hand in a bill in the case file below the scene: pick one and watch where the money goes. | 110 |

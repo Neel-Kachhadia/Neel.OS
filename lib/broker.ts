@@ -189,7 +189,7 @@ export function broker(x: CanvasRenderingContext2D, X: number, Y: number, h: num
   if (!w.mono) recordFeet(x, X, Y, h, w);
   const face = w.face ?? 1, t = w.t ?? 0, seed = w.seed ?? 10, pose = w.pose ?? 'stand', walk = pose === 'walk', gw = walk ? Math.max(0, Math.min(1, w.gait ?? 1)) : 0;
   // the rim: his silhouette in the warm light, a hair to each side and above, under him (as person)
-  if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012); x.globalAlpha = a * 0.6 * Math.min(1, w.rim); for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d]]) broker(x, X + ox, Y + oy, h, { ...w, rim: 0, mono: '#F4DFA0' }); x.globalAlpha = a; }
+  if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012) * Math.max(1, w.rim); x.globalAlpha = a * Math.min(0.9, 0.6 * w.rim); /* (over 1: the room first action, J01: warmer, wider) */ for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d]]) broker(x, X + ox, Y + oy, h, { ...w, rim: 0, mono: '#F4DFA0' }); x.globalAlpha = a; }
   const skin = w.skin ?? '#7A5236', cloth = w.mono ?? PAPER, dh = w.mono ?? (w.dhoti ?? PAPER);
   const P: Pen = { x, lw: Math.max(0.0052, 1.05 / h), sp: Math.max(0.0085, 2.3 / h), mono: w.mono, light: norm([-face, 0.45]), px: h };
   const ft = walk ? feetAt(w.phase ?? 0, gw) : null;

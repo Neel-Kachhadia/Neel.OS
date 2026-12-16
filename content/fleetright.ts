@@ -49,6 +49,7 @@ export const fleetright = {
   // the travellers a visitor can call on (lib/cast-fr): the group's and each button's name, what each still frame shows for each
   // ending, the ending in plain words with a link to the case below, and the stamp on the last still frame. All [DRAFT]
   cast: {
+    hint: 'Start with the traveller in the warmest light: press to ask the desk for a room.', // [DRAFT] J01
     group: 'Travellers on the pavement: pick one to ask the desk for a room',
     label: '{who}: ask the desk for a room',
     start: '{who} asks the desk for a room.',

@@ -24,6 +24,8 @@ export type RoomContent = {
   now?: { then: string; now: string; note: string };
   cards: { big: Fig; from?: Fig; tally?: Fig[]; label: Seg[]; cls: string; tech?: string; say?: string }[]; pair?: [string, string]; note?: string;
   how: { term: string; plain: string | Seg[]; f?: { href: string; line: number; quote: string; repo: string }; link?: { href: string; text: string } }[]; // link: a page about the project itself (a demo), not evidence
+  /** J01: one short screen-reader instruction for the room's first action, where its people take no part ([DRAFT]) */
+  hint?: string;
   role?: string; credits?: { name: string; part: string }[]; // a team project names everyone and their part
 };
 
@@ -53,6 +55,7 @@ export function Room({ id, m, alt, c, live, controls, states = [], lives }: { id
           </div>
         </div>
         {/* the tram's advertising board at this stop, painted on the street canvas (aria-hidden), read here */}
+        {c.hint && <p className="sr" data-hint="">{c.hint}</p>}
         {ADS[id] && <p className="sr">The tram at this stop carries an advertisement: {ADS[id][0]} · {ADS[id][1]}</p>}
       </div>
 

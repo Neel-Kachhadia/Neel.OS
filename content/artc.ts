@@ -57,6 +57,7 @@ export const artc = {
   // still frame shows for each outcome, and the ending in the project's terms with a link to the case below; {n} {total}: the
   // person's place in the queue. No figures here: they live on the cards
   cast: {
+    hint: 'Start with the person in the warmest light: press to hand in a telegram form.', // [DRAFT] J01
     group: 'The queue at counter A2: pick someone to hand in a telegram form',
     label: 'Person {n} of {total} in the queue: hand in a form',
     start: 'A form is handed in at counter A2.',

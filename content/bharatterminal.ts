@@ -27,6 +27,7 @@ export const bharatterminal = {
   // form), what each still frame shows, and the ending in the project's terms with a link to the case below. {scrip} {side} {qty}: the
   // visitor's order; {n} {total}: the broker's place along the ring
   cast: {
+    hint: 'Start with the broker in the warmest light: press to give an order.', // [DRAFT] J01
     group: 'Brokers in the ring: pick one to give him an order',
     label: 'Broker {n} of {total}: give him an order',
     slip: { title: 'Sauda slip', head: 'SAUDA', no: 'No.', scrip: 'Scrip', side: 'Buy or sell', buy: 'Buy', sell: 'Sell', qty: 'Quantity (shares)', give: 'Give the order', close: 'Close the slip', note: 'For show: prices invented, nothing is traded.' },

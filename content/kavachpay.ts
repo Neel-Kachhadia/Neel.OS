@@ -53,6 +53,7 @@ export const kavachpay = {
   // what each still frame shows for each outcome, the ending in plain words with a link to the case below, and the
   // receipt's stamp in the still frames. Amounts invented (Rs. 100 is a tenth of the limit). [DRAFT]
   cast: {
+    hint: 'Start with the person in the warmest light: press to hand in their chit.', // [DRAFT] J01
     group: 'The queue at the cage: pick someone to hand in a chit',
     label: '{who}, with a chit for {amount}: hand it in',
     start: '{who} hands in a chit for {amount}.',
