@@ -55,3 +55,15 @@ export const roll = {
   ],
   by: 'Written, directed and built by Neel Kachhadia',
 };
+
+// J08 / J09: the page that is not there (app/not-found.tsx): a lost tram ticket. [DRAFT] (COPY_REVIEW.md)
+export const lost = {
+  no: 'No. 404 · Dalal Street Tramways',
+  title: 'Lost ticket',
+  say: 'This ticket is punched for a stop the tram never makes. Take one of these instead.',
+  go: [
+    { href: '/', big: 'Back to the start', small: 'the film, from the poster' },
+    { href: '/ledger', big: 'Open the ledger', small: 'every case on one page' },
+    { href: '/contact', big: 'Contact', small: 'case closed: write to Neel' },
+  ],
+};

@@ -343,3 +343,8 @@ Invented period ads matching each case (never a real brand), on a board fixed to
 | inferscale.hint (J01) | Start with Queue order in the case file below the scene: switch it and watch which copy prints first. | 110 |
 | neurofin.hint (J01) | Start with Hand in a bill in the case file below the scene: pick one and watch where the money goes. | 110 |
 | intro.role (hero, under the title, J02) | Backend engineer · systems that stay correct under load | 60 |
+| lost.no (404, J08) | No. 404 · Dalal Street Tramways | 40 |
+| lost.title (404) | Lost ticket | 16 |
+| lost.say (404) | This ticket is punched for a stop the tram never makes. Take one of these instead. | 100 |
+| lost.go (404, three tickets) | Back to the start / the film, from the poster · Open the ledger / every case on one page · Contact / case closed: write to Neel | — |
+| case pages' description (J05, built) | Case No. N, <question> <the project's one sentence> | — |

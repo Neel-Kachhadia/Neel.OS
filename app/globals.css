@@ -511,3 +511,12 @@ a.plate { text-decoration: none; }
 .notebook p { margin: 0 0 6px; } .notebook .nb-cls { display: block; margin-top: 4px; font-size: 13px; color: var(--oxblood); }
 .notebook .nb-close { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; background: none; font: 400 26px/1 var(--display); color: var(--ink); cursor: pointer; }
 .notebook:focus-visible, .notebook .nb-close:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* J08 / J09: the lost ticket (app/not-found.tsx), on the film's ink */
+.lost { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 80px 18px 40px; background: var(--ink); color: var(--paper); }
+.lost-ticket { position: relative; width: min(560px, 100%); padding: 26px 26px 24px 44px; background: var(--paper); color: var(--ink); }
+.lost-ticket::before { content: ''; position: absolute; left: 22px; top: 14px; bottom: 14px; border-left: 2px dashed var(--ink); opacity: .5; }
+.lost-no { margin: 0 0 6px; font: 600 14px/1.2 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--oxblood); }
+.lost h1 { margin: 0; font-size: clamp(40px, 9vw, 64px); font-weight: 400; }
+.lost-say { margin: 12px 0 18px; font: 400 18px/1.45 var(--body); }
+.lost-go { flex-wrap: wrap; } .lost-go .ticket { flex: 1 1 150px; border: 1.5px solid var(--ink); }
