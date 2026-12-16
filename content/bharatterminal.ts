@@ -57,8 +57,8 @@ export const bharatterminal = {
     'cut-guess': ['The feed is cut and its last prices have run out. The board now shows guesses that look like prices, each stamped GUESSED. This is what BharatTerminal\'s rule forbids.'] as Seg[],
     'limited-blank': ['The exchange is refusing option-chain requests. The board’s other rows ran out and stay blank until a request succeeds.'] as Seg[],
     'limited-guess': ['The exchange is refusing option-chain requests. The board’s other rows ran out, and the board fills them with guesses, each stamped GUESSED.'] as Seg[],
-    back: ['The feed is back. Real prices fill the blanks.'] as Seg[],
-    'back-guess': ['The feed is back. Real prices replace the guesses, which had drifted from them.'] as Seg[],
+    back: ['The feed is back. Prices from the simulated feed fill the blanks.'] as Seg[],
+    'back-guess': ['The feed is back. Prices from the simulated feed replace the guesses, which had drifted from them.'] as Seg[],
   } satisfies Record<BtState, Seg[]>,
   verdict: ['When the feed went quiet, the board went blank: no price was guessed.', 'Missing data stayed missing, and the keys never left the machine.'],
 

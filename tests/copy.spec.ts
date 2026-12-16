@@ -31,6 +31,16 @@ test('every string within its limit (COPY_REVIEW.md)', () => {
   expect(over, over.join('\n')).toEqual([]);
 });
 
+// J06 (jury 2026-12-16): the restored feed called simulated values "Real prices" while the plate and the case file say every price
+// is invented: every price is "from the simulated feed", and the notice stays in the scene's description and its case-file line
+test('J06: BharatTerminal never calls a price real; the invented-price notice is in the description and the house line', () => {
+  const all = JSON.stringify(bharatterminal);
+  expect(all).not.toMatch(/real price/i);
+  for (const k of ['back', 'back-guess'] as const) expect(txt((bharatterminal.live as Record<string, Seg[]>)[k])).toContain('Prices from the simulated feed');
+  expect(bharatterminal.alt).toMatch(/prices are invented and not market data/);
+  expect(bharatterminal.sim).toMatch(/Every price is invented, not market data/);
+});
+
 for (const path of ['/', '/resume', '/contact', '/artc', '/neurofin', '/ledger']) {
   test(`no DRAFT badge or [DRAFT] marker rendered: ${path}`, async ({ page }) => {
     await page.goto(path);

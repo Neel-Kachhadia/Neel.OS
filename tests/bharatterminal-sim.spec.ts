@@ -76,7 +76,7 @@ test('guess a price: the gaps fill with plausible values, and every one of them 
   expect(v.guesses).toBeGreaterThanOrEqual(3);
   // back to the rule: the guesses go, the gaps come back
   s.set({ mode: 'blank' }); const w = s.view(); expect(w.guesses).toBe(0); expect(feedTiles(w).every((x) => x.text === null)).toBe(true);
-  // and with the feed back, real prices return, unflagged
+  // and with the feed back, prices from the simulated feed return, unflagged
   s.set({ feed: 'live' }); s.advance(s.t + 1); expect(feedTiles(s.view()).every((x) => x.text !== null && !x.guessed)).toBe(true);
 });
 

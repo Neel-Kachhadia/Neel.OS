@@ -160,8 +160,8 @@ The simulation line "What the README guarantees is below." is approved and not l
 | bharatterminal.live.cut-guess | The feed is cut and its last prices have run out. The board now shows guesses that look like prices, each stamped GUESSED. This is what BharatTerminal's rule forbids. | 180 |
 | bharatterminal.live.limited-blank | [DRAFT] The exchange is refusing option-chain requests. The board’s other rows ran out and stay blank until a request succeeds. | 180 |
 | bharatterminal.live.limited-guess | [DRAFT] The exchange is refusing option-chain requests. The board’s other rows ran out, and the board fills them with guesses, each stamped GUESSED. | 180 |
-| bharatterminal.live.back | The feed is back. Real prices fill the blanks. | 180 |
-| bharatterminal.live.back-guess | The feed is back. Real prices replace the guesses, which had drifted from them. | 180 |
+| bharatterminal.live.back | The feed is back. Prices from the simulated feed fill the blanks. | 180 |
+| bharatterminal.live.back-guess | The feed is back. Prices from the simulated feed replace the guesses, which had drifted from them. | 180 |
 | bharatterminal.verdict.1 | When the feed went quiet, the board went blank: no price was guessed. | 90 |
 | bharatterminal.verdict.2 | Missing data stayed missing, and the keys never left the machine. | 90 |
 
