@@ -55,7 +55,7 @@ export function Room({ id, m, alt, c, live, controls, states = [], lives }: { id
           </div>
         </div>
         {/* the tram's advertising board at this stop, painted on the street canvas (aria-hidden), read here */}
-        {c.hint && <p className="sr" data-hint="">{c.hint}</p>}
+        {c.hint && <span className="sr" data-hint="">{c.hint}</span>}
         {ADS[id] && <p className="sr">The tram at this stop carries an advertisement: {ADS[id][0]} · {ADS[id][1]}</p>}
       </div>
 
