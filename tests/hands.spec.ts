@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { sign, type HandPose, type HandTrace } from '../lib/broker';
+import { hand, POSES } from '../lib/people';
 
 /**
  * The hand signs (Neel, 2026-12-16): every sign shows exactly the labelled fingers held up, index first, the rest folded below the
@@ -19,15 +21,14 @@ function check(t: T, n: number) {
   }
 }
 
-test('every hand sign shows exactly its fingers', async ({ page }) => {
-  await page.goto('/sheet');
-  await page.waitForFunction(() => (window as unknown as { __signs?: unknown[] }).__signs?.length === 12);
-  const { signs, hands } = await page.evaluate(() => { const w = window as unknown as { __signs: { n: number; palm: string; t: T }[]; __hands: (T & { name: string })[] }; return { signs: w.__signs, hands: w.__hands }; });
-  for (const s of signs) check(s.t, s.n);
-  // the sheet's labelled signs match their labels
-  const words: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, 'a fist': 0 };
-  let labelled = 0;
-  for (const h of hands) { const w = Object.keys(words).find((k) => h.name.startsWith(k)); if (w === undefined) continue; labelled++; check(h, words[w]);
-    expect(h.view, h.name).toBe(h.name.includes('palm out') ? 'palm' : 'back'); }
-  expect(labelled).toBe(10);
+// (drawn into a stand-in canvas that takes every call and records nothing: the hand's own trace says what it drew. The review
+// sheet, /sheet, was removed before the merge: J19)
+const nil: unknown = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 1 : nil), set: () => true, apply: () => nil });
+for (const k of ["Path2D", "DOMMatrix"]) (globalThis as Record<string, unknown>)[k] ??= function () { return nil; };
+const draw = (pose: HandPose, side: number) => { const tr: HandTrace[] = []; hand({ x: nil as CanvasRenderingContext2D, lw: 2.2 / 240, sp: 4.4 / 240, light: [-0.8, 0.6], px: 240, trace: tr }, [0, 0], Math.PI / 2, 0.8, pose, '#8A5A3C', side); return tr[0] as unknown as T; };
+
+test('every hand sign shows exactly its fingers', () => {
+  for (let n = 0; n <= 5; n++) for (const palm of ['in', 'out'] as const) { const t = draw(sign(n, palm), palm === 'out' ? 1 : -1); check(t, n); expect(t.view, `${n} ${palm}`).toBe(palm === 'out' ? 'palm' : 'back'); }
+  // the poses the people use by name
+  for (const [k, n] of [['one', 1], ['two', 2], ['three', 3], ['five', 5], ['fist', 0]] as const) check(draw(POSES[k], 1), n);
 });

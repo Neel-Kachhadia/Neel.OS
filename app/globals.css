@@ -498,10 +498,6 @@ a.plate { text-decoration: none; }
 .tn-corner:focus-visible { outline: 3px solid var(--brass); outline-offset: -3px; }
 .rm .tn-hand, .rm .tn-corner span { transition: none; }
 
-/* the people's review sheet (app/sheet; removed before merge) */
-.sheet { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; background: var(--celadon); color: var(--ink); font: 400 16px/1.5 var(--body); }
-.sheet h1 { font: 400 34px/1.1 var(--display); } .sheet h2 { font: 400 24px/1.2 var(--display); margin: 32px 0 10px; }
-.sheet canvas { margin: 8px 0; border: 2px solid var(--ink); }
 
 /* the Investigator (lib/cast-artc): his button stands over him like a person's; his notebook opens beside him, above the street */
 .inv { position: absolute; left: 0; top: 0; width: 0; height: 0; }
