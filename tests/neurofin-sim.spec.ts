@@ -61,7 +61,7 @@ test('J23: the 1950s shop shows its own festival, never one from the visitor\'s 
   await page.goto('/neurofin');
   const src = (await import('node:fs')).readFileSync('components/NeuroFinRoom.tsx', 'utf8');
   expect(src).not.toMatch(/festivals'|nextFestival|Date\.now|new Date/);
-  const { neurofin } = await import('../content/neurofin');
-  expect(neurofin.storyFestival).toBe('Diwali');
+  expect((await import('node:fs')).readFileSync('content/neurofin.ts', 'utf8')).toContain("storyFestival: 'Diwali'");
+  await expect(page.locator('#neurofin')).toContainText('Diwali');
   await expect(page.locator('#neurofin')).not.toContainText('Christmas');
 });
