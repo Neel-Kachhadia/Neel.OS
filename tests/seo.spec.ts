@@ -9,7 +9,7 @@ test('J08 / J09: a missing page is a lost tram ticket with Home, Ledger and Cont
   await expect(page.locator('.lost')).toContainText(lost.say);
   for (const g of lost.go) await expect(page.locator(`.lost a[href="${g.href}"]`)).toHaveCount(1);
   for (const a of await page.locator('.lost a').all()) expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  expect(await page.locator('meta[name=robots][content*=noindex]').count()).toBeGreaterThanOrEqual(1);
 });
 
 // J11: crawlers find a robots file and a sitemap of the canonical pages

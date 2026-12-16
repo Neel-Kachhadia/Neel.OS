@@ -5,7 +5,7 @@ import { NavBar } from '@/components/Nav';
 import { Letter } from '@/components/Letter';
 import { lost } from '@/content/site';
 
-export const metadata: Metadata = { title: `${lost.title} · Neel Kachhadia in The Dalal Street Ledger`, robots: { index: false } };
+export const metadata: Metadata = { title: `${lost.title} · Neel Kachhadia in The Dalal Street Ledger` }; // (Next marks it noindex itself)
 
 export default function NotFound() {
   return (

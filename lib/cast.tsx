@@ -275,7 +275,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   // the cue where nothing hovers: the rim on everyone who can be called on (not while a scene plays), and every 8-12 s a gesture by
   // one of them, never the same one twice running, only while the room is on screen (no gestures under reduced motion)
   useEffect(() => {
-    const b: Beck = cast.beck = { rim: false, id: -1, kind: 'nod', t0: -99 }; let next = performance.now() / 1000 + 3, nextL = next - 1.5, lk: Beck['kind'] = 'glance', vis = false;
+    const b: Beck = cast.beck = { rim: false, id: -1, kind: 'nod', t0: -99 }; let next = performance.now() / 1000 + 3, nextL = next - 1.5, lk: Beck['kind'] = 'glance', prev = -1, vis = false;
     const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; }, { threshold: 0.3 }); if (box.current) io.observe(box.current);
     const tick = setInterval(() => { const now = performance.now() / 1000, A = cast.actors();
       b.rim = hoverless() && !run.busy && A.length > 0; box.current?.setAttribute('data-cue', b.rim ? 'rim' : '');
@@ -284,8 +284,8 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       if (L !== b.lead) { b.lead = L; setLead(L); }
       if (L >= 0 && vis && live() && now >= nextL && now >= b.t0 + BECK_LEN) { b.id = L; b.kind = lk = lk === 'hand' ? 'glance' : 'hand'; b.t0 = now; nextL = now + 5 + Math.random() * 2; next = Math.max(next, now + 3); return; }
       if (!b.rim || !vis || !live() || now < next) return;
-      const pick = A.filter((a) => a.id !== b.id && a.id !== b.lead); const a = pick[Math.floor(Math.random() * pick.length)] ?? A[0];
-      b.id = a.id; b.kind = (['glance', 'nod', 'hand'] as const)[Math.floor(Math.random() * 3)]; b.t0 = now; next = now + 8 + Math.random() * 4;
+      const pick = A.filter((a) => a.id !== prev && a.id !== b.lead); const a = pick[Math.floor(Math.random() * pick.length)] ?? A[0];
+      b.id = prev = a.id; b.kind = (['glance', 'nod', 'hand'] as const)[Math.floor(Math.random() * 3)]; b.t0 = now; next = now + 8 + Math.random() * 4;
       box.current?.setAttribute('data-beck', `${a.id}:${b.kind}:${now.toFixed(2)}`); }, 250);
     return () => { clearInterval(tick); io.disconnect(); cast.beck = undefined; };
   }, [host, cast, run, live]);
@@ -302,15 +302,17 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   }, [open, host]);
 
   // a walker under the pointer or focus stops for the visitor; walks on when they leave (or he is pressed: the scene has him)
-  const close = (refocus: boolean) => { const o = open; if (o < 0) return; setOpen(-1); cast.hold(null); if (refocus) btns.current.get(o)?.focus(); };
+  const shut = useRef(false);
+  const close = (refocus: boolean) => { const o = open; if (o < 0) return; shut.current = true; setOpen(-1); cast.hold(null); if (refocus) btns.current.get(o)?.focus(); };
   // the slip is a modal (J00): focus goes in as it opens, Tab and Shift+Tab stay inside it, Esc closes it from anywhere and focus goes
   // back to its broker; a tap or click outside the slip closes it (on another broker: that one's slip opens)
-  useEffect(() => { if (open >= 0) slip.current?.querySelector<HTMLElement>('select, input')?.focus(); }, [open]);
+  useEffect(() => { if (open >= 0) { shut.current = false; slip.current?.querySelector<HTMLElement>('select, input')?.focus(); } }, [open]);
   useEffect(() => {
     if (open < 0) return; const doc = document;
     const out = (e: PointerEvent) => { if (!slip.current?.contains(e.target as Node) && e.target !== btns.current.get(open)) close(false); };
     const key = (e: globalThis.KeyboardEvent) => {
       const f = slip.current; if (!f) return;
+      if (shut.current) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
       if (e.key !== 'Tab') return;
       const all = [...f.querySelectorAll<HTMLElement>('select, input, button, [href], [tabindex]:not([tabindex="-1"])')].filter((n) => !n.hasAttribute('disabled') && !(n instanceof HTMLInputElement && n.type === 'radio' && !n.checked));
@@ -319,7 +321,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       if (to) { e.preventDefault(); to.focus(); }
     };
     // focus that lands outside some other way (a screen reader's cursor, a script) is brought back in
-    const fin = (e: FocusEvent) => { const f = slip.current; if (f && !f.contains(e.target as Node)) f.querySelector<HTMLElement>('select, input')?.focus(); };
+    const fin = (e: FocusEvent) => { const f = slip.current; if (f && !shut.current && !f.contains(e.target as Node)) f.querySelector<HTMLElement>('select, input')?.focus(); };
     doc.addEventListener('pointerdown', out, true); doc.addEventListener('keydown', key, true); doc.addEventListener('focusin', fin, true);
     return () => { doc.removeEventListener('pointerdown', out, true); doc.removeEventListener('keydown', key, true); doc.removeEventListener('focusin', fin, true); };
   }); // (re-bound each render: it reads the current slip)
@@ -385,7 +387,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
 
   if (!host) return null;
   return createPortal(<div ref={box} className="cast" hidden>
-    {copy.hint && <p className="sr" id={`${id}-hint`}>{copy.hint}</p>}
+    {copy.hint && <span className="sr" id={`${id}-hint`}>{copy.hint}</span>}
     <div role="group" aria-label={copy.group} aria-describedby={copy.hint ? `${id}-hint` : undefined}>
       {ids.map((b, i) => { const me = seen.current.get(b); return <button key={b} ref={(e) => { if (!e) { btns.current.delete(b); return; } btns.current.set(b, e); const a = seen.current.get(b); if (a) put(e, a); }} className="cast-who" data-person="" tabIndex={b === tab ? 0 : -1}
         aria-label={fill(copy.label, { n: String(i + 1), total: String(ids.length), ...me?.vars })}

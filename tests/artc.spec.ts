@@ -22,7 +22,7 @@ test('no markdown reaches the page: README lines are shown as read', async ({ pa
 test('ARTC room: toggles drive the live region; no X-ray left; sources open the pinned line', async ({ page }) => {
   await page.goto('/#artc');
   const live = page.locator('#artc [role=status]');
-  await expect(live).toContainText('copied down the tube to another counter');
+  await expect(live).toContainText('the boy carries it to another counter'); // (J12: what the scene shows)
   await page.getByRole('button', { name: 'Turn copies off' }).click();
   await expect(live).toContainText('Every slip sent to A2 waits in the pile');
   await page.getByRole('button', { name: 'Recover A2' }).click();

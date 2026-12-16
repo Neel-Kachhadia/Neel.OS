@@ -14,7 +14,27 @@ Neel's review of the fixes above: hands sheet correct, stall and scooter and spe
 10. J19 /sheet removed before merging.
 11. J07 worst frames on stop arrivals and flips: median, p95, worst.
 Later, with each room's Story 2 (already planned): J04 cast scenes for InferScale and NeuroFin; J10 2026 legibility on phones (bigger, more distinct modern massing and props at phone scale).
-Next after this round is merged: the "How the Investigator began" backstory loader; its plan (storyboard, timings, what loads under which panel) goes to Neel before building.
+Next after this round is merged: the "How the Investigator began" backstory loader; its plan (storyboard, timings, what loads under which panel) goes to Neel before building. Plan below (sent 16 Dec; NOT built).
+
+### Plan: "How the Investigator began" (first visit only; Neel's brief of 2026-12-1x; copy [DRAFT], his to rewrite)
+Form: one comic page over the ink ground, panels sliding in with weight (a spring, ζ ≈ 0.7: overshoot of a few px, then settled; ~380 ms each), narration boxes (Mukta small caps, one key word in oxblood, the rule that inks it as BharatTerminal's captions do), drawn live in code with the illustrated people (lib/people, lib/broker hands) and woodcut hatching; no images to wait for. Silent. The page number at the foot ("PAGE 1 … 6") is the real progress: each page turns only when its share of the loading is in, and is the film's accessible name ("How the Investigator began, page 2 of 6, loading").
+
+| # | Panel (camera) | On screen | Narration [DRAFT] | Time | Loading behind it |
+|---|---|---|---|---|---|
+| 1 | Wide, slow push-in 3% | Dalal Street at dusk: the exchange tower, a tram, a crowd heading home (the hero's own geometry, silhouettes at distance) | In Bombay, every rupee passes through one street. | 0-2.6 s | film start ≤ 60 KB JS gzip (this film + engine core), fonts (Rozha Latin, Mukta) in the first 1 s; then the hero painting (sky, scene) |
+| 2 | Extreme close-up, still | A young man's eyes under a hat brim; the price board's chalked figures reflected in them (two small boards, mirrored) | Everyone watched the board. He watched what happened behind it. | 2.6-5.0 s | hero fore + cast layers, the street canvas code, intro script |
+| 3 | Three insets dropped in one by one (0.3 s apart) | A clock past its hour; a receipt stamped twice; a telegram form with no reply | A trade that came late. A payment made twice. A request that never came back. | 5.0-7.6 s | ARTC (first room): painting layers, its Story 2 is NOT loaded (loads with the room, as now), lib/people + cast-artc chunk |
+| 4 | Medium, his hand | He lifts the hand lamp; the warm light comes on and falls on the page (the same warm light the site gives people under the pointer) | Nobody asked why. So he did. | 7.6-9.8 s | InferScale and FleetRight layers (tram order) |
+| 5 | Over the shoulder | He opens a red ledger and writes the first entry; the pen line runs as it is read | Six cases. Every figure traced to its source. | 9.8-12.2 s | KavachPay, BharatTerminal, NeuroFin layers at low priority (fetchpriority=low, idle) |
+| 6 | Wide, then the iris | He puts on his hat and walks toward the tram stop; the title lettered in: NEEL KACHHADIA in THE DALAL STREET LEDGER, दलाल स्ट्रीट का बही-खाता; the iris opens on the hero | (title) | 12.2-14.5 s, then the iris (0.9 s) | the rest keeps loading behind the site, as today |
+- Never cut short: a panel holds at least its time even when loading is done. Slower loading: panel 6 idles (he waits at the stop, checks his watch every ~4 s, the tram's lamp far up the street) until the hero and ARTC are in; the rooms after ARTC never hold the film.
+- "Skip" (Enter / Esc / a tap on it) appears only once the hero and ARTC are loaded; it jumps to panel 6's last frame and the iris.
+- First visit only: a strictly necessary flag (localStorage `seen`, try/catch); returning visitors, /ledger and every case URL go straight in. JS off: the server-rendered hero as now (the film is client-only).
+- Reduced motion and Still: the six panels as stills, ~2 s each, cut, no camera moves or springs; the page number still counts.
+- Budget (CLAUDE.md, 2026-12-15): film start ≤ 60 KB JS gzip, first panel visible within ~1 s on a mid phone on 4G (panel 1 is drawn from code and fonts only); hero and ARTC first, then rooms in tram order; no fixed cap after that; returning visitors see the hero from cache (to be reported); /ledger untouched.
+- From the people art: the Investigator's own figure at three scales (wide, medium, close: his face is a generic one, not Neel's likeness, as in the rooms), an eyes close-up (new: lids, brows, the board reflected), the hand lamp lit, the ledger and the writing hand, the walk to the stop with the case file, and a crowd at distance (silhouettes). All but the eyes and the ledger close-up exist in lib/people and lib/broker today.
+- Truth: nothing invented about Neel; the lines say only what the site shows (six cases, figures traced to their READMEs).
+- Tests: first visit shows the film and only then the hero; second visit and case URLs skip it; Skip appears only after loading; page number and its accessible name; reduced motion stills; the film-start JS budget (≤ 60 KB) in budget.spec.
 
 ## 16 Dec 2026: Neel's review of two-stories ARTC (branch `two-stories`; IN PROGRESS; STOP before merging)
 Then / Now, Story 2 (Exchange Kitchens, three counters, riders at A2, CANCEL slip, the note) approved as working. Fixes, in order (status after each):

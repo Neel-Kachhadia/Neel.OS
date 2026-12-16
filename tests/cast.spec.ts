@@ -82,7 +82,7 @@ test('any broker: every one is a button over his figure, one keyboard stop for t
   await expect(page.getByRole('group', { name: bt.cast.group })).toBeAttached();
   // no hint in words: nothing lettered over the ring, and each name is just its label
   await expect(page.locator('#bharatterminal .cast-hint')).toHaveCount(0);
-  expect((await page.locator('#bharatterminal .cast').innerText()).trim()).toBe('');
+  expect((await page.locator('#bharatterminal .cast').evaluate((e) => { const c = e.cloneNode(true) as HTMLElement; c.querySelectorAll('.sr').forEach((n) => n.remove()); return c.textContent ?? ''; })).trim()).toBe(''); // (the screen-reader hint, J01, is not on screen)
   const first = page.locator('#bharatterminal .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', /^[^()]+$/);
   // arrows move along the crowd, the focused one lit
   await first.focus(); const id0 = +(await first.getAttribute('data-id'))!;
@@ -103,7 +103,7 @@ test('the cue where nothing hovers: on touch or the keyboard every broker wears 
   const cue = () => page.evaluate(() => document.querySelector('#bharatterminal .cast')?.getAttribute('data-cue'));
   const rims = () => page.evaluate(() => (window as unknown as { __ring: { people: { role: string; beck?: { rim?: number } | null }[] } }).__ring.people.filter((p) => p.role === 'broker' && p.beck?.rim).length);
   const phone = (page.viewportSize()?.width ?? 1440) < 500;
-  if (!phone) { await page.mouse.move(300, 400); await page.mouse.move(340, 420); await expect.poll(cue).toBe(''); expect(await rims()).toBe(0);
+  if (!phone) { await page.mouse.move(300, 400); await page.mouse.move(340, 420); await expect.poll(cue).toBe(''); expect(await rims(), 'only the first action (J01) keeps his warmer rim').toBeLessThanOrEqual(1);
     await page.locator('#bharatterminal .cast-who[tabindex="0"]').focus(); await page.keyboard.press('ArrowRight'); }
   await expect.poll(cue).toBe('rim'); await expect.poll(rims).toBeGreaterThan(10);
   // the gestures: one at a time, a new one every 8-12 s, never the same broker twice running, of the three kinds

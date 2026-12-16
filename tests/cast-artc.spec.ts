@@ -42,7 +42,7 @@ test('the queue: a button over each person in it, one keyboard stop for the lot 
   await expect(page.getByRole('group', { name: artc.cast.group })).toHaveCount(1);
   await expect(page.locator('#artc .cast-who[tabindex="0"]')).toHaveCount(1);
   const first = page.locator('#artc .cast-who[tabindex="0"]'); await expect(first).toHaveAttribute('aria-label', /in the queue: hand in a form$/);
-  await expect(page.locator('#artc .cast-hint')).toHaveCount(0); expect((await page.locator('#artc .cast').innerText()).trim()).toBe('');
+  await expect(page.locator('#artc .cast-hint')).toHaveCount(0); expect((await page.locator('#artc .cast').evaluate((e) => { const c = e.cloneNode(true) as HTMLElement; c.querySelectorAll('.sr').forEach((n) => n.remove()); return c.textContent ?? ''; })).trim()).toBe(''); // (the screen-reader hint, J01, is not on screen)
   await expect(first).not.toHaveAttribute('aria-expanded', /.*/); // (no slip to open: pressed, the scene plays)
   // (all at once: the queue grows and shrinks with A2's pile)
   const boxes = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#artc .cast-who')].map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
