@@ -359,7 +359,8 @@ class Engine {
         for (const c of [sx, rx]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(dpr * Z, 0, 0, dpr * Z, dpr * r.width * (0.5 - fx * Z), dpr * r.height * (0.5 - fy * Z)); }
         // (tests: with window.__feet set, every figure walking on the surface is recorded, feet in stage px; lib/sprites)
         { const t = sx as unknown as { __rec?: string; __inv?: DOMMatrix }; t.__rec = (window as unknown as { __feet?: unknown }).__feet ? s.scene : undefined; if (t.__rec) t.__inv = sx.getTransform().inverse(); }
-        p(sx, rx, s.map, dt, s.vr.anchors); s.tex.sprS!.needsUpdate = true; s.tex.sprR!.needsUpdate = true;
+        p(sx, rx, s.map, dt, s.vr.anchors); s.tex.sprS!.needsUpdate = true;
+        // (Story 2's canvas is uploaded by the painter when it draws there: otherwise a full-screen upload every frame for nothing)
       }
       this.draw(s, r, !!p);
     }

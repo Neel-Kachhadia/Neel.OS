@@ -15,6 +15,7 @@
  * watching both apps) idle on the reveal while it shows. The Investigator walks in and stays by the exchange with his case file and
  * lamp; pressed, he raises the lamp onto A2's window and opens his notebook (one finding, one figure, the case file).
  */
+import { withCache } from './person-cache';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { person, crowd, useDrawn, C, STRIDE, hash, type Who, type Anchor } from './sprites';
@@ -30,7 +31,7 @@ type Over = Partial<Who> & { dx?: number; alpha?: number; hide?: boolean };
 export type Outcome = 'healthy' | 'hedged' | 'waits';
 const ID = 'artc', CARBON = '#B4C4CF', TEA = '#9A6432';
 const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-useDrawn(drawPerson);
+useDrawn(withCache(drawPerson));
 const ease = (u: number) => { u = clamp(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
 export type InvCopy = { label: string; finding: Seg[]; cls: string; link: { href: string; text: string }; close: string };
 
