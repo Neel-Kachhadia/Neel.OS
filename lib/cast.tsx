@@ -283,11 +283,25 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
 
   // a walker under the pointer or focus stops for the visitor; walks on when they leave (or he is pressed: the scene has him)
   const close = (refocus: boolean) => { const o = open; if (o < 0) return; setOpen(-1); cast.hold(null); if (refocus) btns.current.get(o)?.focus(); };
-  // a tap or click outside the slip closes it (on another broker: that one's slip opens)
+  // the slip is a modal (J00): focus goes in as it opens, Tab and Shift+Tab stay inside it, Esc closes it from anywhere and focus goes
+  // back to its broker; a tap or click outside the slip closes it (on another broker: that one's slip opens)
+  useEffect(() => { if (open >= 0) slip.current?.querySelector<HTMLElement>('select, input')?.focus(); }, [open]);
   useEffect(() => {
-    if (open < 0) return; slip.current?.querySelector<HTMLElement>('select, input')?.focus();
+    if (open < 0) return; const doc = document;
     const out = (e: PointerEvent) => { if (!slip.current?.contains(e.target as Node) && e.target !== btns.current.get(open)) close(false); };
-    document.addEventListener('pointerdown', out, true); return () => document.removeEventListener('pointerdown', out, true);
+    const key = (e: globalThis.KeyboardEvent) => {
+      const f = slip.current; if (!f) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (e.key !== 'Tab') return;
+      const all = [...f.querySelectorAll<HTMLElement>('select, input, button, [href], [tabindex]:not([tabindex="-1"])')].filter((n) => !n.hasAttribute('disabled') && !(n instanceof HTMLInputElement && n.type === 'radio' && !n.checked));
+      if (!all.length) return; const i = all.indexOf(doc.activeElement as HTMLElement), n = all.length;
+      const to = i < 0 ? all[e.shiftKey ? n - 1 : 0] : e.shiftKey && i === 0 ? all[n - 1] : !e.shiftKey && i === n - 1 ? all[0] : null;
+      if (to) { e.preventDefault(); to.focus(); }
+    };
+    // focus that lands outside some other way (a screen reader's cursor, a script) is brought back in
+    const fin = (e: FocusEvent) => { const f = slip.current; if (f && !f.contains(e.target as Node)) f.querySelector<HTMLElement>('select, input')?.focus(); };
+    doc.addEventListener('pointerdown', out, true); doc.addEventListener('keydown', key, true); doc.addEventListener('focusin', fin, true);
+    return () => { doc.removeEventListener('pointerdown', out, true); doc.removeEventListener('keydown', key, true); doc.removeEventListener('focusin', fin, true); };
   }); // (re-bound each render: it reads the current slip)
 
   // people move: a press that starts on one and is let go near where it started is his, even if he has walked out from under it by
@@ -365,8 +379,8 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     <p className="cast-say" aria-live="polite">{say}</p>
     {host.parentElement && createPortal(<>
       {pan && scene.current?.panel && <figure className="cast-panel" aria-hidden="true"><canvas ref={panC} /><figcaption>{scene.current.panel.label}</figcaption></figure>}
-      {open >= 0 && copy.slip && <form ref={slip} id={`${id}-slip`} className="cast-slip" role="dialog" aria-labelledby={`${id}-slip-h`}
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } }} onSubmit={(e) => { e.preventDefault(); give(open, order); }}>
+      {open >= 0 && copy.slip && <form ref={slip} id={`${id}-slip`} className="cast-slip" role="dialog" aria-modal="true" aria-labelledby={`${id}-slip-h`}
+        onSubmit={(e) => { e.preventDefault(); give(open, order); }}>
         {/* the printed head: the slip's name and its serial number (a new one each slip); its accessible name is the title */}
         <p className="cast-slip-h" id={`${id}-slip-h`}><span className="sr">{copy.slip.title}</span><span aria-hidden="true">{copy.slip.head}</span><span className="cast-slip-no" aria-hidden="true">{copy.slip.no} {serial}</span></p>
         {cast.fields.map((f) => f.kind === 'select'

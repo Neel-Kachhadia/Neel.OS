@@ -144,6 +144,25 @@ test('the sauda slip: a labelled form with big targets; Esc and a tap outside cl
   await expect(slip).toHaveCount(0);
 });
 
+// J00 (jury 2026-12-16): focus walked out of the open slip into the page, and Esc pressed there left it open
+test('J00: the slip is a modal: Tab and Shift+Tab stay inside, Esc closes it from anywhere, focus returns to the broker', async ({ page }) => {
+  test.setTimeout(60000);
+  await open(page);
+  const b = await clear(page), btn = page.locator(`#bharatterminal .cast-who[data-id="${b.id}"]`);
+  await btn.focus(); await page.keyboard.press('Enter');
+  const slip = page.getByRole('dialog', { name: bt.cast.slip.title }); await expect(slip).toBeVisible();
+  await expect(slip).toHaveAttribute('aria-modal', 'true');
+  const inside = () => page.evaluate(() => !!document.activeElement?.closest('.cast-slip'));
+  for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); expect(await inside(), `Tab ${i + 1} stays in the slip`).toBe(true); }
+  for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+Tab'); expect(await inside(), `Shift+Tab ${i + 1} stays in the slip`).toBe(true); }
+  // focus put outside by a script (as a screen reader's cursor might) comes back in; Esc from there closes the slip
+  await page.evaluate(() => (document.querySelector('#bharatterminal a, a[href]') as HTMLElement | null)?.focus());
+  expect(await inside()).toBe(true);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press('Escape'); await expect(slip).toHaveCount(0); await expect(btn).toBeFocused();
+  expect(await busy(page)).toBe(false);
+});
+
 test('the order played: matching hand signs, the deal on the board (a buy up, a sell down, by a step that grows with quantity); the caption names it and never shows before the board does', async ({ page }) => {
   test.setTimeout(process.env.CI ? 240000 : 120000); // (two whole orders, each up to 24 s for the board clerk: CI's software GL is slow)
   await open(page); await watchCaption(page);

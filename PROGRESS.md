@@ -1,5 +1,21 @@
 # PROGRESS
 
+## 16 Dec 2026: jury review round (branch `two-stories`; IN PROGRESS; STOP before merging)
+Neel's review of the fixes above: hands sheet correct, stall and scooter and speed accepted, the first-flip hitch acceptable for now. The stall sign was checked in the exported picture: 'रिचार्ज' renders as one word with its conjunct (the split was only in a terminal). CI green on `8e050a4` (run 49815973754). Neel had asked to merge if green, then the jury review (review/jury-2026-12-16/report.pdf) added this round to `two-stories` with "STOP before merging": the merge waits for this round. Finding IDs go in the commits; all new copy [DRAFT].
+1. J00 BharatTerminal sauda slip as a real modal (focus trapped, Esc from anywhere, focus back to the broker); tests at 1440 and 390.
+2. J01 each room's first clickable person: warmer light, faces the viewer and gestures now and then, clear space; the Investigator glances at him; one short SR instruction per room; test that a first-time visitor finds it.
+3. J02 hero line under the title (role and what he builds, [DRAFT]); project names beside their cases in the credits and the Cases menu.
+4. J06 no "Real prices" in BharatTerminal: "prices from the simulated feed"; invented-price notice in the scene and the accessible summary.
+5. J23 1950 scenes on a fixed story date (NeuroFin's calendar never the visitor's date); visitor-date features only in 2026 / case layers.
+6. J12 / J13 ARTC copy matches the picture (the boy carries the copy, no "tube"); InferScale's 1950 rack in period labels ("SHORT / FEATURE"), chat / batch in the case file.
+7. J03 / J14 BharatTerminal's ring in depth lanes with a few distinct key brokers; FleetRight's entrance framed closer.
+8. J08 / J09 / J11 / J05 in-world 404 (a lost tram ticket; Home, Ledger, Contact; status 404); robots.txt and sitemap; each case URL its own canonical, title, description, OG.
+9. J17 / J20 Effects labels ("Full motion", "Calmer", "Still pictures"), current one shown when closed; at the ride's end one line and a link explaining the Stock Register.
+10. J19 /sheet removed before merging.
+11. J07 worst frames on stop arrivals and flips: median, p95, worst.
+Later, with each room's Story 2 (already planned): J04 cast scenes for InferScale and NeuroFin; J10 2026 legibility on phones (bigger, more distinct modern massing and props at phone scale).
+Next after this round is merged: the "How the Investigator began" backstory loader; its plan (storyboard, timings, what loads under which panel) goes to Neel before building.
+
 ## 16 Dec 2026: Neel's review of two-stories ARTC (branch `two-stories`; IN PROGRESS; STOP before merging)
 Then / Now, Story 2 (Exchange Kitchens, three counters, riders at A2, CANCEL slip, the note) approved as working. Fixes, in order (status after each):
 1. Hand signs wrong: "two, palm out (sell)" draws a lone raised middle finger (rude; must never appear in any pose or frame); "three" and "four" show the wrong count. Each sign: exactly the labelled fingers extended, others clearly folded, thumb visibly tucked or out. Add a test of the extended-finger count per sign. DONE `ebfc10d` with 2: lib/broker hand() close-up rewritten (fingers fanned apart, folded below the knuckle line, thumb tucked / out); `P.trace` records each hand; the sheet exposes `__hands` / `__signs`; tests/hands.spec.ts passes locally.
