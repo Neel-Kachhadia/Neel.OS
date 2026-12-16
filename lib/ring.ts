@@ -43,6 +43,8 @@ export type Person = {
   beck?: Partial<Who> | null;
   /** the lamp over him, or his button focused (lib/cast): a pool of light at his feet */
   cue: number;
+  /** J03: one of the three key brokers at the rail (his own colour, his own light, his place kept) */
+  key?: boolean;
 };
 /** How a broker works the dealer: arm high, arm half up, pointing at him, a hand on a neighbour's shoulder, writing on his pad, or
  *  arms down, talking it over with the man behind him. The arm's height when he bids, for each. */
@@ -53,7 +55,17 @@ const BROKER_DRESS: Partial<Who>[] = [
   { kind: 'shirt', dhoti: '#E0E3D2' }, { kind: 'jacket', hat: 'parsi', cloth2: '#1E2524' }, { kind: 'shirt', cloth2: '#2E3B37', hat: 'gandhi' },
   { kind: 'kurta', dhoti: '#DCE2D0' }, { kind: 'shirt', cloth2: '#45524A' },
 ];
-const SHIRT = [C.paper, '#E3E7D8', '#D9DECF', '#CFD8C6'];
+// (J03: not a white clump: shirts in pale khaki, grey-blue and stone as much as white)
+const SHIRT = ['#E3E7D8', '#C9BC92', '#B4C2C3', '#A9B0A4', C.paper, '#BFB49A'];
+/** J03: the three key brokers (people ids; 10 is the illustrated one, front centre), where they stand across the rail (0..1), and
+ *  what sets each apart: an oxblood bandhgala, a brass-yellow kurta, a ticker-green bush shirt (flat inks of the palette) */
+export const KEYS = [5, 10, 15];
+const KEY_U = [0.16, 0.5, 0.84];
+const KEY_DRESS: Partial<Who>[] = [
+  { kind: 'jacket', cloth: '#E3E7D8', cloth2: '#7A2E2A', hat: 'pheta' }, // (a jacket is drawn in cloth2)
+  { kind: 'kurta', cloth: '#C99A3E', dhoti: C.paper, hat: 'gandhi' },
+  { kind: 'shirt', cloth: '#2F6B4F', cloth2: '#1E2524', hat: 'felt' },
+];
 const BADGE = '#A9853F';
 const SPEED = 0.85; // m/s, picking a way through the crowd
 
@@ -68,16 +80,15 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7, drawers = {} 
   const W = geo.x1 - geo.x0, D = geo.z1 - geo.z0, at = (u: number, v: number): [number, number] => [geo.x0 + u * W, geo.z0 + v * D];
   // the dealers, each with the places around him a broker can stand in (packed: shoulder to shoulder, two deep on the near side)
   const JOB = [at(0.2, 0.55), at(0.5, 0.7), at(0.8, 0.5)].map(([x, z]) => ({ x, z }));
-  // (the crowd spills a little past the low rail: places just outside it, at the sides and the near side, are taken too)
-  const slots = JOB.map((j) => { const out: { x: number; z: number; taken: number }[] = [];
-    for (const [r, n, a0] of [[0.75, 7, 0.25], [1.3, 9, 0.1]] as const) for (let i = 0; i < n; i++) { const a = a0 + (i / n) * Math.PI * 2; out.push({ x: j.x + Math.cos(a) * r * 1.15, z: j.z + Math.sin(a) * r * 0.75, taken: -1 }); }
-    return out.filter((s) => s.x > geo.x0 - 0.45 && s.x < geo.x1 + 0.45 && s.z > geo.z0 - 0.55 && s.z < geo.z1 - 0.25); });
-  // and places at the rail itself: in each opening and just outside the sides, each given to the nearest dealer (`spill`: the first
-  // of these a broker is sent to, now and then, so the crowd always spills a little past the rail line)
-  const spill: { j: number; k: number }[] = [];
-  const edge = (x: number, z: number) => { const j = JOB.reduce((b, q, n) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(JOB[b].x - x, JOB[b].z - z) ? n : b), 0); spill.push({ j, k: slots[j].length }); slots[j].push({ x, z, taken: -1 }); };
-  for (const [side, a, b] of geo.gaps ?? []) { const c = (a + b) / 2; if (side === 'n') edge(c, geo.z0 + 0.05); else if (side === 'r') edge(geo.x1 + 0.05, c); else if (side === 'l') edge(geo.x0 - 0.05, c); }
-  edge(geo.x0 - 0.3, geo.z0 + D * 0.55); edge(geo.x1 + 0.3, geo.z0 + D * 0.3);
+  // J03 (jury 2026-12-16): the crowd stands in depth lanes, so each man reads on his own. At the rail, nearest: the three key brokers
+  // only (KEYS), wide apart, each in his own colour and his own pool of light; behind them a middle lane, left open behind each key
+  // man so he is framed by clear floor; at the back, behind the dealers, two rows facing out toward us, muted. Every place belongs
+  // to its nearest dealer; the lanes run a little past the rail's sides, so the crowd still spills past it.
+  const near = (x: number, z: number) => JOB.reduce((b, q, n) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(JOB[b].x - x, JOB[b].z - z) ? n : b), 0);
+  const slots: { x: number; z: number; taken: number }[][] = JOB.map(() => []);
+  const keyAt = KEY_U.map((u) => at(u, 0.04)), put = (x: number, z: number) => slots[near(x, z)].push({ x, z, taken: -1 });
+  const lane = (v: number, step: number, off: number, skip = 0) => { for (let x = geo.x0 - 0.25 + off; x <= geo.x1 + 0.25; x += step) if (!keyAt.some(([kx]) => Math.abs(kx - x) < skip)) put(x, at(0, v)[1]); };
+  lane(0.3, 0.72, 0.1, 0.5); lane(0.72, 0.9, 0.45); lane(0.86, 0.58, 0);
   const people: Person[] = [];
   const base = (role: Role, x: number, z: number, dress: Who): Person => ({ id: people.length, role, x, z, face: 1, dress, tx: x, tz: z, walked: 0, walking: false, jobber: -1, slot: -1, leaveAt: 1e9,
     raise: 0, rv: 0, goal: 0, nextBid: R(0, 3), mouth: 0, lean: 0, scribbleUntil: 0, palm: rnd() < 0.5 ? 'in' : 'out', fingers: 1 + Math.floor(rnd() * 4),
@@ -89,10 +100,12 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7, drawers = {} 
   // the brokers, spread over the dealers' places
   const take = (p: Person, j: number) => { const free = slots[j].map((s, k) => [s, k] as const).filter(([s]) => s.taken < 0); if (!free.length) return false;
     const [s, k] = free[Math.floor(rnd() * free.length)]; if (p.slot >= 0 && p.jobber >= 0) slots[p.jobber][p.slot].taken = -1; s.taken = p.id; p.jobber = j; p.slot = k; p.tx = s.x + R(-0.08, 0.08); p.tz = s.z + R(-0.05, 0.05); return true; };
-  for (let i = 0; i < brokers; i++) { const st = (i + Math.floor(i / STYLE.length)) % STYLE.length, p = base('broker', 0, 0, dressOf(i, { badge: BADGE, pad: st === PAD || rnd() < 0.4 ? C.paper : undefined })); p.st = st;
-    people.push(p); const sp = i % 5 === 2 ? spill.find((q) => slots[q.j][q.k].taken < 0) : undefined;
-    if (sp) { const q = slots[sp.j][sp.k]; q.taken = p.id; p.jobber = sp.j; p.slot = sp.k; p.tx = q.x; p.tz = q.z; }
-    else if (!take(p, i % JOB.length) && !take(p, (i + 1) % JOB.length)) take(p, (i + 2) % JOB.length);
+  for (let i = 0; i < brokers; i++) { const st = (i + Math.floor(i / STYLE.length)) % STYLE.length, k = KEYS.indexOf(people.length);
+    const p = base('broker', 0, 0, dressOf(i, { badge: BADGE, pad: st === PAD || rnd() < 0.4 ? C.paper : undefined, ...(k >= 0 ? KEY_DRESS[k] : {}) })); p.st = st;
+    people.push(p);
+    // a key broker keeps his place at the rail (he deals with the dealer nearest him, and stays)
+    if (k >= 0) { const [x, z] = keyAt[k]; p.key = true; p.jobber = near(x, z); p.tx = x; p.tz = z; p.x = x; p.z = z; p.leaveAt = 1e9; continue; }
+    if (!take(p, i % JOB.length) && !take(p, (i + 1) % JOB.length)) take(p, (i + 2) % JOB.length);
     p.x = p.tx; p.z = p.tz; p.leaveAt = R(4, 26); }
   // two brokers at the ring's near edge, settling a price with their hands under a cloth (the bazaar's old secret hand language)
   { const [cx, cz] = at(0.07, 0.18), gap = 0.42;
@@ -163,7 +176,9 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7, drawers = {} 
       const { p, X, Y, h } = at[i], o = who(p, clock), m = at[p.mate], e = Math.max(0, Math.min(1, p.raise)), fc = o.face ?? p.face, a = p.act, n = a?.meet === undefined ? null : at[a.meet];
       p.sx = X; p.sy = Y; p.sh = h;
       // the lamp over him: a pool of light at his feet
-      if (p.cue) { x.globalAlpha = 0.45 * p.cue; x.fillStyle = '#F2E8C8'; x.beginPath(); x.ellipse(X, Y, h * 0.32, h * 0.07, 0, 0, 7); x.fill(); x.globalAlpha = 1; }
+      // (a key broker stands in his own, fainter pool, always: J03)
+      const pool = Math.max(p.cue, p.key ? 0.6 : 0);
+      if (pool) { x.globalAlpha = 0.45 * pool; x.fillStyle = '#F2E8C8'; x.beginPath(); x.ellipse(X, Y, h * 0.32, h * 0.07, 0, 0, 7); x.fill(); x.globalAlpha = 1; }
       // a handshake: the two near hands meet between them, pumping
       if (n) o.grip = [(X + fc * h * 0.2 + n.X + (n.p.act?.face ?? n.p.face) * n.h * 0.2) / 2, (Y + n.Y) / 2 - (h + n.h) * 0.27 + Math.sin(clock * 14) * h * 0.012];
       else

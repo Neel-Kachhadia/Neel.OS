@@ -280,7 +280,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     const tick = setInterval(() => { const now = performance.now() / 1000, A = cast.actors();
       b.rim = hoverless() && !run.busy && A.length > 0; box.current?.setAttribute('data-cue', b.rim ? 'rim' : '');
       // J01: the first action, until the visitor calls on anyone in the room (kept while he stays standing in the room)
-      const L = tried.current || run.busy || !A.length ? -1 : A.some((a) => a.id === b.lead && !a.walking) ? b.lead! : (cast.lead ? cast.lead(A) : pickLead(A, (host?.offsetWidth ?? 0) / 2)) ?? -1;
+      const L = tried.current || run.busy || !A.length ? -1 : A.some((a) => a.id === b.lead && !a.walking) ? b.lead! : (cast.lead?.(A) ?? pickLead(A, (host?.offsetWidth ?? 0) / 2)) ?? -1;
       if (L !== b.lead) { b.lead = L; setLead(L); }
       if (L >= 0 && vis && live() && now >= nextL && now >= b.t0 + BECK_LEN) { b.id = L; b.kind = lk = lk === 'hand' ? 'glance' : 'hand'; b.t0 = now; nextL = now + 5 + Math.random() * 2; next = Math.max(next, now + 3); return; }
       if (!b.rim || !vis || !live() || now < next) return;

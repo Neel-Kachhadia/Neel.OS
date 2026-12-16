@@ -179,7 +179,9 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
     const [hx, hy] = d.near, w = h * 0.16; x.strokeStyle = '#2B2F2A'; x.lineWidth = Math.max(1, h * 0.012); x.strokeRect(hx - w / 2, hy, w, w * 0.45); x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx, hy - w * 0.25); x.stroke();
     for (let i = 0; i < 3; i++) { x.fillStyle = '#B5793A'; x.fillRect(hx - w / 2 + w * (0.08 + i * 0.31), hy + w * 0.06, w * 0.24, w * 0.34); }
   }
-  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold, pause, fields, scene, frames: 3, frame, feel: true };
+  const cast: Cast = { actors, lamp: (id) => { lampId = id ?? -1; }, hold, pause, fields, scene, frames: 3, frame, feel: true,
+    // J01 / J03: the room's first action is the illustrated key broker at the rail, front centre (or, walked off, the cast's own pick)
+    lead: (A) => (A.some((a) => a.id === HERO && !a.walking) ? HERO : null) };
 
   return {
     run, cast, get last() { return last; },
