@@ -348,3 +348,6 @@ Invented period ads matching each case (never a real brand), on a board fixed to
 | lost.say (404) | This ticket is punched for a stop the tram never makes. Take one of these instead. | 100 |
 | lost.go (404, three tickets) | Back to the start / the film, from the poster · Open the ledger / every case on one page · Contact / case closed: write to Neel | — |
 | case pages' description (J05, built) | Case No. N, <question> <the project's one sentence> | — |
+| effects names (J17) | Full motion · Calmer · Still pictures (Auto shows the one it chose: "Auto (Full motion)") | 21 |
+| roll.register.say (J20) | The Stock Register lists every tool Neel used, each with the case and the README line that prove it. | 110 |
+| roll.register.link (J20) | Open the Stock Register | 28 |

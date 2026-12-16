@@ -15,3 +15,12 @@ for (const js of [true, false]) test(`credits and Case closed (${js ? 'JS on' : 
   await expect(page.locator('#contact .end-deva')).toContainText('समाप्‍त') // प्‍त with a joiner (tests/devanagari.spec.ts);
   await page.close();
 });
+
+// J20 (jury 2026-12-16): the ride's end says what the Stock Register is and opens it
+test('J20: the credits explain the Stock Register in one line and link to it', async ({ page }) => {
+  const { roll } = await import('../content/site');
+  await page.goto('/#credits');
+  const p = page.locator('#credits .roll-reg'); await expect(p).toContainText(roll.register.say);
+  await p.getByRole('link', { name: roll.register.link }).click();
+  await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('register')!.getBoundingClientRect().top)), { timeout: 10000 }).toBeLessThan(80);
+});

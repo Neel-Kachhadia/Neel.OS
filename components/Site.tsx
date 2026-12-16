@@ -3,7 +3,7 @@
 import { CASES, tickets, roll } from '@/content/site';
 import { NavBar } from './Nav';
 import { plain } from '@/content/index';
-import { TierControl, NavNow } from './Engine';
+import { TierControl, TierNow, NavNow } from './Engine';
 import { Letter } from './Letter';
 import { Source } from './Segs';
 import { TOOLKIT, TEAM, proofs, short, type Tool } from '@/content/ledger';
@@ -13,7 +13,7 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 /** The film's navbar: the case on screen beside Cases, and Effects. */
 export function Nav() {
   // with JS off there are no effects to choose: the reserved Effects control takes no space
-  return <><NavBar now={<NavNow names={NAV_NOW} />} tier={[<TierControl key="w" />, <TierControl key="m" />]} /><noscript><style>{'.nav-tier, .more-tier { display: none; }'}</style></noscript></>;
+  return <><NavBar now={<NavNow names={NAV_NOW} />} tier={[<TierControl key="w" />, <TierControl key="m" />, <TierNow key="n" />]} /><noscript><style>{'.nav-tier, .more-tier { display: none; }'}</style></noscript></>;
 }
 
 /** The poster's two tickets: ride the tram through the cases, or open the ledger for the quick read. */
@@ -107,6 +107,8 @@ export function Credits() {
           </li>
         ))}
       </ol>
+      {/* J20: the register, explained and one press away, before the closing credits */}
+      <p className="roll-reg">{roll.register.say} <a href="#register">{roll.register.link}</a></p>
       <ul className="roll-lines">{roll.lines.map((l) => <li key={l}>{l}</li>)}</ul>
       <p className="roll-by">{roll.by}</p>
     </section>

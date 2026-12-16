@@ -212,7 +212,8 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .nav-now { color: var(--rise); display: inline-grid; } .nav-now > span { grid-area: 1 / 1; white-space: nowrap; } .nav-now-size { visibility: hidden; }
 .nav-now-size::before, .nav-now-name:not(:empty)::before { content: "·"; color: var(--paper); margin: 0 .35em; }
 .tier[data-ready="false"] { visibility: hidden; } /* its space kept from the first paint */
-.nav-tier .tier select { width: 8.7em; } /* the widest choice, "Auto (Reduced)": the same width whatever the tier */
+.nav-tier .tier select { width: 11.6em; } /* the widest choice, "Auto (Still pictures)": the same width whatever the tier */
+.more-now { margin-left: 8px; font: 600 13px/1 var(--body); white-space: nowrap; }
 .menu li a:has(.m-q) { flex-direction: column; align-items: flex-start; justify-content: center; padding: 7px 14px; } .menu li a .m-p { font-weight: 600; } .menu li a .m-q { display: block; font-size: 14px; line-height: 1.25; color: #D9C9A0; } .menu ul .m-p + .m-q { margin-top: 2px; }
 .menu li a[aria-current] { color: var(--rise); box-shadow: inset 4px 0 var(--brass); }
 .topnav > a[aria-current] { color: var(--rise); box-shadow: inset 0 -3px var(--brass); }
@@ -293,6 +294,7 @@ a.plate { text-decoration: none; }
 .roll-p { font: 600 19px/1.3 var(--body); } .roll-no .roll-p { font-size: 17px; letter-spacing: .04em; text-transform: none; color: var(--paper); }
 .roll-who { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .roll-who div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .3em; font-size: 17px; } .roll-who dt { font-weight: 600; } .roll-who dd { margin: 0; color: #D9C9A0; } .roll-who dd::before { content: '· '; }
+.roll-reg { max-width: 36em; margin: 0 auto 8px; font: 400 18px/1.45 var(--body); text-align: center; } .roll-reg a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rise); font-weight: 600; }
 .roll-lines { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 36em; font-size: 17px; line-height: 1.45; }
 .roll-by { font: 600 22px/1.3 var(--body); color: #D9C9A0; margin-top: 24px; }
 /* the poster your visit made */

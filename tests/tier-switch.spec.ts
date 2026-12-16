@@ -34,3 +34,16 @@ test('Effects: Auto -> Full -> Still -> Full keeps drawing, slow and fast', asyn
   expect(errors).toEqual([]);
   await page.evaluate(() => localStorage.clear());
 });
+
+// J17 (jury 2026-12-16): the Effects names say what each does, and on a phone the chosen one shows on the closed ☰ menu
+test('J17: Effects choices are Full motion, Calmer and Still pictures; a chosen one shows on the closed menu at phone width', async ({ page }, info) => {
+  await page.goto('/');
+  const phone = info.project.name === 'mobile-390', more = page.locator('.more > summary');
+  if (phone) { await expect(more.locator('.more-now')).toHaveCount(0); await more.click(); }
+  const sel = page.getByRole('navigation', { name: 'Site' }).getByRole('combobox').first();
+  await expect(sel).toBeEnabled({ timeout: 20000 });
+  expect(await sel.locator('option').allTextContents()).toEqual([expect.stringMatching(/^Auto \((Full motion|Calmer|Still pictures)\)$/), 'Full motion', 'Calmer', 'Still pictures']);
+  if (!phone) return;
+  await sel.selectOption('lite'); await more.click();
+  await expect(more.locator('.more-now')).toHaveText(/Still pictures/);
+});

@@ -47,6 +47,8 @@ export const CASES = [
 export const ending = { title: 'Case closed', deva: 'समाप्‍त' /* प्‍त with a zero-width joiner: Rozha One's own प्त ligature reads as ब at this size; the half form is the standard reading */, note: 'Thank you for investigating.' };
 // the end credits (C3): Neel on every case, KavachPay's team by part (git shortlog / GitHub contributors: only KavachPay has others)
 export const roll = {
+  /** J20: at the end of the ride, what the Stock Register is and why open it [DRAFT] */
+  register: { say: 'The Stock Register lists every tool Neel used, each with the case and the README line that prove it.', link: 'Open the Stock Register' },
   lines: [
     "Every figure quoted from the projects' READMEs at pinned commits",
     'Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta and Mukta Vaani (Ek Type), all SIL Open Font License 1.1',

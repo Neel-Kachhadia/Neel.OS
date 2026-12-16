@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { CASES, NAV, type NavAt } from '@/content/site';
 
-export function NavBar({ at = 'film', now, tier }: { at?: NavAt; now?: ReactNode; tier?: [ReactNode, ReactNode] }) {
+export function NavBar({ at = 'film', now, tier }: { at?: NavAt; now?: ReactNode; tier?: [ReactNode, ReactNode, ReactNode?] }) {
   const cur = (k: string) => (k === at ? { 'aria-current': 'page' as const } : {});
   return (
     <nav className="topnav" aria-label="Site">
@@ -15,7 +15,7 @@ export function NavBar({ at = 'film', now, tier }: { at?: NavAt; now?: ReactNode
       {NAV.map((n) => <a key={n.key} href={n.href} className={'wide' in n ? 'nav-wide' : undefined} {...cur(n.key)}>{n.label}</a>)}
       {tier && <span className="nav-wide nav-tier">{tier[0]}</span>}
       <details className="more">
-        <summary><span className="bars" aria-hidden="true" /><span className="sr">More</span></summary>
+        <summary><span className="bars" aria-hidden="true" /><span className="sr">More</span>{tier?.[2]}</summary>
         <ul>
           {NAV.filter((n) => 'wide' in n).map((n) => <li key={n.key}><a href={n.href} {...cur(n.key)}>{n.label}</a></li>)}
           {tier && <li className="more-tier">{tier[1]}</li>}

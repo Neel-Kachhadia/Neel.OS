@@ -9,7 +9,8 @@ export function Engine({ manifests }: { manifests: Manifest[] }) {
   return <canvas ref={canvas} className="gl" aria-hidden="true" />;
 }
 
-const NAMES: Record<Tier, string> = { high: 'Full', mid: 'Reduced', lite: 'Still' };
+// J17: each name says what the tier does (not "Reduced", which reads as the system's reduced-motion setting) [DRAFT]
+const NAMES: Record<Tier, string> = { high: 'Full motion', mid: 'Calmer', lite: 'Still pictures' };
 export function TierControl() {
   const [tier, setTier] = useState<Tier | null>(null), [manual, setManual] = useState(false);
   useEffect(() => { const off = engine.onTier((t) => { setTier(t); setManual(document.documentElement.dataset.tierManual === 'true'); }); return () => { off(); }; }, []);
@@ -22,6 +23,13 @@ export function TierControl() {
       </select>
     </label>
   );
+}
+
+/** J17: the Effects choice the visitor made, shown on the closed ☰ menu (a phone, where Effects folds into it); nothing on Auto. */
+export function TierNow() {
+  const [name, setName] = useState('');
+  useEffect(() => { const off = engine.onTier((t) => setName(document.documentElement.dataset.tierManual === 'true' ? NAMES[t] : '')); return () => { off(); }; }, []);
+  return name ? <span className="more-now">{name}<span className="sr"> effects</span></span> : null;
 }
 
 /** The case on screen: its name beside "Cases", and aria-current on its link in the list. */
