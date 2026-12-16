@@ -172,7 +172,7 @@ function faceText(x, F, u0, v0, u1, v1, str, col, font = DISP, k = .62) {
 }
 // every sign, heading and lettered plate painted on the scene (not the reveal or the cast): the site keeps them clear of its navbar
 // (anchors.signs; lib/engine.ts layout keeps the topmost below the bar, tests/navbar.spec.ts checks them all)
-function signAt(x, q) { if (!surfs.some((l) => l.x === x)) return; const b = bbox(q); if (b.x > W || b.y > H || b.x + b.w < 0 || b.y + b.h < 0 || b.w < 4) return; (ANCH.signs ||= []).push(q.map(pt)); }
+function signAt(x, q) { if (!surfs.some((l) => l.x === x)) return; const b = bbox(q); if (b.x > W || b.y > H || b.x + b.w < 0 || b.y + b.h / 2 < 0 || b.w < 4) return; /* (a sign mostly above the frame is not one to keep clear) */ (ANCH.signs ||= []).push(q.map(pt)); }
 // ---------- chalk lettering for the quote board (Kalam Bold, OFL, subset; lib/chalk.ts letters the live prices the same way) ----------
 // each character a little off its line (turn, rise, size, seeded by the string), then rubbed with a grain so the slate shows through
 const CHALK = 'BoardChalk';
@@ -735,7 +735,7 @@ function inferscale() {
 // The front desk plans how many rooms to open; the inspector at the door checks every plan; the board keeps the costs.
 // =====================================================================================
 function fleetright() {
-  cam = camera(PORT ? { pos: [11, 1.6, 5], yaw: 0, pitch: 6, f: 315, cx: W * .5, cy: H * .6, upright: true } : { pos: [14.5, 2.0, 1.5], yaw: 7, pitch: 5, f: 640, cx: W * .8, cy: H * .74, upright: true });
+  cam = camera(PORT ? { pos: [11, 1.6, 5], yaw: 0, pitch: 6, f: 355, cx: W * .5, cy: H * .6, upright: true } : { pos: [14.5, 2.0, 1.5], yaw: 7, pitch: 5, f: 1350, cx: W * .84, cy: H * .57, upright: true } /* J14: framed close on the entrance (desk, inspector, travellers); the whole facade is kept for the reveal */);
   S = norm([.7, .45, -.55]); FOG = { c: mix(K.celadon, K.teal, .25), near: 40, far: 160, max: .45 };
   let x = surf.x; const VPx = cam.P([cam.pos[0] + 1e6, cam.pos[1], cam.pos[2]]), HZ = cam.P([0, cam.pos[1], 1e6])[1];
   const ZF = 24, G = 4.2, FH = 3.2, TOP = G + 4 * FH; // ground floor, four upper floors
