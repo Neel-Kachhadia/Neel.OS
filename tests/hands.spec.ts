@@ -29,5 +29,5 @@ test('every hand sign shows exactly its fingers', async ({ page }) => {
   let labelled = 0;
   for (const h of hands) { const w = Object.keys(words).find((k) => h.name.startsWith(k)); if (w === undefined) continue; labelled++; check(h, words[w]);
     expect(h.view, h.name).toBe(h.name.includes('palm out') ? 'palm' : 'back'); }
-  expect(labelled).toBe(6);
+  expect(labelled).toBe(10);
 });

@@ -20,7 +20,7 @@ function useCanvas(w: number, h: number, draw: (x: CanvasRenderingContext2D, t: 
   return <canvas ref={ref} style={{ width: w, height: h, maxWidth: '100%', display: 'block', background: BG }} />;
 }
 
-const HANDS: [string, HandPose, number][] = [['relaxed, back', POSES.relaxed, 1], ['gripping', POSES.grip, 1], ['one finger, palm in (buy)', POSES.one, -1], ['two, palm out (sell)', POSES.two, 1], ['three, palm in', POSES.three, -1], ['five, palm out', POSES.five, 1], ['a fist', POSES.fist, -1], ['four, palm out', sign(4, 'out'), 1]];
+const HANDS: [string, HandPose, number][] = [['relaxed, back', POSES.relaxed, 1], ['gripping', POSES.grip, 1], ['one finger, palm in (buy)', POSES.one, -1], ['two, palm out (sell)', POSES.two, 1], ['three, palm in', POSES.three, -1], ['five, palm out', POSES.five, 1], ['a fist', POSES.fist, -1], ['four, palm out', sign(4, 'out'), 1], ['one, palm out (sell)', sign(1, 'out'), 1], ['two, palm in (buy)', sign(2, 'in'), -1], ['three, palm out', sign(3, 'out'), 1], ['four, palm in', sign(4, 'in'), -1]];
 function Hands() {
   const draw = (x: CanvasRenderingContext2D) => {
     const seen: (HandTrace & { name: string })[] = [];
@@ -31,7 +31,7 @@ function Hands() {
     for (let n = 0; n <= 5; n++) for (const palm of ['in', 'out'] as const) { const tr: HandTrace[] = []; o.save(); o.scale(240, -240); hand({ ...pen(o, 240), trace: tr }, [0, 0], Math.PI / 2, 0.8, sign(n, palm), SKIN, palm === 'out' ? 1 : -1); o.restore(); all.push({ n, palm, t: tr[0] }); }
     Object.assign(window, { __hands: seen, __signs: all });
   };
-  return useCanvas(880, 590, draw);
+  return useCanvas(880, 870, draw);
 }
 function Small() {
   const draw = (x: CanvasRenderingContext2D) => {
