@@ -41,6 +41,8 @@ export function Intro({ m }: { m: Manifest }) {
             <Letter text="STREET LEDGER" className="t-big t-2" paint={[1.3, 2.0]} />
           </h1>
           <Letter text={'दलाल स्ट्रीट का बही-खाता'} tone="deva" className="t-deva" lang="hi" paint={[2.15, 2.75]} by="word" />
+          {/* J02: who he is and what he builds, before the ride (not the old intro paragraph: one line) */}
+          <p className="t-role">{intro.role}</p>
           {/* the two tickets stand on their own over the painting (the one-line summary is the page's meta description and opens /ledger) */}
           <div className="hero-tickets"><HeroTickets /></div>
           {/* the full credit block, in the same column directly below the tickets: it can never sit beside or on top of them (app/globals.css) */}

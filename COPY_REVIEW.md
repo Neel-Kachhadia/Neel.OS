@@ -342,3 +342,4 @@ Invented period ads matching each case (never a real brand), on a board fixed to
 | kavachpay.cast.hint (J01) | Start with the person in the warmest light: press to hand in their chit. | 100 |
 | inferscale.hint (J01) | Start with Queue order in the case file below the scene: switch it and watch which copy prints first. | 110 |
 | neurofin.hint (J01) | Start with Hand in a bill in the case file below the scene: pick one and watch where the money goes. | 110 |
+| intro.role (hero, under the title, J02) | Backend engineer · systems that stay correct under load | 60 |

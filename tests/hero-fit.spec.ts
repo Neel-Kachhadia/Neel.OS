@@ -10,7 +10,7 @@ import { intro } from '../content/artc';
 // (and three heights between the short laptop and the 768 one, where the case names once printed over "Written, directed and built by")
 const DESKTOP = [[1024, 600], [1280, 633], [1280, 650], [1280, 700], [1280, 750], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]];
 const PHONE = [[390, 844], [360, 640]];
-const TITLE = ['.t-name', '.t-in', '.t-1', '.t-2', '.t-deva'];
+const TITLE = ['.t-name', '.t-in', '.t-1', '.t-2', '.t-deva', '.t-role'];
 
 for (const [w, h] of [...DESKTOP, ...PHONE]) {
   test(`hero at ${w}x${h}: title, tickets, then the full credits; tickets clickable, nothing overlaps`, async ({ page }, info) => {

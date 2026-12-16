@@ -10,7 +10,7 @@ export function NavBar({ at = 'film', now, tier }: { at?: NavAt; now?: ReactNode
     <nav className="topnav" aria-label="Site">
       <details className="menu">
         <summary>Cases{now}</summary>
-        <ul>{CASES.map((c) => <li key={c.slug}><a href={`/#${c.slug}`}>{c.project.repo}</a></li>)}</ul>
+        <ul>{CASES.map((c) => <li key={c.slug}><a href={`/#${c.slug}`}><span className="m-p">{c.project.repo}</span><span className="m-q">{c.question.join(' ')}</span></a></li>)}</ul>
       </details>
       {NAV.map((n) => <a key={n.key} href={n.href} className={'wide' in n ? 'nav-wide' : undefined} {...cur(n.key)}>{n.label}</a>)}
       {tier && <span className="nav-wide nav-tier">{tier[0]}</span>}

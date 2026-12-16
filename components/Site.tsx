@@ -98,9 +98,9 @@ export function Credits() {
       <ol className="roll-cases">
         {CASES.map((c) => (
           <li key={c.slug}>
-            <span className="roll-no">{c.caseNo}</span>
+            {/* J02: the project's name beside its case */}
+            <span className="roll-no">{c.caseNo} · <span className="roll-p">{c.project.repo}</span></span>
             <span className="roll-q">{c.question.join(' ')}</span>
-            <span className="roll-p">{c.project.repo}</span>
             <dl className="roll-who">
               {(c.project.credits.length ? c.project.credits : [{ name: 'Neel Kachhadia', part: '' }]).map((k) => <div key={k.name}><dt>{k.name}</dt>{k.part && <dd>{k.part}</dd>}</div>)}
             </dl>

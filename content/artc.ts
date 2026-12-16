@@ -11,6 +11,8 @@ export const artcSimInput = {
 
 export const intro = {
   ticker: [part('artc.soak.ok', '900,000 of 900,000'), part('artc.soak.p99', '1.732 ms'), part('artc.soak.zero', 'zero rejections')],
+  /** J02: under the title, his role and what he builds ([DRAFT], Neel's own words to come) */
+  role: 'Backend engineer · systems that stay correct under load',
   billing: {
     by: 'Written, directed and built by', name: 'Neel Kachhadia',
     cast: ['ARTC', 'InferScale', 'FleetRight', 'KavachPay', 'BharatTerminal', 'NeuroFin'],
