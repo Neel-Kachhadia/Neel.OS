@@ -3,7 +3,7 @@
 // live strip where two people walk, stop and turn (their physics).
 import { useEffect, useRef } from 'react';
 import { drawPerson, POSES, hand, type Pen } from '@/lib/people';
-import { sign, type HandPose } from '@/lib/broker';
+import { sign, type HandPose, type HandTrace } from '@/lib/broker';
 import { STRIDE, type Who } from '@/lib/sprites';
 
 const BG = '#C9D3BF', SKIN = '#7A5236';
@@ -23,8 +23,13 @@ function useCanvas(w: number, h: number, draw: (x: CanvasRenderingContext2D, t: 
 const HANDS: [string, HandPose, number][] = [['relaxed, back', POSES.relaxed, 1], ['gripping', POSES.grip, 1], ['one finger, palm in (buy)', POSES.one, -1], ['two, palm out (sell)', POSES.two, 1], ['three, palm in', POSES.three, -1], ['five, palm out', POSES.five, 1], ['a fist', POSES.fist, -1], ['four, palm out', sign(4, 'out'), 1]];
 function Hands() {
   const draw = (x: CanvasRenderingContext2D) => {
-    HANDS.forEach(([name, pose, side], i) => { const cx = 110 + (i % 4) * 220, cy = 30 + Math.floor(i / 4) * 280; x.save(); x.translate(cx, cy + 240); x.scale(240, -240); hand(pen(x, 240), [0, 0.04], Math.PI / 2, 0.8, pose, SKIN, side); x.restore();
+    const seen: (HandTrace & { name: string })[] = [];
+    HANDS.forEach(([name, pose, side], i) => { const cx = 110 + (i % 4) * 220, cy = 30 + Math.floor(i / 4) * 280, tr: HandTrace[] = []; x.save(); x.translate(cx, cy + 240); x.scale(240, -240); hand({ ...pen(x, 240), trace: tr }, [0, 0.04], Math.PI / 2, 0.8, pose, SKIN, side); x.restore(); seen.push({ ...tr[0], name });
       x.fillStyle = '#13231C'; x.font = '600 14px Mukta, sans-serif'; x.textAlign = 'center'; x.fillText(name, cx, cy + 266); });
+    // every sign, both views, drawn off screen at close-up size (tests/hands.spec.ts counts the fingers held up)
+    const o = document.createElement('canvas').getContext('2d')!, all: { n: number; palm: string; t: HandTrace }[] = [];
+    for (let n = 0; n <= 5; n++) for (const palm of ['in', 'out'] as const) { const tr: HandTrace[] = []; o.save(); o.scale(240, -240); hand({ ...pen(o, 240), trace: tr }, [0, 0], Math.PI / 2, 0.8, sign(n, palm), SKIN, palm === 'out' ? 1 : -1); o.restore(); all.push({ n, palm, t: tr[0] }); }
+    Object.assign(window, { __hands: seen, __signs: all });
   };
   return useCanvas(880, 590, draw);
 }

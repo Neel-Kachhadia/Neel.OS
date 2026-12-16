@@ -45,7 +45,9 @@ function tube(pts: V[], w: number[]): V[] {
 const bbox = (pts: V[]) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
 
 /** What the drawing needs from the canvas: the ink width, the hatch spacing (both in body units, never under a screen px), mono. */
-type Pen = { x: CanvasRenderingContext2D; lw: number; sp: number; mono?: string; light: V; px?: number }; // px: screen px per unit (the hand's detail)
+type Pen = { x: CanvasRenderingContext2D; lw: number; sp: number; mono?: string; light: V; px?: number; trace?: HandTrace[] };
+/** What a close-up hand drew (tests: the fingers held up per sign, in hand space). */
+export type HandTrace = { extended: number[]; folded: number[]; tips: V[]; F: number[][]; thumb: 'tucked' | 'out'; view: 'palm' | 'back' }; // px: screen px per unit (the hand's detail)
 
 /** Fill a part, hatch its shadow side (the band the light does not reach: the shape less itself moved toward the light), outline it. */
 function part(P: Pen, pts: V[], fill: string, o: { hatch?: number; ang?: number; deep?: number; line?: number; open?: boolean } = {}) {
@@ -111,59 +113,69 @@ export function hand(P: Pen, w: V, ang: number, L: number, pose: HandPose, skin:
     part(P, capsule([[0.12, 0.14], lerp([0.25, 0.27], [0.12, 0.26], t), tip], [0.15, 0.12, 0.1]).map(fw), skin, { line: 0.8 });
     return;
   }
-  // the fingers: index, middle, ring, little (centre of each base on the knuckle line, width, length)
-  const F = [[0.152, 0.52, 0.096, 0.38], [0.05, 0.545, 0.1, 0.43], [-0.054, 0.53, 0.093, 0.4], [-0.148, 0.48, 0.079, 0.31]];
+  // the fingers: index, middle, ring, little (base on the knuckle line x, y; width; length; fan angle toward the thumb's side).
+  // Lengths differ (the middle longest, the little shortest); widths slim, so a raised finger never merges with its neighbour.
+  const F = [[0.125, 0.5, 0.074, 0.37, 0.11], [0.04, 0.522, 0.078, 0.41, 0.03], [-0.048, 0.506, 0.072, 0.385, -0.06], [-0.13, 0.462, 0.06, 0.3, -0.15]];
   const curl = (i: number) => Math.max(0, Math.min(1, pose.curl[i] ?? 0));
   const folded = [0, 1, 2, 3].filter((i) => curl(i) > 0.6), open = [0, 1, 2, 3].filter((i) => curl(i) <= 0.6);
-  const draw = (pts: V[], col: string, o: { hatch?: number; deep?: number; line?: number } = {}) => part(P, pts.map(fw), col, { hatch: o.hatch ?? hz * 0.6, ang, deep: o.deep, line: o.line ?? 0.85 });
-  const crease = (pts: V[], k = 1) => ink(P, pts.map(fw), 0.011 * L * k, 0.9);
+  const fan = 0.5 + (pose.spread ?? 0.03) * 4, tuck = Math.max(0, Math.min(1, pose.thumb));
+  const draw = (pts: V[], col: string, o: { hatch?: number; deep?: number; line?: number; a?: number } = {}) => part(P, pts.map(fw), col, { hatch: o.hatch ?? hz * 0.6, ang: ang + (o.a ?? 0) * side, deep: o.deep, line: o.line ?? 0.8 });
+  const crease = (pts: V[], k = 1) => ink(P, pts.map(fw), 0.009 * L * k, 0.9);
+  const tips: V[] = [];
   const finger = (i: number) => {
-    const [bx, by, fwd, fl] = F[i], c = curl(i), spr = (pose.spread ?? 0.03) * (i - 1.2), base: V = [bx, by - 0.04];
+    const [bx, by, fwd, fl, fa] = F[i], c = curl(i);
     if (c > 0.6) {
-      if (!back) { // folded toward us: the middle and last joints lie down over the top of the palm, the tip tucked under
-        const top: V = [bx + spr * 0.1, by + 0.02], bot: V = [bx * 0.92, by - 0.2 - fl * 0.12];
-        draw(capsule([top, lerp(top, bot, 0.55), bot], [fwd * 1.06, fwd * 1.04, fwd], true), skin, { hatch: hz * 0.5 });
-        crease([[bx - fwd * 0.42, by - 0.07], [bx, by - 0.08], [bx + fwd * 0.42, by - 0.07]], 0.8); return; }
-      // from the back: the knuckle and the first joint, turned away from us
-      const top: V = [bx, by + 0.07]; draw(capsule([[bx, by - 0.1], top], [fwd * 1.22, fwd * 1.26], false), skin, { hatch: hz * 0.45 });
-      crease([[bx - fwd * 0.34, by + 0.03], [bx, by + 0.045], [bx + fwd * 0.34, by + 0.03]], 0.7); return;
+      if (!back) { // folded toward us: the bent finger lies over the top of the palm, its rounded knuckle no higher than the knuckle line
+        const pts: V[] = [[bx, by - 0.03], [bx * 0.96, by - 0.11], [bx * 0.92, by - 0.19]];
+        draw(capsule(pts, [fwd * 1.12, fwd * 1.1, fwd * 1.02], true), skin, { hatch: hz * 0.45, deep: 0.25 });
+        crease([[bx * 0.96 - fwd * 0.4, by - 0.095], [bx * 0.96, by - 0.103], [bx * 0.96 + fwd * 0.4, by - 0.095]], 0.8);
+        part(P, capsule([[bx * 0.92, by - 0.17], [bx * 0.92, by - 0.2]], [fwd * 0.6, fwd * 0.56], true).map(fw), nail, { line: 0.45 });
+        tips[i] = [bx * 0.92, by - 0.19]; return; }
+      // from the back: only the knuckle's rounded bump shows over the knuckle line, turned away and in shadow
+      draw(capsule([[bx, by - 0.07], [bx, by - 0.03]], [fwd * 1.16, fwd * 1.16], false), skin, { hatch: hz * 0.4, deep: 0.45 });
+      tips[i] = [bx, by + 0.03]; return;
     }
-    // held up (or half bent): three joints foreshortened by their bends, round at the tip
-    const pts: V[] = [base]; let p: V = [bx, by], a = spr;
-    [0.46, 0.3, 0.24].forEach((sl, j) => { const bend = c * [1.0, 1.5, 0.9][j], k = Math.cos(Math.min(1.45, [1.0, 2.5, 3.4][j] * c)); a += bend * 0.05 * (i - 1.5); p = add(p, mul([Math.sin(a), 1], sl * fl * Math.max(0.15, k))); pts.push(p); });
-    // each finger tapers to its tip, a little fuller at the middle joint's pad
-    const ws = [fwd * 1.06, fwd * 0.97, fwd * 0.9, fwd * 0.78]; draw(capsule(pts, ws), skin, { hatch: hz * 0.55 });
-    if (back) { const tip = pts[3], d = norm(sub(pts[3], pts[2])); const n0 = add(pts[2], mul(d, 0.25 * len(sub(tip, pts[2])))), n1 = add(tip, mul(d, -0.01));
-      part(P, capsule([n0, n1], [fwd * 0.56, fwd * 0.5], true).map(fw), nail, { line: 0.5 });
-      // the nail's root (a fine arc where the skin folds over it)
-      crease([add(n0, mul(perp(d), fwd * 0.24)), add(n0, mul(d, -0.008)), add(n0, mul(perp(d), -fwd * 0.24))], 0.45);
-      // the wrinkles over each joint: three short arcs at the middle joint, two at the last
-      for (const j of [1, 2]) for (let k = 0; k < (j === 1 ? 3 : 2); k++) crease([add(pts[j], [-fwd * 0.2, -0.006 + k * 0.007]), add(pts[j], [0, 0.002 + k * 0.007]), add(pts[j], [fwd * 0.2, -0.006 + k * 0.007])], 0.5); }
-    else for (const j of [1, 2]) crease([add(pts[j], [-fwd * 0.38, 0]), add(pts[j], [fwd * 0.38, 0])], 0.75);
+    // held up (or half bent): three joints foreshortened by their bends, tapering to a round tip, fuller at each joint
+    let p: V = [bx, by], a = fa * fan; const pts: V[] = [[bx, by - 0.05], p];
+    [0.45, 0.31, 0.24].forEach((sl, j) => { const k = Math.cos(Math.min(1.45, [1.0, 2.5, 3.4][j] * c)); a += c * 0.04 * (i - 1.5); const q = add(p, mul([Math.sin(a), Math.cos(a)], sl * fl * Math.max(0.15, k)));
+      if (j < 2) pts.push(lerp(p, q, 0.5)); p = q; pts.push(p); });
+    tips[i] = p;
+    const ws = [fwd * 1.04, fwd, fwd * 0.93, fwd * 0.92, fwd * 0.85, fwd * 0.83, fwd * 0.64];
+    draw(capsule(pts, ws), skin, { hatch: hz * 0.45, a: a });
+    const J = [pts[3], pts[5]], d = norm(sub(pts[6], pts[5])), n = perp(d);
+    if (back) { // the nail on the last joint, the fine wrinkles over each joint
+      const n0 = lerp(pts[5], pts[6], 0.42), n1 = add(pts[6], mul(d, -0.004));
+      part(P, capsule([n0, n1], [fwd * 0.5, fwd * 0.44], true).map(fw), nail, { line: 0.45 });
+      crease([add(n0, mul(n, fwd * 0.2)), add(n0, mul(d, -0.006)), add(n0, mul(n, -fwd * 0.2))], 0.4);
+      J.forEach((q, j) => { for (let k = 0; k < 3 - j; k++) crease([add(q, add(mul(n, -fwd * 0.17), mul(d, k * 0.006 - 0.004))), add(q, mul(d, k * 0.006)), add(q, add(mul(n, fwd * 0.17), mul(d, k * 0.006 - 0.004)))], 0.42); });
+    } else J.forEach((q) => crease([add(q, mul(n, -fwd * 0.34)), add(q, mul(d, -0.004)), add(q, mul(n, fwd * 0.34))], 0.65)); // the pad's creases
   };
+  // the thumb: open, out from the mound at ~40 degrees; tucked, bent across the folded fingers (or the palm, for four), its nail toward us
+  const fx = folded.length ? folded.reduce((s, i) => s + F[i][0], 0) / folded.length : -0.06, ty = folded.length && !back ? 0.36 : 0.3;
+  const thumbPts = (): V[] => [lerp([0.15, 0.1], [0.13, 0.11], tuck), lerp([0.235, 0.22], [0.15, 0.24], tuck), lerp([0.29, 0.32], [(0.15 + fx) / 2 + 0.03, ty + 0.02], tuck), lerp([0.33, 0.41], [fx + 0.01, ty], tuck)];
   const thumb = () => {
-    const t = Math.max(0, Math.min(1, pose.thumb)), fx = folded.length ? folded.reduce((a, i) => a + F[i][0], 0) / folded.length : 0;
-    // open: out from the palm's side at ~40 degrees; tucked: from the mound across the folded fingers, its tip on them
-    const b0 = lerp([0.13, 0.17], [0.09, 0.1], t), j1 = lerp([0.235, 0.29], [0.08, 0.25], t), mid = lerp([0.285, 0.36], [(0.15 + fx) / 2 + 0.02, 0.33], t), tip = lerp([0.315, 0.425], [fx + 0.02, 0.33], t);
-    draw(capsule([b0, j1, mid, tip], [0.17, 0.122, 0.106, 0.096]), t > 0.5 && !back ? palmC : skin, { hatch: hz * 0.5 });
-    if (back && t < 0.5) { const d = norm(sub(tip, mid)); part(P, capsule([add(mid, mul(d, 0.03)), add(tip, mul(d, -0.012))], [0.058, 0.054], true).map(fw), nail, { line: 0.5 }); }
-    crease([lerp(j1, mid, 0.1), lerp(j1, mid, 0.12)], 0.01);
+    const t = thumbPts(), d = norm(sub(t[3], t[2]));
+    draw(capsule(t, [0.15, 0.1, 0.086, 0.068]), skin, { hatch: hz * 0.45, a: -0.6 });
+    crease([add(t[2], mul(perp(d), -0.036)), add(t[2], mul(perp(d), 0.036))], 0.6); // its joint
+    if (back ? tuck < 0.5 : tuck > 0.5) part(P, capsule([lerp(t[2], t[3], 0.45), add(t[3], mul(d, -0.004))], [0.046, 0.042], true).map(fw), nail, { line: 0.45 });
   };
-  // the palm (the back of the hand from behind): wrist, the thumb's mound, the knuckles, the little finger's side
-  // (the thumb's mound swells out on its side below the thumb; the heel of the hand rounds at the wrist; the little finger's edge is fuller)
-  const palm: V[] = [[-0.135, 0], [0.12, 0], [0.19, 0.06], [0.235, 0.17], [0.225, 0.3], [0.2, 0.43], [0.18, 0.52], [0.1, 0.56], [0.0, 0.567], [-0.1, 0.547], [-0.18, 0.5], [-0.215, 0.4], [-0.215, 0.22], [-0.185, 0.07]];
+  // the palm (the back of the hand from behind): the heel at the wrist, the thumb's pad swelling out on its side, the knuckles'
+  // arc, the little finger's fuller edge
+  const palm: V[] = [[-0.13, 0], [0.1, 0], [0.165, 0.045], [0.21, 0.13], [0.212, 0.24], [0.19, 0.35], [0.17, 0.46], [0.13, 0.51], [0.05, 0.535], [-0.05, 0.52], [-0.13, 0.485], [-0.18, 0.42], [-0.196, 0.3], [-0.19, 0.15], [-0.165, 0.05]];
   if (back) {
-    if (pose.thumb > 0.5) thumb(); // tucked in front of the fingers: from behind, only its side shows past the palm
-    open.forEach(finger); draw(palm, skin, { hatch: hz * 0.6, deep: 0.4 }); folded.forEach(finger);
-    // the tendons fanning to the knuckles, and each knuckle's bump
-    for (const i of open) { crease([[F[i][0] * 0.5, 0.18], [F[i][0] * 0.95, 0.44]], 0.5); crease([[F[i][0] - F[i][2] * 0.3, F[i][1] - 0.035], [F[i][0], F[i][1] - 0.022], [F[i][0] + F[i][2] * 0.3, F[i][1] - 0.035]], 0.6); }
-    if (pose.thumb <= 0.5) thumb();
+    if (tuck > 0.5) thumb(); // tucked behind: only its side shows past the palm
+    open.forEach(finger); draw(palm, skin, { hatch: hz * 0.55, deep: 0.35 }); folded.forEach(finger);
+    // the tendons fanning to the knuckles, and each raised finger's knuckle
+    for (const i of open) { crease([[F[i][0] * 0.45, 0.16], [F[i][0] * 0.92, 0.43]], 0.42); crease([[F[i][0] - F[i][2] * 0.3, F[i][1] - 0.03], [F[i][0], F[i][1] - 0.018], [F[i][0] + F[i][2] * 0.3, F[i][1] - 0.03]], 0.55); }
+    if (tuck <= 0.5) thumb();
   } else {
-    open.forEach(finger); draw(palm, palmC, { hatch: hz * 0.5, deep: 0.4 }); if (pose.thumb <= 0.5) thumb();
-    // the palm's creases and the mound's edge
-    crease([[-0.2, 0.44], [-0.04, 0.46], [0.12, 0.42]], 0.9); crease([[-0.19, 0.34], [-0.02, 0.37], [0.14, 0.33]], 0.8); crease([[0.15, 0.36], [0.07, 0.22], [0.05, 0.06]], 0.9);
-    folded.forEach(finger); if (pose.thumb > 0.5) thumb();
+    open.forEach(finger); if (tuck <= 0.5) thumb(); draw(palm, palmC, { hatch: hz * 0.45, deep: 0.3 });
+    // the thumb's pad (its edge curving down to the wrist), the heart and head lines
+    part(P, ([[0.2, 0.3], [0.17, 0.36], [0.1, 0.3], [0.06, 0.16], [0.07, 0.04], [0.12, 0.02], [0.175, 0.07], [0.205, 0.17]] as V[]).map(fw), mix(palmC, skin, 0.25), { hatch: hz * 0.5, ang: ang - 0.5 * side, line: 0 });
+    crease([[0.17, 0.37], [0.09, 0.27], [0.055, 0.14], [0.07, 0.04]], 0.85); crease([[-0.18, 0.43], [-0.05, 0.45], [0.1, 0.42]], 0.75); crease([[-0.17, 0.33], [-0.02, 0.36], [0.13, 0.33]], 0.65);
+    folded.forEach(finger); if (tuck > 0.5) thumb();
   }
+  P.trace?.push({ extended: open.filter((i) => curl(i) < 0.3), folded, tips, F: F.map((f) => [f[0], f[1], f[2]]), thumb: tuck > 0.5 ? 'tucked' : 'out', view: pose.view });
 }
 
 /** Sizes of the rig (body heights). */
