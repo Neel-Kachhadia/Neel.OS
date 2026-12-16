@@ -15,10 +15,9 @@
  * watching both apps) idle on the reveal while it shows. The Investigator walks in and stays by the exchange with his case file and
  * lamp; pressed, he raises the lamp onto A2's window and opens his notebook (one finding, one figure, the case file).
  */
-import { withCache } from './person-cache';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { person, crowd, useDrawn, C, STRIDE, hash, type Who, type Anchor } from './sprites';
+import { person, crowd, useDrawn, C, STRIDE, hash, type Who, type Anchor, type Drawn } from './sprites';
 import { drawPerson, tune } from './people';
 import { Segs, Source } from '@/components/Segs';
 import type { Seg } from '@/content/artc';
@@ -31,13 +30,50 @@ type Over = Partial<Who> & { dx?: number; alpha?: number; hide?: boolean };
 export type Outcome = 'healthy' | 'hedged' | 'waits';
 const ID = 'artc', CARBON = '#B4C4CF', TEA = '#9A6432';
 const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+// ---- the idle people's bitmaps ----
+/**
+ * The illustrated people are costly (~0.3-0.6 ms each). Someone idle (not walking, writing or fading, with an id) is drawn into his
+ * own bitmap and the bitmap is put on the canvas; he is redrawn on his turn (one frame in REFRESH, staggered across people, his
+ * cloth's physics given the time since) so he still breathes and his cloth still settles, and at once when his pose, place, size or
+ * the camera changes. Moving people are drawn live every frame.
+ */
+const REFRESH = 6;
+type Cache = { c: OffscreenCanvas | HTMLCanvasElement; key: string; /** his slot */ age: number; dt: number; r: Drawn; ox: number; oy: number; seen: number };
+const CACHE = new Map<string, Cache>();
+/** Each person's fixed turn among the REFRESH frames (a string hash of his id), so the redraws spread evenly over the frames. */
+const slotOf = (id: string) => { let h = 2166136261; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619); return (h >>> 0) % REFRESH; };
+let frameNo = 0, lastNow = -1;
+const canCache = typeof OffscreenCanvas !== 'undefined' || typeof document !== 'undefined';
+type Draw = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => Drawn;
+function cached(draw: Draw, x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who): Drawn {
+  const t = x.getTransform(), idle = w.id && w.pose !== 'walk' && !(w.gait && w.gait > 0) && !w.scribble && !w.mouth && ((w as { alpha?: number }).alpha ?? 1) >= 1 && !(x as unknown as { __rec?: string }).__rec;
+  if (!idle || !canCache || t.b || t.c) return draw(x, X, Y, h, w);
+  const now = performance.now(); if (now !== lastNow) { lastNow = now; frameNo++; }
+  const id = w.id + (w.mono ? '/' + w.mono : ''), q = (v: number | undefined, k: number) => Math.round((v ?? 0) * k);
+  // where he lands in device px (the box round him: arms raised, a hat, a held phone, his shadow)
+  const L = t.a * (X - h * 0.8) + t.e, T = t.d * (Y - h * 1.38) + t.f, Wd = Math.ceil(Math.abs(t.a) * h * 1.6) + 2, Hd = Math.ceil(Math.abs(t.d) * h * 1.5) + 2;
+  const key = [q(t.a, 1e3), q(t.d, 1e3), q(L, 2), q(T, 2), q(h, 4), w.pose, w.face, w.hold, q(w.look, 10), q(w.lean, 50), w.grip ? w.grip.map((v) => Math.round(v)).join(',') : '', w.box, w.pad, w.chit, w.rim ? q(w.rim, 10) : 0, x.globalAlpha.toFixed(2)].join('|');
+  let e = CACHE.get(id);
+  if (e && e.key === key && (frameNo + e.age) % REFRESH !== 0) { e.dt += w.dt ?? 0; e.seen = frameNo; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(e.c, e.ox, e.oy); x.restore(); return e.r; }
+  if (!e) { e = { c: typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(Wd, Hd) : Object.assign(document.createElement('canvas'), { width: Wd, height: Hd }), key: '', age: slotOf(id), dt: 0, r: { near: [0, 0], far: [0, 0], papers: [] }, ox: 0, oy: 0, seen: 0 }; CACHE.set(id, e); }
+  if (e.c.width < Wd || e.c.height < Hd) { e.c.width = Math.max(e.c.width, Wd); e.c.height = Math.max(e.c.height, Hd); }
+  const o = e.c.getContext('2d') as CanvasRenderingContext2D; o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, e.c.width, e.c.height);
+  const ox = Math.floor(L), oy = Math.floor(T); o.setTransform(t.a, 0, 0, t.d, t.e - ox, t.f - oy); o.globalAlpha = 1;
+  e.r = draw(o, X, Y, h, { ...w, dt: (w.dt ?? 0) + e.dt }); e.dt = 0; e.key = key; e.ox = ox; e.oy = oy; e.seen = frameNo;
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(e.c, ox, oy); x.restore();
+  if (CACHE.size > 120) for (const [k, v] of CACHE) if (frameNo - v.seen > 600) CACHE.delete(k); // people long off screen
+  return e.r;
+}
+/** The painter a room registers (lib/sprites useDrawn), with the cache in front of it. */
+export const withCache = (draw: Draw): Draw => (x, X, Y, h, w) => cached(draw, x, X, Y, h, w);
+
 useDrawn(withCache(drawPerson));
 const ease = (u: number) => { u = clamp(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
 export type InvCopy = { label: string; finding: Seg[]; cls: string; link: { href: string; text: string }; close: string };
 
 export function createCast({ sim, copy, inv }: { sim: Sim; copy: CastCopy & { lines: Record<Outcome, [string, string, string]> }; inv?: InvCopy }) {
   const run = player();
-  let painted = 0, lampId = -1, P: P = () => [0, 0], k = 1, A: Record<string, unknown> = {}, now = 0, still = false, dt = 0;
+  let warm = false, painted = 0, lampId = -1, P: P = () => [0, 0], k = 1, A: Record<string, unknown> = {}, now = 0, still = false, dt = 0;
   /** the Investigator: where he stands (stage px, set each frame), when he walked in, the lamp raised (0..1), the notebook, a nod */
   const inv0 = { x: 0, y: 0, h: 0, at: -1, raise: 0, open: false, nod: -99, tried: false, busy: false, seen: false };
   /** the queue as drawn this frame (stage px) */
@@ -225,7 +261,11 @@ export function createCast({ sim, copy, inv }: { sim: Sim; copy: CastCopy & { li
       (window as unknown as { __artcCast?: unknown }).__artcCast = { acts, lie, drawn, inv: inv0 };
     },
     /** Story 2's people, on the reveal while it shows: idle but alive (their own scenes come later). */
-    now(rx: CanvasRenderingContext2D, ps: Anchor[], p: P, kk: number, dtt: number, t: number) {
+    /** Story 2's people, while the page is turned (`turned` > 0), and once ahead of the first turn, unseen, as soon as Story 2's
+     *  picture is on the GPU: their first drawing and their canvas's first upload then cost nothing at the turn. Their canvas is
+     *  uploaded only when drawn here (the engine leaves it alone otherwise: a full-screen upload every frame for nothing). */
+    now(rx: CanvasRenderingContext2D, ps: Anchor[], p: P, kk: number, dtt: number, t: number, turned: number) {
+      const sg = engine.stages.find((x) => x.scene === ID); if (!sg?.tex.rev || !sg.tex.sprR || (turned <= 0 && warm)) return; warm = true; sg.tex.sprR.needsUpdate = true;
       tune(); const T = reduced() ? 9 : t;
       crowd(rx, ps, p, kk, T, (a, i) => {
         const o: Over & { drawn: boolean; id: string; dt: number } = { drawn: true, id: 'artc.now.' + i, dt: dtt, seed: 200 + i };

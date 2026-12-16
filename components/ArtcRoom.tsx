@@ -30,7 +30,6 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
   // the cast (lib/cast-artc, its own chunk): the people in A2's queue a visitor can call on and the street's extras, fetched once the
   // room is on screen (it is the first room: with any margin it would come with the first load)
   const castR = useRef<CastARTC | null>(null), [cast, setCast] = useState<CastARTC | null>(null);
-  const warmR = useRef(false); // Story 2's people drawn once before the first turn
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect();
       import('@/lib/cast-artc').then((x) => { castR.current = x.createCast({ sim: sim.current, copy: artc.cast, inv: artc.investigator }); setCast(castR.current); (window as unknown as { __cast?: unknown }).__cast = castR.current; }); }, { rootMargin: '0px 0px -10% 0px' }); // (an edge touching counts as intersecting: the section starts at the first screen's foot)
@@ -59,10 +58,8 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
         crowd(sx, A.people as Anchor[], P, k, now, (a, i) => { const o = { ...room(a, i), ...(drawn ? { drawn: true, id: 'artc.' + i, dt } : {}) }; return cr ? cr.each(a, i, o) : o; }, A.figures as Figs);
         cr?.front(sx); }
       const S2 = (A.now as { people?: Anchor[] } | undefined)?.people;
-      // ...and once ahead of the first turn, unseen, as soon as Story 2's picture is on the GPU: their first drawing and their canvas's
-      // first upload then cost nothing at the turn. The canvas goes up only when drawn (the engine leaves it alone otherwise).
-      const sg = engine.stages.find((x) => x.scene === 'artc');
-      if (S2 && cr && sg?.tex.rev && sg.tex.sprR && (turned > 0 || !warmR.current)) { cr.now(rx, S2, P, k, dt, now); sg.tex.sprR.needsUpdate = true; warmR.current = true; }
+      // (and once ahead of the first turn, unseen: lib/cast-artc now)
+      if (S2 && cr) cr.now(rx, S2, P, k, dt, now, turned);
       function room(a: Anchor, i: number): (Partial<Who> & { dx?: number; alpha?: number; hide?: boolean }) | undefined {
         if (a.role === 'clerk.A2' && e.stalled) return { pose: 'buried' as const }; // at A2 the clerk is snowed under
         if (a.role === 'boy') return { pose: 'stand' };
