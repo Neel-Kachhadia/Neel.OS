@@ -1,9 +1,9 @@
 # PROGRESS
 
 ## 16 Dec 2026: Neel's review of two-stories ARTC (branch `two-stories`; IN PROGRESS; STOP before merging)
-Then / Now, Story 2 (Exchange Kitchens, three counters, riders at A2, CANCEL slip, the note) approved as working. Fixes, in order, none started yet at this entry:
-1. Hand signs wrong: "two, palm out (sell)" draws a lone raised middle finger (rude; must never appear in any pose or frame); "three" and "four" show the wrong count. Each sign: exactly the labelled fingers extended, others clearly folded, thumb visibly tucked or out. Add a test of the extended-finger count per sign (lib/broker / lib/people hand code; expose the sign's finger states).
-2. Close-up hands: slimmer tapered fingers with joints, natural palm with thumb pad, varied finger lengths, softer contours, form-following hatching. Room-size silhouettes unchanged.
+Then / Now, Story 2 (Exchange Kitchens, three counters, riders at A2, CANCEL slip, the note) approved as working. Fixes, in order (status after each):
+1. Hand signs wrong: "two, palm out (sell)" draws a lone raised middle finger (rude; must never appear in any pose or frame); "three" and "four" show the wrong count. Each sign: exactly the labelled fingers extended, others clearly folded, thumb visibly tucked or out. Add a test of the extended-finger count per sign. DONE `ebfc10d` with 2: lib/broker hand() close-up rewritten (fingers fanned apart, folded below the knuckle line, thumb tucked / out); `P.trace` records each hand; the sheet exposes `__hands` / `__signs`; tests/hands.spec.ts passes locally.
+2. Close-up hands: slimmer tapered fingers with joints, natural palm with thumb pad, varied finger lengths, softer contours, form-following hatching. Room-size silhouettes unchanged. DONE `ebfc10d`.
 3. Story 2: the newsboy and his "समाचार · NEWS" kiosk are 1950s in 2026: make him modern (phone-recharge or snacks stall, modern clothes; no brands). The right-hand scooter reads as a floating red shape: draw a proper scooter with its rider, illustrated style.
 4. Performance: cache idle people as images, redraw only moving ones; upload Story 2's texture before the first flip. Report frame times (median / p95) and the first-flip frame (was: High 10.2 / 15.8 ms, one 93 ms frame on the first turn).
 5. Update /sheet with the new hands, push, CI green, send the preview URL. STOP before merging.
