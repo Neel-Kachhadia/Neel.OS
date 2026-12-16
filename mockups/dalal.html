@@ -628,7 +628,7 @@ function inferscale() {
   // hanging lamps over the desk and the machine: enamel shades, flat pools of light below
   [[3.8, 7.0], [7.2, 7.9]].forEach(([X, Z]) => { edge(x, cam.P([X, CH, Z]), cam.P([X, 3.3, Z]), K.ink, 1.4); paint(x, wp([[X - .35, 3.3, Z], [X + .35, 3.3, Z], [X + .55, 2.95, Z], [X - .55, 2.95, Z]]), flat(K.ticker), { dens: 8, cell: 2 });
     paint(x, ellipsePts(...cam.P([X, 0, Z]).slice(0, 2), cam.f * 1.6 / Z, cam.f * .35 / Z), flat(mix(K.brass, K.paper, .45)), { dens: 14, a0: .3, a1: .45, under: false, len: 8 }); });
-  // copy desk with its rack: CHAT on top, BATCH below
+  // copy desk with its rack: SHORT on top, FEATURE below (J13: period words; chat and batch stay in the case file)
   const D = box(2.1, 5.5, 0, .95, 6.4, 7.6), RK = box(2.3, 5.3, .95, 2.05, 7.25, 7.6);
   const deskPolys = [], pressPolys = [], trayPolys = [];
   ['left', 'front'].forEach((k) => { if (seen(D[k])) deskPolys.push(face(x, D[k], mix(wood, K.ink, .25), mix(wood, K.paper, .25), { ax: 'u' })); });
@@ -636,7 +636,7 @@ function inferscale() {
   deskPolys.push(wp([[2.1, .95, 6.4], [5.5, .95, 6.4], [5.5, .95, 7.6], [2.1, .95, 7.6]]));
   ['left', 'front'].forEach((k) => { if (seen(RK[k])) deskPolys.push(face(x, RK[k], mix(wood, K.ink, .35), mix(wood, K.paper, .15), { ax: 'u' })); });
   const rf = RK.front; for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) paint(x, fq(rf, (c + .08) / 6, (r + .14) / 2, (c + .92) / 6, (r + .86) / 2), flat(mix(K.ink, wood, .35)), { dens: 6, cell: 2 });
-  faceText(x, rf, -.02, .0, .2, .12, 'CHAT', K.paper, BODY, .9); faceText(x, rf, -.02, .5, .2, .62, 'BATCH', K.paper, BODY, .9);
+  faceText(x, rf, -.04, .0, .14, .12, 'SHORT', K.paper, BODY, .9); faceText(x, rf, -.02, .5, .2, .62, 'FEATURE', K.paper, BODY, .9);
   ANCH['rack.chat'] = [...pt(fs(rf, 0, .5 / 2)), ...pt(fs(rf, 1, .5 / 2))]; ANCH['rack.batch'] = [...pt(fs(rf, 0, 1.5 / 2)), ...pt(fs(rf, 1, 1.5 / 2))];
   ANCH['rack.h'] = Math.round(fs(rf, 0, .5)[1] - fs(rf, 0, 0)[1]);
   // the copy chute from the floor above, ending over the desk
@@ -707,7 +707,7 @@ function inferscale() {
   // the copy desk: the rack, and the scales that weigh whose turn is next
   outline(fq(D.front), K.mid, 1.6); outline(fq(rf), K.line, 2);
   for (let rr = 0; rr < 2; rr++) for (let c = 0; c < 6; c++) outline(fq(rf, (c + .08) / 6, (rr + .14) / 2, (c + .92) / 6, (rr + .86) / 2), K.mid, 1.2, .7);
-  faceText(r, rf, -.02, .0, .2, .12, 'CHAT', css(K.uv), BODY, .9); faceText(r, rf, -.02, .5, .2, .62, 'BATCH', css(K.line), BODY, .9);
+  faceText(r, rf, -.04, .0, .14, .12, 'SHORT', css(K.uv), BODY, .9); faceText(r, rf, -.02, .5, .2, .62, 'FEATURE', css(K.line), BODY, .9);
   { const [x0, y0] = fs(rf, 1.04, 0), [, y1] = fs(rf, 1.04, 1); edge(r, [x0, y0], [x0, y1], K.line, 2); for (let i = 0; i <= 8; i++) edge(r, [x0, y0 + (y1 - y0) * i / 8], [x0 + 6, y0 + (y1 - y0) * i / 8], K.line, 1.2); ANCH.scale = [...pt([x0 + 10, y0]), ...pt([x0 + 10, y1])]; }
   figure(r, ...cam.P([1.55, 0, 6.9]).slice(0, 2), cam.P([1.55, 0, 6.9])[1] - cam.P([1.55, 1.3 * STYLE, 6.9])[1], { kind: 'shirt', pose: 'sit', face: 1, mono: K.line, ga: .8 });
   // the teleprinter: one print head on one carriage serves all four lines (one GPU, many requests)

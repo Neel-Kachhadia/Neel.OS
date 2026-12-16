@@ -25,7 +25,7 @@ Each question line holds 16 characters. It is lettered on the case's sign, and a
 | artc.sentence | When one server stalls, ARTC sends a backup request to another and keeps whichever answer arrives first. | 130 |
 | artc.caption | Time on screen is compressed so that 1 ms and 154 ms both fit. Healthy counters answer on the timing of the one-hour run; the stalled counter replays the one exploratory trial. | 280 |
 | artc.live.healthy | All three counters healthy. Slips are answered as they arrive. | 180 |
-| artc.live.stalledCopies | A2 stalled. A slip that waits too long is copied down the tube to another counter; the first answer back is used. | 180 |
+| artc.live.stalledCopies | A2 stalled. A slip that waits too long gets a carbon copy, and the boy carries it to another counter; the first answer back is used. [DRAFT] (J12: the boy carries the copy, as the scene shows) | 180 |
 | artc.live.stalledNoCopies | A2 stalled, no copies. Every slip sent to A2 waits in the pile. | 180 |
 | artc.verdict.1 | Counter A2 held up request #4,812. | 90 |
 | artc.verdict.2 | A copy sent to A3 answered first. | 90 |

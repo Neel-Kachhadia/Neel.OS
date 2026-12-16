@@ -19,7 +19,7 @@ export const isSimInput = {
 export const inferscale = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
   hint: 'Start with Queue order in the case file below the scene: switch it and watch which copy prints first.', // [DRAFT] J01
-  alt: 'Painted newsroom: a copy desk with a rack marked CHAT and BATCH, a teleprinter printing four lines of copy at once, a "held over" basket, and an edition board with a clock on the back wall. In the foreground, the night editor\'s desk with a typewriter and a spike.',
+  alt: 'Painted newsroom: a copy desk with a rack marked SHORT (quick items, the chat requests) and FEATURE (long pieces, the batch jobs), a teleprinter printing four lines of copy at once, a "held over" basket, and an edition board with a clock on the back wall. In the foreground, the night editor\'s desk with a typewriter and a spike.',
   caseNo: 'Case No. 2',
   question: ['The case of the', 'late first word'],
   headline: 'First word sooner, at a cost',

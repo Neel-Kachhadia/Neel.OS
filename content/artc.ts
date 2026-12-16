@@ -51,7 +51,7 @@ export const artc = {
   caption: ['Time on screen is compressed so that 1 ms and 154 ms both fit. Healthy counters answer on the timing of the one-hour run; the stalled counter replays the one exploratory trial.'] as Seg[],
   // live region, by state: what the simulation is doing (the figures live once, on the cards)
   live: {
-    stalledCopies: ['A2 stalled. A slip that waits too long is copied down the tube to another counter; the first answer back is used.'] as Seg[],
+    stalledCopies: ['A2 stalled. A slip that waits too long gets a carbon copy, and the boy carries it to another counter; the first answer back is used.'] as Seg[],
     stalledNoCopies: ['A2 stalled, no copies. Every slip sent to A2 waits in the pile.'] as Seg[],
     healthy: ['All three counters healthy. Slips are answered as they arrive.'] as Seg[],
   },
