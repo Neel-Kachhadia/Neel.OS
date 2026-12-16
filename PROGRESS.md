@@ -1,5 +1,78 @@
 # PROGRESS
 
+## Checkpoint — 16 Dec 2026
+**Live on main:** `1e41d5f` (PROGRESS checkpoint of 14 Dec), production https://neelkachhadia.vercel.app (deploy of 1e41d5f, 200). Tag `checkpoint-2026-12-16` = `1e41d5f`. Nothing merged today.
+
+**Open branches**
+| Branch | Last commit | CI | Latest preview |
+|---|---|---|---|
+| `two-stories` | `ce12727` (16 Dec) | run #81 (49847174142): FAILED, 3 of 4 shards green; shard 2 fails motion.spec "a wheel tick glides" on desktop (3 runs in a row, see Known issues) and once the NeuroFin ledger contrast flake | https://neel-h3ahk5jzf-kachhadianeel155-9935s-projects.vercel.app (Vercel sign-in) |
+| `prototype-feel` | `19b1948` (15 Dec) | run #55 (49524703272): green | https://neel-4g6m3yyuh-kachhadianeel155-9935s-projects.vercel.app |
+| `loader` | `e8af602` (15 Dec) | run #54 (49522197138): green | https://neel-feqq63ptk-kachhadianeel155-9935s-projects.vercel.app |
+(`two-stories` branched from `prototype-feel`; every other branch is merged.)
+
+**Current task (as named by Neel), progress**
+a) Illustrated people with physics, site-wide:
+| Place | Status |
+|---|---|
+| ARTC (queue, clerks, boy, tea boy, vendor, cyclist, Investigator; Story 2 riders, office worker, stall keeper, scooter rider) | done (lib/people + physics, idle-person cache) |
+| BharatTerminal | partial: one illustrated key broker (lib/broker); the ring is block figures (recomposed into depth lanes, J03) |
+| InferScale | not started (no cast) |
+| FleetRight | not started (block figures) |
+| KavachPay | not started (block figures) |
+| NeuroFin | not started (block figures, no cast) |
+| Street / tram | not started |
+b) Overlap, scale and newsvendor layering fixes: not started in this session (only the ARTC office worker moved clear of the scooter, `45eb97f`). The details of this request are not in my notes; Neel to restate them.
+c) ARTC 2026 rework to read clearly modern: partial. Done: recharge/snacks stall and modern keeper, the scooter and rider (`45eb97f`). Not done: modern massing, paint and horizon, bigger props at phone scale (J10).
+
+**Jury fixes (review/jury-2026-12-16)**
+| ID | Finding | Status | Commit |
+|---|---|---|---|
+| J00 | BharatTerminal slip keyboard flow (modal) | done | `687a8d4`, `9ea51df` |
+| J01 | First action cue in each room, SR hint | done | `5a4cdf7`, `9ea51df`, `ce12727` |
+| J02 | Hero role line; project names in credits and Cases menu | done | `09916f3` |
+| J03 | Trading ring in depth lanes, key brokers | done | `a8fcd58` |
+| J04 | InferScale / NeuroFin cast scenes | not started (with their Story 2 work) | — |
+| J05 | Each case URL its own canonical, title, description, OG | done | `10b451e` |
+| J06 | No "Real prices" | done | `a5e367c` |
+| J07 | Worst frames on arrivals and flips | measured, not fixed (numbers in the round below) | — |
+| J08 / J09 | In-world 404 | done | `10b451e`, `9ea51df` |
+| J10 | ARTC 2026 legibility on phones | not started | — |
+| J11 | robots.txt, sitemap | done | `10b451e` |
+| J12 | ARTC copy: the boy carries the copy | done | `60325e0` |
+| J13 | InferScale rack SHORT / FEATURE | done | `60325e0` |
+| J14 | FleetRight entrance framed closer | done (desktop; phone frame kept) | `f86c4c1`, `9ea51df` |
+| J15 | KavachPay story text | not started (not in Neel's list) | — |
+| J16 | NeuroFin content hierarchy | not started (not in Neel's list) | — |
+| J17 | Effects names, chosen one on closed menu | done | `7237d3e`, `9ea51df` |
+| J18 | Production sharing / contact design | not started (not in Neel's list) | — |
+| J19 | /sheet removed | done | `ff8614b` |
+| J20 | Credits explain the Stock Register | done | `7237d3e` |
+| J21 | Tab-to-stage confidence | not started (not in Neel's list) | — |
+| J22 | Initial reveal at small sizes | not started (not in Neel's list) | — |
+| J23 | NeuroFin calendar on a fixed story date | done | `f6bc327`, `b0bb9b5` |
+
+**AI-illustration credit line** ("Illustrations made with AI tools, art-directed by Neel Kachhadia"): NOT in CLAUDE.md and NOT on the credits. CLAUDE.md still says "No AI-generated imagery anywhere"; Neel must change that rule before the line goes in.
+**/sheet:** removed on `two-stories` (`ff8614b`); not on main.
+
+**Remaining work, in order**
+1. Finish the current task (a, b, c above) on `two-stories`, and make CI green (the motion.spec regression first).
+2. J00–J23 (remaining: J04, J07 fix, J10, and J15, J16, J18, J21, J22 if Neel wants them).
+3. /sheet removed (done; keep it gone).
+4. Neel's review of the preview.
+5. Merge with Neel's OK only.
+Then: the Investigator art (files coming to art/investigator/); the backstory loader (6 comic panels, first visit only, skippable once loaded; plan below); Story 2 for the other 5 rooms; the Investigator in every room; InferScale / NeuroFin cast scenes; broker gossip; the spectacles secret; time of day, seasons, settings; the BSE membership card; copy review; performance; the second jury review.
+
+**Known issues and flaky tests**
+- motion.spec "a wheel tick glides" (desktop): fails on CI on `b0bb9b5` and `ce12727` (3 runs; `--arrive` stays ~0.23 instead of 0.02 after scrolling back), passes locally on 1 worker. Treat as a regression from this round until shown otherwise (suspects: slower frames on CI's software GL from the J01 lead gestures, or a scroll held by a glide). A local 2-worker reproduction was stopped at this checkpoint.
+- NeuroFin ledger contrast (readability.spec): flaky, failed once more on run #81.
+- Earlier: containment to #neurofin, BharatTerminal hover lamp, BharatTerminal reduced-motion caption, cast-artc "camera glides", cast.spec "any broker": each failed once and passed on rerun.
+- First flip: one 75–79 ms frame (Neel: acceptable for now). Stop arrivals: worst 0.3–1.3 s cold, 46–188 ms warm (J07).
+- First-load JS: 189.5 KB gzip of the 190 KB budget (local Windows build of the round; CI's Linux build measures ±0.02 KB differently). Per visit 284.6 KB (cap 340).
+
+**Resume with**
+`gh run view 49847174142 --log-failed` for the motion.spec failure, then reproduce it under load: `npm run build`, `npx next start -p 3100`, `npx playwright test tests/motion.spec.ts tests/cast.spec.ts --workers=2 --project desktop-1440`. Fix, commit, push, wait for CI. Then ask Neel to restate task b) and continue with a).
+
 ## 16 Dec 2026: jury review round (branch `two-stories`; all 11 done or measured, CI pending; STOP before merging)
 Neel's review of the fixes above: hands sheet correct, stall and scooter and speed accepted, the first-flip hitch acceptable for now. The stall sign was checked in the exported picture: 'रिचार्ज' renders as one word with its conjunct (the split was only in a terminal). CI green on `8e050a4` (run 49815973754). Neel had asked to merge if green, then the jury review (review/jury-2026-12-16/report.pdf) added this round to `two-stories` with "STOP before merging": the merge waits for this round. Finding IDs go in the commits; all new copy [DRAFT].
 1. J00 BharatTerminal sauda slip as a real modal (focus trapped, Esc from anywhere, focus back to the broker); tests at 1440 and 390. DONE `687a8d4` + `9ea51df` (aria-modal; Tab / Shift+Tab wrap inside; focus landing outside comes back; Esc from anywhere; focus returns to the broker).
