@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, TINS, type Mode, type Pick, type Entry } from '@/lib/neurofin-sim';
-import { nextFestival } from '@/lib/festivals';
 import type { neurofin as Content, KINDS as Kinds, NfState } from '@/content/neurofin';
 import type { Figure } from '@/content/index';
 import { along, hash, crowd, dust, slip, figure, springEase, type Pt, type Anchor, type Figs, type Who } from '@/lib/sprites';
@@ -40,15 +39,14 @@ const ink = (x: CanvasRenderingContext2D, q: Q, s: string, col: string, align: '
 const paidFrom = (e: Entry) => (!e.sorted ? (e.kind === 'salary' ? 'into the drawer' : 'drawer') : e.kind === 'salary' ? 'split 3 ways' : e.short ? 'savings (short)' : `${e.from ?? 'spending'} tin`);
 
 export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: typeof Content; kinds: typeof Kinds; tax: Figure }) {
-  const [mode, setMode] = useState<Mode>('sorted'), [fest, setFest] = useState('The festival');
+  const [mode, setMode] = useState<Mode>('sorted'), fest = c.storyFestival;
   const [view, setView] = useState<{ state: NfState; day: number }>({ state: 'sorted', day: 1 });
   // warmed up before it is seen: the month's first entries are in the ledger when the iris opens
   const sim = useRef((() => { const x = createSim(); x.advance(9); return x; })());
   const clock = useRef({ base: 0, last: 0 });
   const tick = () => { const k = clock.current, now = performance.now() / 1000; if (!k.last) k.base = now - sim.current.t; else if (now - k.last > 2) k.base += now - k.last; k.last = now; sim.current.advance(Math.max(sim.current.t, now - k.base)); };
-  const first = useRef(true), festRef = useRef(''), handed = useRef(new Set<number>());
+  const first = useRef(true), festRef = useRef(c.storyFestival), handed = useRef(new Set<number>());
   // the festival: the next on the fixed list by today's date in India (computed in the browser, so the page is never stale)
-  useEffect(() => { const f = nextFestival(); festRef.current = f.name; setFest(f.name); }, []);
   useEffect(() => { sim.current.set({ mode }); if (!first.current) engine.push('neurofin', mode === 'drawer' ? 'atTill' : 'atTins', 0.12); first.current = false; }, [mode]);
   useEffect(() => {
     const id = setInterval(() => {

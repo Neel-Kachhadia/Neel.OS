@@ -53,3 +53,15 @@ test('festival: the next on the fixed list by the IST date, never random; the ta
   const dates = FESTIVALS.map(([d]) => d); expect([...dates].sort()).toEqual(dates);
   expect(Date.parse(dates[dates.length - 1]) - Date.now()).toBeGreaterThan(60 * 864e5);
 });
+
+// J23 (jury 2026-12-16): the 1950s room's calendar showed the visitor's next festival (Christmas, on 16 Dec 2026). The room keeps a
+// fixed story date: its festival is the story's, whatever the visitor's clock says
+test('J23: the 1950s shop shows its own festival, never one from the visitor\'s date', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T12:00:00+05:30'));
+  await page.goto('/neurofin');
+  const src = (await import('node:fs')).readFileSync('components/NeuroFinRoom.tsx', 'utf8');
+  expect(src).not.toMatch(/festivals'|nextFestival|Date\.now|new Date/);
+  const { neurofin } = await import('../content/neurofin');
+  expect(neurofin.storyFestival).toBe('Diwali');
+  await expect(page.locator('#neurofin')).not.toContainText('Christmas');
+});

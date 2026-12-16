@@ -26,6 +26,9 @@ export const neurofin = {
   caption: [`A month of the shop passes in ${MONTH} seconds. The bills, amounts, kinds and the split into tins are invented, and NeuroFin's own classifier is not run here. The README lists `, BUDGET, ' and ', CLASSIFY, '.'] as Seg[],
   controls: { mode: 'How the money is kept', hand: 'Hand in a bill', payday: 'Payday' },
   modes: { sorted: 'Sorted by kind (NeuroFin)', drawer: 'One drawer' },
+  /** J23: the 1950s shop keeps its own date, never the visitor's: the festival on its calendar and in its lines (the visitor's next
+   *  festival, lib/festivals, belongs to a 2026 or case-file layer only) */
+  storyFestival: 'Diwali',
   picks: { groceries: 'Groceries', travel: 'Bus fare', rent: 'Rent', festival: 'Festival gifts' },
   live: {
     sorted: ['Each bill is written in the ledger with its kind, and paid from its tin: spending, or goals for the festival.'] as Seg[],
