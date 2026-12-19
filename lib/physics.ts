@@ -25,6 +25,7 @@ export const quality = { segs: 6, calm: false };
 export function body(id: string, X: number, Y: number, h: number, face: number, dt: number, gait: number, now: number): Body {
   let b = bodies.get(id);
   if (!b || now - b.seen > 1) { b = { X, Y, vx: 0, vy: 0, ax: 0, seen: now, face, turn: 1, was: face, lean: 0, gait, chains: b?.chains ?? new Map(), dust: [] }; bodies.set(id, b); }
+  if (dt <= 0) { b.seen = now; return b; } // (no time passed: he stays exactly as he was; a held clock draws the same frame twice)
   const d = Math.max(1e-3, Math.min(0.1, dt)), vx = (X - b.X) / h / d, vy = (Y - b.Y) / h / d;
   // (screen px per second into body heights per second, smoothed: a frame's jitter is not a push)
   const ax = (vx - b.vx) / d; b.ax += (Math.max(-30, Math.min(30, ax)) - b.ax) * Math.min(1, d * 10);

@@ -7,7 +7,7 @@ import { feetAt, type Who, type Drawn } from './sprites';
  * the camera changes. Moving people are drawn live every frame.
  */
 const REFRESH = 20;
-type Cache = { c: OffscreenCanvas | HTMLCanvasElement; img?: Img; key: string; /** his slot */ age: number; dt: number; r: Drawn; ox: number; oy: number; seen: number; /** the frame he was last drawn */ drawn: number };
+type Cache = { c: OffscreenCanvas | HTMLCanvasElement; img?: Img; key: string; /** his slot */ age: number; dt: number; r: Drawn; ox: number; oy: number; seen: number; /** the frame he was last drawn */ drawn: number; /** the bitmap's device px, and where he was then */ bx: number; by: number; L0: number; T0: number };
 const CACHE = new Map<string, Cache>();
 /** Each person's fixed turn among the REFRESH frames (a string hash of his id), so the redraws spread evenly over the frames. */
 const slotOf = (id: string) => { let h = 2166136261; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619); return (h >>> 0) % REFRESH; };
@@ -30,22 +30,24 @@ function cached(draw: Draw, x: CanvasRenderingContext2D, X: number, Y: number, h
   const id = w.id + (w.mono ? '/' + w.mono : ''), q = (v: number | undefined, k: number) => Math.round((v ?? 0) * k);
   // drawn at the camera's scale in 2% steps, and put wherever the camera puts him: a drifting, breathing camera (the ring's) moves
   // the bitmap, never redraws it. His own place (stage px), pose and gestures are its key
-  const S = Math.max(0.02, Math.round(t.a * 50) / 50), Sd = Math.max(0.02, Math.round(t.d * 50) / 50), Wd = Math.ceil(S * h * 1.6) + 2, Hd = Math.ceil(Sd * h * 1.5) + 2;
+  const Wd = Math.ceil(t.a * h * 1.6) + 3, Hd = Math.ceil(t.d * h * 1.5) + 3, L = t.a * (X - h * 0.8) + t.e, T = t.d * (Y - h * 1.38) + t.f;
   const g = w.grip ? `${Math.round(w.grip[0] - X)},${Math.round(w.grip[1] - Y)}` : '';
-  const key = [S, Sd, q(h, 4), w.pose, (w.mouth ?? 0) > 0.4 ? 1 : 0, w.face, w.hold, q(w.look, 10), q(w.lean, 12), g, w.box, w.pad, w.chit, w.rim ? q(w.rim, 4) : 0, q(w.raise, 20), w.palm, w.fingers, q(w.notebook, 20), q(w.lit, 20), w.veil, x.globalAlpha.toFixed(2)].join('|');
+  const key = [q(t.a, 1e3), q(t.d, 1e3), q(h, 4), w.pose, (w.mouth ?? 0) > 0.4 ? 1 : 0, w.face, w.hold, q(w.look, 10), q(w.lean, 12), g, w.box, w.pad, w.chit, w.rim ? q(w.rim, 4) : 0, q(w.raise, 20), w.palm, w.fingers, q(w.notebook, 20), q(w.lit, 20), w.veil, x.globalAlpha.toFixed(2)].join('|');
   let e = CACHE.get(id);
   // (a shuffle of a pixel or two moves the bitmap with him; further, or after his turn, he is drawn again where he is)
-  const put = (c: Cache) => { const L = t.a * (X - h * 0.8) + t.e - (t.a / S) * 1, T = t.d * (Y - h * 1.38) + t.f - (t.d / Sd) * 1; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); const im = c.img ?? c.c; x.drawImage(im, 0, 0, im.width, im.height, L, T, im.width * (t.a / S), im.height * (t.d / Sd)); x.restore(); };
+  // (put on whole device px, as drawn: moved by the whole px nearest his move, never resampled; the camera's scale is in the key)
+  const put = (c: Cache) => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(c.img ?? c.c, c.bx + Math.round(L) - c.L0, c.by + Math.round(T) - c.T0); x.restore(); };
   const same = e && e.key === key && Math.abs(X - e.ox) < h * 0.03 && Math.abs(Y - e.oy) < h * 0.03 && (frameNo + e.age) % REFRESH !== 0;
   if (frameNo !== budgetAt) { budgetAt = frameNo; budget = BUDGET; }
   // a change waits for a frame with room in the budget (a frame or two at most): held a moment, as a drawing is held for two frames
   if (e && !same && budget <= 0 && frameNo - e.drawn < 4) { e.dt += w.dt ?? 0; e.seen = frameNo; put(e); return moved(e.r, X - e.ox, Y - e.oy); }
   if (e && same) { e.dt += w.dt ?? 0; e.seen = frameNo; put(e); return moved(e.r, X - e.ox, Y - e.oy); }
-  if (!e) { e = { c: typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(Wd, Hd) : Object.assign(document.createElement('canvas'), { width: Wd, height: Hd }), key: '', age: slotOf(id), dt: 0, r: { near: [0, 0], far: [0, 0], papers: [] }, ox: 0, oy: 0, seen: 0, drawn: 0 }; CACHE.set(id, e); }
+  if (!e) { e = { c: typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(Wd, Hd) : Object.assign(document.createElement('canvas'), { width: Wd, height: Hd }), key: '', age: slotOf(id), dt: 0, r: { near: [0, 0], far: [0, 0], papers: [] }, ox: 0, oy: 0, seen: 0, drawn: 0, bx: 0, by: 0, L0: 0, T0: 0 }; CACHE.set(id, e); }
   if (e.c.width !== Wd || e.c.height !== Hd) { e.c.width = Wd; e.c.height = Hd; }
-  // his feet at (S h 0.8 + 1, Sd h 1.38 + 1) in the bitmap (a pixel's margin), drawn at his own place so his physics see where he is
+  // drawn at his own place (so his physics see where he is), the bitmap's grid on the canvas's device px
   const o = e.c.getContext('2d', SOFT) as CanvasRenderingContext2D; o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, Wd, Hd);
-  o.setTransform(S, 0, 0, Sd, 1 - S * (X - h * 0.8), 1 - Sd * (Y - h * 1.38)); o.globalAlpha = 1;
+  // (snapped to the whole px: a fresh drawing and a reused one are the same pixels wherever he stands)
+  e.L0 = Math.round(L); e.T0 = Math.round(T); e.bx = e.L0 - 1; e.by = e.T0 - 1; o.setTransform(t.a, 0, 0, t.d, t.e - e.bx + (e.L0 - L), t.f - e.by + (e.T0 - T)); o.globalAlpha = 1;
   // (his physics given the time since his last drawing; someone drawn without physics, no dt, stays without)
   e.r = draw(o, X, Y, h, w.dt === undefined ? w : { ...w, dt: w.dt + e.dt }); e.dt = 0; e.key = key; e.ox = X; e.oy = Y; e.seen = frameNo; e.drawn = frameNo; budget--;
   e.img = bake(e.c, e.img); put(e);
@@ -87,4 +89,7 @@ function cycled(draw: Draw, x: CanvasRenderingContext2D, X: number, Y: number, h
 }
 
 /** The painter registered with lib/sprites (lib/drawn), with the caches in front of it. */
-export const withCache = (draw: Draw): Draw => (x, X, Y, h, w) => (w.cycle && w.pose === 'walk' ? cycled(draw, x, X, Y, h, w) : cached(draw, x, X, Y, h, w));
+// (a test holding the street's clock, window.__streetT, compares two frames pixel for pixel: everyone drawn live then, as a cached
+// drawing may be from before the clock was held)
+const held = () => (globalThis as { __streetT?: number }).__streetT !== undefined;
+export const withCache = (draw: Draw): Draw => (x, X, Y, h, w) => (held() ? draw(x, X, Y, h, w) : w.cycle && w.pose === 'walk' ? cycled(draw, x, X, Y, h, w) : cached(draw, x, X, Y, h, w));

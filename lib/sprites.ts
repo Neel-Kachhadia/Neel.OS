@@ -168,8 +168,8 @@ const figImg = (src: string) => { let i = figImgs.get(src); if (!i) { i = new Im
 
 /** The illustrated person; before lib/people is in, the manifest's cut-out for `key` when it names one and it has loaded. Same feet, same height. */
 export function figure(x: CanvasRenderingContext2D, figs: Figs, key: string | undefined, X: number, Y: number, h: number, w: Who = {}) {
-  // (two-stories: the illustrated person wherever lib/people is in; a manifest's cut-out only before it)
-  const f = key && !DRAWN ? figs?.[key] : undefined, im = f && !w.mono ? figImg(f.src) : null;
+  // (a manifest's cut-out, when the scene has one for this role, in place of the drawn person: the swap for final art)
+  const f = key ? figs?.[key] : undefined, im = f && !w.mono ? figImg(f.src) : null;
   if (!f || !im) { person(x, X, Y, h, w); return; }
   recordFeet(x, X, Y, h, w);
   const n = f.frames ?? 1, fw = im.naturalWidth / n, fh = im.naturalHeight, [ax, ay] = f.foot ?? [0.5, 1];
