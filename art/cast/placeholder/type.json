@@ -1,0 +1,13 @@
+{
+  "about": "Placeholder type for the figure pipeline (scripts/cast-placeholder.mjs). Replace with real art.",
+  "max": 310,
+  "ref": "stand",
+  "head": 0.149,
+  "regions": {
+    "cloth": { "colors": ["#F0EBDD"], "tol": 34 },
+    "cloth2": { "colors": ["#B9C4B6"], "tol": 30 }
+  },
+  "loose": {
+    "gamchha": { "pivot": [40, 14], "at": { "stand": [352, 262], "signal": [352, 262], "walk-a": [352, 262], "walk-b": [352, 262] }, "behind": false }
+  }
+}

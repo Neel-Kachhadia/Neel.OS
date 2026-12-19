@@ -1,0 +1,162 @@
+{
+ "type": "placeholder",
+ "max": 310,
+ "head": 0.149,
+ "ref": 620,
+ "regions": [
+  "cloth",
+  "cloth2"
+ ],
+ "poses": {
+  "signal": {
+   "w": 181,
+   "h": 639,
+   "foot": [
+    69.6,
+    639
+   ],
+   "body": [
+    0.7,
+    133.2
+   ],
+   "src": {
+    "2x": {
+     "webp": "signal@2x.webp",
+     "avif": "signal@2x.avif",
+     "w": 181,
+     "h": 639
+    },
+    "1x": {
+     "webp": "signal@1x.webp",
+     "avif": "signal@1x.avif",
+     "w": 91,
+     "h": 319
+    }
+   },
+   "masks": {
+    "cloth": "signal.cloth.webp",
+    "cloth2": "signal.cloth2.webp"
+   }
+  },
+  "stand": {
+   "w": 141,
+   "h": 620,
+   "foot": [
+    69.8,
+    620
+   ],
+   "body": [
+    1.3,
+    139.7
+   ],
+   "src": {
+    "2x": {
+     "webp": "stand@2x.webp",
+     "avif": "stand@2x.avif",
+     "w": 141,
+     "h": 620
+    },
+    "1x": {
+     "webp": "stand@1x.webp",
+     "avif": "stand@1x.avif",
+     "w": 70,
+     "h": 310
+    }
+   },
+   "masks": {
+    "cloth": "stand.cloth.webp",
+    "cloth2": "stand.cloth2.webp"
+   }
+  },
+  "walk-a": {
+   "w": 202,
+   "h": 623,
+   "foot": [
+    110.7,
+    623
+   ],
+   "body": [
+    26.3,
+    168.2
+   ],
+   "src": {
+    "2x": {
+     "webp": "walk-a@2x.webp",
+     "avif": "walk-a@2x.avif",
+     "w": 202,
+     "h": 623
+    },
+    "1x": {
+     "webp": "walk-a@1x.webp",
+     "avif": "walk-a@1x.avif",
+     "w": 101,
+     "h": 311
+    }
+   },
+   "masks": {
+    "cloth": "walk-a.cloth.webp",
+    "cloth2": "walk-a.cloth2.webp"
+   }
+  },
+  "walk-b": {
+   "w": 129,
+   "h": 620,
+   "foot": [
+    67.5,
+    620
+   ],
+   "body": [
+    0,
+    128.3
+   ],
+   "src": {
+    "2x": {
+     "webp": "walk-b@2x.webp",
+     "avif": "walk-b@2x.avif",
+     "w": 129,
+     "h": 620
+    },
+    "1x": {
+     "webp": "walk-b@1x.webp",
+     "avif": "walk-b@1x.avif",
+     "w": 65,
+     "h": 310
+    }
+   },
+   "masks": {
+    "cloth": "walk-b.cloth.webp",
+    "cloth2": "walk-b.cloth2.webp"
+   }
+  }
+ },
+ "loose": {
+  "gamchha": {
+   "src": "loose.gamchha.webp",
+   "w": 34,
+   "h": 150,
+   "pivot": [
+    16.847826086956523,
+    4.717391304347826
+   ],
+   "behind": false,
+   "at": {
+    "stand": [
+     104.5,
+     134.8
+    ],
+    "signal": [
+     104.5,
+     153.7
+    ],
+    "walk-a": [
+     130.7,
+     134.8
+    ],
+    "walk-b": [
+     99.7,
+     134.8
+    ]
+   }
+  }
+ }
+}

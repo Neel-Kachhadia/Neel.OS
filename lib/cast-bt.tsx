@@ -10,7 +10,7 @@
  * exchange's fetched sheet, which brings the deal at its next fetch (and leaves the row blank while the exchange refuses).
  * The ending is named only once the board shows it. Loaded with lib/cast as the room approaches, never on first load.
  */
-import { createRing, beam, drawBeam, project, type Ring, type RingGeo, type Beam, type Person } from './ring';
+import { createRing, beam, drawBeam, project, type Ring, type RingGeo, type Beam, type Person, type Drawer } from './ring';
 import { person, C, STRIDE, type Pt, type Who } from './sprites';
 import { broker, handPanel } from './broker';
 import { litIn } from './feel';
@@ -24,7 +24,7 @@ export type CopyBT = CastCopy & { slip: CastCopy['slip'] & { scrip: string; side
   /** prototype-feel: the close-up's words ({palm}, {fingers}, {side}, {qty}, {scrip}), the palm's two ways, the fingers' counts */
   panel?: { text: string; in: string; out: string; fingers: string[] } };
 // HERO: the broker drawn as an illustrated figure (lib/broker; prototype-feel), front and centre in the ring
-const ID = 'bharatterminal', TABLEAU = 12, HERO = 10;
+const ID = 'bharatterminal', TABLEAU = 12, HERO = 10, PIPE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cast') === 'placeholder';
 /** The quantities on the slip, and the price step each moves (quarter rupees: 0.25 to 1.00, invented). */
 const QTY = [50, 100, 500, 1000];
 
@@ -43,7 +43,29 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
     return { look: Math.sign(dx) * Math.min(1, k * 1.6), rim: Math.max(0, (k - 0.55) * 2.2) };
   };
   const ringOf = (A: Record<string, unknown> | undefined) => { const geo = A?.ring as RingGeo | undefined; if (!A || !geo) return null; let r = rings.get(A);
-    if (!r) { r = createRing(geo, { brokers: (A.brokers as number) ?? 24, drawers: { [HERO]: broker }, attend }); for (let i = 0; i < TABLEAU * 30; i++) r.step(1 / 30); rings.set(A, r); } return r; };
+    if (!r) { const drawers: Record<number, Drawer> = { [HERO]: broker };
+      r = createRing(geo, { brokers: (A.brokers as number) ?? 24, drawers, attend, spread: (it) => figs?.separate(it.filter((a) => posed(a.p)).map((a) => ({ id: a.p.id, x: a.X, z: a.p.z, r: (half + 0.03) * a.h })), 0, 0.35) ?? new Map() });
+      for (let i = 0; i < TABLEAU * 30; i++) r.step(1 / 30); rings.set(A, r); if (PIPE) pipe(r, drawers); } return r; };
+  // The figure pipeline's test (CAST.md; ?cast=placeholder): everyone standing in the ring drawn from one placeholder type's pose
+  // images (lib/figures), recoloured from his own dress, kept apart at his depth. Loaded only with the flag.
+  let figs: typeof import('./figures') | null = null, half = 0.12; // (half: half the widest pose's body, as a share of the figure's height)
+  const posed = (p: Person) => p.role !== 'clerk';
+  function pipe(r: Ring, drawers: Record<number, Drawer>) {
+    void import('./figures').then(async (F) => { const L = await F.loadType('placeholder'); if (!L) return; figs = F;
+      half = Math.max(...Object.values(L.m.poses).map((a) => (a.body[1] - a.body[0]) / 2)) / L.m.ref; const last = new Map<number, number>();
+      for (const p of r.people) { if (!posed(p)) continue;
+        drawers[p.id] = (x, X, Y, h, w, at) => {
+          const t = performance.now() / 1000, dt = reduced() ? 0 : Math.min(0.1, t - (last.get(p.id) ?? t)); last.set(p.id, t);
+          const pose = w.pose === 'walk' ? ((w.phase ?? 0) % 1 < 0.5 ? 'walk-a' : 'walk-b') : (w.raise ?? 0) > 0.3 ? 'signal' : 'stand';
+          const f = F.drawFigure(x, { id: `ring.${p.id}`, type: 'placeholder', pose, X, Y, h, face: w.face, t, dt, talk: Math.min(1, (w.mouth ?? 0) * 1.5), cue: Math.max(p.cue, w.rim ?? 0),
+            look: { cloth: w.cloth, cloth2: w.dhoti ?? w.cloth2 } });
+          if (!f) return person(x, X, Y, h, w);
+          const log = (globalThis as { __figLog?: Map<string, Record<string, unknown>> }).__figLog; if (log && at) log.set(`ring.${p.id}`, { ...log.get(`ring.${p.id}`), depth: at.depth, wx: at.wx, wz: at.wz, hs: p.hs });
+          return { near: f.near, far: f.far, papers: [] };
+        };
+      }
+    });
+  }
   // (the ring counts as drawn for a while after its last frame: a slow device's frames come far apart, and the crowd must not flap
   // between the live ring and the painted one, which rebuilds the brokers' buttons)
   // (never on the Still tier: there the order plays as still frames, whatever was last drawn)
@@ -202,6 +224,8 @@ export function createCast({ sim, board, copy }: { sim: Sim; board: Board; copy:
       for (const p of r.people) { p.cue = p.role === 'broker' && (p.id === lampId || p.id === holdId) ? 1 : 0; p.beck = p.role === 'broker' && !p.act ? beckon(cast.beck, p.id, p.face) : null; }
       r.draw(sx, P, k, clockT);
       (window as unknown as { __ring?: Ring }).__ring = r;
+      // (the pipeline's test: where the floor is, stage px, at a point of the ring)
+      if (PIPE) { const geo = A.ring as RingGeo; (window as unknown as { __ringFloor?: (x: number, z: number) => [number, number] }).__ringFloor = (x, z) => { const w = project(geo.cam, x, 0, z); return P([w[0], w[1]]); }; }
     },
     UI: () => <CastUI id={ID} copy={copy} cast={cast} run={run} live={() => !reduced() && drawing()} />,
   };

@@ -74,8 +74,9 @@ function stream(seed: number) { let s = seed >>> 0; return () => { s = (s + 0x6d
 
 /** Draws one person in place of the shared sprite (prototype-feel: the illustrated broker, lib/broker), and what the light adds to
  *  him (attend: a turn of the head toward it, his warm rim); both keyed by his id. */
-export type Drawer = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => unknown;
-export function createRing(geo: RingGeo, { brokers = 24, seed = 7, drawers = {} as Record<number, Drawer>, attend }: { brokers?: number; seed?: number; drawers?: Record<number, Drawer>; attend?: (p: Person, X: number, Y: number, h: number) => Partial<Who> | null } = {}) {
+/** (the last argument: who he is, his depth from the camera and where he stands, after `spread`) */
+export type Drawer = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who, at?: { p: Person; depth: number; wx: number; wz: number }) => unknown;
+export function createRing(geo: RingGeo, { brokers = 24, seed = 7, drawers = {} as Record<number, Drawer>, attend, spread }: { brokers?: number; seed?: number; drawers?: Record<number, Drawer>; attend?: (p: Person, X: number, Y: number, h: number) => Partial<Who> | null; /** where each is drawn, offset sideways (screen px) from where he stands (lib/figures separate: nobody merges) */ spread?: (items: { p: Person; X: number; h: number }[]) => Map<number, number> } = {}) {
   const rnd = stream(seed), R = (a: number, b: number) => a + (b - a) * rnd();
   const W = geo.x1 - geo.x0, D = geo.z1 - geo.z0, at = (u: number, v: number): [number, number] => [geo.x0 + u * W, geo.z0 + v * D];
   // the dealers, each with the places around him a broker can stand in (packed: shoulder to shoulder, two deep on the near side)
@@ -168,8 +169,12 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7, drawers = {} 
   const rail = railPieces(geo);
   /** Draw everybody and the rail, far to near, through `P` (image px to screen) at `k` screen px per image px. */
   function draw(x: CanvasRenderingContext2D, P: (p: number[]) => [number, number], k: number, clock: number) {
-    const at = people.map((p) => { const w = project(geo.cam, p.x, 0, p.z), f = p.role === 'clerk' ? 0.8 : 1, head = project(geo.cam, p.x, geo.hm * f, p.z), [X, Y] = P([w[0], w[1]]);
-      return { p, w, X, Y, h: ((w[1] - head[1]) / f) * k * p.hs }; });
+    const place = (p: Person, wx: number) => { const w = project(geo.cam, wx, 0, p.z), f = p.role === 'clerk' ? 0.8 : 1, head = project(geo.cam, wx, geo.hm * f, p.z), [X, Y] = P([w[0], w[1]]);
+      return { p, w, wx, X, Y, h: ((w[1] - head[1]) / f) * k * p.hs }; };
+    let at = people.map((p) => place(p, p.x));
+    // spread apart on screen, then stood where that is on his own depth's floor (px to world: the floor's scale where he stands)
+    const off = spread?.(at);
+    if (off) at = at.map((a) => { const d = off.get(a.p.id) ?? 0; if (!d) return a; const s1 = place(a.p, a.wx + 0.05).X - a.X; return place(a.p, a.wx + (s1 ? (d * 0.05) / s1 : 0)); });
     const items: { d: number; i: number }[] = [...at.map((a, i) => ({ d: a.w[2], i })), ...rail.map((r, i) => ({ d: r.d, i: -1 - i }))].sort((a, b) => b.d - a.d);
     for (const { i } of items) {
       if (i < 0) { drawPiece(x, geo, rail[-1 - i], P); continue; }
@@ -187,7 +192,7 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7, drawers = {} 
       // a hand on the shoulder of the man beside him (only while that man is in his place, within reach)
       else if (p.st === SHOULDER && !p.walking && !a && m && !m.p.walking && Math.hypot(m.X - X, m.Y - Y) < h * 0.45) o.grip = [m.X - m.p.face * m.h * 0.02, m.Y - m.h * 0.8];
       const lit = attend?.(p, X, Y, h), wb = { ...o, ...(p.beck ?? {}) }, wo = lit ? { ...wb, ...lit, rim: Math.max(wb.rim ?? 0, lit.rim ?? 0) } : wb;
-      (drawers[p.id] ?? person)(x, X, Y, h, { plain: true, ...wo }); // (flat inks: the ring's thirty people redrawn each frame; hatched they cost ~65 ms a frame, interim until the pose art)
+      (drawers[p.id] ?? person)(x, X, Y, h, { plain: true, ...wo }, { p, depth: at[i].w[2], wx: at[i].wx, wz: p.z }); // (flat inks: the ring's thirty people redrawn each frame; hatched they cost ~65 ms a frame, interim until the pose art)
     }
   }
 
