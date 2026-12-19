@@ -350,7 +350,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
       const dir = i % 3 ? 1 : -1, gx = ((((i * 0.37 + 0.11) * W * 2.2 + dir * t * U * 0.05) % (W * 1.4)) + W * 1.4) % (W * 1.4) - W * 0.2, wx = gx + slide, h = U * PED * (0.98 + (i % 3) * 0.02), wy = g + U * 0.042;
       const b = fig(wx, wy, h), gt = gaitOf(P, `walker${i}`, gx, wy, h, dir, true);
       P.log?.push({ k: 'walker', b: [...b, i] });
-      pp(x, wx, wy, h, { kind: KINDS[i], pose: 'walk', ...gt.who, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t }, `walker${i}`);
+      pp(x, wx, wy, h, { kind: KINDS[i], pose: 'walk', ...gt.who, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t, plain: true, cycle: 16, id: `st.walker${i}` });
       P.log?.push({ k: 'person', b });
     }
   }
@@ -410,7 +410,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   const pass = sm(Ba(0.17, 0.24)) * (1 - sm(Ba(0.41, 0.46))), riding = a <= 0;
   const leanDeg = (riding ? 12.5 + 1.2 * Math.sin(t * 1.9 + slide / (U * 0.5)) : 10.5) * (1 - pass) + 14 * pass, lean = (leanDeg * Math.PI) / 180;
   const grip: [number, number] = [T.poleX, T.plat[3] - T.hC * 0.8];
-  let ch: [number, number] = grip; if (!hide) onPlatform(x, T, () => { ch = pp(x, T.cond, T.plat[3], T.hC, { ...CONDUCTOR, lean, grip }, 'conductor').near; });
+  let ch: [number, number] = grip; if (!hide) onPlatform(x, T, () => { ch = pp(x, T.cond, T.plat[3], T.hC, { ...CONDUCTOR, lean, grip }).near; /* (no physics: his hand stays on the pole) */ });
   const reachR = T.cond + T.hC * (0.11 + Math.sin(lean) * 0.5);
   P.log?.push({ k: 'conductor', b: fig(T.cond, T.plat[3], T.hC) }, { k: 'conductor-hand', b: [...ch] },
     { k: 'conductor-pose', b: [CONDUCTOR.face!, leanDeg, ch[0], ch[1], T.poleX, T.cond, T.plat[3]] },
@@ -498,7 +498,7 @@ function saloon(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tr
       const who: Who = { ...p.who, cloth: dim(p.who.cloth!), cloth2: dim(p.who.cloth2!), skin: dim(p.who.skin!), hair: dim('#16302B'), pose: p.act === 'strap' ? 'strap' : 'stand', t: 0 };
       if (p.act === 'strap') edge(x, [px + p.who.face! * h * 0.08, y0], [px + p.who.face! * h * 0.08, py - h * 1.12], mix(SHADE, K.brass, 0.35), Math.max(1, h * 0.012)); // the ceiling strap
       // a reader holds his paper up by its lower edge (his near hand on it)
-      const d = pp(x, px, py, h, p.act === 'read' ? { ...who, grip: [px + p.who.face! * h * 0.12, py - h * 0.615] } : who); papers(P, d);
+      const d = pp(x, px, py, h, { ...(p.act === 'read' ? { ...who, grip: [px + p.who.face! * h * 0.12, py - h * 0.615] as [number, number] } : who), plain: true, id: `st.${STOP}.pax${p.who.seed}` }); papers(P, d); // (an id: still, behind the glass, he is drawn from his bitmap)
       if (p.act === 'read') { // the newspaper held up, its near page turning now and then (busy stops, by the clock)
         const f = p.who.face!, turn = t ? cl(((t + p.sway * 3) % 9) / 0.7) : 1, flip = Math.cos(Math.PI * sm(turn)), L = px + f * h * 0.06, R2 = px + f * h * 0.34, mid = (L + R2) / 2;
         const pg = (l: number, r: number, c: RGB) => { x.fillStyle = css(c); x.beginPath(); x.moveTo(l, py - h * 0.94); x.lineTo(r, py - h * 0.95); x.lineTo(r, py - h * 0.62); x.lineTo(l, py - h * 0.61); x.closePath(); x.fill(); };

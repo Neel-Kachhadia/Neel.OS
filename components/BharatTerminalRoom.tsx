@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
+import '@/lib/drawn'; // the illustrated people (lib/people), registered with lib/sprites
 import { createSim, createBoard, type Mode } from '@/lib/bharatterminal-sim';
 import type { bharatterminal as Content, BtState } from '@/content/bharatterminal';
 import { C, along, crowd, fan, springEase, figure, STRIDE, type Pt, type Anchor, type Figs } from '@/lib/sprites';

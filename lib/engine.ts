@@ -113,7 +113,7 @@ export class Stage {
   /** Story 2 drawn without WebGL (Still tier, reduced motion): its pictures inside a clipped circle (components/Painting NowStill) */
   nowEl: HTMLElement | null = null;
   /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
-  iris = -1; arrive = -1; streetKey = ''; reached = '';
+  iris = -1; arrive = -1; streetKey = ''; reached = ''; /** its painter has drawn once */ warm = false;
   /** the ride and the arrival as drawn: they glide toward where the scroll puts them (follow), never jump; when last drawn (s) */
   rideS = { x: 0, v: 0 }; arrS = { x: 0, v: 0 }; drawn = -1;
   /** the manifest comes with the page for the intro; a room's is fetched before its scene first loads (its stop needs none) */
@@ -356,7 +356,8 @@ class Engine {
       // through the ride, so its frames carry the street alone (on CI's software GL the hidden room cut the ride to ~4 fps and the
       // arrival's glide, capped per frame, lagged seconds behind the scroll); from 80% of the arrival on it is painted again, hidden,
       // so the iris opens on a room already drawn and on the GPU (J07)
-      if (s.section.dataset.iris !== undefined && s.iris === 0 && s.arrive < 0.8) continue;
+      // (painted once, hidden, as soon as its painter is in: its people's first, cold drawing never lands on the arrival)
+      if (s.section.dataset.iris !== undefined && s.iris === 0 && s.arrive < 0.8 && s.warm) continue;
       const p = this.painters.get(s.scene);
       if (p) {
         const dpr = this.dpr();
@@ -366,7 +367,7 @@ class Engine {
         for (const c of [sx, rx]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(dpr * Z, 0, 0, dpr * Z, dpr * r.width * (0.5 - fx * Z), dpr * r.height * (0.5 - fy * Z)); }
         // (tests: with window.__feet set, every figure walking on the surface is recorded, feet in stage px; lib/sprites)
         { const t = sx as unknown as { __rec?: string; __inv?: DOMMatrix }; t.__rec = (window as unknown as { __feet?: unknown }).__feet ? s.scene : undefined; if (t.__rec) t.__inv = sx.getTransform().inverse(); }
-        p(sx, rx, s.map, dt, s.vr.anchors); s.tex.sprS!.needsUpdate = true;
+        p(sx, rx, s.map, dt, s.vr.anchors); s.tex.sprS!.needsUpdate = true; s.warm = true;
         // (Story 2's canvas is uploaded by the painter when it draws there: otherwise a full-screen upload every frame for nothing)
       }
       clear(); this.draw(s, r, !!p);
@@ -508,12 +509,13 @@ class Engine {
       // the stop's panoramas are painted in idle slices from 2.5 screens away; kept while their stop is near (this window), so the
       // stops that can be near at once never evict each other, and a stop's older size goes when it is repainted at a new one
       for (const k of [...this.painted.keys()]) { const sc = k.split('|')[0], o = this.stages.find((x) => x.scene === sc); if (sc === s.scene || !o || !this.nearStop(o)) this.painted.delete(k); }
-      // the illustrated people (lib/drawn, its own chunk) are fetched with the first stop's street: its walkers, the tram's passengers
-      // and conductor and the Investigator are drawn by them from then on (block figures for the few frames before)
-      if (!this.drawnAsked) { this.drawnAsked = true; import('./drawn').catch(() => { this.drawnAsked = false; }); }
       P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box);
       this.painted.set(pk, P); this.prepares.push(pk);
     }
+    // the illustrated people (lib/drawn, its own chunk) for the street: its walkers, the tram's passengers and conductor and the
+    // Investigator are drawn by them from then on (block figures until then). Fetched once the first load is over (the first room
+    // prefetched in idle time; a room's cast brings them too), never with it
+    if (!this.drawnAsked && Object.keys(rooms.fetch).length) { this.drawnAsked = true; import('./drawn').catch(() => { this.drawnAsked = false; }); }
     if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
     const rideTo = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : ((window as unknown as { __streetT?: number }).__streetT ?? performance.now() / 1000); // (__streetT: tests only, the walkers' clock)
     // the arrival by scroll position (never the clock): reversible; reduced motion and Still hold its last frame, at the open door
@@ -561,11 +563,12 @@ function quad(el: HTMLElement, q: [number, number][]) {
  *  per second; substepped so a long frame stays stable. Snapped: at `to` at once. Returns the new value. */
 function follow(o: { x: number; v: number }, to: number, dt: number, snap: boolean, vmax: number) {
   if (snap) { o.x = to; o.v = 0; return to; }
-  // a long frame (a slow machine, a busy moment) moves it no further than a 60 Hz frame would: slower, never a jump
+  // a long frame (a slow machine, a busy moment) moves it no further than a 30 Hz frame would: a 30 fps phone keeps pace with the
+  // scroll; slower than that it falls behind a little, never jumps
   const x0 = o.x, w = 18, n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n;
   for (let i = 0; i < n; i++) { o.v += (w * w * (to - o.x) - 2 * w * o.v) * h; o.v = Math.max(-vmax, Math.min(vmax, o.v)); o.x += o.v * h; }
   if (Math.abs(to - o.x) < 2e-4 && Math.abs(o.v) < 5e-3) { o.x = to; o.v = 0; }
-  const cap = vmax / 60; if (Math.abs(o.x - x0) > cap) { o.x = x0 + Math.sign(o.x - x0) * cap; o.v = Math.sign(o.v) * Math.min(Math.abs(o.v), vmax); }
+  const cap = vmax * Math.min(dt, 1 / 30); if (Math.abs(o.x - x0) > cap) { o.x = x0 + Math.sign(o.x - x0) * cap; o.v = Math.sign(o.v) * Math.min(Math.abs(o.v), vmax); }
   // it only ever closes on where the scroll is: never past it, never carried away from it (the ride's pace is the scroll's, or slower)
   const lo = Math.min(x0, to), hi = Math.max(x0, to); if (o.x < lo || o.x > hi) { o.x = Math.max(lo, Math.min(hi, o.x)); o.v = o.x === to ? 0 : o.v; }
   if ((to - o.x) * o.v < 0) o.v = 0;

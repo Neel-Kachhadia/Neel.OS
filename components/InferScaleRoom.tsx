@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
+import '@/lib/drawn'; // the illustrated people (lib/people), registered with lib/sprites
 import { createSim, type Policy } from '@/lib/inferscale-sim';
 import type { inferscale as IS, isSimInput as ISInput } from '@/content/inferscale';
 import { C, along, hash, slip, crowd, dust, fan, flutter, type Pt, type Anchor, type Figs } from '@/lib/sprites';

@@ -45,7 +45,7 @@ function tube(pts: V[], w: number[]): V[] {
 const bbox = (pts: V[]) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
 
 /** What the drawing needs from the canvas: the ink width, the hatch spacing (both in body units, never under a screen px), mono. */
-type Pen = { x: CanvasRenderingContext2D; lw: number; sp: number; mono?: string; light: V; px?: number; trace?: HandTrace[] };
+type Pen = { x: CanvasRenderingContext2D; lw: number; sp: number; mono?: string; light: V; px?: number; trace?: HandTrace[]; /** flat inks and outlines only (no hatching): small figures redrawn every frame */ plain?: boolean };
 /** What a close-up hand drew (tests: the fingers held up per sign, in hand space). */
 export type HandTrace = { extended: number[]; folded: number[]; tips: V[]; F: number[][]; thumb: 'tucked' | 'out'; view: 'palm' | 'back' }; // px: screen px per unit (the hand's detail)
 
@@ -53,7 +53,7 @@ export type HandTrace = { extended: number[]; folded: number[]; tips: V[]; F: nu
 function part(P: Pen, pts: V[], fill: string, o: { hatch?: number; ang?: number; deep?: number; line?: number; open?: boolean } = {}) {
   const { x } = P, path = curve(new Path2D(), pts, true);
   x.fillStyle = P.mono ?? fill; x.fill(path); if (P.mono) return path;
-  if (o.hatch) shadeIn(P, path, bbox(pts), o.hatch, o.ang ?? 0.9, o.deep ?? 0);
+  if (o.hatch && !P.plain) shadeIn(P, path, bbox(pts), o.hatch, o.ang ?? 0.9, o.deep ?? 0);
   if (o.line !== 0) { x.strokeStyle = INK; x.lineWidth = P.lw * (o.line ?? 1); x.lineJoin = 'round'; x.stroke(path); }
   return path;
 }

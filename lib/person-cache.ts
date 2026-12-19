@@ -1,5 +1,5 @@
 // The idle illustrated people as bitmaps (shared by the street and every room that draws lib/people).
-import type { Who, Drawn } from './sprites';
+import { feetAt, type Who, type Drawn } from './sprites';
 /**
  * The illustrated people are costly (~0.3-0.6 ms each). Someone idle (not walking, writing or fading, with an id) is drawn into his
  * own bitmap and the bitmap is put on the canvas; he is redrawn on his turn (one frame in REFRESH, staggered across people, his
@@ -33,5 +33,37 @@ function cached(draw: Draw, x: CanvasRenderingContext2D, X: number, Y: number, h
   if (CACHE.size > 120) for (const [k, v] of CACHE) if (frameNo - v.seen > 600) CACHE.delete(k); // people long off screen
   return e.r;
 }
-/** The painter registered with lib/sprites (lib/drawn), with the cache in front of it. */
-export const withCache = (draw: Draw): Draw => (x, X, Y, h, w) => cached(draw, x, X, Y, h, w);
+// ---- walk cycles ----
+/**
+ * A walker who asks for it (`cycle`: drawings per stride, the street's pedestrians) is drawn as hand-drawn animation is: his stride
+ * as `cycle` drawings, each drawn once into its own bitmap and put on the canvas from then on. Between two drawings the planted foot
+ * stays exactly where it is (the body is placed by it); at the next drawing the body steps on. Settling into standing, turning, or a
+ * new size: drawn live until the stride is steady again.
+ */
+type Cell = { c: OffscreenCanvas | HTMLCanvasElement; r: Drawn; seen: number };
+const CELLS = new Map<string, Cell>();
+const mk = (w: number, h: number) => (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
+function cycled(draw: Draw, x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who): Drawn {
+  const t = x.getTransform(), n = w.cycle!, g = w.gait ?? 1;
+  if (g < 1 || t.b || t.c || !canCache || w.mono || w.rim || (x as unknown as { __rec?: string }).__rec) return draw(x, X, Y, h, w);
+  const now = performance.now(); if (now !== lastNow) { lastNow = now; frameNo++; }
+  const ph = w.phase ?? 0, i = Math.floor((((ph % 1) + 1) % 1) * n), q = Math.floor(ph) + i / n, face = w.face ?? 1;
+  // the planted foot of this moment stays where the continuous stride puts it: the drawing is placed by that foot
+  const a = feetAt(ph, 1), b = feetAt(q, 1), foot = a.near.down ? 'near' : 'far', Xd = X + face * h * (a[foot].u - b[foot].u);
+  const sa = Math.abs(t.a), sd = Math.abs(t.d), Wd = Math.ceil(sa * h * 1.6) + 2, Hd = Math.ceil(sd * h * 1.5) + 2;
+  const key = [w.id, i, n, Math.round(h * 4), face, Math.round(sa * 1e3), Math.round(sd * 1e3), w.kind, w.cloth, w.cloth2, w.hold, w.chit, w.file].join('|');
+  let e = CELLS.get(key);
+  if (!e) { // drawn once: feet at (h * 0.8, h * 1.38) in the cell, in device px
+    const c = mk(Wd, Hd), o = c.getContext('2d') as CanvasRenderingContext2D; o.setTransform(sa, 0, 0, sd, sa * h * 0.8, sd * h * 1.38);
+    const r = draw(o, 0, 0, h, { ...w, phase: q, t: 0, dt: undefined, id: undefined }); e = { c, r, seen: frameNo }; CELLS.set(key, e);
+    if (CELLS.size > 400) for (const [k, v] of CELLS) if (frameNo - v.seen > 900) CELLS.delete(k); // walkers long off screen
+  }
+  e.seen = frameNo;
+  const L = t.a * Xd + t.e - sa * h * 0.8, T = t.d * Y + t.f - sd * h * 1.38;
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(e.c, L, T); x.restore();
+  const at = ([u, v]: [number, number]): [number, number] => [Xd + u, Y + v];
+  return { near: at(e.r.near), far: at(e.r.far), papers: e.r.papers.map((p) => ({ poly: p.poly.map(at), hand: at(p.hand) })) };
+}
+
+/** The painter registered with lib/sprites (lib/drawn), with the caches in front of it. */
+export const withCache = (draw: Draw): Draw => (x, X, Y, h, w) => (w.cycle && w.pose === 'walk' ? cycled(draw, x, X, Y, h, w) : cached(draw, x, X, Y, h, w));

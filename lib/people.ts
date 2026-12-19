@@ -46,7 +46,7 @@ export function drawPerson(x: CanvasRenderingContext2D, X: number, Y: number, h:
   const gw = walk ? Math.max(0, Math.min(1, w.gait ?? 1)) : 0, kind = w.kind ?? 'shirt', now = performance.now() / 1000;
   const b: Body | null = w.id && !w.mono && w.dt !== undefined && !quality.calm ? bodyOf(w.id, X, Y, h, face, w.dt, gw, now) : null, dt = b ? (w.dt ?? 0) : 0;
   const skin = w.mono ?? toHex(w.skin ?? SKINS[seed % SKINS.length]), cloth = toHex(w.cloth ?? PAPER), cloth2 = toHex(w.cloth2 ?? '#1F4B55');
-  const P: Pen = { x, lw: Math.max(0.0052, 1.05 / h), sp: Math.max(0.0085, 2.3 / h), mono: w.mono, light: norm([-face, 0.45]), px: h };
+  const P: Pen = { x, lw: Math.max(0.0052, 1.05 / h), sp: Math.max(0.0085, 2.3 / h), mono: w.mono, light: norm([-face, 0.45]), px: h, plain: w.plain };
   const bw = 1 + 0.16 * L.build, ft = walk ? feetAt(w.phase ?? 0, gw) : null;
   const breath = 0.005 * Math.sin((t / 3.6 + hash(seed, 3)) * Math.PI * 2), bob = ft ? (1 - Math.abs(ft.near.u - ft.far.u) / 0.28) * 0.01 * gw : 0;
   const sway = walk || w.grip || seated ? 0 : 0.012 * Math.sin((t / 8.5 + hash(seed, 4)) * Math.PI * 2) + L.stance;
@@ -65,12 +65,14 @@ export function drawPerson(x: CanvasRenderingContext2D, X: number, Y: number, h:
   if (pose === 'stand' && !w.hold) { hNear = [0.068, 0.47]; hFar = [-0.09, 0.48]; }
   const nb = Math.max(0, Math.min(1, w.notebook ?? 0)), sc = w.scribble ?? 0;
   if (w.pad || nb > 0) { hFar = lerp(hFar, [0.05, 0.64], w.pad ? 1 : nb); hNear = lerp(hNear, [0.08 + 0.016 * Math.sin(t * 9 + seed) * sc, 0.67 + 0.008 * Math.sin(t * 13 + seed * 2) * sc], w.pad ? 1 : nb); }
+  if (w.veil) hNear = [0.2, 0.55]; // hands clasped under a cloth, forward at the waist (the ring's hidden bargaining)
   if (w.hold === 'phone') hNear = [0.12, 0.68];
   if (w.hold === 'tray') hNear = [0.16, 0.6];
   const ra = Math.max(0, Math.min(1, w.raise ?? 0)); if (ra > 0) hNear = lerp(hNear, w.hold === 'lamp' ? [0.2, 0.86] : [0.17, 1.03], ra);
   if (w.grip) { const g: V = [(w.grip[0] - X) / (h * face), (Y - w.grip[1]) / h], q = rot(sub(g, pel), ln); hNear = add(pel, q); }
   hNear = add(hNear, [lag * -1, 0]); hFar = add(hFar, [lag * -0.6, 0]);
-  const wN = up(hNear), wF = up(hFar);
+  // a gripping hand is exactly on what it grips (a pole, a paper): not moved again by the build's width or the breath
+  const wN: V = w.grip ? [(w.grip[0] - X) / (h * face), (Y - w.grip[1]) / h] : up(hNear), wF = up(hFar);
   const [eN] = ik(sN, wN, UPPER, FORE * (w.pad || nb > 0.3 || w.hold === 'phone' ? 0.66 : 1), ra > 0.3 || w.pad || nb > 0.3 || w.hold ? -1 : 1), [eF] = ik(sF, wF, UPPER, FORE * (w.pad || nb > 0.3 ? 0.62 : 1), w.pad || nb > 0.3 ? -1 : 1);
   const S = (p: V): [number, number] => [X + p[0] * h * face, Y - p[1] * h];
   const out: Drawn = { near: S(wN), far: S(wF), papers: [] };
@@ -80,6 +82,9 @@ export function drawPerson(x: CanvasRenderingContext2D, X: number, Y: number, h:
     // dust scuffed up by a stop, flat motes fading
     if (b) for (const d of b.dust) { x.globalAlpha *= d.a * 0.6; x.fillStyle = '#C9C2A4'; x.beginPath(); x.ellipse(d.u, d.v + d.r, d.r * 1.4, d.r, 0, 0, 7); x.fill(); x.globalAlpha /= d.a * 0.6; } }
   const dress = garments(kind, w, cloth, cloth2, skin, L);
+  // seated on a stool of his own (where the painting has no bench for him: seat false): its top under him, three legs in ink
+  if (seated && pose !== 'buried' && w.seat !== false) { const SW = '#3A2A1C'; part(P, [[-0.1, 0.44], [0.09, 0.44], [0.09, 0.405], [-0.1, 0.405]], SW, { line: 0.9 });
+    for (const [a, b2] of [[-0.085, -0.1], [0.075, 0.09], [-0.01, -0.005]] as V[]) ink(P, [[a, 0.405], [b2, 0]], 0.014, 0); }
 
   // a delivery box on the back, behind everything (plain: no name, no mark)
   if (w.box) { const bx = up([-0.14, 0.56]); part(P, [add(bx, [-0.09, -0.02]), add(bx, [0.07, -0.02]), add(bx, [0.07, 0.24]), add(bx, [-0.09, 0.24])], toHex(w.box), { hatch: 0.03, ang: 1.2, line: 1 });
@@ -199,6 +204,9 @@ export function drawPerson(x: CanvasRenderingContext2D, X: number, Y: number, h:
     if (lit > 0.2 && !w.mono) dot(P, add(head1, mul(d, 0.004)), 0.014, '#F4DFA0');
     handAt(wN, eN, GRIP, 1); }
   else handAt(wN, eN, w.grip ? GRIP : RELAXED, 1);
+  // the cloth over the clasped hands, stirring as the fingers talk underneath (its folds inked)
+  if (w.veil) { const st = Math.sin(t * 2.3 + seed) * 0.008, c = wN, q: V[] = [add(c, [-0.075, 0.06]), add(c, [0.08, 0.065 + st]), add(c, [0.1 + st, -0.09]), add(c, [0.01, -0.115 - st]), add(c, [-0.085, -0.08])];
+    part(P, q, toHex(w.veil), { hatch: 0.02, ang: 1.3, line: 0.9 }); ink(P, [add(c, [-0.03, 0.04]), add(c, [0.0, -0.09 - st])], 0.004, 0.5); ink(P, [add(c, [0.04, 0.05]), add(c, [0.05, -0.08])], 0.004, 0.5); }
   // a case file under the near arm (the Investigator), a slip between finger and thumb (tucked, it slides into the file)
   if (w.file) { const f0 = up([0.02, 0.6]); part(P, [add(f0, [-0.06, 0.07]), add(f0, [0.1, 0.06]), add(f0, [0.1, -0.06]), add(f0, [-0.06, -0.05])], toHex(w.file), { hatch: 0.02, ang: 0.4, line: 0.9 }); ink(P, [add(f0, [-0.05, 0.05]), add(f0, [0.09, 0.045])], 0.004, 0.3); }
   if (w.chit) { const k = 1 - Math.max(0, Math.min(1, w.tuck ?? 0)); if (k > 0) { const q: V[] = [add(wN, [-0.02, -0.01]), add(wN, [0.07, 0]), add(wN, [0.07, 0.06 * k]), add(wN, [-0.02, 0.05 * k])]; part(P, q, toHex(w.chit), { line: 0.6 }); out.papers.push({ poly: q.map(S), hand: out.near }); } }

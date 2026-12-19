@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
+import '@/lib/drawn'; // the illustrated people (lib/people), registered with lib/sprites
 import { createSim, LIMIT, type Mode } from '@/lib/kavachpay-sim';
 import type { kavachpay as Content, KpState } from '@/content/kavachpay';
 import { C, along, hash, slip, figure, crowd, dust, fan, flutter, springEase, SKIN, type Pt, type Anchor, type Figs } from '@/lib/sprites';
