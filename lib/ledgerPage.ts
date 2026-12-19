@@ -2,7 +2,7 @@
 // framework JS; one inline script (< 1 KB) adds the Copy button and keeps one menu open at a time. Everything reads without JS.
 // Content: content/ledger.ts (tools, cards, achievements), content/site.ts (summary, links, nav). The nav and lettering rules
 // repeat app/globals.css (the film's sheet is hashed and heavy); tests/ledger.spec.ts checks both navs behave alike.
-import { CASES, NAV, hero, links } from '@/content/site';
+import { CASES, NAV, hero, links, AI_CREDIT } from '@/content/site';
 import { plain } from '@/content/index';
 import { TOOLKIT, TEAM, PROJECT_CARDS, ACHIEVEMENTS, EDUCATION, PLACE, proofs, where, type Tool } from '@/content/ledger';
 
@@ -94,6 +94,7 @@ h3,h4{font-weight:600}
 .ach ul{padding-left:1.2em}.ach li{max-width:40em}
 .edu .row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}.edu b{font-weight:600}
 .contact ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.colo{margin-top:40px;padding-top:10px;border-top:1px solid #8FA9A6;font-size:15px;color:var(--teal)}
 .contact a,.copy{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
 .copy{font:600 15px/1 var(--body);padding:0 14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:2px;cursor:pointer;margin-left:8px}
 .copy:active{transform:translateY(1px) scale(.98)}
@@ -130,6 +131,7 @@ ${cards()}
 <section class="contact" id="contact" aria-labelledby="contact-h"><h2 id="contact-h">Contact</h2><ul>
 <li><a href="${e(links.email)}">${e(email)}</a><button class="copy" type="button" data-v="${e(email)}" hidden>Copy</button><span id="copied" class="sr" role="status" aria-live="polite"></span></li>
 <li>${ext(links.github, 'GitHub')}</li><li>${ext(links.linkedin, 'LinkedIn')}</li><li><a href="${links.resume}">Résumé</a></li></ul></section>
+<footer class="colo" aria-label="Colophon"><p>${e(AI_CREDIT)}</p></footer>
 </div></main>
 <script>${JS}</script>
 </body></html>`;

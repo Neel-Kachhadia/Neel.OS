@@ -1,5 +1,17 @@
 # PROGRESS
 
+## 19 Dec 2026: round on `two-stories`, Phase 1 (STOP for Neel's review after it; no merge). prototype-feel and loader untouched.
+Phase 2 after the review: J04 cast scenes, the Investigator art from art/investigator/, merge with Neel's OK.
+| # | Step | Status |
+|---|---|---|
+| 1 | Rule change: people illustrations may be made with AI tools (CLAUDE.md, ILLUSTRATOR_BRIEF); credit line on the credits and the /ledger colophon | done |
+| 2 | Red CI: motion.spec "a wheel tick glides" (root cause), NeuroFin contrast flake | — |
+| 3 | Illustrated people: a) street and tram, b) BharatTerminal ring (J03), c) InferScale, FleetRight, KavachPay, NeuroFin; Investigator as a swappable rig | — |
+| 4 | Overlap (crowd gap, outline, test), newsvendor vs kiosk, scale and queue spacing in every room | — |
+| 5 | ARTC 2026 rework (building, shop, hoarding, skyline, traffic, light, people; J10) + identical-elements list | — |
+| 6 | J07 arrival frames (preload and decode during the ride, split setup) | — |
+| 7 | J15, J16, J18, J21, J22 (fix Minor/Polish only) | — |
+
 ## Checkpoint — 16 Dec 2026
 **Live on main:** `1e41d5f` (PROGRESS checkpoint of 14 Dec), production https://neelkachhadia.vercel.app (deploy of 1e41d5f, 200). Tag `checkpoint-2026-12-16` = `1e41d5f`. Nothing merged today.
 

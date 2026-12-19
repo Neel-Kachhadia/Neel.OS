@@ -50,7 +50,7 @@ One scroll, eight scenes (case questions are [DRAFT] for Neel to rewrite):
 - Represent results as the READMEs do: InferScale = trade-off, development evidence; FleetRight costs = simulated, synthetic; ARTC headline = one-hour soak, hedging = one exploratory trial; BharatTerminal price path = simulated. Projects without measured figures show mechanisms only.
 
 ## Imagery and technical rules
-- No AI-generated imagery anywhere. Production route: commissioned illustration (ILLUSTRATOR_BRIEF.md), ~8 scenes each painted as two aligned stories (1950s, today) with objects on separate layers. Code brings them to life: parallax, moving light, rain/smoke, ticker, lamp, title cards, transitions.
+- People illustrations may be made with AI tools, art-directed by Neel Kachhadia. Everything else stays hand-built. Credit line, exactly: 'Illustrations made with AI tools, art-directed by Neel Kachhadia'. Production route for everything else: commissioned illustration (ILLUSTRATOR_BRIEF.md), ~8 scenes each painted as two aligned stories (1950s, today) with objects on separate layers. Code brings them to life: parallax, moving light, rain/smoke, ticker, lamp, title cards, transitions.
 - A code-only fallback (scenes drawn in code) keeps development unblocked until illustration arrives.
 - Then / Now rendering: Story 2 in the manifest's `reveal` slot (with its live people in the second sprite canvas), a WebGL page-curl shader between the two; layers load per room as the visitor approaches.
 - Tiers chosen automatically (load benchmark + GPU/device hints, adaptive downgrade, manual override): High full effects; Mid reduced; Lite static scenes, < 2 MB total.

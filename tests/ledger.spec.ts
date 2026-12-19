@@ -49,6 +49,8 @@ test('/ledger reads without JS: every section, the chosen content only, no frame
   await expect(page.locator('.card')).toHaveCount(6);
   await expect(page.locator('.copy')).toBeHidden(); // Copy needs JS; the address is still a mailto link
   await expect(page.locator('.contact a[href^="mailto:"]')).toBeVisible();
+  // Neel's rule of 2026-12-19: the exact credit line in the colophon
+  await expect(page.locator('footer.colo')).toHaveText('Illustrations made with AI tools, art-directed by Neel Kachhadia');
   // every figure on a card is its README quote, linked at its pinned line
   for (const q of await page.locator('[data-fig]').all()) {
     const id = (await q.getAttribute('data-fig'))!, fig = evidence.figures.find((x) => x.id === id)!;

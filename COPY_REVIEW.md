@@ -323,7 +323,7 @@ Invented period ads matching each case (never a real brand), on a board fixed to
 | ending.note | Thank you for investigating. | 40 |
 | ending.title | Case closed (with समाप्त beneath; your decision 2026-12-06) | fixed |
 | roll.heading | The cases | 20 |
-| roll.lines | Every figure quoted from the projects' READMEs at pinned commits · Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta and Mukta Vaani (Ek Type), all SIL Open Font License 1.1 · Paintings: placeholders drawn in code; no AI imagery · Built with Next.js · WebGL · TypeScript | factual |
+| roll.lines | Every figure quoted from the projects' READMEs at pinned commits · Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta and Mukta Vaani (Ek Type), all SIL Open Font License 1.1 · Paintings: placeholders drawn in code · Illustrations made with AI tools, art-directed by Neel Kachhadia (Neel's exact line, 2026-12-19) · Built with Next.js · WebGL · TypeScript | factual |
 | roll.kavachpay | NASHG80 (Razorpay payments layer): GitHub handle until the teammate agrees to a real name | your call |
 | roll.thanks | none (add names if you want a thank-you line) | your call |
 | poster.heading | The poster your visit made | 32 |

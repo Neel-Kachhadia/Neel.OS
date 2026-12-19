@@ -10,6 +10,7 @@ for (const js of [true, false]) test(`credits and Case closed (${js ? 'JS on' : 
   for (const p of ['ARTC', 'InferScale', 'FleetRight', 'KavachPay', 'BharatTerminal', 'NeuroFin']) await expect(roll.locator('.roll-p', { hasText: p })).toHaveCount(1);
   for (const n of ['Arnav Bhandari', 'NASHG80', 'Kalp Rambhia']) await expect(roll.getByText(n, { exact: true })).toHaveCount(1);
   await expect(roll).toContainText('Built with Next.js · WebGL · TypeScript');
+  await expect(roll.locator('.roll-lines li', { hasText: 'Illustrations made with AI tools, art-directed by Neel Kachhadia' })).toHaveCount(1);
   await expect(roll).toContainText('Written, directed and built by Neel Kachhadia');
   await expect(page.getByRole('heading', { name: 'CASE CLOSED' })).toBeVisible();
   await expect(page.locator('#contact .end-deva')).toContainText('समाप्‍त') // प्‍त with a joiner (tests/devanagari.spec.ts);
