@@ -108,6 +108,9 @@ export const useDrawn = (f: typeof DRAWN) => { DRAWN = f; };
 /** Whether the illustrated people are loaded. */
 export const drawnReady = () => !!DRAWN;
 export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who = {}): Drawn {
+  // (CAST.md's census: window.__census collects everyone drawn, at his size on screen, CSS px)
+  const cen = (globalThis as { __census?: unknown[] }).__census; if (cen) { const t = x.getTransform(), c = x.canvas as HTMLCanvasElement | undefined, dpr = globalThis.devicePixelRatio || 1;
+    cen.push({ sec: c?.closest?.('section')?.id ?? '', cv: c?.className ?? '', id: w.id ?? '', kind: w.kind, pose: w.pose, hat: w.hat, child: w.child, hold: w.hold, dhoti: w.dhoti, cloth: w.cloth, face: w.face ?? 1, h: (h * Math.abs(t.d)) / dpr, x: (t.a * X + t.e) / dpr, y: (t.d * Y + t.f) / dpr }); }
   if (DRAWN && w.drawn !== false) return DRAWN(x, X, Y, h, w);
   // not yet loaded: where his hands would be, so a held paper still has a hand (nothing drawn)
   const f = w.face ?? 1, at = (u: number, v: number): [number, number] => [X + u * h * f, Y - v * h];

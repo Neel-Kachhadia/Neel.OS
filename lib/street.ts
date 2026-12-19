@@ -324,7 +324,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   const { W, H, s, X0, F0, U, g } = P, slide = slideOf(ride, W), rock = a > 0 && a < 0.16 ? U * 0.006 * Math.sin((a / 0.16) * Math.PI * 2) * (1 - a / 0.16) : 0;
   P.log = typeof window !== 'undefined' && (window as unknown as { __streetLog?: boolean }).__streetLog ? [] : undefined;
   P.settling = false;
-  { const now = performance.now() / 1000; STEP = P.drawnAt && now - P.drawnAt < 0.25 ? Math.min(0.064, now - P.drawnAt) : 0; P.drawnAt = now; STOP = P.dest.kind ?? 'shop'; }
+  { const now = performance.now() / 1000; STEP = P.drawnAt && now - P.drawnAt < 0.25 && (globalThis as { __streetT?: number }).__streetT === undefined ? Math.min(0.064, now - P.drawnAt) : 0; // (the tests' held clock holds the cloth too) P.drawnAt = now; STOP = P.dest.kind ?? 'shop'; }
   // never a blank frame: until the painting is ready (a fast scroll can outrun the idle slices) a quick flat sketch of the same
   // street stands in, and the painting crossfades over it (a cut when motion is reduced or on the Still tier)
   const k = !P.ready ? 0 : fade ? Math.min(1, (performance.now() - P.readyAt) / 400) : 1;

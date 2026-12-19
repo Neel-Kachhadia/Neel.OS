@@ -187,7 +187,7 @@ export function createRing(geo: RingGeo, { brokers = 24, seed = 7, drawers = {} 
       // a hand on the shoulder of the man beside him (only while that man is in his place, within reach)
       else if (p.st === SHOULDER && !p.walking && !a && m && !m.p.walking && Math.hypot(m.X - X, m.Y - Y) < h * 0.45) o.grip = [m.X - m.p.face * m.h * 0.02, m.Y - m.h * 0.8];
       const lit = attend?.(p, X, Y, h), wb = { ...o, ...(p.beck ?? {}) }, wo = lit ? { ...wb, ...lit, rim: Math.max(wb.rim ?? 0, lit.rim ?? 0) } : wb;
-      (drawers[p.id] ?? person)(x, X, Y, h, wo);
+      (drawers[p.id] ?? person)(x, X, Y, h, { plain: true, ...wo }); // (flat inks: the ring's thirty people redrawn each frame; hatched they cost ~65 ms a frame, interim until the pose art)
     }
   }
 

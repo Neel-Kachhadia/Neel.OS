@@ -33,6 +33,8 @@ for (const [tier, rm] of [['lite', false], ['mid', false], ['mid', true]] as con
     for (const id of ['artc', 'fleetright', 'neurofin', 'contact']) {
       for (const p of [page, off]) await p.evaluate((id) => document.getElementById(id)!.scrollIntoView(), id);
       await page.waitForTimeout(300);
+      // the end card's poster lists the visit's facts once its code is in (as the credits come near): both pages in the same state
+      if (id === 'contact') for (const p of [page, off]) await expect.poll(() => p.evaluate(() => !!document.querySelector('.poster-facts li')), { timeout: 15000 }).toBe(true);
       expect(await geometry(page), `scrolled to ${id}`).toEqual(await geometry(off));
     }
     await off.close();

@@ -46,7 +46,7 @@ export function drawPerson(x: CanvasRenderingContext2D, X: number, Y: number, h:
   const gw = walk ? Math.max(0, Math.min(1, w.gait ?? 1)) : 0, kind = w.kind ?? 'shirt', now = performance.now() / 1000;
   const b: Body | null = w.id && !w.mono && w.dt !== undefined && !quality.calm ? bodyOf(w.id, X, Y, h, face, w.dt, gw, now) : null, dt = b ? (w.dt ?? 0) : 0;
   const skin = w.mono ?? toHex(w.skin ?? SKINS[seed % SKINS.length]), cloth = toHex(w.cloth ?? PAPER), cloth2 = toHex(w.cloth2 ?? '#1F4B55');
-  const P: Pen = { x, lw: Math.max(0.0052, 1.05 / h), sp: Math.max(0.0085, 2.3 / h), mono: w.mono, light: norm([-face, 0.45]), px: h, plain: w.plain };
+  const P: Pen = { x, lw: Math.max(0.0052, 1.05 / h), sp: Math.max(0.0085, 2.3 / h), mono: w.mono, light: norm([-face, 0.45]), px: h, plain: w.plain || h * Math.abs(x.getTransform().a) < 80 }; // (under 80 px on screen: flat inks and outlines, no hatching)
   const bw = 1 + 0.16 * L.build, ft = walk ? feetAt(w.phase ?? 0, gw) : null;
   const breath = 0.005 * Math.sin((t / 3.6 + hash(seed, 3)) * Math.PI * 2), bob = ft ? (1 - Math.abs(ft.near.u - ft.far.u) / 0.28) * 0.01 * gw : 0;
   const sway = walk || w.grip || seated ? 0 : 0.012 * Math.sin((t / 8.5 + hash(seed, 4)) * Math.PI * 2) + L.stance;
