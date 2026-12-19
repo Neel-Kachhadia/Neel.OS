@@ -138,7 +138,7 @@ class Engine {
    * snaps it back from there. Rooms keep their side while the visitor stays on the page; every room starts in the 1950s.
    */
   flips = new Map<string, { to: 0 | 1; from: number; t0: number; p: number; drag: number | null }>();
-  scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0; glDirty = true;
+  scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0; glDirty = true; drawnAsked = false;
   /** prototype-feel: the rooms that opt in, and lib/feel once one loads it (the warm light, the tilt, the hatching; never on first load) */
   feel = new Set<string>(); fx?: Fx;
   /** two-stories: every room has the people's warm light; the prototype's motion (the glide, the tilt, the dolly-out) and its hatching stay in BharatTerminal */
@@ -508,6 +508,9 @@ class Engine {
       // the stop's panoramas are painted in idle slices from 2.5 screens away; kept while their stop is near (this window), so the
       // stops that can be near at once never evict each other, and a stop's older size goes when it is repainted at a new one
       for (const k of [...this.painted.keys()]) { const sc = k.split('|')[0], o = this.stages.find((x) => x.scene === sc); if (sc === s.scene || !o || !this.nearStop(o)) this.painted.delete(k); }
+      // the illustrated people (lib/drawn, its own chunk) are fetched with the first stop's street: its walkers, the tram's passengers
+      // and conductor and the Investigator are drawn by them from then on (block figures for the few frames before)
+      if (!this.drawnAsked) { this.drawnAsked = true; import('./drawn').catch(() => { this.drawnAsked = false; }); }
       P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box);
       this.painted.set(pk, P); this.prepares.push(pk);
     }

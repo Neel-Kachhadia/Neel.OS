@@ -4,6 +4,7 @@
 // warm rims, a slight perspective (side faces toward the vanishing point), period figures from lib/sprites. Panoramas are painted
 // once per stop in idle slices as the stop approaches; each frame only places them and walks the figures.
 import { person, flutter, along, feetAt, SKIN, STRIDE, type Who, type Drawn } from './sprites';
+import { investigator, investigatorLook } from './investigator';
 
 export type Kind = 'telegraph' | 'newspaper' | 'hotel' | 'bank' | 'exchange' | 'shop';
 export const STOPS: Record<string, Kind> = { artc: 'telegraph', inferscale: 'newspaper', fleetright: 'hotel', kavachpay: 'bank', bharatterminal: 'exchange', neurofin: 'shop' };
@@ -109,7 +110,9 @@ export type Painted = { W: number; H: number; s: number; X0: number; F0: number;
   /** someone drawn this frame is still settling from a walk into standing: draw the next frame too */
   settling?: boolean;
   /** scroll-driven moments with a pace of their own (paced): where each is, and when */
-  pace?: Map<string, { x: number; t: number }> };
+  pace?: Map<string, { x: number; t: number }>;
+  /** when it was last drawn (s): the people's physics step */
+  drawnAt?: number };
 const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
 const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 120 }) : setTimeout(f, 16));
 
@@ -304,6 +307,13 @@ function woodLeaf(x: CanvasRenderingContext2D, w: number, h: number, shade: bool
 }
 
 const KINDS: Who['kind'][] = ['kurta', 'shirt', 'sari', 'jacket', 'boy', 'shirt', 'kurta'];
+/** This frame's step (s), for the street people's physics (cloth, weight); 0 on a stop's first frame. */
+let STEP = 0, STOP = '';
+/** A person on the street: illustrated (lib/people, once lib/drawn has loaded; the block figure until then). With `id`, his physics
+ *  (coat tails, a dhoti's pleats, a pallu, weight in his starts and stops) run while he is drawn; without, he is drawn at rest. */
+const pp = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who, id?: string) => person(x, X, Y, h, { drawn: true, ...(id ? { id: `st.${STOP}.${id}`, dt: STEP } : {}), ...w });
+/** The Investigator on the street and in the tram (lib/investigator: his one look and rig), with his physics. */
+const inv = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => investigator(x, X, Y, h, { id: `st.${STOP}.inv`, dt: STEP, ...w });
 const CLOTH = ['#D5DFCE', '#1F4B55', '#7B1F24', '#C9B78A', '#175C39'];
 /** One frame of the ride: ride 0 = far up the street, 1 = arrived; t in seconds walks the figures; a = the arrival (0..1, by scroll).
  *  Returns the doorway's centre.
@@ -314,6 +324,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   const { W, H, s, X0, F0, U, g } = P, slide = slideOf(ride, W), rock = a > 0 && a < 0.16 ? U * 0.006 * Math.sin((a / 0.16) * Math.PI * 2) * (1 - a / 0.16) : 0;
   P.log = typeof window !== 'undefined' && (window as unknown as { __streetLog?: boolean }).__streetLog ? [] : undefined;
   P.settling = false;
+  { const now = performance.now() / 1000; STEP = P.drawnAt && now - P.drawnAt < 0.25 ? Math.min(0.064, now - P.drawnAt) : 0; P.drawnAt = now; STOP = P.dest.kind ?? 'shop'; }
   // never a blank frame: until the painting is ready (a fast scroll can outrun the idle slices) a quick flat sketch of the same
   // street stands in, and the painting crossfades over it (a cut when motion is reduced or on the Still tier)
   const k = !P.ready ? 0 : fade ? Math.min(1, (performance.now() - P.readyAt) / 400) : 1;
@@ -339,15 +350,15 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
       const dir = i % 3 ? 1 : -1, gx = ((((i * 0.37 + 0.11) * W * 2.2 + dir * t * U * 0.05) % (W * 1.4)) + W * 1.4) % (W * 1.4) - W * 0.2, wx = gx + slide, h = U * PED * (0.98 + (i % 3) * 0.02), wy = g + U * 0.042;
       const b = fig(wx, wy, h), gt = gaitOf(P, `walker${i}`, gx, wy, h, dir, true);
       P.log?.push({ k: 'walker', b: [...b, i] });
-      person(x, wx, wy, h, { kind: KINDS[i], pose: 'walk', ...gt.who, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t });
+      pp(x, wx, wy, h, { kind: KINDS[i], pose: 'walk', ...gt.who, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t }, `walker${i}`);
       P.log?.push({ k: 'person', b });
     }
   }
   for (const [fx, fy, h, w, lift] of noPeople ? [] : c.figs) {
     const b = fig(fx, fy, h); P.log?.push({ k: 'walker', b: [...b, -1] });
     // the newsboy's evening paper: held up by its foot in his hand (drawn first: his fingers over it)
-    if (lift !== undefined) { const G: [number, number] = [fx - h * 0.2, fy - h * (0.66 + 0.3 * lift)], pw = h * 0.36; flutter(x, G[0], G[1], pw, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C'); const d = person(x, fx, fy, h, { ...w, grip: G }); P.log?.push({ k: 'paper', b: [...d.near, G[0] - pw / 2, G[1], G[0] + pw / 2, G[1]] }); }
-    else papers(P, person(x, fx, fy, h, w));
+    if (lift !== undefined) { const G: [number, number] = [fx - h * 0.2, fy - h * (0.66 + 0.3 * lift)], pw = h * 0.36; flutter(x, G[0], G[1], pw, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C'); const d = pp(x, fx, fy, h, { ...w, grip: G }, `fig${w.seed}`); P.log?.push({ k: 'paper', b: [...d.near, G[0] - pw / 2, G[1], G[0] + pw / 2, G[1]] }); }
+    else papers(P, pp(x, fx, fy, h, w, `fig${w.seed}`));
     P.log?.push({ k: 'person', b });
   }
   P.log?.push({ k: 'opening', b: [T.F(1e-4, T.Y(0.13)), T.F(1, T.Y(0.13)), T.F(1, T.Y(0.62)), T.F(1e-4, T.Y(0.62))].flatMap(([px, py]) => [px + rock, py + bob]) });
@@ -399,7 +410,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   const pass = sm(Ba(0.17, 0.24)) * (1 - sm(Ba(0.41, 0.46))), riding = a <= 0;
   const leanDeg = (riding ? 12.5 + 1.2 * Math.sin(t * 1.9 + slide / (U * 0.5)) : 10.5) * (1 - pass) + 14 * pass, lean = (leanDeg * Math.PI) / 180;
   const grip: [number, number] = [T.poleX, T.plat[3] - T.hC * 0.8];
-  let ch: [number, number] = grip; if (!hide) onPlatform(x, T, () => { ch = person(x, T.cond, T.plat[3], T.hC, { ...CONDUCTOR, lean, grip }).near; });
+  let ch: [number, number] = grip; if (!hide) onPlatform(x, T, () => { ch = pp(x, T.cond, T.plat[3], T.hC, { ...CONDUCTOR, lean, grip }, 'conductor').near; });
   const reachR = T.cond + T.hC * (0.11 + Math.sin(lean) * 0.5);
   P.log?.push({ k: 'conductor', b: fig(T.cond, T.plat[3], T.hC) }, { k: 'conductor-hand', b: [...ch] },
     { k: 'conductor-pose', b: [CONDUCTOR.face!, leanDeg, ch[0], ch[1], T.poleX, T.cond, T.plat[3]] },
@@ -409,8 +420,8 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   saloon(x, P, T, rock, bob, a, slide, busy ? t : 0, hide);
   // then out: in the doorway (only what is in the door shows), on the platform (through its open side), on the step, the road
   if (c.me && !c.entering && !hide) { const [fx, fy, h, w] = c.me;
-    if (c.stage === 0) { x.save(); x.beginPath(); dq.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.clip(); onPlatform(x, T, () => person(x, fx, fy, h, w)); x.restore(); }
-    else if (c.stage === 1) onPlatform(x, T, () => person(x, fx, fy, h, w)); else papers(P, person(x, fx, fy, h, w));
+    if (c.stage === 0) { x.save(); x.beginPath(); dq.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.clip(); onPlatform(x, T, () => inv(x, fx, fy, h, w)); x.restore(); }
+    else if (c.stage === 1) onPlatform(x, T, () => inv(x, fx, fy, h, w)); else papers(P, inv(x, fx, fy, h, w));
     P.log?.push({ k: 'investigator', b: fig(fx, fy, h) }, { k: 'inv-stage', b: [c.stage] }, { k: 'inv-pose', b: [w.face ?? 1, w.lean ?? 0, a] });
     const f = w.face ?? 1; P.log?.push({ k: 'inv-body', b: [f > 0 ? fx - h * 0.11 : fx - h * 0.16, fy - h, f > 0 ? fx + h * 0.16 : fx + h * 0.11, fy] }); }
   return [P.door[0] + slide, P.door[1]];
@@ -487,7 +498,7 @@ function saloon(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tr
       const who: Who = { ...p.who, cloth: dim(p.who.cloth!), cloth2: dim(p.who.cloth2!), skin: dim(p.who.skin!), hair: dim('#16302B'), pose: p.act === 'strap' ? 'strap' : 'stand', t: 0 };
       if (p.act === 'strap') edge(x, [px + p.who.face! * h * 0.08, y0], [px + p.who.face! * h * 0.08, py - h * 1.12], mix(SHADE, K.brass, 0.35), Math.max(1, h * 0.012)); // the ceiling strap
       // a reader holds his paper up by its lower edge (his near hand on it)
-      const d = person(x, px, py, h, p.act === 'read' ? { ...who, grip: [px + p.who.face! * h * 0.12, py - h * 0.615] } : who); papers(P, d);
+      const d = pp(x, px, py, h, p.act === 'read' ? { ...who, grip: [px + p.who.face! * h * 0.12, py - h * 0.615] } : who); papers(P, d);
       if (p.act === 'read') { // the newspaper held up, its near page turning now and then (busy stops, by the clock)
         const f = p.who.face!, turn = t ? cl(((t + p.sway * 3) % 9) / 0.7) : 1, flip = Math.cos(Math.PI * sm(turn)), L = px + f * h * 0.06, R2 = px + f * h * 0.34, mid = (L + R2) / 2;
         const pg = (l: number, r: number, c: RGB) => { x.fillStyle = css(c); x.beginPath(); x.moveTo(l, py - h * 0.94); x.lineTo(r, py - h * 0.95); x.lineTo(r, py - h * 0.62); x.lineTo(l, py - h * 0.61); x.closePath(); x.fill(); };
@@ -506,7 +517,7 @@ function saloon(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tr
     const [wl, wr] = T.windows[n - 1], w0 = wl + rock, w1 = wr + rock, sx = (w0 + w1) / 2 + ((w1 - w0) / 2 + hI * 0.35) * Ba(0.03, 0.2), sy = y0 + (y1 - y0) * 0.18 + hI;
     const gt = gaitOf(P, 'inv-saloon', sx - rock, sy, hI, 1, true); // (along the saloon's floor: the tram's rock is not his walking)
     x.save(); x.beginPath(); x.rect(w0, y0, w1 - w0, y1 - y0); x.clip();
-    person(x, sx, sy, hI, { ...INV, ...gt.who, pose: gt.walking ? 'walk' : 'stand', cloth: css(mix(hex(INV.cloth!), K.paper, 0.15)), cloth2: css(mix(hex(INV.cloth2!), RIM, 0.2)) });
+    inv(x, sx, sy, hI, { ...gt.who, pose: gt.walking ? 'walk' : 'stand', cloth: css(mix(hex(INV.cloth!), K.paper, 0.15)), cloth2: css(mix(hex(INV.cloth2!), RIM, 0.2)) });
     x.globalAlpha = 0.06; x.fillStyle = css(LIT); x.fillRect(w0, y0, w1 - w0, y1 - y0); x.globalAlpha = 1; x.restore();
     edge(x, [w0, (y0 + y1) / 2], [w1, (y0 + y1) / 2], mix(K.paper, K.ink, 0.45), 1.2);
     P.log?.push({ k: 'investigator-saloon', b: fig(sx, sy, hI) }, { k: 'saloon-window', b: [w0, y0, w1, y1] });
@@ -655,7 +666,7 @@ function truckArt(x: CanvasRenderingContext2D, G: ReturnType<typeof tramGeo>) {
 const cl = (v: number) => Math.min(1, Math.max(0, v)), sm = (v: number) => v * v * (3 - 2 * v);
 /** the tram's conductor: khaki tunic and trousers, a dark cap, his ticket bag; one hand on the grab pole */
 const CONDUCTOR: Who = { kind: 'conductor', cloth: '#B8A777', cloth2: '#2E3A2C', skin: SKIN[2], seed: 71, pose: 'stand', face: 1 };
-const MANILA = '#C9B78A', WOOD = mix(K.ox, K.ink, 0.45), INV: Who = { kind: 'jacket', cloth: '#D5DFCE', cloth2: '#A9853F', skin: SKIN[1], seed: 3, file: MANILA };
+const MANILA = '#C9B78A', WOOD = mix(K.ox, K.ink, 0.45), INV: Who = investigatorLook;
 type Fig = [number, number, number, Who, number?]; // feet x, y, height, look, the slip's lift (newsboy)
 const flat = (x: CanvasRenderingContext2D, l: number, t: number, r: number, b: number, c: RGB) => { x.fillStyle = css(c); x.fillRect(l, t, r - l, b - t); };
 /** How far the building door is open (0 shut, 1 open): the errand boy opens it at the shop, the runner at the exchange, else the Investigator. */
@@ -755,7 +766,7 @@ function buildingDoor(x: CanvasRenderingContext2D, P: Painted, a: number, slide:
     flat(x, l, wy, r, wy + U * 0.058, DARK); if (al > 0) { x.globalAlpha = al; flat(x, l, wy, r, wy + U * 0.058, LIT); flat(x, l, wy + U * 0.04, r, wy + U * 0.058, mix(LIT, K.brass, 0.4)); x.globalAlpha = 1; }
   }
   if (me) { // stepping in: in front of the leaves, the wall hiding what of him is past the jambs; nobody else goes through
-    const [fx, fy, h, w] = me; x.save(); x.beginPath(); x.rect(L, 0, dw, g); x.rect(0, g, W, H - g); x.clip(); papers(P, person(x, fx, fy, h, w)); x.restore();
+    const [fx, fy, h, w] = me; x.save(); x.beginPath(); x.rect(L, 0, dw, g); x.rect(0, g, W, H - g); x.clip(); papers(P, inv(x, fx, fy, h, w)); x.restore();
     P.log?.push({ k: 'investigator-in', b: fig(fx, fy, h) });
   }
 }
