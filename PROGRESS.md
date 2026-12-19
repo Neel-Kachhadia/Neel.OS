@@ -5,12 +5,15 @@ Phase 2 after the review: J04 cast scenes, the Investigator art from art/investi
 | # | Step | Status |
 |---|---|---|
 | 1 | Rule change: people illustrations may be made with AI tools (CLAUDE.md, ILLUSTRATOR_BRIEF); credit line on the credits and the /ledger colophon | done |
-| 2 | Red CI: motion.spec "a wheel tick glides" (root cause), NeuroFin contrast flake | — |
+| 2 | Red CI: motion.spec "a wheel tick glides" (root cause), NeuroFin contrast flake | done (see below) |
 | 3 | Illustrated people: a) street and tram, b) BharatTerminal ring (J03), c) InferScale, FleetRight, KavachPay, NeuroFin; Investigator as a swappable rig | — |
 | 4 | Overlap (crowd gap, outline, test), newsvendor vs kiosk, scale and queue spacing in every room | — |
 | 5 | ARTC 2026 rework (building, shop, hoarding, skyline, traffic, light, people; J10) + identical-elements list | — |
 | 6 | J07 arrival frames (preload and decode during the ride, split setup) | — |
 | 7 | J15, J16, J18, J21, J22 (fix Minor/Polish only) | — |
+
+**Step 2, the wheel-tick regression.** Cause: on CI's software GL the ride ran at ~4 fps, and the arrival's glide moves at most one 60 Hz step per frame, so after three ticks back up `--arrive` was still 0.23 when the 5 s poll ended. Profiled headless (SwiftShader, as CI; mockups/tmp/cpu-sw.mjs, trace-sw.mjs): the frame's JS was 2.6 ms, the rest was the compositor reading back and drawing the full-screen WebGL canvas that the engine cleared every frame, even when nothing was drawn on it. Lite (no WebGL) ran at 60 fps at the same scroll position. Fixes in lib/engine.ts: the GL canvas is cleared only in a frame that draws on it (plus once after the last such frame), and a case's room behind its closed iris is neither painted nor drawn until 80% of the arrival (then it is painted hidden, so the iris opens on a room already drawn; see J07). Ride frame median, headless at 1440 (mockups/tmp/fps-sw.mjs): 50 ms → 16.7 ms at arrival 0.3 and 0.02. The other timing flakes seen on CI (slip handover, tram arrival, walking) share this cause.
+**NeuroFin contrast flake:** no failing log is left in the runs still kept (run #81's shard log shows it passing; the later run failed in apt during `playwright install-deps`, an infrastructure fault). The test screenshots the room while the camera pushes in, and slow software-GL frames widen that window. The frame fix above should narrow it; if it fails again, read the boxes from the frame drawn under the screenshot (cheap to add later). Not changed further.
 
 ## Checkpoint — 16 Dec 2026
 **Live on main:** `1e41d5f` (PROGRESS checkpoint of 14 Dec), production https://neelkachhadia.vercel.app (deploy of 1e41d5f, 200). Tag `checkpoint-2026-12-16` = `1e41d5f`. Nothing merged today.

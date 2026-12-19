@@ -138,7 +138,7 @@ class Engine {
    * snaps it back from there. Rooms keep their side while the visitor stays on the page; every room starts in the 1950s.
    */
   flips = new Map<string, { to: 0 | 1; from: number; t0: number; p: number; drag: number | null }>();
-  scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0;
+  scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0; glDirty = true;
   /** prototype-feel: the rooms that opt in, and lib/feel once one loads it (the warm light, the tilt, the hatching; never on first load) */
   feel = new Set<string>(); fx?: Fx;
   /** two-stories: every room has the people's warm light; the prototype's motion (the glide, the tilt, the dolly-out) and its hatching stay in BharatTerminal */
@@ -340,7 +340,9 @@ class Engine {
     this.px.target = this.lamp.on ? this.lamp.x / innerWidth - 0.5 : 0; this.py.target = this.lamp.on ? this.lamp.y / innerHeight - 0.5 : 0; step(this.px, dt); step(this.py, dt);
     if (this.fx && this.feel.size) this.fx.step(dt);
     const gpu = this.gpu();
-    if (gpu && this.renderer) { const gl = this.gl!; gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clearColor(0.765, 0.82, 0.737, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    // the canvas is cleared only in a frame that draws on it, or once after the last such frame: a frame that leaves it untouched
+    // gives the compositor nothing new (in software GL, as on CI, each touched frame is read back and composited: ~35 ms at 1440)
+    let cleared = false; const clear = () => { if (cleared || !gpu || !this.renderer) return; cleared = true; const gl = this.gl!; gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clearColor(0.765, 0.82, 0.737, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
     for (const s of this.stages) {
       this.bandOf(s);
       const r = s.el.getBoundingClientRect(); if (r.width !== s.rect.width || r.height !== s.rect.height) { if (s.loaded) this.layout(s); } s.rect = r;
@@ -350,6 +352,11 @@ class Engine {
       this.camera(s, dt, gpu);
       this.flipIn(s, gpu);
       if (!gpu || !s.tex.front) continue;
+      // a case's room behind its closed iris is covered whole by the street (.iris is opaque at --iris 0): neither painted nor drawn
+      // through the ride, so its frames carry the street alone (on CI's software GL the hidden room cut the ride to ~4 fps and the
+      // arrival's glide, capped per frame, lagged seconds behind the scroll); from 80% of the arrival on it is painted again, hidden,
+      // so the iris opens on a room already drawn and on the GPU (J07)
+      if (s.section.dataset.iris !== undefined && s.iris === 0 && s.arrive < 0.8) continue;
       const p = this.painters.get(s.scene);
       if (p) {
         const dpr = this.dpr();
@@ -362,8 +369,9 @@ class Engine {
         p(sx, rx, s.map, dt, s.vr.anchors); s.tex.sprS!.needsUpdate = true;
         // (Story 2's canvas is uploaded by the painter when it draws there: otherwise a full-screen upload every frame for nothing)
       }
-      this.draw(s, r, !!p);
+      clear(); this.draw(s, r, !!p);
     }
+    if (cleared) this.glDirty = true; else if (this.glDirty) { clear(); this.glDirty = false; }
     requestAnimationFrame((t2) => this.frame(t2));
   }
 
