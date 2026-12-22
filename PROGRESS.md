@@ -1,34 +1,90 @@
 # PROGRESS
 
-## Film round — 22 Dec 2026 (after the checkpoint below; branch `film-loader`, nothing merged)
-**CI.** #94 (51063580160) failed only on cast "the cue": it read the live ring before the ring existed. The next run (51118831530, `9861534`): shard 1 green, one failure in shard 2, two in 3, one in 4. Causes, all fixed in the site, no limit raised, no test skipped:
-| Failure | Cause | Fix |
-|---|---|---|
-| rooms, layout shift at 390 (open since #93) | the chosen level's name appeared on the closed phone menu once the engine started, pushing the menu sideways | known before the first paint (`data-tier-choice`) |
-| cast-artc, the queue by keyboard | the person with the focus left the queue and the focus was dropped | nobody leaves the stalled counter while the queue is being walked by keyboard; anywhere else, focus passes to the next person |
-| cast, the cue (13.9 s between gestures, 8-12 promised) | the first action's own gesture pushed the next one back | it now keeps clear of the others' turns |
-| readability, NeuroFin's ledger | the camera's push reshapes every cell, so the words were lettered again three a frame, the rest blank meanwhile | the words as last lettered stay until redrawn; the test's row report is never stale |
-Then run 51127670830 (`70c8529`), red on all 4 shards, five failures: a cast marker in ARTC's first-load code (mine, in both budget runs; moved into the cast's chunk); the queue by keyboard again (the hold counted capped frame time: now real time, and someone on his way out can no longer be called on); motion "a wheel tick glides" at 390 (the test timed frames by when its callback ran; by the display's own frame times the glide is a steady 6.7 px against 11.7; limit unchanged); rooms "flung into neurofin" (open since #93: the test's fling became a 30 s crawl on a slow runner; the same steps now run inside the page; limits unchanged).
-Then 51132621519 (`082568c`): three shards green, one failure (the cue, 12.7 s: the wait was drawn up to 12.0 s and the check came late; now drawn up to 11.4).
-**Open, for a real GPU:** with software drawing, a fling that keeps to the clock (7.5 screens a second, no waiting for frames) reaches a far room 1.6-3.6 s before its controls work, over our 1.5 s. The page's code is idle for 82% of that wait; the drawing holds it up. Holding back the rooms flown past gave no dependable gain, so it was not kept.
+## Checkpoint — 23 Dec 2026
+Stopped on Neel's instruction, branch `film-loader`, CI not green. Nothing merged. Only verified facts; "not checked" where not.
 
-**Old block people:** gone from every painting, fallback and share image; no swap seen on opening any of the six case links.
-**Ring, Full motion to Calmer:** not loading. The ring's people had no id, so they were redrawn ~120 times a second on the page's thread. Fixed; it held Full motion for the 15 s watched.
-**Film.** Page 1 redrawn (bay, clock tower, domes, tiled roofs); page 2's bodies whole, chalk no longer reads as figures; page 5 has one real README line per case, caption off the red rules, pen in frame. About 17 s (was 22). Copy in COPY_REVIEW.md, all [DRAFT].
-**Juror list, all fixed:** (1) page 2: his shadow jumped out of its panel when its two moves ended (the browser dropped the first); (2) page 1 on phones showed neither the bay nor the clock tower; (3) page 3: a hat crept in behind the caption as a black lump (removed); (4) page 6 on phones: his back hid the street; (5) page 5: the pen came to rest over a case's name.
+**a) Main:** `1e41d5f` (14 Dec), production https://neelkachhadia.vercel.app (answers 200). Not moved since `checkpoint-2026-12-16` (same commit), so no new tag.
 
-**Measured, windowless, on this laptop** (4G 9 Mbit/60 ms, slow 4G 1.6 Mbit/150 ms, the phone at a quarter of the CPU)
+**b) Open branches.** Previews need a Vercel sign-in; none opened this round.
+| Branch | Last commit | CI, by shard | Latest preview |
+|---|---|---|---|
+| `film-loader` | `1a1ce3d` (23 Dec), then two [skip ci] commits: the untested launcher and this checkpoint | #98 (51138623022, on `1a1ce3d`): shard 4 FAILED (d); 1, 2 and 3 still running when this was written | https://neel-pojro84mb-kachhadianeel155-9935s-projects.vercel.app (`1a1ce3d`) |
+| `two-stories` | `6ea76fc` (20 Dec) | #91 (50532792894): 1, 2, 3 failed, 4 green | https://neel-6cg6vpvg5-kachhadianeel155-9935s-projects.vercel.app |
+| `prototype-feel` | `19b1948` (15 Dec) | #55 (49524703272): green | https://neel-4g6m3yyuh-kachhadianeel155-9935s-projects.vercel.app |
+| `loader` (older first-visit loader, not the film) | `e8af602` (15 Dec) | #54 (49522197138): green | https://neel-feqq63ptk-kachhadianeel155-9935s-projects.vercel.app |
+
+Earlier `film-loader` runs: #94 (`e5027b3`) 1, 3 failed, 2, 4 green · #95 (`9861534`) 2, 3, 4 failed, 1 green · #96 (`70c8529`) all four failed · #97 (`082568c`) 3 failed, 1, 2, 4 green.
+
+**c) This round**
+| Part | Status | Commits | What's left |
+|---|---|---|---|
+| CI green | partial | `9861534`, `70c8529`, `082568c`, `1a1ce3d` | the glide test (d); the rest of #98 |
+| Old block people out of paintings, fallbacks, hero, share images | done | `9861534` | all six case links and the hero looked at, no swap seen |
+| Film page 1: the bay, clock tower, domes, tiled roofs, new line | done | `70c8529` | Neel's review; line is [DRAFT] |
+| Page 2: bodies whole at the bottom edge | done | `70c8529` | — |
+| Page 5: one evidence line per case, caption off the red lines, pen in frame | done | `70c8529` | on both widths the pen's hand rests over part of the page's foot (on phones, over NeuroFin's line) |
+| Length about 16 s | partial | `70c8529` | about 17 s (was 22) |
+| Juror pass | done | `70c8529` | list below |
+| Skip, slow 4G, reduced motion, Still, phone pages 4 and 5 | done, windowless | `70c8529` | numbers in e |
+| Ring, Full motion to Calmer | done | `9861534` | cause below |
+| Browser windows on Desktop 2 | written, NEVER RUN | the WIP commit | everything below |
+| Film recordings | partial | not in git: `mockups/tmp/film-video/film-1440.webm`, `film-390.webm` (made on `70c8529`) | windowless, 25 fps, software drawing; none on the real GPU |
+
+CI failures from section d of 22 Dec:
+- budget, JS per visit and Still: the people's code was copied into every room. One shared chunk; both pass on #95-#97.
+- cast "the order played" (390): locally, an order given before the live ring exists plays as three still pictures; the test now waits for the ring. Whether that was CI's cause is not proven. Not failed since.
+- rooms "scrolling through" (390, layout shift): the chosen level's name appeared late on the closed phone menu and pushed it sideways. It is there from the first paint now. Passed on #96 and #97.
+- motion "slip handed over" (1440, 0.36): cause still not known, nothing changed. Not failed since.
+- rooms "flung into neurofin" (1440): the test's own steps became a 30 s crawl on a slow runner. The same steps now run inside the page, limits unchanged. Passes locally; CI: #98, not known yet.
+- cast "the cue": first the ring was read before it existed; then gestures came 13.9 s and 12.7 s apart (8-12 promised), from the first action's gesture pushing the next back and a late check. Both fixed; passes locally; CI: #98, not known yet.
+- cast "the sauda slip" (local only): measured while still opening; the test waits. Not failed since.
+
+Juror pass, the five weakest and their fixes: (1) page 2: his shadow jumped out of its panel when his moves ended: moves are kept; (2) page 1 on phones showed neither bay nor clock tower: reframed; (3) page 3: a hat crept in behind the caption as a black lump: removed; (4) page 6 on phones: his back hid the street: smaller and lower; (5) page 5: the pen came to rest over a case's name: moved (see the row above).
+
+Ring: not loading. Its people had no id, so they were redrawn about 120 times a second on the page's thread and it fell to 14-25 fps. With ids and a worker it ran about 80-170 fps and held Full motion for the 15 s watched (real GPU, before the Desktop 2 rule).
+
+Desktop 2: does it work: not checked, the launcher has never been run (its first trial was stopped by the permission check). Does anything flash on Desktop 1: not checked; no window has been opened since the rule. Throttling there: not checked. Installed: PowerShell module `VirtualDesktop` 1.5.11 (Markus Scholtes), for Neel's user only; reading the two desktops works on this Windows build. The rule is in CLAUDE.md.
+
+**d) Failing or flaky tests**
+- motion "a wheel tick glides" (390): 12.12 on #96, passed on #97, 12.08 on #98, limit 11.7. **Cause not known.** I blamed the test's clock and changed it in `082568c`; it failed again with the new clock, so that was not the cause. Locally it reads about 6.7.
+- **Correction:** `70c8529` fixed the queue by keyboard only in part and put a cast marker in ARTC's first load; both failed on #96, fixed in `082568c`, passed on #97. NeuroFin's ledger (words left blank while lettered again) failed on #95, fixed in `70c8529`, passed since.
+- Last local runs: film and cast-artc 45 passed, 1 skipped (`70c8529`); motion, budget, cast-artc and rooms 64 passed, 5 failed, all "flung" (`082568c`), then 14 of 14 after the fix; the cue 2 of 2 (`1a1ce3d`).
+- With software drawing, a fling by the clock (7.5 screens a second) reaches a far room 1.6-3.6 s before its controls work, over the 1.5 s aim. Real GPU: not checked. Holding back the rooms flown past gave no dependable gain and was not kept.
+
+**e) Measured** (this laptop, windowless unless said; 4G = 9 Mbit/60 ms, slow 4G = 1.6 Mbit/150 ms, the phone at a quarter of the CPU)
 | | 1440 | 390 |
 |---|---|---|
-| film, first panel: local / 4G / slow 4G | 0.45 / 0.8 / 3.2 s | 0.43 / 1.6-1.7 / 4.5 s (4G was 2.0-2.7; the full picture is on screen at ~1.4 s; the aim is ~1 s; slow 4G not remeasured since) |
-| film, length | 17.3 s | 16.9 s |
-| returning visitor, largest paint: 4G / slow 4G, then from cache | 0.9 / 1.3 s, 0.3 / 0.3 s | 1.4 / 4.0 s, 0.8 / 0.8 s |
-| /kavachpay, largest paint and room live: 4G | 1.0, 1.1 s | 2.8, 3.7 s |
-| the same: slow 4G | 2.3, 3.0 s | 4.6, 5.5 s |
-First load 174-180 KB gzip (hard limit 190: returning visitors and all six case links). Film start 13.7 KB. JS per visit 301.7 KB.
-Skip works by mouse, touch, Enter and Esc (0.7-1.2 s to the site). Reduced motion and Still: six still pages, nothing moves, 12 s.
-**Not checked:** frame rates per level and film recordings on the real GPU: they need a visible window, and the Desktop 2 launcher (scripts/browser.mjs, scripts/desktop2.ps1) is written but has never been run.
-**Side effects:** ARTC's queue thins one by one after opening; NeuroFin's painted boy walks off once; share images reshot; each room draws its people in a worker.
+| Film start | 13.8 KB gzip | 13.8 KB gzip |
+| First panel: local / 4G / slow 4G | 0.45 / 0.8 / 3.2 s | 0.43 / 1.6-1.7 / 4.5 s (4G after the last fix; the others before it; aim about 1 s) |
+| Film length | 17.3-17.5 s | 16.9-17.0 s |
+| JS per visit | 302.3 KB gzip | 302.3 KB gzip |
+| Still visit | 1976 KB | 1994 KB |
+| Returning visitor, largest paint: 4G / slow 4G; from cache | 0.9 / 1.3 s; 0.3 / 0.3 s | 1.4 / 4.0 s; 0.8 / 0.8 s |
+| /kavachpay, largest paint and room live: 4G | 1.0 and 1.1 s | 2.8 and 3.7 s |
+| the same, slow 4G | 2.3 and 3.0 s | 4.6 and 5.5 s |
+
+First load, gzip: `/` as a returning visitor 175.5 KB; case links 174.4 to 180.5 KB (hard limit 190 for both). Skip: mouse 1.2 s, touch 0.8, Enter 1.0, Esc 0.7 to the site. Reduced motion and Still: six still pages, nothing moves, 12 s. Frame rates per level: not checked, beyond the ring in c.
+
+**f) Added or changed on my own, and what Neel decides**
+- ARTC's queue opens as painted and thins one by one; nobody leaves the stalled counter while a keyboard user is moving along it. In any room, if the person with the keyboard's focus leaves, focus passes to the next.
+- NeuroFin's painted boy walks off once. KavachPay's stream is not drawn before its people arrive. Share images reshot. People are drawn in a worker. A case link loads its room first, alone.
+- NeuroFin's ledger keeps its words while they are lettered again. The film's player and pages are asked for ahead of the site's bundles.
+- "(one-hour soak)" added after ARTC's quoted line on page 5. The hat on page 3 is gone.
+- Tests changed, no limit raised, none skipped: the glide's clock, the fling's steps, waits for the live ring, the menu label looked for by visibility.
+- To decide: the film's copy (COPY_REVIEW.md, all [DRAFT]); whether about 17 s is short enough; whether 1.6-1.7 s to the first panel on a phone is acceptable; when to watch the first Desktop 2 trial.
+
+**g) Decisions from Neel**
+- The site grows from Dalal Street to all of Bombay. Proposed places, still to be checked: ARTC at Flora Fountain, InferScale at a newspaper office near VT, FleetRight at a lodge by the station, KavachPay at Horniman Circle, BharatTerminal at Dalal Street, NeuroFin in Kalbadevi.
+- Each room gets one signature transition and one main interaction, both showing what the project does. The BharatTerminal ring is the quality standard.
+- "The Bombay Ledger" is a proposed name, not approved. Don't rename anything.
+- People will be AI-made whole-body pose images, not jointed figures.
+- Neel likes the film: keep the celadon page, page 2's shadow, the pencilled panels, the case ticks and the closing ledger cover.
+- Proposed, not approved: moving the rooms towards the film's look (bolder ink, stronger shadows, halftone), starting with InferScale.
+
+**h) Remaining order:** finish `film-loader` (CI green, the Desktop 2 trial, then real-GPU frame rates and recordings) → Neel's review → InferScale room on `room-inferscale` → the other rooms → final people and Investigator art → 2026 scenes.
+On hold, unchanged: CAST.md cuts, empty plates, ARTC 2026 rework, J04, J07, J10, J15, J16, J18, J21, J22. Partly done: the ARTC 2026 rework and J07, as on 22 Dec.
+
+**i) Resume with:** `gh run view 51138623022`, reading each shard's full summary. Then find the glide's cause from shard 4's trace (`gh run download 51138623022 -n playwright-report-4`). Then the first launcher trial, `node scripts/browser.mjs`, with Neel told beforehand.
 
 ## Checkpoint — 22 Dec 2026
 Stopped mid-round on Neel's instruction, branch `film-loader`. Nothing merged. Only verified facts; "not checked" where not.
