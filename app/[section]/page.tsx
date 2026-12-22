@@ -1,6 +1,6 @@
 // Every section has its own URL and share image: /artc, /inferscale, ... /contact render the one page and open at that section.
 import type { Metadata } from 'next';
-import Home from '../page';
+import { Home } from '@/components/Home';
 import { CASES, hero } from '@/content/site';
 import { artc } from '@/content/artc';
 

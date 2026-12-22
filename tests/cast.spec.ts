@@ -130,6 +130,7 @@ test('the sauda slip: a labelled form with big targets; Esc and a tap outside cl
   for (const q of ['50', '100', '500', '1,000']) await expect(slip.getByRole('radio', { name: q, exact: true })).toHaveCount(1);
   await expect(slip).toContainText(bt.cast.slip.note);
   // every target at least 44 px, and the slip inside the window
+  await slip.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})))); // (measured once it has opened, not while it grows)
   const boxes = await slip.locator('select, .cast-opt, button').evaluateAll((es) => es.map((e) => e.getBoundingClientRect()).map((r) => [r.width, r.height]));
   for (const [w, h] of boxes) { expect(w).toBeGreaterThanOrEqual(44); expect(h).toBeGreaterThanOrEqual(43.5); }
   const sb = (await slip.boundingBox())!, vp = page.viewportSize()!; expect(sb.x).toBeGreaterThanOrEqual(0); expect(sb.x + sb.width).toBeLessThanOrEqual(vp.width); expect(sb.y + sb.height).toBeLessThanOrEqual(vp.height);

@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
-import '@/lib/drawn'; // the illustrated people (lib/people), registered with lib/sprites
 import { createSim, VERDICT_SECS } from '@/lib/fleetright-sim';
 import type { fleetright as Content, FrState } from '@/content/fleetright';
 import { C, along, hash, figure, crowd, birds, squash, SKIN, type Pt, type Anchor, type Who, type Figs } from '@/lib/sprites';

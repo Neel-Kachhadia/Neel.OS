@@ -39,7 +39,7 @@ test('scrolling through: each room is live before its iris opens; islands hydrat
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/GL Driver|WebGL/.test(m.text())) errors.push(m.text()); });
   await watchIris(page);
   // layout shift, the navbar included (its case-name slot and Effects control keep their width from the first paint)
-  await page.addInitScript(() => { (window as any).__cls = 0; new PerformanceObserver((l) => l.getEntries().forEach((e: any) => { if (!e.hadRecentInput) (window as any).__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
+  await page.addInitScript(() => { (window as any).__cls = 0; new PerformanceObserver((l) => l.getEntries().forEach((e: any) => { if (!e.hadRecentInput) { (window as any).__cls += e.value; ((window as any).__clsOf ??= []).push(...e.sources.map((s: any) => `${s.node?.className || s.node?.nodeName} ${JSON.stringify(s.previousRect)} -> ${JSON.stringify(s.currentRect)}`)); } })).observe({ type: 'layout-shift', buffered: true }); });
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length === 7); // the intro's, then the rooms' as their manifests arrive
   const nodes = await page.evaluateHandle(() => (window as any).__engine.stages.map((s: any) => s.el));
@@ -50,7 +50,7 @@ test('scrolling through: each room is live before its iris opens; islands hydrat
   // hydration adopted the server's nodes: the engine's stages are still the ones in the page
   expect(await page.evaluate((els: HTMLElement[]) => els.every((el) => el.isConnected && document.contains(el)), nodes), 'stages replaced').toBe(true);
   expect(errors, 'errors').toEqual([]);
-  expect(await page.evaluate(() => (window as any).__cls), 'layout shift').toBe(0);
+  expect(await page.evaluate(() => (window as any).__cls), `layout shift: ${await page.evaluate(() => ((window as any).__clsOf ?? []).join('; '))}`).toBe(0);
 });
 
 test('jumps: the room goes live first, and a control pressed right after a Cases jump works', async ({ page }) => {

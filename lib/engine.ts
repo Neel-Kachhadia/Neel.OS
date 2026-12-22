@@ -171,6 +171,7 @@ class Engine {
     const span = Math.abs(f.to - f.from), dur = 1050 * Math.max(0.35, span), t = this.rm || this.tier === 'lite' ? 1 : Math.min(1, (performance.now() - f.t0) / dur);
     const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; f.p = f.from + (f.to - f.from) * e; return f.p;
   }
+  private get filmOn() { return document.documentElement.classList.contains('film'); }
   onTier(cb: (t: Tier) => void) { this.listeners.add(cb); cb(this.tier); return () => this.listeners.delete(cb); }
 
   start(canvas: HTMLCanvasElement, manifests: Manifest[]) {
@@ -214,7 +215,7 @@ class Engine {
 
   /** The first interaction: make the context, check its renderer (Auto falls back to Still on software GL), then prepare the near scenes on the GPU. */
   wake() {
-    if (this.woke) return; this.woke = true;
+    if (this.woke || (this.filmOn && !(window as unknown as { __film?: { opening?: boolean } }).__film?.opening)) return; this.woke = true;
     if (this.tier !== 'lite') this.setTier(this.tier, this.manual);
   }
 
@@ -353,6 +354,9 @@ class Engine {
   }
 
   frame(t: number) {
+    // behind the opening film nothing is drawn (its own art moves without us) until it opens on the street; the time is not judged
+    if (this.filmOn && !this.woke) { this.last = t; requestAnimationFrame((t2) => this.frame(t2)); return; }
+    if (this.filmOn) this.stall();
     // (the level's own pace: Full motion every frame the display shows, Calmer 60 or an even 30; lib/tier Governor. Not judged while
     // the page is out of sight, before WebGL draws, or while something loads or a room is being entered)
     if (this.stages.some((s) => s.loading)) this.stall();

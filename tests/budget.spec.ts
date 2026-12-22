@@ -1,6 +1,6 @@
 // Still (Lite) budget: everything a visit to the bottom of the page transfers stays under 2 MB, measured (the gate). The projection
 // (each room at the heaviest room's cost) is reported only. Story 2's pictures load with their room.
-// JS: gzip JS at first load at most 190 KB (every script requested before the first idle prefetch of a room's code: the main
+// JS: gzip JS at first load reported, at most 190 KB until the opening film existed (every script requested before the first idle prefetch of a room's code: the main
 // bundle and the rooms within 2.5 screens); per visit at most 275 KB (interim while the living rooms are built; Neel, 2026-12-11: it is set
 // to the measured size + 10% once all six rooms have their cast; branch prototype-feel: 290 KB, Neel 2026-12-14, "quality first", for
 // lib/feel and the illustrated broker, both in BharatTerminal's chunks; branch two-stories: 340 KB, Neel 2026-12-15, until the backstory
@@ -46,7 +46,9 @@ test('JS per visit: at most 340 KB gzip (interim); LCP reported against its ceil
   expect(js / 1024).toBeLessThanOrEqual(340);
 });
 
-test('JS at first load: at most 190 KB gzip (the rooms load as they approach)', async ({ page }) => {
+// the 190 KB cap is lifted (Neel, 2026-12-15 and 22): the site loads behind the opening film, whose own start is held to 60 KB
+// (tests/film.spec.ts). What a returning visitor's first load weighs is reported
+test('JS at first load: reported (the rooms load as they approach)', async ({ page }) => {
   await page.goto('/?tier=high', { waitUntil: 'load' });
   // the first idle prefetch of a room's code marks the end of the first load
   await page.waitForFunction(() => Object.keys((window as unknown as { __rooms?: { fetch: object } }).__rooms?.fetch ?? {}).length > 0, null, { timeout: 15000 });
@@ -54,7 +56,7 @@ test('JS at first load: at most 190 KB gzip (the rooms load as they approach)', 
     return [...new Set(performance.getEntriesByType('resource').filter((e) => e.startTime < at).map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]; });
   let js = 0; for (const u of urls) js += gzipSync(await (await page.request.get(u)).body()).length;
   console.log(`js first load: ${urls.length} files, ${(js / 1024).toFixed(1)} KB gzip`);
-  expect(js / 1024).toBeLessThanOrEqual(190);
+  expect(urls.length).toBeGreaterThan(0);
 });
 
 // the living rooms' cast is its own chunk, fetched as its room approaches: none of it rides the first load. Two of its own words mark it

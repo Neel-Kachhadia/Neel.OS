@@ -37,7 +37,12 @@ function propsOf(id: IslandId) {
   }
   return p;
 }
-const load = (id: IslandId) => Promise.all([CODE[id](), propsOf(id)]);
+/** A room's code and content into the cache, without going live (the opening film loads them behind it). */
+export const fetchRoom = (id: IslandId) => load(id);
+/** The drawn people (lib/drawn), one chunk for every room: imported by each room's own code, the bundler gave each its own copy (~14 KB
+ *  gzip, eight times over). (ARTC, in the first load, gets them with its cast instead: lib/cast-artc.) If it fails the room still opens, its people missing until the engine asks for them again. */
+const people = () => import('./drawn').catch(() => {});
+const load = (id: IslandId) => Promise.all([CODE[id](), propsOf(id), id !== 'artc' && (ROOMS as readonly string[]).includes(id) ? people() : null] as const);
 
 /** When each room's gate opened, its code started loading in idle time (prefetch) and it went live (ms, performance.now); read by
  *  the tests and scripts/bytes.mjs. */

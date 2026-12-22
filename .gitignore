@@ -45,3 +45,4 @@ neel-os/
 mockups/best-tram-*.png
 .shots/
 mockups/tmp/
+__pycache__/

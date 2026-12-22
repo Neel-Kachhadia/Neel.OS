@@ -18,8 +18,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { person, crowd, C, STRIDE, hash, type Who, type Anchor } from './sprites';
-import { tune } from './people';
-import './drawn'; // the illustrated people, registered (lib/drawn)
 import { investigator as drawInvestigator } from './investigator';
 import { Segs, Source } from '@/components/Segs';
 import type { Seg } from '@/content/artc';
@@ -34,6 +32,10 @@ const ID = 'artc', CARBON = '#B4C4CF', TEA = '#9A6432';
 const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ease = (u: number) => { u = clamp(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
 export type InvCopy = { label: string; finding: Seg[]; cls: string; link: { href: string; text: string }; close: string };
+
+// the illustrated people, registered (lib/drawn, one chunk for every room)
+let tune = () => {};
+void import('./drawn').then((d) => { tune = d.tune; }, () => {});
 
 export function createCast({ sim, copy, inv }: { sim: Sim; copy: CastCopy & { lines: Record<Outcome, [string, string, string]> }; inv?: InvCopy }) {
   const run = player();

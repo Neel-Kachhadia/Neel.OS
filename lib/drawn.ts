@@ -5,4 +5,6 @@ import { useDrawn } from './sprites';
 import { drawPerson } from './people';
 import { withImages } from './baked';
 
+export { tune } from './people';
+
 useDrawn(withImages(drawPerson));

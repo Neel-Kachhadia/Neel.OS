@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
-import '@/lib/drawn'; // the illustrated people (lib/people), registered with lib/sprites
 import { createSim, TINS, type Mode, type Pick, type Entry } from '@/lib/neurofin-sim';
 import type { neurofin as Content, KINDS as Kinds, NfState } from '@/content/neurofin';
 import type { Figure } from '@/content/index';
