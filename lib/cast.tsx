@@ -289,7 +289,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       if (L >= 0 && vis && live() && now >= nextL && now >= b.t0 + BECK_LEN && (!b.rim || next < now || now + 3 <= next)) { b.id = L; b.kind = lk = lk === 'hand' ? 'glance' : 'hand'; b.t0 = now; nextL = now + 5 + Math.random() * 2; return; }
       if (!b.rim || !vis || !live() || now < next || now < b.t0 + BECK_LEN) return;
       const pick = A.filter((a) => a.id !== prev && a.id !== b.lead); const a = pick[Math.floor(Math.random() * pick.length)] ?? A[0];
-      b.id = prev = a.id; b.kind = (['glance', 'nod', 'hand'] as const)[Math.floor(Math.random() * 3)]; b.t0 = now; next = now + 8 + Math.random() * 4;
+      b.id = prev = a.id; b.kind = (['glance', 'nod', 'hand'] as const)[Math.floor(Math.random() * 3)]; b.t0 = now; next = now + 8 + Math.random() * 3.4; // (up to 11.4: this check itself comes late on a busy page, and the gesture is due by 12)
       box.current?.setAttribute('data-beck', `${a.id}:${b.kind}:${now.toFixed(2)}`); }, 250);
     return () => { clearInterval(tick); io.disconnect(); cast.beck = undefined; };
   }, [host, cast, run, live]);
