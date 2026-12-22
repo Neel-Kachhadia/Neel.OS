@@ -351,3 +351,21 @@ Invented period ads matching each case (never a real brand), on a board fixed to
 | effects names (J17) | Full motion · Calmer · Still pictures (Auto shows the one it chose: "Auto (Full motion)") | 21 |
 | roll.register.say (J20) | The Stock Register lists every tool Neel used, each with the case and the README line that prove it. | 110 |
 | roll.register.link (J20) | Open the Stock Register | 28 |
+
+## The opening film, 22 Dec 2026 [DRAFT] (first visit only; limits are what the caption box holds at 390 px)
+| Key | Text | Limit |
+|---|---|---|
+| film.1 | In Bombay, every rupee leaves a trail. | 45 |
+| film.2 | Everyone watched the board. / He watched what happened behind it. | 30 / 40 |
+| film.3 | A trade that came late. / A payment made twice. / A request that never came back. | 25 / 24 / 34 |
+| film.4 | Nobody asked why. / So he did. | 20 / 14 |
+| film.5 | Six cases. Every figure traced to its source. | 50 |
+| film.art (painted) | RECEIPT · PAID · TELEGRAM · REPLY · REPLY? · Cases · Source · Six cases (phone) · The Dalal Street Ledger | — |
+| film.5.artc (artc.soak.ok, "one-hour soak" added by hand) | 900,000 of 900,000 scheduled requests succeeded (one-hour soak) | 2 lines |
+| film.5.inferscale (is.default) | FIFO remains the recommended default. | 2 lines |
+| film.5.fleetright (fr.measures) | It measures how much load a service shape can carry | 2 lines |
+| film.5.kavachpay (kp.motto) | Authority is not access. It is a bound contract. | 2 lines |
+| film.5.bharatterminal (bt.scope) | BharatTerminal does not place live broker orders | 2 lines |
+| film.5.neurofin (nf.tax) | Tax optimization and expense classification | 2 lines |
+
+The six ledger lines are verbatim from content/evidence.json; scripts/film-art.py stops if one no longer matches.

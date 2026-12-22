@@ -213,7 +213,7 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .nav-now-size::before, .nav-now-name:not(:empty)::before { content: "·"; color: var(--paper); margin: 0 .35em; }
 .tier[data-ready="false"] { visibility: hidden; } /* its space kept from the first paint */
 .nav-tier .tier select { width: 11.6em; } /* the widest choice, "Auto (Still pictures)": the same width whatever the tier */
-.more-now { margin-left: 8px; font: 600 15px/1 var(--body); white-space: nowrap; }
+.more-now { display: none; margin-left: 8px; font: 600 15px/1 var(--body); white-space: nowrap; } [data-tier-choice='high'] .more-now[data-t='high'], [data-tier-choice='mid'] .more-now[data-t='mid'], [data-tier-choice='lite'] .more-now[data-t='lite'] { display: inline; }
 .menu li a:has(.m-q) { flex-direction: column; align-items: flex-start; justify-content: center; padding: 7px 14px; } .menu li a .m-p { font-weight: 600; } .menu li a .m-q { display: block; font-size: 15px; line-height: 1.25; color: #D9C9A0; } .menu ul .m-p + .m-q { margin-top: 2px; }
 .menu li a[aria-current] { color: var(--rise); box-shadow: inset 4px 0 var(--brass); }
 .topnav > a[aria-current] { color: var(--rise); box-shadow: inset 0 -3px var(--brass); }

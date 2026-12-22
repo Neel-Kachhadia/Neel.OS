@@ -1,5 +1,32 @@
 # PROGRESS
 
+## Film round — 22 Dec 2026 (after the checkpoint below; branch `film-loader`, nothing merged)
+**CI.** #94 (51063580160) failed only on cast "the cue": it read the live ring before the ring existed. The next run (51118831530, `9861534`): shard 1 green, one failure in shard 2, two in 3, one in 4. Causes, all fixed in the site, no limit raised, no test skipped:
+| Failure | Cause | Fix |
+|---|---|---|
+| rooms, layout shift at 390 (open since #93) | the chosen level's name appeared on the closed phone menu once the engine started, pushing the menu sideways | known before the first paint (`data-tier-choice`) |
+| cast-artc, the queue by keyboard | the person with the focus left the queue and the focus was dropped | nobody leaves the stalled counter while the queue is being walked by keyboard; anywhere else, focus passes to the next person |
+| cast, the cue (13.9 s between gestures, 8-12 promised) | the first action's own gesture pushed the next one back | it now keeps clear of the others' turns |
+| readability, NeuroFin's ledger | the camera's push reshapes every cell, so the words were lettered again three a frame, the rest blank meanwhile | the words as last lettered stay until redrawn; the test's row report is never stale |
+
+**Old block people:** gone from every painting, fallback and share image; no swap seen on opening any of the six case links.
+**Ring, Full motion to Calmer:** not loading. The ring's people had no id, so they were redrawn ~120 times a second on the page's thread. Fixed; it held Full motion for the 15 s watched.
+**Film.** Page 1 redrawn (bay, clock tower, domes, tiled roofs); page 2's bodies whole, chalk no longer reads as figures; page 5 has one real README line per case, caption off the red rules, pen in frame. About 17 s (was 22). Copy in COPY_REVIEW.md, all [DRAFT].
+**Juror list, all fixed:** (1) page 2: his shadow jumped out of its panel when its two moves ended (the browser dropped the first); (2) page 1 on phones showed neither the bay nor the clock tower; (3) page 3: a hat crept in behind the caption as a black lump (removed); (4) page 6 on phones: his back hid the street; (5) page 5: the pen came to rest over a case's name.
+
+**Measured, windowless, on this laptop** (4G 9 Mbit/60 ms, slow 4G 1.6 Mbit/150 ms, the phone at a quarter of the CPU)
+| | 1440 | 390 |
+|---|---|---|
+| film, first panel: local / 4G / slow 4G | 0.45 / 0.8 / 3.2 s | 0.43 / 1.6-1.7 / 4.5 s (4G was 2.0-2.7; the full picture is on screen at ~1.4 s; the aim is ~1 s; slow 4G not remeasured since) |
+| film, length | 17.3 s | 16.9 s |
+| returning visitor, largest paint: 4G / slow 4G, then from cache | 0.9 / 1.3 s, 0.3 / 0.3 s | 1.4 / 4.0 s, 0.8 / 0.8 s |
+| /kavachpay, largest paint and room live: 4G | 1.0, 1.1 s | 2.8, 3.7 s |
+| the same: slow 4G | 2.3, 3.0 s | 4.6, 5.5 s |
+First load 174-180 KB gzip (hard limit 190: returning visitors and all six case links). Film start 13.7 KB. JS per visit 301.7 KB.
+Skip works by mouse, touch, Enter and Esc (0.7-1.2 s to the site). Reduced motion and Still: six still pages, nothing moves, 12 s.
+**Not checked:** frame rates per level and film recordings on the real GPU: they need a visible window, and the Desktop 2 launcher (scripts/browser.mjs, scripts/desktop2.ps1) is written but has never been run.
+**Side effects:** ARTC's queue thins one by one after opening; NeuroFin's painted boy walks off once; share images reshot; each room draws its people in a worker.
+
 ## Checkpoint — 22 Dec 2026
 Stopped mid-round on Neel's instruction, branch `film-loader`. Nothing merged. Only verified facts; "not checked" where not.
 

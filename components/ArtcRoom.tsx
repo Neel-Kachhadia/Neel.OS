@@ -42,7 +42,7 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
   }, [stalled, copies]);
   useEffect(() => {
     const queue = Array.from({ length: 8 }, () => spring(1, 40, 0.8));
-    let from = 0;
+    let from = 0, held = 0;
     engine.setPainter('artc', (sx, rx, map: Mapper, dt, A) => { void rx;
       const s = sim.current; s.advance(s.t + dt); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000, e = ev.current;
       const at = (path: Pt[], p: number) => { const [x, y, a] = along(path, Math.min(1, p)); let [X, Y] = P([x, y]); if (p > 1) { const n = path.length, d = Math.hypot(path[n - 1][0] - path[n - 2][0], path[n - 1][1] - path[n - 2][1]); X += Math.cos(a) * (p - 1) * d * k; Y += Math.sin(a) * (p - 1) * d * k; } return [X, Y, a] as const; };
@@ -53,7 +53,8 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
       // people: clerks breathing at their windows; the queue at A2 grows with its pile (people walk in, or drift away when it clears)
       const want = !e.stalled ? 1 : Math.max(3, Math.min(6, 2 + Math.round(v.queues[1] / 2)));
       // (the room opens on the queue as painted; those too many for the pile leave one at a time, every couple of seconds)
-      from ||= now; const here = Math.max(want, 8 - Math.floor((now - from) / 2));
+      // (nobody leaves while the visitor is moving along the queue by keyboard: the next in line stays put)
+      from ||= now; if (document.activeElement?.matches('#artc .cast-who:focus-visible')) held += dt; const here = e.stalled ? Math.max(want, 8 - Math.floor((now - from - held) / 2)) : want; // (A2 back at work: all served)
       queue.forEach((q, i) => { q.target = i < here ? 1 : 0; step(q, dt); });
       const cr = castR.current, turned = engine.turned('artc'), drawn = !!cr; // (the illustrated people come with the cast's chunk)
       // Story 1's people unless the page is fully turned; Story 2's (in the reveal) only while it shows

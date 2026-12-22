@@ -20,7 +20,7 @@ test('a first visit plays six pages, then the site: title lettered, page reachab
   await expect(page.locator('.intro-title')).toBeHidden();
   // the page number, seen and in the film's name; the words, said once
   await expect(page.locator('.fo')).toHaveText('Page 1 of 6'); await expect(region(page)).toHaveAccessibleName(/page 1 of 6/);
-  await expect(page.locator('#film [role=status]')).toHaveText('In Bombay, every rupee passes through one street.');
+  await expect(page.locator('#film [role=status]')).toHaveText('In Bombay, every rupee leaves a trail.');
   await expect(page.locator('.fo')).toHaveText('Page 3 of 6', { timeout: 30000 }); await expect(region(page)).toHaveAccessibleName(/page 3 of 6/);
   await over(page);
   const s = await f(page); expect(s.log.how).toBe('end'); expect(s.log.pages).toHaveLength(6); expect(s.in).toEqual(expect.arrayContaining(['hero', 'artc']));

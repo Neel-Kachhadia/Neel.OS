@@ -58,6 +58,9 @@ class Art:
     def fill(s, pts, c, j=1.6, seg=46, o=None, curve=False):
         s.add(f'<path fill="{c}"' + (f' opacity="{o}"' if o else '') + f' d="{d_of(smooth(pts, 7, True) if curve else cut(pts, j, seg) if j else pts)}"/>'); return s
     def many(s, polys, c, o=None): s.add(f'<path fill="{c}"' + (f' opacity="{o}"' if o else '') + ' d="' + ''.join(d_of(p) for p in polys) + '"/>'); return s
+    def rules(s, segs, c, w):
+        """Plain ruled strokes (roof tiles, railings): many at once, a few bytes each."""
+        s.add(f'<path fill="none" stroke="{c}" stroke-width="{n1(w)}" d="' + ''.join(f'M{n1(a[0])} {n1(a[1])}L{n1(b[0])} {n1(b[1])}' for a, b in segs) + '"/>'); return s
     def pat(s, kind, c, gap, size, ang):
         k = (kind, c, gap, size, ang)
         if k not in s._pat:

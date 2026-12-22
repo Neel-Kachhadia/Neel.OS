@@ -64,7 +64,7 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
     // events as motion: keys pop and the drawer slides when a bill is rung up, coins arc between the till and the tins, the tins' heaps
     // settle on springs; under one drawer the tins are shoved aside and the drawer stands open on its heap, and Sorted springs it all back
     const heaps = TINS.map(() => spring(0.5, 90, 0.5)), aside = spring(0, 60, 0.55), open = spring(0, 80, 0.6), note = spring(1, 140, 0.45);
-    const ev = { rung: -1, ringAt: -1e9, wrote: -1, pushAt: -1e9, note: -1, report: 0 };
+    const ev = { rung: -1, ringAt: -1e9, wrote: -1, pushAt: -1e9, note: -1, report: 0, sig: 0 };
     let loaded = false, stage: Element | null = null, off0 = 0;
     engine.setPainter('neurofin', (sx, _rx, map: Mapper, dt, A) => {
       if (!loaded) { loaded = true; loadLedger(); }
@@ -109,8 +109,8 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
       // a push into the book as an entry is written: every handed-in bill, otherwise now and then
       const writing = rows.find((e) => e.writing && e.age < 0.3);
       if (writing && writing.id !== ev.wrote) { ev.wrote = writing.id; const mine = handed.current.has(writing.id); if (mine || now - ev.pushAt > 7) { ev.pushAt = now; engine.push('neurofin', 'atLedger', mine ? 0.16 : 0.08, mine ? 1.1 : 0.6); } }
-      // for the readability test: where the rows are drawn on the page, in viewport pixels (twice a second)
-      if (now - ev.report > 0.5) { ev.report = now; stage ??= document.querySelector('[data-stage="neurofin"]'); const sr = stage?.getBoundingClientRect();
+      // for the readability test: where the rows are drawn on the page, in viewport pixels (twice a second, and at once when a row is written or moves up)
+      const sig = rows.reduce((a, e) => a * 31 + e.id * 2 + (e.writing ? 1 : 0), 0) % 1e9; if (now - ev.report > 0.5 || sig !== ev.sig) { ev.report = now; ev.sig = sig; stage ??= document.querySelector('[data-stage="neurofin"]'); const sr = stage?.getBoundingClientRect();
         if (sr) { const box = (q: Q) => { const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]); return [sr.left + Math.min(...xs), sr.top + Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)].map((n) => Math.round(n)); };
           (stage as HTMLElement).dataset.ledger = JSON.stringify({ mode: v.mode, ink: INKC, margin: OX, rows: rows.filter((e) => !e.writing).map((e) => { const r = rows.indexOf(e) + 1; return { text: e.text, kind: e.sorted ? KINDS[e.kind] : '', amount: rs(e.amount), rect: box(cell(lp, 0.44, 0.97, r)), kindRect: box(cell(lp, 0.03, 0.38, r)), amountRect: box(cell(rp, 0.03, 0.37, r)) }; }) }); } }
 

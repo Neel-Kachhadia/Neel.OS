@@ -41,7 +41,7 @@
   var SPRING = 'linear(0, 0.16, 0.45, 0.73, 0.92, 1.02, 1.05, 1.05, 1.03, 1.01, 1, 0.997, 1)', INK = 'cubic-bezier(.2,.8,.2,1)', TURN = 'cubic-bezier(.45,.05,.3,1)';
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var q = function (r, s) { return r.querySelector(s); }, all = function (r, s) { return [].slice.call(r.querySelectorAll(s)); };
-  function anim(n, k, o) { if (!n || still) return { finished: Promise.resolve(), cancel: function () {} }; return n.animate(k, Object.assign({ fill: 'both', easing: INK }, o)); }
+  function anim(n, k, o) { if (!n || still) return { finished: Promise.resolve(), cancel: function () {} }; var m = n.animate(k, Object.assign({ fill: 'both', easing: INK }, o)); if (m.persist) m.persist(); return m; } // (kept: a finished move under a second one is otherwise dropped, and its layer jumps back to its start)
   function art(leaf) { return Promise.all(all(leaf, 'img').map(function (im) { return im.decode ? im.decode().catch(function () { im.style.visibility = 'hidden'; }) : 0; })); }
   // a share of the loading: resolves when the site says it is in (or has failed: a failure never holds the film)
   function share(k) { return F.in[k] ? Promise.resolve() : new Promise(function (r) { F.on.push(function (d) { if (d === k) r(); }); }); }
@@ -78,7 +78,7 @@
   // from one page to the next
   var go = {
     turn: function (a, b) { // the leaf turned by its outer edge, its paper back showing past the middle
-      var t = 720; anim(b, [{ transform: 'translateX(1.5%)' }, { transform: 'none' }], { duration: t }); var sh = document.createElement('div'); sh.className = 'sh'; b.appendChild(sh);
+      var t = 640; anim(b, [{ transform: 'translateX(1.5%)' }, { transform: 'none' }], { duration: t }); var sh = document.createElement('div'); sh.className = 'sh'; b.appendChild(sh);
       anim(sh, [{ opacity: .55 }, { opacity: 0 }], { duration: t * .8, easing: 'linear' }).finished.then(function () { sh.remove(); }, function () {});
       return anim(a, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-104deg) skewY(-2deg)', offset: .62 }, { transform: 'rotateY(-180deg)' }], { duration: t, easing: TURN }).finished;
     },
@@ -89,9 +89,9 @@
     slam: function (a) { return anim(a, [{ transform: 'none' }, { transform: 'translateX(-104%) rotate(-3deg)' }], { duration: 380, easing: 'cubic-bezier(.6,0,.8,.3)' }).finished; },
     cover: function (a, b) { // the ledger shuts across the page; behind it the site is made ready; it opens on the street
       var c = cover; book.appendChild(c); b.style.visibility = 'hidden';
-      return art(c).then(function () { return anim(c, [{ transform: 'rotateY(96deg)' }, { transform: 'rotateY(0deg)' }], { duration: 520, easing: 'cubic-bezier(.5,0,.75,.35)' }).finished; }).then(function () {
-        a.remove(); el.classList.add('shut'); anim(q(c, '[data-l=c1]'), [{ transform: 'scale(1.035)' }, { transform: 'none' }], { duration: 260 }); open(); return Promise.all([wait(950), Promise.race([share('live'), wait(1700)])]);
-      }).then(function () { b.style.visibility = ''; el.classList.remove('shut'); play(b, now); c.style.transformOrigin = '0 50%'; return anim(c, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-112deg)' }], { duration: 700, easing: TURN }).finished; }).then(function () { c.remove(); });
+      return art(c).then(function () { return anim(c, [{ transform: 'rotateY(96deg)' }, { transform: 'rotateY(0deg)' }], { duration: 460, easing: 'cubic-bezier(.5,0,.75,.35)' }).finished; }).then(function () {
+        a.remove(); el.classList.add('shut'); anim(q(c, '[data-l=c1]'), [{ transform: 'scale(1.035)' }, { transform: 'none' }], { duration: 260 }); open(); return Promise.all([wait(640), Promise.race([share('live'), wait(1700)])]);
+      }).then(function () { b.style.visibility = ''; el.classList.remove('shut'); play(b, now); c.style.transformOrigin = '0 50%'; return anim(c, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-112deg)' }], { duration: 600, easing: TURN }).finished; }).then(function () { c.remove(); });
     }
   };
 
@@ -120,8 +120,8 @@
     if (next) { next.style.visibility = 'hidden'; book.insertBefore(next, leaf); }
     var held = still ? 2000 : P.ms, step = Promise.all([wait(held)].concat((P.wait || []).map(share), next ? [art(next)] : []));
     if (last) return step.then(function () { if (over) return; if (still) return end('end'); el.classList.add('opening');
-      var f = q(leaf, '.fr'), m = q(leaf, '[data-p="0"]'); anim(m, [{ transform: 'none' }, { transform: 'translate(3%,8%) scale(1.12)', offset: .35 }, { transform: 'translate(16%,118%) scale(1.75)' }], { duration: 950, easing: 'cubic-bezier(.5,0,.8,.6)' });
-      return anim(f, [{ transform: 'none' }, { transform: 'scale(1.42)' }], { duration: 950, easing: 'cubic-bezier(.6,0,.3,1)' }).finished.then(function () { end('end'); }); });
+      var f = q(leaf, '.fr'), m = q(leaf, '[data-p="0"]'); anim(m, [{ transform: 'none' }, { transform: 'translate(3%,8%) scale(1.12)', offset: .35 }, { transform: 'translate(16%,118%) scale(1.75)' }], { duration: 780, easing: 'cubic-bezier(.5,0,.8,.6)' });
+      return anim(f, [{ transform: 'none' }, { transform: 'scale(1.42)' }], { duration: 780, easing: 'cubic-bezier(.6,0,.3,1)' }).finished.then(function () { end('end'); }); });
     return step.then(function () {
       if (over) return; var how = pages[now + 1].enter || 'turn'; now++;
       next.style.visibility = ''; if (still) { leaf.remove(); if (pages[now].window) open(); return run(next); }
@@ -130,7 +130,7 @@
       return g.then(function () { leaf.remove(); });
     }).catch(function (e) { console.error('[film]', e); end('error'); });
   }
-  fetch('/film/film.json').then(function (r) { if (!r.ok) throw new Error('film.json ' + r.status); return r.json(); }).then(function (d) {
+  (F.data || fetch('/film/film.json')).then(function (r) { if (!r.ok) throw new Error('film.json ' + r.status); return r.json(); }).then(function (d) {
     data = d; pages = d.pages; var leaf = q(book, '.lf'); name();
     return Promise.race([art(leaf), wait(4000)]).then(function () { F.first = performance.now(); el.classList.add('on'); run(leaf); });
   }).catch(function (e) { console.error('[film]', e); end('error'); });

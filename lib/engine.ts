@@ -235,7 +235,7 @@ class Engine {
         () => { this.glAsk = undefined; if (this.tier !== 'lite') this.setTier('lite', this.manual); });
     }
     if (tierOf(this.gov.rung) !== t || this.gov.manual !== manual) this.gov.set(t === 'mid' ? 'mid60' : t, manual); this.rate(); this.stall();
-    this.tier = t; this.manual = manual; document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
+    this.tier = t; this.manual = manual; document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual); document.documentElement.dataset.tierChoice = manual ? t : '';
     // a load still in flight for the old tier is dropped (gen), and the old tier's textures are freed
     this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; delete s.el.dataset.loaded; if (s.near) this.load(s); });
     this.apply(); this.listeners.forEach((cb) => cb(t)); this.flushGpu();

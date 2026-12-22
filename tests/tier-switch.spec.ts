@@ -1,6 +1,6 @@
 // The Effects switch, Auto -> Full -> Still -> Full, quickly and with pauses: the page keeps drawing (no freeze), the scene
 // is never left blank (painting hidden while WebGL is off), and nothing errors. Headless uses software GL, so this checks
-// correctness, not speed; run it with --headed on DISPLAY=:1 for the real GPU.
+// correctness, not speed; it stays headless (visible windows only through scripts/browser.mjs).
 import { test, expect, type Page } from '@playwright/test';
 
 const frames = (p: Page) => p.evaluate(() => (window as unknown as { __engine: { frames: number[] } }).__engine.frames.length);
@@ -39,11 +39,11 @@ test('Effects: Auto -> Full -> Still -> Full keeps drawing, slow and fast', asyn
 test('J17: Effects choices are Full motion, Calmer and Still pictures; a chosen one shows on the closed menu at phone width', async ({ page }, info) => {
   await page.goto('/');
   const phone = info.project.name === 'mobile-390', more = page.locator('.more > summary');
-  if (phone) { await expect(more.locator('.more-now')).toHaveCount(0); await more.click(); }
+  if (phone) { await expect(more.locator('.more-now:visible')).toHaveCount(0); await more.click(); }
   const sel = page.getByRole('navigation', { name: 'Site' }).getByRole('combobox').first();
   await expect(sel).toBeEnabled({ timeout: 20000 });
   expect(await sel.locator('option').allTextContents()).toEqual([expect.stringMatching(/^Auto \((Full motion|Calmer|Still pictures)\)$/), 'Full motion', 'Calmer', 'Still pictures']);
   if (!phone) return;
   await sel.selectOption('lite'); await more.click();
-  await expect(more.locator('.more-now')).toHaveText(/Still pictures/);
+  await expect(more.locator('.more-now:visible')).toHaveText(/Still pictures/);
 });

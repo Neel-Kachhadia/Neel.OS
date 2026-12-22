@@ -25,11 +25,11 @@ export function TierControl() {
   );
 }
 
-/** J17: the Effects choice the visitor made, shown on the closed ☰ menu (a phone, where Effects folds into it); nothing on Auto. */
+/** J17: the Effects choice the visitor made, shown on the closed ☰ menu (a phone, where Effects folds into it); nothing on Auto. All
+ *  three names are in the page and globals.css shows the one in <html data-tier-choice>, set before the first paint (components/Film)
+ *  and then by the engine: named only once the engine had started, it pushed the menu sideways. */
 export function TierNow() {
-  const [name, setName] = useState('');
-  useEffect(() => { const off = engine.onTier((t) => setName(document.documentElement.dataset.tierManual === 'true' ? NAMES[t] : '')); return () => { off(); }; }, []);
-  return name ? <span className="more-now">{name}<span className="sr"> effects</span></span> : null;
+  return <>{TIERS.map((t) => <span key={t} className="more-now" data-t={t}>{NAMES[t]}<span className="sr"> effects</span></span>)}</>;
 }
 
 /** The case on screen: its name beside "Cases", and aria-current on its link in the list. */

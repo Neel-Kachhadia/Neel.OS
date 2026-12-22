@@ -226,6 +226,9 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     const place = () => { raf = requestAnimationFrame(place);
       const A = cast.actors(), b = box.current; if (!b) return lamp([]); seen.current = new Map(A.map((a) => [a.id, a]));
       b.hidden = !A.length; if (!A.length) return lamp(A);
+      // (someone with the keyboard's focus who goes hands it to the one next to him: never dropped to the top of the page)
+      const f = document.activeElement as HTMLElement | null, gone = !run.busy && !playing.current && f?.classList.contains('cast-who') && b.contains(f) && !A.some((a) => a.id === +f.dataset.id!) && f.matches(':focus-visible');
+      if (gone) { const all = [...b.querySelectorAll<HTMLElement>('.cast-who')], i = all.indexOf(f!), near = all.map((e, k) => ({ id: +e.dataset.id!, d: Math.abs(k - i) })).filter((e) => A.some((a) => a.id === e.id)).sort((p, q) => p.d - q.d)[0]; if (near) { setCur(near.id); btns.current.get(near.id)?.focus({ preventScroll: true }); } }
       if (A.length !== btns.current.size || A.some((a) => !btns.current.has(a.id))) setIds((o) => { const n = [...A].sort((p, q) => p.x - q.x).map((a) => a.id); return o.join() === n.join() ? o : n; });
       const tg = A.map((a) => `${a.id}:${a.tag ?? ''}`).join(); if (tg !== tags.current) { tags.current = tg; setTagsV((v) => v + 1); } // (a tag shown or put away)
       // (a walker stopped for the visitor stays on top: others walking past go behind him, and do not take the pointer from him)
@@ -282,8 +285,9 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
       // J01: the first action, until the visitor calls on anyone in the room (kept while he stays standing in the room)
       const L = tried.current || run.busy || !A.length ? -1 : A.some((a) => a.id === b.lead && !a.walking) ? b.lead! : (cast.lead?.(A) ?? pickLead(A, (host?.offsetWidth ?? 0) / 2)) ?? -1;
       if (L !== b.lead) { b.lead = L; setLead(L); }
-      if (L >= 0 && vis && live() && now >= nextL && now >= b.t0 + BECK_LEN) { b.id = L; b.kind = lk = lk === 'hand' ? 'glance' : 'hand'; b.t0 = now; nextL = now + 5 + Math.random() * 2; next = Math.max(next, now + 3); return; }
-      if (!b.rim || !vis || !live() || now < next) return;
+      // (never within 3 s before another's turn, so theirs still come every 8-12 s)
+      if (L >= 0 && vis && live() && now >= nextL && now >= b.t0 + BECK_LEN && (!b.rim || next < now || now + 3 <= next)) { b.id = L; b.kind = lk = lk === 'hand' ? 'glance' : 'hand'; b.t0 = now; nextL = now + 5 + Math.random() * 2; return; }
+      if (!b.rim || !vis || !live() || now < next || now < b.t0 + BECK_LEN) return;
       const pick = A.filter((a) => a.id !== prev && a.id !== b.lead); const a = pick[Math.floor(Math.random() * pick.length)] ?? A[0];
       b.id = prev = a.id; b.kind = (['glance', 'nod', 'hand'] as const)[Math.floor(Math.random() * 3)]; b.t0 = now; next = now + 8 + Math.random() * 4;
       box.current?.setAttribute('data-beck', `${a.id}:${b.kind}:${now.toFixed(2)}`); }, 250);
