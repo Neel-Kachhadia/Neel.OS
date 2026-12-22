@@ -70,7 +70,7 @@ export type Who = {
   /** lib/people: what the near hand holds: a phone, a hand lamp (the Investigator's), a tea tray, a cloth bag; `aim`: where the lamp
    *  points (screen px) and `lit` its beam (0..1); `notebook` 0..1: his notebook open in the far hand, the near hand writing */
   hold?: 'phone' | 'lamp' | 'tray' | 'cloth'; aim?: [number, number]; lit?: number; notebook?: number;
-  /** lib/person-cache: a walker's stride as this many drawings, each drawn once and reused (hand-drawn animation; the street) */
+  /** lib/baked: a walker's stride as this many drawings, each drawn once and reused (hand-drawn animation; the street) */
   cycle?: number;
   /** lib/people: flat inks and outlines, no hatching (the street's walkers and the tram's passengers: small, redrawn every frame) */
   plain?: boolean;
@@ -188,7 +188,7 @@ export function crowd(x: CanvasRenderingContext2D, people: Anchor[] | undefined,
     const [X, Y] = P([a.x + (o.dx ?? 0), a.y]);
     x.save(); if (o.alpha !== undefined) x.globalAlpha = o.alpha;
     if (a.clip !== undefined) { const [, cy] = P([a.x, a.clip]); x.beginPath(); x.rect(X - a.h * k, cy - a.h * k * 2, a.h * k * 2, a.h * k * 2); x.clip(); }
-    // (an id from his place in the painting: idle, he is drawn from his bitmap, lib/person-cache)
+    // (an id from his place in the painting: idle, lib/baked)
     figure(x, figs, a.fig ?? a.role, X, Y, a.h * k, { kind: a.kind, pose: a.pose, face: a.face, cloth: a.cloth, cloth2: a.cloth2, skin: a.skin, t, seed: i, id: `cr.${Math.round(a.x)}.${Math.round(a.y)}`, ...o });
     x.restore();
   });

@@ -3,7 +3,7 @@
  * Paintings come from public/scenes/<scene>/manifest.json, so commissioned art replaces the placeholders without code changes.
  * The DOM stays the source of truth: text, buttons, tags and the static <picture> fallback (no JS, Lite, reduced motion).
  */
-import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
+import type { Renderer, Program, Mesh, Texture } from 'ogl';
 import { spring, step } from './spring';
 import { type Tier, override, hints, fromHints, down, governor, rendererOf, software } from './tier';
 import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
@@ -218,8 +218,17 @@ class Engine {
   whenGpu(cb: () => void) { if (this.gpu()) cb(); else this.gpuWaiters.add(cb); return () => { this.gpuWaiters.delete(cb); }; }
   private flushGpu() { if (!this.gpu()) return; const w = [...this.gpuWaiters]; this.gpuWaiters.clear(); w.forEach((cb) => cb()); }
 
+  /** The WebGL library (lib/gl, its own chunk), once a level that uses it has asked for it. */
+  G?: typeof import('./gl'); private glAsk?: Promise<void>;
+  /** The level is decided from the context itself, made without the library: software GL (Auto) or none at all is Still, and the
+   *  library is never fetched. Otherwise the page keeps its paintings, as before the first interaction, until the library is in. */
   setTier(t: Tier, manual = true) {
-    if (t !== 'lite' && !this.gl && this.woke) { this.initGL(); if (!this.gl || (!manual && software(rendererOf(this.gl)))) t = 'lite'; }
+    if (t !== 'lite' && !this.gl && this.woke) {
+      const raw = this.context(); if (!raw || (!manual && software(rendererOf(raw)))) t = 'lite';
+      else if (this.G) { this.initGL(); if (!this.gl) t = 'lite'; }
+      else this.glAsk ??= import('./gl').then((G) => { this.G = G; if (this.tier !== 'lite') this.setTier(this.tier, this.manual); },
+        () => { this.glAsk = undefined; if (this.tier !== 'lite') this.setTier('lite', this.manual); });
+    }
     this.tier = t; this.manual = manual; document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
     // a load still in flight for the old tier is dropped (gen), and the old tier's textures are freed
     this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; delete s.el.dataset.loaded; if (s.near) this.load(s); });
@@ -233,12 +242,19 @@ class Engine {
   prog() {
     // (never on a software renderer: there the feel is off, and its additions, though never run, still slowed every pixel)
     const g = this.gl && !software(rendererOf(this.gl)) ? this.fx?.glsl : undefined, frag = g ? FRAG.replace('//<decl>', g.decl).replace('//<uv>', g.uv).replace('//<col>', g.col) : FRAG;
-    return new Program(this.gl as never, { vertex: VERT, fragment: frag, uniforms: {
+    return new this.G!.Program(this.gl as never, { vertex: VERT, fragment: frag, uniforms: {
         tFar: { value: this.empty }, tMid: { value: this.empty }, tFront: { value: this.empty }, tFore: { value: this.empty }, tRev: { value: this.empty }, tSprS: { value: this.empty }, tSprR: { value: this.empty },
         uMap: { value: [0, 0, 1, 1] }, uCFar: { value: [0.5, 0.5, 1] }, uCMid: { value: [0.5, 0.5, 1] }, uCFront: { value: [0.5, 0.5, 1] }, uCFore: { value: [0.5, 0.5, 1] }, uFlip: { value: [0, 1, 0, 0] },
         uStage: { value: [1, 1] }, uHasMid: { value: 0 }, uHasSpr: { value: 0 }, uHasFore: { value: 0 }, uPaint: { value: 1 }, uT: { value: 0 }, ...this.fx?.uniforms } });
   }
+  /** The canvas's WebGL 2 context, with the attributes the library's Renderer asks for (it is handed this same context). */
+  private raw?: WebGL2RenderingContext | null;
+  context() {
+    if (this.raw === undefined) try { this.raw = this.canvas!.getContext('webgl2', { alpha: false, antialias: false, depth: true, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }); } catch { this.raw = null; }
+    return this.raw;
+  }
   initGL() {
+    const { Renderer, Texture, Mesh, Triangle } = this.G!;
     try {
       this.renderer = new Renderer({ canvas: this.canvas, webgl: 2, alpha: false, antialias: false, powerPreference: 'high-performance' });
       this.gl = this.renderer.gl as unknown as WebGL2RenderingContext;
@@ -271,12 +287,12 @@ class Engine {
     // (without WebGL Story 2's pictures load on the first turn: the Still tier's visit stays in its budget)
     if (gpu) {
       // surface layers, binned by depth into far / mid / front / fore (each bin composited once); each texture is uploaded in its own idle moment
-      const gl = this.gl as never, made: Texture[] = [], drop = () => made.forEach((t) => this.gl!.deleteTexture(t.texture as unknown as WebGLTexture));
-      const tex = (image: ImageBitmap | HTMLImageElement | HTMLCanvasElement | ImageData) => { const t = new Texture(gl, { image: image as never, generateMipmaps: false, flipY: false }); t.update(); made.push(t); return t; };
+      const T = this.G!.Texture, gl = this.gl as never, made: Texture[] = [], drop = () => made.forEach((t) => this.gl!.deleteTexture(t.texture as unknown as WebGLTexture));
+      const tex = (image: ImageBitmap | HTMLImageElement | HTMLCanvasElement | ImageData) => { const t = new T(gl, { image: image as never, generateMipmaps: false, flipY: false }); t.update(); made.push(t); return t; };
       // a large layer goes up in strips, one per idle moment: a whole 2x layer in one texImage2D blocks the main thread for ~100 ms
       const strips = async (image: ImageBitmap | HTMLCanvasElement): Promise<Texture | null> => {
         const w = image.width, h = image.height; if (typeof createImageBitmap !== 'function' || h <= 600) return tex(image);
-        const t = new Texture(gl, { width: w, height: h, generateMipmaps: false, flipY: false }); t.update(); made.push(t);
+        const t = new T(gl, { width: w, height: h, generateMipmaps: false, flipY: false }); t.update(); made.push(t);
         const g = this.gl!, r = (g as unknown as { renderer: { activeTexture(u: number): void; state: { flipY: boolean; premultiplyAlpha: boolean } } }).renderer, n = Math.ceil(h / 400);
         for (let i = 0; i < n; i++) {
           const y = Math.round((i * h) / n), part = await createImageBitmap(image, 0, y, w, Math.round(((i + 1) * h) / n) - y, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -361,7 +377,7 @@ class Engine {
       const p = this.painters.get(s.scene);
       if (p) {
         const dpr = this.dpr();
-        if (!s.spr || s.spr.s.width !== Math.round(r.width * dpr)) { const mk = () => { const c = document.createElement('canvas'); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); return c; }; for (const t of [s.tex.sprS, s.tex.sprR]) if (t) this.gl!.deleteTexture(t.texture as unknown as WebGLTexture); const sc = mk(), rc = mk(); s.spr = { s: sc, r: rc, sx: sc.getContext('2d')!, rx: rc.getContext('2d')!, dpr }; s.tex.sprS = new Texture(this.gl as never, { image: sc, generateMipmaps: false, flipY: false }); s.tex.sprR = new Texture(this.gl as never, { image: rc, generateMipmaps: false, flipY: false }); }
+        if (!s.spr || s.spr.s.width !== Math.round(r.width * dpr)) { const mk = () => { const c = document.createElement('canvas'); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); return c; }; for (const t of [s.tex.sprS, s.tex.sprR]) if (t) this.gl!.deleteTexture(t.texture as unknown as WebGLTexture); const sc = mk(), rc = mk(); s.spr = { s: sc, r: rc, sx: sc.getContext('2d')!, rx: rc.getContext('2d')!, dpr }; s.tex.sprS = new this.G!.Texture(this.gl as never, { image: sc, generateMipmaps: false, flipY: false }); s.tex.sprR = new this.G!.Texture(this.gl as never, { image: rc, generateMipmaps: false, flipY: false }); }
         // painters draw in stage px; the canvases are the screen, so the front layer's camera is their transform
         const { sx, rx } = s.spr, [fx, fy, iz] = s.cam.c.front, Z = 1 / iz;
         for (const c of [sx, rx]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(dpr * Z, 0, 0, dpr * Z, dpr * r.width * (0.5 - fx * Z), dpr * r.height * (0.5 - fy * Z)); }

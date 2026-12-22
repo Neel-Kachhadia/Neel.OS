@@ -12,6 +12,7 @@
  * - The clickable cue is light: a warm pool on the floor and the figure lit warmer. Never an outline.
  * - No merging: `separate` keeps people at one depth a minimum gap apart, nearer people drawn later (in front).
  */
+import type { Drawn } from './sprites';
 type Src = { webp: string; avif: string; w: number; h: number };
 type PoseArt = { w: number; h: number; foot: [number, number]; body: [number, number]; src: Record<'1x' | '2x', Src>; masks: Record<string, string> };
 type LooseArt = { src: string; w: number; h: number; pivot: [number, number]; behind: boolean; at: Record<string, [number, number]> };
@@ -123,6 +124,26 @@ export function drawFigure(x: CanvasRenderingContext2D, f: Figure): Placed | nul
   const out: Placed = { box, body, foot: [f.X, f.Y - hopY], head, near: [f.X + s.face * f.h * 0.12, f.Y - f.h * 0.5], far: [f.X - s.face * f.h * 0.1, f.Y - f.h * 0.5] };
   LOG()?.set(f.id, { ...out, h: f.h, pose, t: f.t });
   return out;
+}
+
+// ---- one drawing kept as an image (lib/baked: the drawn people until their pose art arrives) ----
+/** A drawing with its feet at (ax, ay) of its own px, made at sx, sy device px per stage px; the hands and papers from the feet. */
+export type Baked = { im: ImageBitmap | OffscreenCanvas | HTMLCanvasElement; mono?: ImageBitmap | OffscreenCanvas | HTMLCanvasElement; ax: number; ay: number; sx: number; sy: number; r: Drawn };
+const RIM = '#F4DFA0';
+/** Puts it on the canvas, feet at (X, Y), with the whole-body motion every figure has (a sway about the feet, a breath) when `t` is
+ *  given; `rim` 0..: the warm light at his edge. Held still, it lands on whole device px, pixel for pixel as it was drawn. */
+export function drawBaked(x: CanvasRenderingContext2D, b: Baked, X: number, Y: number, h: number, o: { t?: number; seed: number; rim: number; smooth: boolean }): Drawn {
+  const m = x.getTransform(), ph = o.seed * 6.28, a = o.t === undefined ? 0 : 0.006 * Math.sin(o.t * 0.74 + ph), br = o.t === undefined ? 1 : 1 + 0.005 * Math.sin(o.t * 1.75 + ph);
+  const kx = m.a / b.sx, ky = m.d / b.sy, snap = o.t === undefined && !o.smooth && Math.abs(kx - 1) < 1e-3 && Math.abs(ky - 1) < 1e-3, fx = m.a * X + m.e, fy = m.d * Y + m.f, al = x.globalAlpha;
+  x.save(); x.setTransform(1, 0, 0, 1, snap ? Math.round(fx) : fx, snap ? Math.round(fy) : fy); if (a) x.rotate(a); if (!snap) x.scale(kx, ky * br);
+  if (o.rim > 0) {
+    if (!b.mono) { const c = canvas(b.im.width, b.im.height), g = c.getContext('2d') as CanvasRenderingContext2D; g.drawImage(b.im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = RIM; g.fillRect(0, 0, b.im.width, b.im.height); b.mono = 'transferToImageBitmap' in c ? c.transferToImageBitmap() : c; }
+    const d = Math.max(1.2, h * 0.012) * Math.max(1, o.rim) * b.sy; x.globalAlpha = al * Math.min(0.9, 0.55 * o.rim);
+    for (const [u, v] of [[-d, 0], [d, 0], [0, -d]]) x.drawImage(b.mono, u - b.ax, v - b.ay); x.globalAlpha = al;
+  }
+  x.drawImage(b.im, -b.ax, -b.ay); x.restore();
+  const at = ([u, v]: [number, number]): [number, number] => [X + u - a * v * br, Y + v * br + a * u]; // (small angles; where the hands are drawn)
+  return { near: at(b.r.near), far: at(b.r.far), papers: b.r.papers.map((p) => ({ poly: p.poly.map(at), hand: at(p.hand) })) };
 }
 
 /** The loose items' physics, once a frame: each a damped pendulum from its point, pushed by the body's sideways movement. */
