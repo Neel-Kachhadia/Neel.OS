@@ -1,11 +1,11 @@
 // The drawn people as images, until their final art arrives (CAST.md): each drawing of a person (his dress, his pose, one step of his
 // stride, one step of a gesture) is made once by lib/people, kept as a bitmap and put on the canvas by lib/figures from then on.
 // Drawing a person is ~0.5-6 ms of hatching and clips; putting his bitmap down is almost free, on a software renderer too.
-import { feetAt, hash, recordFeet, type Who, type Drawn } from './sprites';
+import { feetAt, hash, recordFeet, type Who } from './sprites';
 import { drawBaked, type Baked } from './figures';
+import { bakeOne, type Draw, type Job, type One } from './bake';
+import { quality } from './physics';
 
-type Draw = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => Drawn;
-type Surface = OffscreenCanvas | HTMLCanvasElement;
 /** Kept until the store is full (bytes); then those longest unseen go. */
 const CAP = 72e6; let bytes = 0, frameNo = 0, lastNow = -1;
 const STORE = new Map<string, Baked & { seen: number; px: number; size: number; ph: number; gait: number }>();
@@ -16,9 +16,6 @@ const BUDGET = 3; let budget = BUDGET;
 /** Walkers taller than this on screen (device px) are drawn live: their stride as images would fill the store. */
 const WALK_MAX = 260;
 const can = typeof OffscreenCanvas !== 'undefined' || typeof document !== 'undefined';
-const mk = (w: number, h: number): Surface => (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
-// (one drawing board, rasterised on the CPU: the finished drawing goes to the GPU once, as an ImageBitmap)
-let board: Surface | null = null;
 
 /** Asked for by a caller, but not part of the drawing (where he is put, how visible). */
 const SKIP = new Set(['grip', 'aim', 'cycle', 'drawn', 'dx', 'alpha', 'hide', 'raised', 'gone']);
@@ -32,6 +29,8 @@ function pose(w: Who, h: number, d: number): { w: Who; key: string; grip: string
   // (someone without an id is one of an endless line, FleetRight's guests: a dozen faces between them)
   const o: Who = { ...w, seed: w.id || w.seed === undefined ? w.seed : w.seed % 12, id: undefined, dt: undefined, t: t0, rim: 0, raise: q(w.raise, 6), lean: q(w.lean, 60), look: q(w.look, 5), mouth: q(w.mouth, 2), notebook: q(w.notebook, 4), tuck: q(w.tuck, 8) };
   if (walk) { const p = w.phase ?? 0; o.phase = Math.floor(p) + Math.floor((((p % 1) + 1) % 1) * n) / n; o.gait = q(w.gait ?? 1, 3); }
+  // the fingers he signals with show only once the hand is up (lib/people): down, they are not a new drawing
+  if ((o.raise ?? 0) <= 0.55) { o.fingers = undefined; o.palm = undefined; }
   // (every trait of the drawing, in the order its fields come: a new field is a new drawing without being listed here)
   // his size: a walker's in 6% steps (he comes nearer as he goes: his images are scaled within a step), anyone else's own
   let key = walk ? `w${step(h * d)}` : `${Math.round(h * 2)}`;
@@ -39,26 +38,38 @@ function pose(w: Who, h: number, d: number): { w: Who; key: string; grip: string
   return { w: o, key, grip: '' };
 }
 
-/** Draws him once onto the board, trims it to his ink and keeps it. */
-function bake(draw: Draw, key: string, sx: number, sy: number, X: number, Y: number, h: number, w: Who) {
-  const ax = Math.ceil(sx * h * 0.9) + 2, ay = Math.ceil(sy * h * 1.42) + 2, W = ax * 2, H = ay + Math.ceil(sy * h * 0.12) + 2;
-  if (!board) board = mk(W, H); if (board.width < W || board.height < H) { board.width = Math.max(board.width, W); board.height = Math.max(board.height, H); }
-  const o = board.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
-  o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.clearRect(0, 0, board.width, board.height);
-  o.setTransform(sx, 0, 0, sy, ax - sx * X, ay - sy * Y); // his feet on a whole px of the board, drawn at his own place
-  const r = draw(o, X, Y, h, w), px = new Uint32Array(o.getImageData(0, 0, W, H).data.buffer);
-  let l = W, t = H, rt = -1, b = -1;
-  for (let y = 0; y < H; y++) for (let x = 0, i = y * W; x < W; x++) if (px[i + x]) { if (x < l) l = x; if (x > rt) rt = x; if (y < t) t = y; b = y; }
-  if (rt < 0) { l = t = 0; rt = b = 0; }
-  const cw = rt - l + 1, ch = b - t + 1, c = mk(cw, ch); (c.getContext('2d') as CanvasRenderingContext2D).drawImage(board, l, t, cw, ch, 0, 0, cw, ch);
-  const rel = ([u, v]: [number, number]): [number, number] => [u - X, v - Y], old = STORE.get(key);
-  if (old) drop(key, old);
-  const e = { im: 'transferToImageBitmap' in c ? c.transferToImageBitmap() : c, ax: ax - l, ay: ay - t, sx, sy, seen: frameNo, ph: w.phase ?? 0, gait: w.gait ?? 1, px: sy * h, size: cw * ch * 4,
-    r: { near: rel(r.near), far: rel(r.far), papers: r.papers.map((p) => ({ poly: p.poly.map(rel), hand: rel(p.hand) })) } };
+/** Keeps a finished drawing. */
+function keep(key: string, one: One) {
+  const old = STORE.get(key), e = { ...one, seen: frameNo }; if (old) drop(key, old);
   STORE.set(key, e); bytes += e.size;
   if (bytes > CAP) for (const [k, v] of [...STORE].sort((a, b) => a[1].seen - b[1].seen)) { if (bytes < CAP * 0.8 || frameNo - v.seen < 3) break; drop(k, v); }
   return e;
 }
+/** Draws him now, on the page's thread: someone never drawn yet, or no worker. */
+const bake = (draw: Draw, key: string, sx: number, sy: number, X: number, Y: number, h: number, w: Who) => keep(key, bakeOne(draw, sx, sy, X, Y, h, w));
+
+// Everyone already drawn once gets his next drawing from a worker (lib/bake-worker) and keeps his last one until it is in, a frame or
+// two later. One wish per person (the latest), a few in the works at a time, so nothing queues that nobody wants any more; a walker's
+// whole stride is asked for when there is nothing more urgent.
+let hand: Worker | null | undefined, busy = 0; const WISH = new Map<string, Job>(), STRIDE = new Map<string, Job>(), MAKING = new Set<string>();
+function worker() {
+  if (hand !== undefined) return hand;
+  try {
+    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return (hand = null);
+    hand = new Worker(new URL('./bake-worker.ts', import.meta.url), { type: 'module' });
+    hand.onmessage = (e: MessageEvent<{ key: string; one: One }>) => { busy--; MAKING.delete(e.data.key); keep(e.data.key, e.data.one); pump(); };
+    hand.onerror = () => { hand?.terminate(); hand = null; WISH.clear(); STRIDE.clear(); MAKING.clear(); }; // (drawn on the page from then on)
+  } catch { hand = null; }
+  return hand;
+}
+function pump() {
+  for (const from of [WISH, STRIDE]) for (const [k, j] of from) {
+    if (!hand || busy >= 4) return; from.delete(k);
+    if (STORE.has(j.key) || MAKING.has(j.key)) continue;
+    MAKING.add(j.key); busy++; hand.postMessage(j);
+  }
+}
+const job = (key: string, sx: number, sy: number, X: number, Y: number, h: number, w: Who): Job => ({ key, sx, sy, X, Y, h, w, segs: quality.segs, calm: quality.calm });
 function drop(k: string, v: Baked & { size: number }) { for (const im of [v.im, v.mono]) if (im && 'close' in im) im.close(); bytes -= v.size; STORE.delete(k); }
 
 // the rest of a walker's stride, drawn in idle moments once its first step is asked for: his first lap never waits on drawings
@@ -83,11 +94,15 @@ export const withImages = (draw: Draw): Draw => (x, X, Y, h, w) => {
     if (grip && id && last && last.grip !== grip) { LAST.set(id, { key, grip, seen: frameNo }); return live(); } // his hand is on the move
     let held = e ?? (last && last.grip === grip ? STORE.get(last.key) : undefined);
     // (a walker's neighbouring step will do for a frame or two)
-    if (!held && budget <= 0 && w.pose === 'walk') { const n = w.cycle ?? 16, at = Math.round((((p.w.phase! % 1) + 1) % 1) * n) % n; for (const d of [1, -1, 2, -2]) held ??= STORE.get(key.replace(`|phase:${at}`, `|phase:${(at + d + n) % n}`)); }
-    if (budget <= 0 && held) e = held;
+    if (!held && (budget <= 0 || hand) && w.pose === 'walk') { const n = w.cycle ?? 16, at = Math.round((((p.w.phase! % 1) + 1) % 1) * n) % n; for (const d of [1, -1, 2, -2]) held ??= STORE.get(key.replace(`|phase:${at}`, `|phase:${(at + d + n) % n}`)); }
+    // (at rest, or on the tests' clock, he is drawn as asked, at once: there may be no next frame)
+    const off = held && w.t && (globalThis as { __streetT?: number }).__streetT === undefined ? worker() : null;
+    if (off) { WISH.set(id || key, job(key, sx, sy, X, Y, h, p.w)); pump(); e = held; }
+    else if (budget <= 0 && held) e = held;
     else {
       budget--; e = bake(draw, key, sx, sy, X, Y, h, p.w);
-      if (w.cycle && (w.gait ?? 1) >= 1) for (let i = 0; i < w.cycle; i++) { const s = pose({ ...w, phase: (i + 0.5) / w.cycle }, h, m.d); if (!STORE.has(s.key)) soon(s.key, () => bake(draw, s.key, sx, sy, 0, 0, h, s.w)); }
+      if (w.cycle && (w.gait ?? 1) >= 1) for (let i = 0; i < w.cycle; i++) { const s = pose({ ...w, phase: (i + 0.5) / w.cycle }, h, m.d); if (STORE.has(s.key)) continue; if (worker()) STRIDE.set(s.key, job(s.key, sx, sy, 0, 0, h, s.w)); else soon(s.key, () => bake(draw, s.key, sx, sy, 0, 0, h, s.w)); }
+      if (hand) pump();
     }
   }
   e!.seen = frameNo; if (id && e === STORE.get(key)) LAST.set(id, { key, grip, seen: frameNo });
@@ -100,4 +115,4 @@ export const withImages = (draw: Draw): Draw => (x, X, Y, h, w) => {
   return drawBaked(x, e!, Xd, Y, h, { t: still ? undefined : w.t, seed: hash(w.seed ?? 0, 3), rim: w.mono ? 0 : w.rim ?? 0, smooth: walk });
 };
 /** Tests: how many drawings have been made and are kept. */
-if (typeof window !== 'undefined') (window as unknown as { __baked: () => object }).__baked = () => ({ kept: STORE.size, bytes, soon: SOON.length });
+if (typeof window !== 'undefined') (window as unknown as { __baked: () => object }).__baked = () => ({ kept: STORE.size, bytes, soon: SOON.length + STRIDE.size, wished: WISH.size + busy });

@@ -1,18 +1,24 @@
 // Exports the code-drawn mockup scenes as placeholder paintings in the same layout commissioned art will use:
 // public/scenes/<scene>/manifest.json + <variant>/{layer}@{1,2}x.webp (+ reveal: Story 2, the same room in Mumbai today, where the room has one). Written compact (no indent): the Still tier fetches each one, and the indented form was a third of a room's images.
-// usage: [CHROME_PATH=…] [DISPLAY=…] node scripts/export-placeholders.mjs [scene...]
+// usage: [SCENES_DIR=somewhere else, to look before replacing] [CHROME_PATH=…] [DISPLAY=…] node scripts/export-placeholders.mjs [scene...]
 import { root, fileUrl, launch } from './browser.mjs';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
+import ts from 'typescript';
 
-// the site's own sprite code (lib/sprites.ts, lib/ring.ts), types stripped, for the scenes whose Still views bake what the site
-// animates with it (BharatTerminal's trading ring): window.RINGLIB in the mockup
-const strip = (f) => stripTypeScriptTypes(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).replace(/^import [^;]*;$/gm, '').replace(/^export (?=const|function|let)/gm, '');
-const RINGLIB = `(() => {\n${strip('lib/sprites.ts')}\n${strip('lib/ring.ts')}\nwindow.RINGLIB = { createRing, fan, beam, project };\n})();`;
+// the site's own people and ring code (lib/drawn's people, lib/ring), as one script for the mockup: window.RINGLIB. Everyone baked into a
+// painting is drawn by the code that draws him live, from the same seed, so no visitor sees one kind of person become another.
+// (each module as CommonJS by the TypeScript compiler, behind a ten-line require)
+const mods = {}; const add = (name) => { if (mods[name]) return; const src = readFileSync(new URL(`../lib/${name}.ts`, import.meta.url), 'utf8');
+  const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText; mods[name] = js; for (const m of js.matchAll(/require\("\.\/([\w-]+)"\)/g)) add(m[1]); };
+['ring', 'people', 'broker'].forEach(add);
+const RINGLIB = `(() => { const src = { ${Object.entries(mods).map(([k, js]) => `${JSON.stringify(k)}: (exports, require) => {\n${js}\n}`).join(',\n')} }, got = {};
+const need = (n) => { n = n.replace('./', ''); if (!got[n]) { got[n] = {}; src[n](got[n], need); } return got[n]; };
+need('sprites').useDrawn(need('people').drawPerson); const { createRing, beam, project } = need('ring'), { fan, person } = need('sprites'); window.RINGLIB = { createRing, fan, beam, project, person, broker: need('broker').broker }; })();`;
 
 const scenes = process.argv.slice(2).length ? process.argv.slice(2) : ['intro', 'artc', 'inferscale'];
+const OUT = process.env.SCENES_DIR ? `${process.env.SCENES_DIR}/` : `${root}public/scenes/`;
 const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 // phone crops: keep the case's key object in the band above the copy (A2 for ARTC; its pile is the star)
 // (ARTC's phone camera now frames A2 and A3 itself; no crop)
@@ -38,7 +44,7 @@ for (const scene of scenes) {
       const both = (c, q = [.78, .82]) => ({ 1: enc(c, 1, 'image/webp', q[0]), 2: enc(c, 2, 'image/webp', q[1]) });
       return { W: d.W, H: d.H, anchors: d.anchors, layers: d.layers.map((l, i) => both(l, i === 0 ? Q.sky : i === 1 ? Q.scene : Q.fore)), cast: both(d.cast, Q.cast), reveal: d.reveal ? both(d.reveal, Q.scene) : null, revealCast: d.revealCast ? both(d.revealCast, Q.cast) : null, objects: d.objects.map((o) => ({ id: o.id, box: o.box })) };
     }, QUALITY[scene] ?? {});
-    const dir = `${root}public/scenes/${scene}/${variant}`; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); // (the X-ray's masks and reveals go with it)
+    const dir = `${OUT}${scene}/${variant}`; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); // (the X-ray's masks and reveals go with it)
     const save = (name, b64) => { writeFileSync(`${dir}/${name}`, Buffer.from(b64, 'base64')); return `${variant}/${name}`; };
     // sky (far), scene (front) and, when a scene has one, the props nearest the camera (fore: their own parallax layer)
     const names = ['sky', 'scene', 'fore'], DEPTH = [0.3, 1, 1.3], src = (name, l) => ({ 1: save(`${name}@1x.webp`, l[1]), 2: save(`${name}@2x.webp`, l[2]) });
@@ -55,7 +61,7 @@ for (const scene of scenes) {
     await ctx.close();
     console.log(scene, variant, 'ok');
   }
-  writeFileSync(`${root}public/scenes/${scene}/manifest.json`, JSON.stringify(manifest) + '\n');
+  writeFileSync(`${OUT}${scene}/manifest.json`, JSON.stringify(manifest) + '\n');
 }
 await browser.close();
 execFileSync('node', [`${root}scripts/optimize-scenes.mjs`, ...scenes], { stdio: 'inherit' });

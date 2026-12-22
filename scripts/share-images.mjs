@@ -8,10 +8,9 @@ const browser = await launch();
 const page = await (await browser.newContext({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' })).newPage();
 const HIDE = '.topnav, .skip, .scene-room > .panel, .hero-card { display: none !important; } html { scrollbar-width: none; }';
 // the panel is hidden, so the room is one screen tall: its top, with the iris forced open
-const room = async (id) => { await page.evaluate((id) => { const s = document.getElementById(id); scrollTo(0, s.offsetTop); delete s.dataset.iris; s.style.setProperty('--iris', '1'); }, id); await page.evaluate((id) => window.__engine.setRevealAll(id, true), id); };
+const room = async (id) => { await page.evaluate((id) => { const s = document.getElementById(id); scrollTo(0, s.offsetTop); delete s.dataset.iris; s.style.setProperty('--iris', '1'); }, id); };
 const shots = {
   intro: async () => {},
-  // the exchange with the iris open and every object X-rayed
   artc: async () => room('artc'),
   inferscale: async () => room('inferscale'),
   fleetright: async () => room('fleetright'),
@@ -29,7 +28,7 @@ for (const s of sections) {
     await page.addStyleTag({ content: '.topnav, .skip, .back { display: none !important; } main { padding-top: 28px !important; } html { scrollbar-width: none; }' });
     await page.waitForTimeout(300); await page.screenshot({ path: `${out}/ledger.png` }); console.log(s); continue;
   }
-  await page.goto('http://localhost:3100/?tier=lite', { waitUntil: 'load' }); await page.evaluate(() => document.fonts.ready);
+  await page.goto('http://localhost:3100/?tier=lite&film=0', { waitUntil: 'load' }); await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: HIDE });
   // cases not yet painted share their title card; the end card shares itself
   if (shots[s]) await shots[s]();

@@ -23,6 +23,8 @@ async function open(page: Page, tier = 'high') {
   await expect.poll(async () => (await brokers(page).first().boundingBox())?.y ?? -1, { message: 'placed over their figures', timeout: 15000 }).toBeGreaterThan(0);
   home = await page.evaluate(() => scrollY);
 }
+/** The live ring is drawn (WebGL's own chunk is in): before that an order plays as three still pictures, and nobody wears a rim. */
+const live = (page: Page) => page.waitForFunction(() => !!(window as W).__ring, null, { timeout: 30000 });
 /** Back to the ring, as it stood when opened (after using the room's controls below it). */
 let home = 0;
 const toRing = async (page: Page) => { if (await page.evaluate(() => scrollY) === home) return; await page.evaluate((y) => scrollTo(0, y), home); await page.waitForTimeout(1200); };
@@ -100,6 +102,7 @@ test('any broker: every one is a button over his figure, one keyboard stop for t
 test('the cue where nothing hovers: on touch or the keyboard every broker wears a warm rim, and every 8-12 s one (never two at once) gestures; with a mouse, only the lamp', async ({ page }) => {
   test.setTimeout(90000);
   await open(page);
+  await live(page);
   const cue = () => page.evaluate(() => document.querySelector('#bharatterminal .cast')?.getAttribute('data-cue'));
   const rims = () => page.evaluate(() => (window as unknown as { __ring: { people: { role: string; beck?: { rim?: number } | null }[] } }).__ring.people.filter((p) => p.role === 'broker' && p.beck?.rim).length);
   const phone = (page.viewportSize()?.width ?? 1440) < 500;
@@ -166,7 +169,7 @@ test('J00: the slip is a modal: Tab and Shift+Tab stay inside, Esc closes it fro
 
 test('the order played: matching hand signs, the deal on the board (a buy up, a sell down, by a step that grows with quantity); the caption names it and never shows before the board does', async ({ page }) => {
   test.setTimeout(process.env.CI ? 240000 : 120000); // (two whole orders, each up to 24 s for the board clerk: CI's software GL is slow)
-  await open(page); await watchCaption(page);
+  await open(page); await live(page); await watchCaption(page);
   // a sell of 500 A.C.C. (off the exchange's sheet), by mouse or tap
   const was = await page.evaluate(() => (window as W).__btBoard!.tiles[2 * 4 + 1].shown);
   // every hand sign as it is made, recorded in the page each frame (the signal lasts under a second: a slow machine's polls can miss it)
@@ -197,7 +200,7 @@ test('the order played: matching hand signs, the deal on the board (a buy up, a 
 
 test('the feed cut: the deal is struck, and TISCO\'s row stays blank; the caption says so only once the row is blank', async ({ page }) => {
   test.setTimeout(120000);
-  await open(page); await watchCaption(page);
+  await open(page); await live(page); await watchCaption(page);
   await page.getByRole('button', { name: bt.controls.cut }).click();
   await expect.poll(() => page.evaluate(() => (window as W).__btBoard!.tiles[1].shown), { timeout: 40000 }).toBeNull();
   await order(page, { scrip: 'TISCO', side: 'Buy', qty: '1,000' });

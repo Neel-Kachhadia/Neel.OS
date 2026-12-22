@@ -25,13 +25,13 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const [mode, setMode] = useState<Mode>('wall'), [revoked, setRevoked] = useState(false);
   const [view, setView] = useState<{ state: KpState; vault: string; cage: string; bursting: boolean }>({ state: 'steady', vault: 'calm', cage: 'cage', bursting: false });
   // warmed up before it is seen: chits already on the spike when the iris opens
-  const sim = useRef((() => { const x = createSim(); x.advance(30); return x; })());
+  const sim = useRef((() => { const x = createSim(); x.advance(30); x.set({ auto: false }); x.advance(8); return x; })()); // (its own stream has gone home by then: only the painted people are there)
   // the cast (lib/cast-kp, its own chunk): the agent and runners queuing with their chits, fetched once the room is within half a screen,
-  // never with the first load; from then on the queue brings the chits (the sim's own stream stops)
+  // never with the first load; the queue brings the chits
   const castR = useRef<CastKP | null>(null), [cast, setCast] = useState<CastKP | null>(null);
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect();
-      import('@/lib/cast-kp').then((x) => { sim.current.set({ auto: false }); castR.current = x.createCast({ sim: sim.current, copy: c.cast }); setCast(castR.current); Object.assign(window, { __cast: castR.current, __kpSim: sim.current }); }); }, { rootMargin: '50% 0px' });
+      import('@/lib/cast-kp').then((x) => { castR.current = x.createCast({ sim: sim.current, copy: c.cast }); setCast(castR.current); Object.assign(window, { __cast: castR.current, __kpSim: sim.current }); }); }, { rootMargin: '50% 0px' });
     io.observe(document.getElementById('kavachpay')!); return () => io.disconnect();
   }, [c]);
   // one wall clock for the simulation, stepped by the painter (WebGL) and by the live-line timer (Still, reduced motion); a long gap is skipped
@@ -56,7 +56,7 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   }, []);
   useEffect(() => {
     // events as motion: the needle on a loose spring (it overshoots and settles), the shutter dropping with a bounce, the bell swinging
-    const ndl = spring(0, 90, 0.32), ev = { shut: -1e9, open: -1e9, was: false, bell: -1e9, ring: false, receipts: 0 };
+    const ndl = spring(0, 90, 0.32), ev = { shut: -1e9, open: -1e9, was: false, bell: -1e9, ring: false, receipts: 0 }; let from = 0; // (the walker sets out from where he is painted)
     engine.setPainter('kavachpay', (sx, _rx, map: Mapper, dt, A) => {
       const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), Q = (a: number[]) => quad(a).map((p) => P(p) as [number, number]), now = performance.now() / 1000;
       if (v.revoked !== ev.was) { ev.was = v.revoked; if (v.revoked) ev.shut = now; else ev.open = now; }
@@ -65,12 +65,13 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
       if (A.fan) { const [fx, fy, fr] = A.fan as Pt, [FX, FY] = P([fx, fy]); fan(sx, FX, FY, fr * k, now); }
       (A.dust as Pt[] | undefined)?.forEach(([x, y, rx0, ry0], i) => { const [X, Y] = P([x, y]); dust(sx, X, Y, rx0 * k, ry0 * k, now + i * 7, 10, '#E8E2C4', 1.6 * k); });
       const cr = castR.current; cr?.begin(sx, A, P, k, dt, now);
-      const room = (a: Anchor) => { if (a.role === 'bench.1') return { seat: false }; if (a.role === 'walk.c') { const u = (now * 0.04) % 1, dx = (u < 0.5 ? u * 4 - 1 : 3 - u * 4) * 90; return { dx, phase: now * 1.2, face: u < 0.5 ? 1 : -1 }; }
-        if (a.role?.startsWith('queue.') && !cr) return { hide: true }; }; // (the queue comes with its cast; until then the painting's own stream walks)
+      const room = (a: Anchor) => { if (a.role === 'bench.1') return { seat: false }; if (a.role === 'walk.c') { const u = (0.25 + (now - (from ||= now)) * 0.04) % 1, dx = (u < 0.5 ? u * 4 - 1 : 3 - u * 4) * 90; return { dx, phase: (now - from) * 1.2, face: u < 0.5 ? 1 : -1 }; }
+        if (a.role?.startsWith('queue.') && !cr) return { chit: C.paper }; }; // (until its cast is in, the queue stands as painted: nobody blinks out and back)
       crowd(sx, A.people as Anchor[], P, k, now, (a, i) => { const o = room(a); return cr ? cr.each(a, i, o) : o; }, A.figures as Figs);
       const walk = A.walk as Pt[], onPath = (path: Pt[], p: number) => { const [x, y] = along(path, p), i = Math.min(path.length - 2, Math.floor(p * (path.length - 1))), t = p * (path.length - 1) - i, h = path[i][2] + (path[i + 1][2] - path[i][2]) * t; const [X, Y] = P([x, y]); return [X, Y, h * k] as const; };
       // surface: the agent (taller) and its runners bring chits to the window and go back
-      v.people.forEach((g) => { const out = g.p <= 1, moving = g.p < 1 || (g.p > 1 && g.p < 2), [X, Y, h] = onPath(walk, out ? Math.min(1, g.p) : Math.max(0, 2 - g.p)); agent(sx, A.figures as Figs, X, Y, h * STYLE * (g.who ? 0.8 : 1), g.who, now, moving ? g.p * 9 : undefined, out ? 1 : -1, out && g.p < 1); });
+      // (they bring the visitor's chits: the queue's cast sets them walking)
+      if (cr) v.people.forEach((g) => { const out = g.p <= 1, moving = g.p < 1 || (g.p > 1 && g.p < 2), [X, Y, h] = onPath(walk, out ? Math.min(1, g.p) : Math.max(0, 2 - g.p)); agent(sx, A.figures as Figs, X, Y, h * STYLE * (g.who ? 0.8 : 1), g.who, now, moving ? g.p * 9 : undefined, out ? 1 : -1, out && g.p < 1); });
       // a burst: both runners at the rope, chits arcing through the window together
       const burst = A.burst as Pt[], [wx, wy] = P(A.window as Pt);
       if (v.flying.length || (v.lastBurst && v.lastBurst.age < 1.5)) burst.forEach(([bx, by, bh], i) => { const [X, Y] = P([bx, by]); agent(sx, A.figures as Figs, X, Y, bh * k * STYLE * 0.8, i + 1, now); });

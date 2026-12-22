@@ -1,12 +1,11 @@
 // Still (Lite) budget: everything a visit to the bottom of the page transfers stays under 2 MB, measured (the gate). The projection
 // (each room at the heaviest room's cost) is reported only. Story 2's pictures load with their room.
-// JS: gzip JS at first load reported, at most 190 KB until the opening film existed (every script requested before the first idle prefetch of a room's code: the main
-// bundle and the rooms within 2.5 screens); per visit at most 275 KB (interim while the living rooms are built; Neel, 2026-12-11: it is set
+// JS: gzip JS at first load at most 190 KB, for a returning visitor and for a direct link to a case; per visit at most 275 KB (interim while the living rooms are built; Neel, 2026-12-11: it is set
 // to the measured size + 10% once all six rooms have their cast; branch prototype-feel: 290 KB, Neel 2026-12-14, "quality first", for
 // lib/feel and the illustrated broker, both in BharatTerminal's chunks; branch two-stories: 340 KB, Neel 2026-12-15, until the backstory
 // loader replaces the first-load cap with its own rule, CLAUDE.md Budget). The cast (lib/cast, lib/ring, each room's cast) is never in the first load. LCP is reported against its ceilings (500 ms at 1440, 600 ms at 390); headless and
 // parallel runs make it too noisy to gate here, so the headed recordings (scripts/record.mjs) report it against the same ceilings.
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
 
 test('Still tier: under 2 MB for the whole visit, measured', async ({ page }) => {
@@ -46,17 +45,29 @@ test('JS per visit: at most 340 KB gzip (interim); LCP reported against its ceil
   expect(js / 1024).toBeLessThanOrEqual(340);
 });
 
-// the 190 KB cap is lifted (Neel, 2026-12-15 and 22): the site loads behind the opening film, whose own start is held to 60 KB
-// (tests/film.spec.ts). What a returning visitor's first load weighs is reported
-test('JS at first load: reported (the rooms load as they approach)', async ({ page }) => {
+// First load, a hard 190 KB gzip (Neel, 2026-12-22) for everyone who does not see the opening film: a returning visitor on /, and a
+// direct link to a case. (Behind the film the site loads while it plays, and the film's own start is held to 60 KB: tests/film.spec.ts.)
+// First load is every script asked for before the page works: on /, before the first idle prefetch of a room's code; on a case's link,
+// before that room is live (its controls answer), with nothing else allowed ahead of it. What follows is reported.
+const scripts = (page: Page) => page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /\.js(\?|$)/.test(e.name)).map((e) => [e.name, e.startTime] as [string, number]));
+const weigh = async (page: Page, urls: string[]) => { let n = 0; for (const u of new Set(urls)) n += gzipSync(await (await page.request.get(u)).body()).length; return n / 1024; };
+test('JS at first load, a returning visitor: at most 190 KB gzip', async ({ page }) => {
   await page.goto('/?tier=high', { waitUntil: 'load' });
   // the first idle prefetch of a room's code marks the end of the first load
   await page.waitForFunction(() => Object.keys((window as unknown as { __rooms?: { fetch: object } }).__rooms?.fetch ?? {}).length > 0, null, { timeout: 15000 });
-  const urls = await page.evaluate(() => { const at = Math.min(...Object.values((window as unknown as { __rooms: { fetch: Record<string, number> } }).__rooms.fetch));
-    return [...new Set(performance.getEntriesByType('resource').filter((e) => e.startTime < at).map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]; });
-  let js = 0; for (const u of urls) js += gzipSync(await (await page.request.get(u)).body()).length;
-  console.log(`js first load: ${urls.length} files, ${(js / 1024).toFixed(1)} KB gzip`);
-  expect(urls.length).toBeGreaterThan(0);
+  const at = await page.evaluate(() => Math.min(...Object.values((window as unknown as { __rooms: { fetch: Record<string, number> } }).__rooms.fetch)));
+  const kb = await weigh(page, (await scripts(page)).filter(([, t]) => t < at).map(([u]) => u));
+  console.log(`js first load, /: ${kb.toFixed(1)} KB gzip`); expect(kb).toBeGreaterThan(50); expect(kb).toBeLessThanOrEqual(190);
+});
+test('JS at first load, a direct link to a case: at most 190 KB gzip until its room is live', async ({ page }) => {
+  test.setTimeout(120000);
+  for (const id of ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin']) {
+    await page.goto(`/${id}?tier=high`, { waitUntil: 'load' });
+    const live = await (await page.waitForFunction((id) => (window as unknown as { __rooms?: { live: Record<string, number> } }).__rooms?.live[id], id, { timeout: 20000 })).jsonValue() as number;
+    const all = await scripts(page), kb = await weigh(page, all.filter(([, t]) => t < live).map(([u]) => u));
+    console.log(`js first load, /${id}: ${kb.toFixed(1)} KB gzip, live at ${Math.round(live)} ms`);
+    expect(kb, id).toBeGreaterThan(50); expect(kb, id).toBeLessThanOrEqual(190);
+  }
 });
 
 // the living rooms' cast is its own chunk, fetched as its room approaches: none of it rides the first load. Two of its own words mark it

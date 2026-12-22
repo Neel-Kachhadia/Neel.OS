@@ -41,8 +41,15 @@ function propsOf(id: IslandId) {
 export const fetchRoom = (id: IslandId) => load(id);
 /** The drawn people (lib/drawn), one chunk for every room: imported by each room's own code, the bundler gave each its own copy (~14 KB
  *  gzip, eight times over). (ARTC, in the first load, gets them with its cast instead: lib/cast-artc.) If it fails the room still opens, its people missing until the engine asks for them again. */
-const people = () => import('./drawn').catch(() => {});
-const load = (id: IslandId) => Promise.all([CODE[id](), propsOf(id), id !== 'artc' && (ROOMS as readonly string[]).includes(id) ? people() : null] as const);
+export const people = () => import('./drawn').catch(() => {});
+const load = (id: IslandId) => Promise.all([CODE[id](), propsOf(id), id !== 'artc' && id !== first && (ROOMS as readonly string[]).includes(id) ? people() : null] as const);
+
+/** A link to a case (/kavachpay, #kavachpay): that room comes first and alone. Its painting is already there; the drawn people, the
+ *  WebGL library (lib/engine) and the rooms around it wait until its controls work, so the link's first load stays under 190 KB
+ *  (tests/budget.spec.ts). Anything the visitor reaches for himself still opens at once. */
+let first: string | null = null, land: () => void = () => {};
+/** Resolved once the room the page was opened on is live (at once when it was opened at the top; after 5 s at the latest). */
+export const landed = new Promise<void>((r) => { land = r; });
 
 /** When each room's gate opened, its code started loading in idle time (prefetch) and it went live (ms, performance.now); read by
  *  the tests and scripts/bytes.mjs. */
@@ -77,7 +84,7 @@ function Live({ id, children }: { id: string; children: ReactNode }) {
   // From a layout effect, in a microtask: no click or keypress can reach the room between hydration's reset and the give-back, and if
   // the visitor's own event hydrated the room (React does so synchronously), the give-back waits until React has finished that event
   useLayoutEffect(() => {
-    log.live[id] = performance.now();
+    log.live[id] = performance.now(); if (id === first) land();
     // the feel (the people's warm light, the tilt) loads as the room comes on screen, never with the first load
     if ((ROOMS as readonly string[]).includes(id)) { const el = document.getElementById(id); if (el) { const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); import('./feel').then((f) => f.install(id)); }, { rootMargin: '0px 0px -10% 0px' }); io.observe(el); } } // (an edge touching counts as intersecting)
     const t = typed.get(id), b = held.get(id); typed.delete(id); held.delete(id);
@@ -93,7 +100,7 @@ export function open(id: string) {
   log.open[id] = performance.now();
   load(id).then(([C, p]) => { const i = islands.get(id); if (!i) return; hydrateRoot(i.el, <Live id={id}><C {...p} /></Live>, { onRecoverableError: (e) => console.error(`[rooms] ${id}`, e) }); });
   const next = ISLANDS[ISLANDS.indexOf(id) + 1];
-  if (next && !(next in log.fetch) && !(next in log.open)) idle(() => { if (next in log.fetch || next in log.open) return; log.fetch[next] = performance.now(); load(next); });
+  if (next && !(next in log.fetch) && !(next in log.open)) landed.then(() => idle(() => { if (next in log.fetch || next in log.open) return; log.fetch[next] = performance.now(); load(next); }));
 }
 
 const sectionOf = (id: string) => islands.get(id)?.el.firstElementChild as HTMLElement | null | undefined;
@@ -109,13 +116,15 @@ function onScreen() { for (const id of ISLANDS) { const r = sectionOf(id)?.getBo
 
 /** The room a jump lands in: a section id (#artc, /artc) or an element inside a room (#artc-how). */
 const roomOf = (el: Element | null) => (el?.closest('[data-island]') as HTMLElement | null)?.dataset.island;
-const jump = (hash: string) => { const id = decodeURIComponent(hash.replace(/^#/, '')); if (id) open(roomOf(document.getElementById(id)) ?? id); };
+const target = (hash: string) => { const id = decodeURIComponent(hash.replace(/^#/, '')); return id ? roomOf(document.getElementById(id)) ?? id : ''; };
+const jump = (hash: string) => { const id = target(hash); if (id) open(id); };
 
 function watch() {
   watching = true;
   (window as unknown as { __rooms: typeof log }).__rooms = log;
+  first = [target(location.hash), target(location.pathname.slice(1))].find(isIsland) ?? null; if (first) setTimeout(land, 5000); else land();
   // the island's wrapper takes no box (display: contents), so its section is watched
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { open(roomOf(e.target)!); io.unobserve(e.target); } }), { rootMargin: '250% 0px 250% 0px' });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { landed.then(() => open(roomOf(e.target)!)); io.unobserve(e.target); } }), { rootMargin: '250% 0px 250% 0px' });
   document.querySelectorAll('[data-island] > section').forEach((el) => io.observe(el));
   jump(location.hash); jump(location.pathname.slice(1));
   addEventListener('hashchange', () => jump(location.hash));

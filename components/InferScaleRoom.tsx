@@ -16,6 +16,7 @@ export function InferScaleRoom({ m, c: inferscale, input: isSimInput }: { m: Man
   // a policy change is an event: the rack re-sorts on springs, the scale tips past and settles, the camera leans in
   useEffect(() => { sim.current.set({ policy }); if (pol.current !== policy) engine.push('inferscale', 'scale'); pol.current = policy; }, [policy]);
   useEffect(() => {
+    let from = 0; // (the copy boy sets out from where he is painted)
     const slots = new Map<number, { x: Spring; y: Spring }>();
     engine.setPainter('inferscale', (sx, _rx, map: Mapper, dt, A) => {
       const s = sim.current; s.advance(s.t + dt); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
@@ -23,7 +24,7 @@ export function InferScaleRoom({ m, c: inferscale, input: isSimInput }: { m: Man
       { const [fx, fy, fr] = A.fan as Pt, [FX, FY] = P([fx, fy]); fan(sx, FX, FY, fr * k, now); }
       (A.dust as Pt[]).forEach(([x, y, rx0, ry0], i) => { const [X, Y] = P([x, y]); dust(sx, X, Y, rx0 * k, ry0 * k, now + i * 7, 12, '#E8E2C4', 1.6 * k); });
       { const d = (A.chute as Pt[]).at(-1)!, [X, Y] = P([d[0] + 26, d[1] + 22]); flutter(sx, X, Y, 16 * k, 11 * k, now, 1); }
-      crowd(sx, A.people as Anchor[], P, k, now, (a) => { if (a.role === 'boy') { const u = (now * 0.05) % 1, dx = -260 + u * 620; return { dx, phase: now * 1.3, alpha: Math.min(1, Math.min(u, 1 - u) * 12) }; } }, A.figures as Figs);
+      crowd(sx, A.people as Anchor[], P, k, now, (a) => { if (a.role === 'boy') { const u = (260 / 620 + (now - (from ||= now)) * 0.05) % 1, dx = -260 + u * 620; return { dx, phase: now * 1.3, alpha: Math.min(1, Math.min(u, 1 - u) * 12) }; } }, A.figures as Figs);
       const at = (path: Pt[], p: number) => { const [x, y, a] = along(path, p); const [X, Y] = P([x, y]); return [X, Y, a] as const; };
       const mark = (kind: string) => (kind === 'chat' ? C.ox : C.ink);
       const chute = A.chute as Pt[], drop = chute[chute.length - 1], [tx, ty] = A.tray as Pt;

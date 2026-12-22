@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const root = fileURLToPath(new URL('../public/scenes/', import.meta.url));
+const root = process.env.SCENES_DIR ? `${process.env.SCENES_DIR}/` : fileURLToPath(new URL('../public/scenes/', import.meta.url));
 const scenes = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync(root);
 let before = 0, after = 0;
 for (const s of scenes) for (const v of ['desktop', 'phone']) {

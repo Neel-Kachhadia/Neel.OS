@@ -8,7 +8,7 @@ import { spring, step } from './spring';
 import { type Tier, type Rung, Governor, tierOf, override, hints, fromHints, rendererOf, software } from './tier';
 import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
 import { visit, listen } from './visit';
-import { log as rooms } from './rooms';
+import { log as rooms, landed, people } from './rooms';
 import { manifest } from './manifests';
 
 /** Screens of scroll once the stop is on screen: the end of the tram ride, the arrival (tram stops, the Investigator walks to the door),
@@ -231,7 +231,7 @@ class Engine {
     if (t !== 'lite' && !this.gl && this.woke) {
       const raw = this.context(); if (!raw || (!manual && software(rendererOf(raw)))) t = 'lite';
       else if (this.G) { this.initGL(); if (!this.gl) t = 'lite'; }
-      else this.glAsk ??= import('./gl').then((G) => { this.G = G; if (this.tier !== 'lite') this.setTier(this.tier, this.manual); },
+      else this.glAsk ??= landed.then(() => import('./gl')).then((G) => { this.G = G; if (this.tier !== 'lite') this.setTier(this.tier, this.manual); },
         () => { this.glAsk = undefined; if (this.tier !== 'lite') this.setTier('lite', this.manual); });
     }
     if (tierOf(this.gov.rung) !== t || this.gov.manual !== manual) this.gov.set(t === 'mid' ? 'mid60' : t, manual); this.rate(); this.stall();
@@ -318,6 +318,8 @@ class Engine {
         await idle(); if (!live()) return drop(); const t = await strips(c); if (!t) return drop(); done.push(t);
       }
       await idle(); if (!live()) return drop();
+      // (the painting stays until the people who stand in it can be drawn: nobody blinks out on the way to the live room)
+      if (s.section.dataset.iris !== undefined) { await people(); if (!live()) return drop(); }
       const [far, mid, front, fore, rev] = done;
       s.tex = { far: far ?? front, mid, front: front ?? far, fore, rev };
       s.el.dataset.gl = 'on';

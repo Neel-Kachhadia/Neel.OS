@@ -197,7 +197,22 @@ const archUV = (u0, u1, vTop, vBot, aspect) => { const pts = [[u0, vBot]], r = (
 
 // ---------- period people (Bombay, 1950s–60s): kurta and cap, bush shirt, sari, jacket and felt hat, messenger boy ----------
 const SKIN = ['#6B4630', '#7A5236', '#5C3D2A', '#86603F'];
+/** Someone in the scene. In the export he is drawn by the site's own people code (lib/people, window.RINGLIB), from the seed the live
+ *  room gives him, so the painting and the live room show the same person; `mono` (the old X-ray) and a mockup without it keep the
+ *  block figure below. The block figure is still run then, on a spare canvas: the brushwork after him keeps its random strokes. */
+let SPARE = null;
 function figure(x, fx, fy, h, sp) {
+  const L = window.RINGLIB; if (!L || sp.mono) return blockFigure(x, fx, fy, h, sp);
+  SPARE ||= Object.assign(document.createElement('canvas'), { width: 8, height: 8 }).getContext('2d'); blockFigure(SPARE, fx, fy, h, sp);
+  const w = { kind: sp.kind || 'kurta', pose: sp.pose || 'stand', face: sp.face || 1, cloth: hex(sp.cloth ?? K.paper), cloth2: hex(sp.cloth2 ?? K.teal), skin: sp.skin || SKIN[0], seed: sp.seed ?? 0, t: 1.7, grip: sp.grip, seat: sp.seat, chit: sp.chit, hat: sp.hat, badge: sp.badge };
+  if (sp.light === 'back') { // against the light: all of him in shade (his paper too), a warm line down the side the sun is on
+    const c = document.createElement('canvas'), m = h * .8; c.width = Math.ceil(m * 2 * DPR); c.height = Math.ceil(h * 1.5 * DPR); const o = c.getContext('2d'); o.setTransform(DPR, 0, 0, DPR, DPR * (m - fx), DPR * (h * 1.3 - fy));
+    L.person(o, fx, fy, h, w); o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-atop'; o.fillStyle = css(mix(K.ink, K.teal, .3), .62); o.fillRect(0, 0, c.width, c.height);
+    L.person(x, fx + (sp.rimSide ?? -1) * Math.max(1.1, h * .012), fy - h * .004, h, { ...w, mono: hex(sp.rim ?? mix(K.brass, K.paper, .45)) }); x.drawImage(c, fx - m, fy - h * 1.3, c.width / DPR, c.height / DPR); return; }
+  x.save(); if (sp.legs === false) { x.beginPath(); x.rect(0, 0, W, fy - h * .44); x.clip(); } // (behind a counter)
+  L.person(x, fx, fy, h, w); x.restore();
+}
+function blockFigure(x, fx, fy, h, sp) {
   // today's kinds (lib/people draws them live): baked for the still views as their nearest period cut
   if (sp.kind && { tee: 1, office: 1, rider: 1, kurti: 1 }[sp.kind]) sp = { ...sp, kind: { tee: 'shirt', office: 'shirt', rider: 'jacket', kurti: 'sari' }[sp.kind], ...(sp.kind === 'kurti' ? { cloth: sp.cloth2, cloth2: sp.cloth } : {}) };
   const { kind = 'kurta', pose = 'stand', face: fc = 1, light = 'side', rim = mix(K.brass, K.paper, .45), rimSide = -1, cloth = K.paper, cloth2 = K.teal, skin = SKIN[0], mono, ga = 1 } = sp;
@@ -250,7 +265,8 @@ function castShadow(x, X, Z, hm, col, al, wM = .5, clipZ) {
 // a person as a sprite anchor: feet, height in px and dress; the site draws and animates it (lib/sprites.ts person)
 function figAnchor(fx, fy, h, sp) {
   const r1 = (v) => Math.round(v * 10) / 10;
-  cast.x.save(); if (sp.clip) { cast.x.beginPath(); cast.x.rect(0, 0, W, sp.clip); cast.x.clip(); } figure(cast.x, fx, fy, h, sp); cast.x.restore();
+  // (the seed the live room gives him: his place in the list; lib/sprites crowd)
+  cast.x.save(); if (sp.clip) { cast.x.beginPath(); cast.x.rect(0, 0, W, sp.clip); cast.x.clip(); } figure(cast.x, fx, fy, h, { seed: ANCH.people?.length ?? 0, ...(SCENE === 'kavachpay' && /^queue/.test(sp.role ?? '') ? { chit: hex(K.paper) } : {}), ...sp }); cast.x.restore();
   (ANCH.people ||= []).push({ x: r1(fx), y: r1(fy), h: r1(h), kind: sp.kind || 'kurta', pose: sp.pose || 'stand', face: sp.face || 1, cloth: hex(sp.cloth ?? K.paper), cloth2: hex(sp.cloth2 ?? K.teal), skin: sp.skin || SKIN[0], ...(sp.clip ? { clip: r1(sp.clip) } : {}), ...(sp.grip ? { grip: sp.grip.map(r1) } : {}), ...(sp.role ? { role: sp.role } : {}) });
 }
 const STYLE = 1.35; // poster licence: people a third larger than life, so they read as people
@@ -542,7 +558,7 @@ function intro() {
     [-4.4, 150, 1.6, { kind: 'sari', pose: 'walk', face: 1, cloth: K.teal, cloth2: K.brass }], [3.2, 128, 1.7, { kind: 'shirt', pose: 'walk', face: -1, cloth: K.paper, cloth2: K.ink }],
     [6.9, 57, 1.7, { kind: 'shirt', pose: 'talk', face: 1, cloth: mix(K.celadon, K.brass, .3), cloth2: K.teal }], [8.0, 57.6, 1.74, { kind: 'jacket', pose: 'stand', face: -1, cloth2: K.teal }],
     [-4.8, 22, 1.42, { kind: 'boy', pose: 'walk', face: 1, cloth: K.paper, cloth2: K.teal }],
-    ...(PORT ? [] : [[2.9, 11, 1.6, { kind: 'sari', pose: 'bag', face: -1, cloth: K.oxblood, cloth2: K.teal }], [1.9, 10.2, 1.72, { kind: 'kurta', pose: 'read', face: -1 }]]),
+    ...(PORT ? [] : [[2.9, 11, 1.6, { kind: 'sari', pose: 'bag', face: -1, cloth: K.oxblood, cloth2: K.teal }], [1.9, 10.2, 1.72, { kind: 'kurta', pose: 'read', face: -1, hat: 'gandhi', seed: 3 }]]),
   ];
   people.sort((a, b) => b[1] - a[1]).forEach(([X, Z, hm, sp]) => placeFig(x, X, Z, hm, { light: 'back', rimSide: rimFor(X, Z), skin: SKIN[(X * 7 | 0) & 3], bake: true, scale: 1, ...sp }, sh));
 
@@ -1294,9 +1310,9 @@ function bharatterminal() {
     hand((10 + 45 / 60) / 12 * 6.283 - Math.PI / 2, cR * .5, Math.max(2, cR * .07)); hand(45 / 60 * 6.283 - Math.PI / 2, cR * .74, Math.max(1.5, cR * .05)); c.fillStyle = css(K.brass); c.beginPath(); c.arc(ck[0], ck[1], cR * .07, 0, 7); c.fill();
     // the board clerk at the foot of his ladder, looking up at the board; and the ring as a still tableau (the same crowd the site
     // animates, drawn by its own code: lib/ring.ts, injected as window.RINGLIB by scripts/export-placeholders.mjs; without it the ring is left empty)
-    { const [fx, fy] = ANCH.slots[2]; figure(c, fx + ANCH.clerkH * .2, fy, ANCH.clerkH, { kind: 'shirt', pose: 'stand', face: -1, skin: SKIN[1], cloth: mix(K.paper, K.celadon, .15), light: 'side' }); }
+    { const [fx, fy] = ANCH.slots[2]; figure(c, fx + ANCH.clerkH * .2, fy, ANCH.clerkH, { kind: 'shirt', pose: 'stand', face: -1, skin: SKIN[1], cloth: K.paper, badge: '#A9853F', seed: 41, light: 'side' }); }
     if (window.RINGLIB) { const RL = window.RINGLIB; ANCH.shafts.forEach((q) => { const o = RL.beam(q); c.drawImage(o.c, o.x, o.y, o.w, o.h); }); // (the beams; no motes in a still)
-      const ring = RL.createRing(ANCH.ring, { brokers: ANCH.brokers }); for (let i = 0; i < 12 * 30; i++) ring.step(1 / 30); const id = (p) => p;
+      const ring = RL.createRing(ANCH.ring, { brokers: ANCH.brokers, drawers: { 10: RL.broker } }); /* (10: the lead broker, lib/cast-bt HERO) */ for (let i = 0; i < 12 * 30; i++) ring.step(1 / 30); const id = (p) => p;
       // every broker a visitor can call on (lib/cast-bt): his id, feet and height as painted, for his button on the Still tier
       ring.draw(c, id, 1, 12); ANCH.cast = ring.people.filter((p) => p.role === 'broker').map((p) => [p.id, ...[p.sx, p.sy, p.sh].map((v) => Math.round(v * 10) / 10)]); ANCH.fans.forEach(([fx, fy, fr], i) => RL.fan(c, fx, fy, fr, 3.6 + i)); } }
 

@@ -4,7 +4,7 @@ import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, TINS, type Mode, type Pick, type Entry } from '@/lib/neurofin-sim';
 import type { neurofin as Content, KINDS as Kinds, NfState } from '@/content/neurofin';
 import type { Figure } from '@/content/index';
-import { along, hash, crowd, dust, slip, figure, springEase, type Pt, type Anchor, type Figs, type Who } from '@/lib/sprites';
+import { along, hash, crowd, dust, slip, figure, springEase, STRIDE, type Pt, type Anchor, type Figs, type Who } from '@/lib/sprites';
 import { spring, step } from '@/lib/spring';
 import { drawSprite, aspectOf } from '@/lib/chalk';
 import { loadLedger, inkSprite, inkBudget } from '@/lib/ledger';
@@ -65,14 +65,16 @@ export function NeuroFinRoom({ m, c, kinds: KINDS, tax }: { m: Manifest; c: type
     // settle on springs; under one drawer the tins are shoved aside and the drawer stands open on its heap, and Sorted springs it all back
     const heaps = TINS.map(() => spring(0.5, 90, 0.5)), aside = spring(0, 60, 0.55), open = spring(0, 80, 0.6), note = spring(1, 140, 0.45);
     const ev = { rung: -1, ringAt: -1e9, wrote: -1, pushAt: -1e9, note: -1, report: 0 };
-    let loaded = false, stage: Element | null = null;
+    let loaded = false, stage: Element | null = null, off0 = 0;
     engine.setPainter('neurofin', (sx, _rx, map: Mapper, dt, A) => {
       if (!loaded) { loaded = true; loadLedger(); }
       const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
       const phone = map.w < map.h;
       inkBudget(3); // at most three new strings lettered per frame: the first frame of the room stays short
       (A.dust as Pt[] | undefined)?.forEach(([x, y, rx0, ry0], i) => { const [X, Y] = P([x, y]); dust(sx, X, Y, rx0 * k, ry0 * k, now + i * 7, 8, '#E8E2C4', 1.5 * k); });
-      crowd(sx, A.people as Anchor[], P, k, now, (a) => (a.role === 'boy' ? { hide: true } : undefined), A.figures as Figs);
+      // (the painted boy walks on out of the picture, once: the bills are brought by the sim's own)
+      off0 ||= now; const gone = (now - off0) * 110;
+      crowd(sx, A.people as Anchor[], P, k, now, (a) => (a.role === 'boy' ? { dx: -gone, phase: gone / (STRIDE * a.h), hide: P([a.x - gone, 0])[0] < -a.h * k } : undefined), A.figures as Figs);
 
       // ---- the tins on the ledge, drawn here so they can be shoved aside (one drawer) and spring back (sorted)
       aside.target = v.mode === 'drawer' ? 1 : 0; step(aside, dt); const as = aside.x;

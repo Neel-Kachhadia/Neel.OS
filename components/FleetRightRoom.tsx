@@ -54,9 +54,9 @@ export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content }) {
     engine.setPainter('fleetright', (sx, _rx, map: Mapper, dt, A) => {
       const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
       birds(sx, now, map.w, map.h * 0.04, map.h * 0.2, k);
-      // the travellers come with their cast (until then they are not drawn: the painting's Still layer has them)
+      // (until their cast is in, the travellers stand as painted: nobody blinks out and back)
       const cr = castR.current; cr?.begin(sx, A, P, k, dt, now);
-      crowd(sx, A.people as Anchor[], P, k, now, (a, i) => (a.role?.startsWith('queue.') ? (cr ? cr.each(a, i, {}) : { hide: true }) : undefined), A.figures as Figs);
+      crowd(sx, A.people as Anchor[], P, k, now, (a, i) => (a.role?.startsWith('queue.') ? cr?.each(a, i, {}) : undefined), A.figures as Figs);
       cr?.front(sx);
       // a refused plan, slapped against the inspector's window: it squashes on impact and wobbles to rest, crossed out
       { const a = now - slapped.current; if (a < 2.5 && A.booth) { const [bx, by] = P(A.booth as Pt), [qx, qy] = squash(now, slapped.current, 0.5); sx.save(); sx.translate(bx, by); sx.rotate(-0.08); sx.scale(qx, qy); sx.globalAlpha = Math.min(1, (2.5 - a) * 2);
