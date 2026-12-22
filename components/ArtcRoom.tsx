@@ -42,7 +42,7 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
   }, [stalled, copies]);
   useEffect(() => {
     const queue = Array.from({ length: 8 }, () => spring(1, 40, 0.8));
-    let from = 0, held = 0;
+    let from = 0, held = 0, seenAt = 0;
     engine.setPainter('artc', (sx, rx, map: Mapper, dt, A) => { void rx;
       const s = sim.current; s.advance(s.t + dt); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000, e = ev.current;
       const at = (path: Pt[], p: number) => { const [x, y, a] = along(path, Math.min(1, p)); let [X, Y] = P([x, y]); if (p > 1) { const n = path.length, d = Math.hypot(path[n - 1][0] - path[n - 2][0], path[n - 1][1] - path[n - 2][1]); X += Math.cos(a) * (p - 1) * d * k; Y += Math.sin(a) * (p - 1) * d * k; } return [X, Y, a] as const; };
@@ -54,7 +54,7 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
       const want = !e.stalled ? 1 : Math.max(3, Math.min(6, 2 + Math.round(v.queues[1] / 2)));
       // (the room opens on the queue as painted; those too many for the pile leave one at a time, every couple of seconds)
       // (nobody leaves while the visitor is moving along the queue by keyboard: the next in line stays put)
-      from ||= now; if (document.activeElement?.matches('#artc .cast-who:focus-visible')) held += dt; const here = e.stalled ? Math.max(want, 8 - Math.floor((now - from - held) / 2)) : want; // (A2 back at work: all served)
+      from ||= now; if (castR.current?.walked()) held += now - (seenAt || now); seenAt = now; const here = e.stalled ? Math.max(want, 8 - Math.floor((now - from - held) / 2)) : want; // (A2 back at work: all served)
       queue.forEach((q, i) => { q.target = i < here ? 1 : 0; step(q, dt); });
       const cr = castR.current, turned = engine.turned('artc'), drawn = !!cr; // (the illustrated people come with the cast's chunk)
       // Story 1's people unless the page is fully turned; Story 2's (in the reveal) only while it shows
@@ -64,12 +64,12 @@ export function ArtcRoom({ m, c: artc, input: artcSimInput }: { m: Manifest; c: 
       const S2 = (A.now as { people?: Anchor[] } | undefined)?.people;
       // (and once ahead of the first turn, unseen: lib/cast-artc now)
       if (S2 && cr) cr.now(rx, S2, P, k, dt, now, turned);
-      function room(a: Anchor, i: number): (Partial<Who> & { dx?: number; alpha?: number; hide?: boolean }) | undefined {
+      function room(a: Anchor, i: number): (Partial<Who> & { dx?: number; alpha?: number; hide?: boolean; leaving?: boolean }) | undefined {
         if (a.role === 'clerk.A2' && e.stalled) return { pose: 'buried' as const }; // at A2 the clerk is snowed under
         if (a.role === 'boy') return { pose: 'stand' };
         if (a.role === 'walk.a1') { const u = (now - from) * 0.22, v = Math.cos(u); return { dx: Math.sin(u) * 60, face: v > 0 ? 1 : -1, phase: now * 1.15, pose: Math.abs(v) > 0.12 ? 'walk' as const : 'stand' as const, gait: Math.min(1, Math.abs(v) * 3) }; }
         if (a.role?.startsWith('queue.')) { const p = queue[+a.role.slice(6)].x, moving = Math.abs(queue[+a.role.slice(6)].v) > 0.02;
-          return { dx: (1 - p) * 90, alpha: Math.max(0, Math.min(1, p * 1.4)), hide: p < 0.02, ...(moving ? { pose: 'walk' as const, phase: now * 1.6 + i, face: queue[+a.role.slice(6)].target ? -1 : 1 } : {}) }; }
+          return { dx: (1 - p) * 90, alpha: Math.max(0, Math.min(1, p * 1.4)), hide: p < 0.02, leaving: !queue[+a.role.slice(6)].target, ...(moving ? { pose: 'walk' as const, phase: now * 1.6 + i, face: queue[+a.role.slice(6)].target ? -1 : 1 } : {}) }; }
       }
       // surface: telegrams come up the street on the wires, then wait on each counter's sill
       v.wire.forEach((w) => { const [X, Y, a] = at((A.wires as Pt[][])[w.id % 4], w.p); slip(sx, X, Y, a, 5 * k, C.paper, C.ox); });

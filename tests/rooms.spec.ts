@@ -78,7 +78,8 @@ for (const id of ROOMS) test(`flung into ${id} and stopped: its code at once, it
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0 && (window as any).__rooms);
   await wake(page);
   const stop = await page.evaluate((id) => { const s = document.getElementById(id)!; return (s.offsetTop + s.offsetHeight / 2) / innerHeight; }, id);
-  for (let y = 0.6; y < stop; y += 0.6) { await page.evaluate((y) => scrollTo(0, y * innerHeight), y); await page.waitForTimeout(80); }
+  // (in the page and by the clock: stepped from here, each step waited for a loaded runner's frame and the fling became a 30 s crawl)
+  await page.evaluate((stop) => new Promise<void>((ok) => { const t0 = performance.now(), f = () => { const y = 0.6 * Math.floor((performance.now() - t0) / 80); if (y >= stop) return ok(); scrollTo(0, y * innerHeight); setTimeout(f, 80); }; f(); }), stop);
   // timed on the page's own clock from the moment scrolling stops (a runner's polls are too coarse under a loaded machine):
   // the room's gate opens within 400 ms (or had already, on approach), its painter is registered within 1.5 s
   const r = await page.evaluate(({ id, y }) => new Promise<{ open: number; painter: number }>((ok) => {

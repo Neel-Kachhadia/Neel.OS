@@ -26,7 +26,7 @@ import type { createSim } from './artc-sim';
 import { engine } from './engine';
 
 type Sim = ReturnType<typeof createSim>; type P = (p: number[]) => [number, number];
-type Over = Partial<Who> & { dx?: number; alpha?: number; hide?: boolean };
+type Over = Partial<Who> & { dx?: number; alpha?: number; hide?: boolean; leaving?: boolean };
 export type Outcome = 'healthy' | 'hedged' | 'waits';
 const ID = 'artc', CARBON = '#B4C4CF', TEA = '#9A6432';
 const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -199,6 +199,8 @@ export function createCast({ sim, copy, inv }: { sim: Sim; copy: CastCopy & { li
 
   return {
     run, cast, get last() { return last; },
+    /** the visitor is moving along the queue by keyboard */
+    walked: () => !!document.activeElement?.matches('#artc .cast-who:focus-visible'),
     /** Before the painting's people: a scene moves on; the lamp's warm pool at the feet of the one under it. */
     begin(sx: CanvasRenderingContext2D, anchors: Record<string, unknown>, p: P, kk: number, dtt: number, t: number) {
       A = anchors; P = p; k = kk; now = t; still = reduced(); painted = performance.now(); dt = dtt; tune(); run.tick(dtt);
@@ -212,7 +214,8 @@ export function createCast({ sim, copy, inv }: { sim: Sim; copy: CastCopy & { li
       if (a.role?.startsWith('queue.') && !act && !still && base.pose !== 'walk') { base.dx = (base.dx ?? 0) + 3 * Math.sin(now * 0.4 + i * 1.7); if ((now + i * 5.3) % 13 < 1.8) base.pose = 'watch'; }
       if (lie.back === i) { const e = clamp((now - lie.backAt) / 0.8); base.alpha = Math.min(base.alpha ?? 1, e); if (e >= 1) lie.back = -1; }
       const r: Over = act ? { ...base, ...act, dx: (base.dx ?? 0) + (act.dx ?? 0), alpha: Math.min(base.alpha ?? 1, act.alpha ?? 1) } : base;
-      if (a.role?.startsWith('queue.') && !r.hide && (r.alpha ?? 1) > 0.6) { const [X, Y] = P([a.x + (r.dx ?? 0), a.y]); drawn.set(i, { id: i, x: X, y: Y, h: a.h * k });
+      // (one on his way out can no longer be called on)
+      if (a.role?.startsWith('queue.') && !r.hide && !(r.leaving && !act) && (r.alpha ?? 1) > 0.6) { const [X, Y] = P([a.x + (r.dx ?? 0), a.y]); drawn.set(i, { id: i, x: X, y: Y, h: a.h * k });
         if (!act) Object.assign(r, beckon(cast.beck, i, r.face ?? a.face ?? 1)); } // (the cue where nothing hovers)
       return r;
     },

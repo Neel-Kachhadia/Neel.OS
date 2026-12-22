@@ -10,11 +10,12 @@ type Entry = { k: string; b: number[] };
 const at = (p: Page, id: string, k: number) => p.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
 const ready = (p: Page, id: string) => p.waitForFunction((id) => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith(id + '|') && P.ready && performance.now() - P.readyAt > 500), id, { timeout: 30000 });
 const arrival = (p: Page, id: string) => p.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')) || 0, id);
-/** Record the stop's draw log every frame it is drawn (each drawn frame once), until stopped. */
+/** Record the stop's draw log every frame it is drawn (each drawn frame once), until stopped; `t` is the display's own time for the
+ *  frame, which the engine moves by (the time a callback happens to run is not: it put a steady glide anywhere up to twice its speed). */
 const record = (p: Page, id: string) => p.evaluate((id) => {
   const w = window as any; w.__rec = []; w.__recOn = true; let last: unknown = null;
-  const tick = () => { if (!w.__recOn) return; const P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))?.[1];
-    if (P?.log && P.log !== last) { last = P.log; w.__rec.push({ t: performance.now(), vw: innerWidth, a: parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), log: P.log.map((e: Entry) => ({ k: e.k, b: [...e.b] })) }); } requestAnimationFrame(tick); };
+  const tick = (ts: number) => { if (!w.__recOn) return; const P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))?.[1];
+    if (P?.log && P.log !== last) { last = P.log; w.__rec.push({ t: ts, vw: innerWidth, a: parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), log: P.log.map((e: Entry) => ({ k: e.k, b: [...e.b] })) }); } requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }, id);
 const stopRec = (p: Page) => p.evaluate(() => { (window as any).__recOn = false; return (window as any).__rec as { t: number; vw: number; log: Entry[] }[]; });
