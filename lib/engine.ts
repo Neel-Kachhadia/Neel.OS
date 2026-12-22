@@ -5,7 +5,7 @@
  */
 import type { Renderer, Program, Mesh, Texture } from 'ogl';
 import { spring, step } from './spring';
-import { type Tier, override, hints, fromHints, down, governor, rendererOf, software } from './tier';
+import { type Tier, type Rung, Governor, tierOf, override, hints, fromHints, rendererOf, software } from './tier';
 import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
 import { visit, listen } from './visit';
 import { log as rooms } from './rooms';
@@ -149,9 +149,13 @@ class Engine {
     for (const k in old) if (this.program.uniforms[k]) this.program.uniforms[k].value = old[k].value; this.mesh.program = this.program;
   }
   manual = false; phone = typeof window !== 'undefined' ? matchMedia('(max-aspect-ratio: 1/1)') : null; frames: number[] = []; listeners = new Set<(t: Tier) => void>();
-  /** every automatic step down, with its reason (also logged to the console) */
-  downgrades: { from: Tier; to: Tier; reason: string; at: number }[] = [];
-  gov = governor((reason) => { const from = this.tier, to = down(from); this.downgrades.push({ from, to, reason, at: performance.now() }); console.info(`[effects] ${from} -> ${to}: ${reason}`); this.setTier(to, false); });
+  /** every automatic change of the frame-rate rung (lib/tier Governor), with its reason (also logged to the console) */
+  steps: { from: Rung; to: Rung; reason: string; at: number }[] = [];
+  gov = new Governor((from, to, reason) => { this.steps.push({ from, to, reason, at: performance.now() }); console.info(`[effects] ${from} -> ${to}: ${reason}`); if (tierOf(to) !== this.tier) this.setTier(tierOf(to), this.manual); this.rate(); });
+  private rate() { document.documentElement.dataset.rate = { high: 'display', mid60: '60', mid30: '30', lite: 'still' }[this.gov.rung]; }
+  /** Until then (ms) the frame rate is not judged: something is loading, or a room is being entered (`stall` moves it on). */
+  private calmAt = 0;
+  stall(ms = 1500) { this.calmAt = Math.max(this.calmAt, performance.now() + ms); }
 
   setPainter(scene: string, p: Painter | null) { if (p) this.painters.set(scene, p); else this.painters.delete(scene); }
   /** Whether a room has its Story 2 (its manifest names one). */
@@ -229,6 +233,7 @@ class Engine {
       else this.glAsk ??= import('./gl').then((G) => { this.G = G; if (this.tier !== 'lite') this.setTier(this.tier, this.manual); },
         () => { this.glAsk = undefined; if (this.tier !== 'lite') this.setTier('lite', this.manual); });
     }
+    if (tierOf(this.gov.rung) !== t || this.gov.manual !== manual) this.gov.set(t === 'mid' ? 'mid60' : t, manual); this.rate(); this.stall();
     this.tier = t; this.manual = manual; document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
     // a load still in flight for the old tier is dropped (gen), and the old tier's textures are freed
     this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; delete s.el.dataset.loaded; if (s.near) this.load(s); });
@@ -348,9 +353,12 @@ class Engine {
   }
 
   frame(t: number) {
+    // (the level's own pace: Full motion every frame the display shows, Calmer 60 or an even 30; lib/tier Governor. Not judged while
+    // the page is out of sight, before WebGL draws, or while something loads or a room is being entered)
+    if (this.stages.some((s) => s.loading)) this.stall();
+    if (!this.gov.tick(t, document.hidden || !document.hasFocus() || (this.tier !== 'lite' && !this.gpu()) || performance.now() < this.calmAt)) { requestAnimationFrame((t2) => this.frame(t2)); return; }
     const raw = t - this.last, dt = Math.min(0.064, raw / 1000); this.last = t;
     this.frames.push(t); if (this.frames.length > 6000) this.frames.splice(0, 1000);
-    if (this.gpu() && !this.manual) this.gov(raw, t, !document.hidden && document.hasFocus()); // a tier chosen by the visitor is never downgraded; raw gaps, not the clamped step
     // scroll velocity and pointer drive parallax and light, through springs
     const y = scrollY; this.scrollV.target = Math.max(-3000, Math.min(3000, (y - this.lastY) / Math.max(dt, 1e-3))); this.lastY = y; step(this.scrollV, dt);
     this.px.target = this.lamp.on ? this.lamp.x / innerWidth - 0.5 : 0; this.py.target = this.lamp.on ? this.lamp.y / innerHeight - 0.5 : 0; step(this.px, dt); step(this.py, dt);
@@ -508,7 +516,7 @@ class Engine {
     // A jump that lands in the room (raw >= 1) skips the arrival as before: the room at once, its figures as its code arrives.
     const t0 = rooms.open[s.scene], waiting = raw < 1 && !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
     const iris = waiting ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
-    if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
+    if (iris !== s.iris) { if (iris >= 1 !== s.iris >= 1 || waiting) this.stall(); s.iris = iris; /* (a room entered or left) */ s.section.style.setProperty('--iris', iris.toFixed(4)); }
     if (iris >= 1 && sec.bottom > vh * 0.5 && s.scene !== s.reached) { s.reached = s.scene; visit.reached(s.scene); } // seen open, not skipped past
     // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
     // up finds it ready); drawn only while the ride is on screen
@@ -525,7 +533,7 @@ class Engine {
       // the stop's panoramas are painted in idle slices from 2.5 screens away; kept while their stop is near (this window), so the
       // stops that can be near at once never evict each other, and a stop's older size goes when it is repainted at a new one
       for (const k of [...this.painted.keys()]) { const sc = k.split('|')[0], o = this.stages.find((x) => x.scene === sc); if (sc === s.scene || !o || !this.nearStop(o)) this.painted.delete(k); }
-      P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box);
+      this.stall(); P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box);
       this.painted.set(pk, P); this.prepares.push(pk);
     }
     // the illustrated people (lib/drawn, its own chunk) for the street: its walkers, the tram's passengers and conductor and the
