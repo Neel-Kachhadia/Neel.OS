@@ -9,6 +9,7 @@
 // The ps:* measures and trace events are exact; the CPU-sample split by source is approximate (sample times can sit a little off the task
 // boundaries), so read it as proportions.
 import { chromium } from '@playwright/test';
+import { launch } from './browser.mjs';
 import { SourceMapConsumer } from 'source-map-js'; // via postcss (Next); used only by this script
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -16,7 +17,7 @@ const [url = 'http://localhost:3100/', label = 'local', secs = '5', headed] = pr
 let raw;
 if (process.env.TRACE_FILE) raw = JSON.parse((await import('node:fs')).readFileSync(process.env.TRACE_FILE, 'utf8'));
 else {
-const browser = await chromium.launch({ headless: !headed, executablePath: headed ? process.env.CHROME_PATH : undefined, args: headed ? ['--ignore-gpu-blocklist'] : [] });
+const browser = headed ? await launch(['--ignore-gpu-blocklist']) : await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75, isMobile: true, hasTouch: true,
   userAgent: 'Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' });
 const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);

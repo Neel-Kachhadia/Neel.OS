@@ -2,14 +2,14 @@
 // Each frame waits for that stop's painting to be ready and past its crossfade. Writes review/doors/<width>-<stop>-<point>.png and a
 // contact sheet per width (review/doors/sheet-<width>.png). Needs a production build on :3100.
 // usage: CHROME_PATH=… node scripts/shoot-doors.mjs
-import { chromium } from '@playwright/test';
+import { launch } from './browser.mjs';
 import sharp from 'sharp';
 import { mkdirSync } from 'node:fs';
 
 const STOPS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin'];
 const POINTS = [['stopped', 0.16], ['door-open', 0.28], ['stepping-down', 0.38], ['at-the-door', 0.88], ['stepping-in', 0.96]];
 const dir = 'review/doors'; mkdirSync(dir, { recursive: true });
-const b = await chromium.launch({ headless: false, executablePath: process.env.CHROME_PATH, args: ['--ignore-gpu-blocklist'] });
+const b = await launch(['--ignore-gpu-blocklist']);
 for (const [w, h] of [[390, 844], [1440, 900]]) {
   const p = await b.newPage({ viewport: { width: w, height: h } });
   await p.goto('http://localhost:3100/?tier=mid'); await p.waitForTimeout(1500);

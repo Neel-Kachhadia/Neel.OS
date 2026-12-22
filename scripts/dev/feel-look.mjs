@@ -1,8 +1,8 @@
 // Dev only: BharatTerminal in prototype-feel, headed on the real GPU: the light, the hero under it, his order with its close-up,
 // the caption; frame times while the pointer moves. usage: node scripts/dev/feel-look.mjs <outdir> [desktop|phone] [query]
-import { chromium } from '@playwright/test';
+import { launch } from '../browser.mjs';
 const [out, dev = 'desktop', q = ''] = process.argv.slice(2), phone = dev === 'phone';
-const b = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist'] });
+const b = await launch(['--ignore-gpu-blocklist']);
 const pg = await b.newPage(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
 pg.on('pageerror', (e) => console.log('error:', e.message));
 await pg.goto(`http://localhost:3100/bharatterminal${q}`); await pg.waitForTimeout(5000);
