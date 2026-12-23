@@ -18,6 +18,7 @@
     S2.cast.draw(R, T_, w, h, o, env, live); if (R.crowd) S2.crowd.draw(R, w, env);
     // light on what he does: each move gets one, on the side the camera sees
     const P = { meter: [-13.0, 1.9, 0.9, 2.6], card: [-5.2, 2.2, -8.6, 3], lever: [-3.4, 3.4, -9.6, 7.5], pole: [0.6, 2.4, -11.6, 4.4], chain: [9.6, 2.1, 3.9, 3.2], specs: [-8.8, 2.2, 2.6, 2.8] }[h && h.pose]; if (P) { const k = ease(0, 0.3, h.t) * ease(h.d, h.d - 0.3, h.t); env.pools.push([P[0], P[1], P[2], P[3] * k]); }
+    if (h && h.pose === 'look' && T > S2.MARK.look) { const f = h.face, sx = Math.sin(f), cz = Math.cos(f); env.pools.push([h.x - sx * 0.55, 1.12, h.z - cz * 0.55, 0.55 * ease(S2.MARK.look, S2.MARK.look + 0.4, T)]); }
     if (S2.words) S2.words(R, T_, w, env, live); }
   /** All of it, once: set, vehicles, people. */
   S2.build = (R) => { R.set = S2.buildSet(R); R.kit = S2.buildRide(R); S2.buildCast(R); if (S2.buildWords) S2.buildWords(R); };

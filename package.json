@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/check-sources.mjs && node scripts/rupee-bundle.mjs",
+    "prebuild": "node scripts/check-sources.mjs && node scripts/rupee-bundle.mjs && node scripts/second-bundle.mjs",
     "build": "next build",
     "start": "next start",
     "sources": "node scripts/check-sources.mjs --write",

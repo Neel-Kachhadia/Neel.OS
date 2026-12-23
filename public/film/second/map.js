@@ -31,8 +31,8 @@
   const run = (K) => { const f = keys(K); return (w) => f(w)[0]; };
   // the bus: from the right, its open platform side to us, leaning towards us. Rights itself as the passengers climb
   const busX = run([[-3.1, 16.4], [0, 1.45], [0.7, 1.0], [1.35, 0.78], [20, 0.78]]);
-  const RIGHT = [1.32, 1.85], STOP = 2.24; // when the bus comes back on its wheels, when the taxi stops dead
-  const busR = (w) => { if (w <= 0) return mix(0.05, 0.42, ease(-2.6, 0, w)); const a = 0.42 + 0.02 * sin(min(1, w / 0.4) * PI) + 0.012 * sin(w * 7) * ease(0, 0.4, w) * ease(RIGHT[0], RIGHT[0] - 0.2, w); if (w < RIGHT[0]) return a; const f = inv(RIGHT[0], RIGHT[1], w); if (f < 1) return 0.42 * (1 - f ** 2.6); const u = w - RIGHT[1]; return 0.055 * exp(-5 * u) * sin(u * 9) * -1; };
+  const RIGHT = [1.62, 1.86], OFF = [1.385, 1.465, 1.545], STOP = 2.24; // when the bus comes back on its wheels, when each of the three who hang off its low side climbs in (one notch each), when the taxi stops dead
+  const busR = (w) => { if (w <= 0) return mix(0.05, 0.42, ease(-2.6, 0, w)); const a = 0.42 + 0.02 * sin(min(1, w / 0.4) * PI) + 0.012 * sin(w * 7) * ease(0, 0.4, w) * ease(RIGHT[0], RIGHT[0] - 0.2, w); let up = 0; for (const t of OFF) { const u = (w - t) / 0.055; if (u > 0) up += 0.075 * (1 - exp(-3.2 * u) * cos(u * 3)); } if (w < RIGHT[0]) return a - up; const f = inv(RIGHT[0], RIGHT[1], w); if (f < 1) return (0.42 - up) * (1 - f ** 2); const u = w - RIGHT[1]; return 0.055 * exp(-5 * u) * sin(u * 9) * -1; };
   const taxiX = run([[-3.1, -42], [-1.8, -28.5], [-1.0, -20.4], [0, -12.2], [1.0, -6.9], [1.9, -2.6], [STOP, -0.74], [STOP + 0.0001, -0.74], [20, -0.74]]);
   // the tram: a breath from the bus at the freeze. With no power it only glides, slower and slower, and stops an inch away
   const tramZ = run([[-3.1, -19.4], [-1, -6.9], [0, -0.95], [0.25, -0.72], [1.5, -0.2], [2.5, 0.12], [3.1, 0.36], [3.35, 0.4], [20, 0.4]]);
@@ -88,5 +88,5 @@
   /** Which stretch between hidden changes T is in; the camera at T, seen from that stretch. */
   const stretch = (T) => { let i = 0; while (i < CUTS.length && T >= CUTS[i]) i++; return i; }, camera = (T, phone, i = stretch(T)) => (phone ? tall : wide)[i](T);
 
-  root.Second = Object.assign(root.Second || {}, { MARK, world, rate, slope, ROAD, ARMS, PULL, V, RIGHT, STOP, points, him, HIM, spin, P3, camera, stretch, CUTS, CAM, keys, boyAt: boy, M: { clamp, mix, inv, ease, PI, TAU } });
+  root.Second = Object.assign(root.Second || {}, { MARK, world, rate, slope, ROAD, ARMS, PULL, V, RIGHT, OFF, STOP, points, him, HIM, spin, P3, camera, stretch, CUTS, CAM, keys, boyAt: boy, M: { clamp, mix, inv, ease, PI, TAU } });
 })(typeof self !== 'undefined' ? self : globalThis);

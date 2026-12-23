@@ -1,0 +1,33 @@
+// "10:31": the film's own thread. It draws on the canvas handed to it (OffscreenCanvas), so nothing the site does while loading can stop it; without that,
+// page.js runs the same lines on the page. In: start, hand (the visitor's: pressed, where), size, site (the hero is ready), clock (where its tower clock is), stop.
+// Out: first (the drop is live), ask / how (the visitor's part), words (for screen readers), open (the coin fills the frame), end, fail.
+(function (root) {
+  'use strict';
+  const inWorker = typeof document === 'undefined', say = (m) => (inWorker ? postMessage(m) : root.__secondOut(m)), S2 = root.Second, K = S2.MARK, DROP = 1.2, FULL = 59.45, END = 59.6;
+  const SAID = [[DROP, 'A monsoon morning in Bombay. A whole street hangs upside down in one raindrop.'], [2.4, 'The drop falls. It is 10:31.'], [5.2, 'A bus tips over, a taxi will not slow down, two trains want one bridge, a tram runs without its feed, a telegraph boy rides under it all, and a cart of mangoes rolls downhill.'], [K.click, 'Click. Everything stops. The rain hangs in the air.'], [K.shoes, 'One man still walks: the Investigator, with a watch and a lamp.'], [K.umbrella, 'He lifts an umbrella out of a doorway. Now the boy on the bicycle has another way through.'], [K.specs, 'He slides a man’s glasses back onto his nose.'], [K.taxi, 'He turns the taxi’s meter up to its limit.'], [K.card, 'He hands back a dropped card.'], [K.lever, 'He pulls the signal, so the short train goes first.'], [K.pole, 'He lifts the tram’s pole off its bad wire.'], [K.chain, 'He unhooks a chain on the bus. The stairs to the empty deck are open.'], [K.lean, 'Two brokers are gossiping. He leans in to hear.'], [K.crack, 'The watch cracks. For a moment the same street shows through it, in 2026.'], [K.far, 'The mango cart is too far away.'], [K.run + 0.6, 'He runs.'], [K.mango, 'He moves one mango, from Spending to Savings. The cart sits level.'], [K.go, 'Now. Time starts again.'], [K.boy, 'The boy swerves into the open lane.'], [K.bus, 'The passengers climb, and the bus comes back onto its wheels.'], [K.stop, 'The meter hits its limit. The taxi stops dead.'], [K.train, 'The short train clears the bridge first.'], [K.tram, 'The tram’s lights go out. It rolls to rest an inch away.'], [49.4, 'The cart runs straight through the middle of it all.'], [K.nobody + 0.4, 'Nobody noticed.'], [K.ledger + 0.4, 'He ticks six lines in his ledger: ARTC, KavachPay, InferScale, BharatTerminal, FleetRight, NeuroFin.'], [K.hat, 'He tips his hat to you. Except you.'], [K.board + 0.9, 'A wet cloth falls from a hoarding, and the painter makes the last stroke: Neel Kachhadia, in The Dalal Street Ledger. Backend engineer.'], [K.rupee, 'A rupee turns through the air, to you.']];
+  const HOW = { held: 'You held time still.', slip: 'You let go. Time slips, but he makes it.', jam: 'He jams the watch with a rupee, and only just makes it.' };
+  const clk = () => Math.round(performance.timeOrigin + performance.now()), at = { run: clk() };
+  let film, C = null, hand = { down: false, at: null, touch: false }, last = 0, site = false, dead = false, half = false, acc = 0, W = 0, H = 0, k = 1, quick = [], line = 0, asked = false, told = '', opened = false, log = { frames: 0, dts: [], steps: 0 };
+  function fail(e) { if (dead) return; dead = true; say({ fail: String((e && e.stack) || e) }); }
+  function step(ts) {
+    if (dead) return; requestAnimationFrame(step); const d = last ? Math.min(250, ts - last) : 16.7; last = ts; if (half) { acc += d; if (acc < 30) return; acc = Math.min(acc - 33.34, 33.34); }
+    try { const real = half ? Math.max(33.34, d) : d; let dt = Math.min(real, half ? 70 : 50) / 1000, T = C.s.T; if (T >= FULL && !site) dt = 0; if (!dt) { C.live.now += real / 1000; } else T = C.step(dt, hand);
+      while (line < SAID.length && T >= SAID[line][0]) say({ words: SAID[line++][1] });
+      if (!asked && T >= S2.ASKING[0]) { asked = true; say({ ask: 1 }); } if (C.s.how !== told) { told = C.s.how; say({ how: told, words: HOW[told], held: told === 'held' }); }
+      if (!opened && T >= FULL) { opened = true; say({ open: 1 }); }
+      const t0 = performance.now(); film.frame(Math.min(T, FULL), S2.scene, C.live); if (!log.frames++) { at.first = clk(); say({ first: 1, at }); } else if (log.dts.length < 9000) { log.dts.push(Math.round(real * 10) / 10); if (real > 34) (log.slow = log.slow || []).push([Math.round(T * 10) / 10, Math.round(real)]); } log.js = Math.max(log.js || 0, performance.now() - t0);
+      if (T >= END && site) { dead = true; say({ end: 1, log: Object.assign({}, log, { size: [W, H, k], half }) }); return; }
+      // the picture's own size gives way before its speed does (three steps, never up again in one showing), then an even 30
+      quick.push(real); if (quick.length >= 24) { const m = quick.slice().sort((a, b) => a - b)[13]; quick = []; if (m > (half ? 42 : 18.6)) { if (k > 0.55) { k *= 0.82; film.size(W, H, k); log.steps++; } else if (!half) { half = true; log.half = Math.round(T * 10) / 10; } } }
+    } catch (e) { fail(e); } }
+  async function start(m) {
+    W = m.w; H = m.h; k = m.k || 1; half = !!m.half; const base = '/film/second/'; at.told = clk();
+    const ff = (n, u) => { const f = new FontFace(n, 'url(/fonts/' + u + '.woff2)'); return f.load().then((x) => (inWorker ? self : document).fonts.add(x), () => {}); }, fonts = Promise.all([ff('KalamL', 'kalam-ledger'), ff('RozhaL', 'rozha-latin'), ff('RozhaD', 'rozha-deva')]);
+    film = root.Ink.Film(m.canvas, { low: !!m.low, scale: k }); film.size(W, H, k); m.canvas.addEventListener('webglcontextlost', () => fail('context lost')); await Promise.all([S2.load(film.R, base), Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))])]); if (dead) return; at.files = clk();
+    if (!S2.castBuf) throw new Error('no people'); S2.again = !!m.again; S2.build(film.R); at.built = clk(); C = S2.Clock(DROP, { calm: !!m.calm, phone: W < H }); S2.now = DROP;
+    for (const t of m.warm || [12.2, 32.8, 53, 59]) { await new Promise((r) => setTimeout(r, 0)); if (dead) return; film.frame(t, S2.scene, { calm: true }); } // (its textures and shaders made ready while the still drop hangs)
+    film.gl.finish(); at.warm = clk(); requestAnimationFrame(step); }
+  function on(m) { if (m.start) start(m.start).catch(fail); if (m.hand) hand = m.hand; if (m.site) site = true; if (m.stop) { dead = true; if (film) film.lose(); } if (m.size && film) { [W, H] = m.size; film.size(W, H, k); } }
+  if (inWorker) onmessage = (e) => on(e.data); else root.__secondIn = on;
+  S2.SAID = SAID;
+})(typeof self !== 'undefined' ? self : globalThis);
