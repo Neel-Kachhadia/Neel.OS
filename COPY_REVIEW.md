@@ -369,3 +369,17 @@ Invented period ads matching each case (never a real brand), on a board fixed to
 | film.5.neurofin (nf.tax) | Tax optimization and expense classification | 2 lines |
 
 The six ledger lines are verbatim from content/evidence.json; scripts/film-art.py stops if one no longer matches.
+## "The Runaway Rupee" (?film=rupee; public/film/rupee*.js), all [DRAFT]
+| Where | Text |
+|---|---|
+| the counter's ledger, 1 s | One rupee went missing. |
+| street posters and a cloth banner, 4 to 6 s | Nobody noticed. |
+| the lamplit wall, 27 s | One man did. |
+| region name (screen readers) | The Runaway Rupee |
+| still pictures, spoken 1 | One rupee went missing. A coin stands on a shop counter in a beam of lamplight, before an open ledger. |
+| spoken 2 | Nobody noticed. The coin rolls down a street at noon, between sandals and bicycle wheels. |
+| spoken 3 | The coin rides a sheet of newsprint towards the giant rollers of a press. |
+| spoken 4 | The coin bounces down a staircase; behind it the windows of each floor light up. |
+| spoken 5 | The coin races towards a round bank vault as its door swings shut. |
+| spoken 6 | In a crowded trading ring, a polished shoe stops the coin. |
+| spoken 7 | One man did. A gloved hand holds the coin up in the lamplight, under the brim of a hat. |

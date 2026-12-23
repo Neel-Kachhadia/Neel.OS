@@ -38,7 +38,7 @@ Also from page 1: stone #D0AE6C / #B99552 / #7F6536, tiles #7C3A33 / #64302E, ev
 - Round dots, 30°, 8 to 9 px apart at 1440, radius 0.6 to 4.2 px growing towards the dark. Colour: the neighbouring ink. Hatching instead of dots on walls and cloth, following the form, 7 px apart at −35°.
 
 ## Test it in this order
-Run `python scripts/ink-check.py out.jpg <pictures>`: it lays out steps 1 and 2 and measures them. Page 1 reads dark 22 %, light 8 %, brown mid-tone 16 %. InferScale's room, which looks muddy, reads 20 / 25 / **33 %**. Aim for brown mid-tone under 18 %, and the light in one place.
+Run `python scripts/ink-check.py out.jpg <pictures>`: it lays out steps 1 and 2 and measures them. Measured inside the picture's own panel (no page margin), page 1 reads dark 22 %, light 8 %, brown mid-tone 16 %. InferScale's room, which looks muddy, reads 20 / 25 / **33 %**. Aim for brown mid-tone under 18 %, and the light in one place.
 1. Shrink to 160 px wide. What is it? Where does the eye go?
 2. Squint, or turn it grey: is there one dark mass and one light?
 3. Count inks. Find anything not in the table.
@@ -55,3 +55,6 @@ The Defaults to avoid in CLAUDE.md, and: jointed cut-out people (Neel chose whol
 ## Lessons (add the exact value each time)
 - 23 Dec 2026, InferScale: people outlined at 1.5 px beside furniture with no outline reads as two artists. One line rule for everything in the frame.
 - 23 Dec 2026, page 1: forty roofs of one size and three colours read as a pattern. Join about a third of any repeated thing into one dark shape.
+- 23 Dec 2026, the Rupee: a 3D tube never becomes a hand, a shoe or a trouser leg. Draw it flat in vectors (45 units a centimetre, line 11 to 14 units), put it in the 3D world as a card and let the real lamp light it (`gloveArt`, `handArt`, `shoeArt` in public/film/).
+- Legs that end in a flat top read as rolled carpets or books on a shelf. Give everyone a back, and a hat, cap or umbrella (`back()` in rupee-shots.js). Never a face.
+- Beams of light in the air above alpha 0.1 turn the blacks olive. The pressroom went from 0.2 to 0.085.

@@ -68,3 +68,6 @@ Not a crop. Tall frames show height: wires, columns, the board and the legs are 
 
 ## Lessons (add the exact value each time)
 - Pin the coin's *screen position*, not only its world path: solve the camera so the coin stays inside the middle 60 % of the frame at both shapes.
+- A word in the world needs 0.7 s *whole* in frame. A poster at the side of a 33 degree phone lens never is: put it ahead of the lens and move it aside as you arrive, or hang it across the street.
+- The coin went missing three times without anyone noticing in the code: under the sheet it rode on (10.5 to 11.7 s), behind the camera after the vault (18.8 s), above the frame in the flip (29.8 s). Step through every 0.2 s and point at it.
+- Open on the coin alone in a 5 cm pool of light, then widen the beam: it explains itself and it is the loader.

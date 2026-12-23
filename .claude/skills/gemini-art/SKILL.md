@@ -48,3 +48,12 @@ Look at every corner at 100 %, bottom right first. If there is a visible mark, t
 Keep one line per accepted picture: file, tries, the sentence that made the difference. Newest first.
 | File | Tries | What worked |
 |---|---|---|
+| style-4-lamp (MASTER) | 4 | "everything else has gone dark, one lamp left on, its hard-edged pool under the disc and the toe" |
+| hand, counter, street, press (wide) | 1 to 2 each | text only, in the *same chat* as the master: "exactly the same drawing style as the lamp-and-shoe picture", then camera height, light, one near object, "no writing" |
+
+## Lessons (add the exact value each time)
+- 23 Dec 2026: every picture came with a visible sparkle at the lower right, so all of them are references and everything on screen is redrawn. Plan the drawing time.
+- Attaching the master each time made requests hang or fail; the same chat remembers it. One picture takes 1 to 5 minutes. On "an error" use its Try again; on "tool isn't available" send "Please try again now: generate that image."
+- A new chat starts without the image tool: choose Create image first.
+- Chrome asks where to save each download. The finished file is already in Downloads under a `.tmp` name: copy it, leave the box and the setting alone.
+- Best use: ask for the frame, put it beside your own, and list what it has that yours lacks. The press frame gave real blacks, red gears and pools of light on the paper.

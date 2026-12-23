@@ -62,3 +62,5 @@ Stills are composed, not paused frames: pick the pose with the clearest story, u
 - A test read "wrong" because its own clock slowed on a slow machine: read time from the film, never from a wait.
 
 ## Lessons (add the exact value each time)
+- A camera spring at 8 rad/s starts too late to follow something thrown back at 205 cm/s: the coin passes the lens. Use 13 and give it 12 cm of head start.
+- Dust: solid flat puffs that shrink in 0.6 s plus ink specks. Puffs that break into halftone dots looked like cobbles.

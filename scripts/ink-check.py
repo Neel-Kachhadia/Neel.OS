@@ -1,6 +1,6 @@
 """The ink-style and jury-review look at a picture: python scripts/ink-check.py out.jpg picture [picture...]
 Per picture, a row: the picture, 160 px wide, three values, blurred (where does the eye land). Prints how much of it is dark, light and
-brown-olive mid-tone. For reference: the comic film's page 1 reads dark 22 %, light 8 %, brown mid 16 %; InferScale's room 20 / 25 / 33 %."""
+brown-olive mid-tone. For reference, measured inside the panel: the comic film's page 1 reads dark 22 %, light 8 %, brown mid 16 %; InferScale's room 20 / 25 / 33 %."""
 import sys, numpy as np
 from PIL import Image, ImageOps, ImageFilter
 out, names = sys.argv[1], sys.argv[2:]; H = 300; rows = []
