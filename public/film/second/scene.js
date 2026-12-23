@@ -4,7 +4,7 @@
   const Q = root.Ink, S2 = root.Second, { Geo, M, T, S, RX, RY, RZ, PI, TAU, I4, hash, mix, clamp, inv, ease, rgb, grade } = Q, { sin, cos, max, min, abs, floor, exp } = Math, { MARK, world, slope, him } = S2;
   const G = { street: grade({ CEL: 'CEL' }, { CEL: 'TEAL', PAPER: 'SKY', STONE: 'UMBER', BAND: 'TILE', LIT: 'BRASS', DUSK: 'TILE', OX: 'TILE2', GREEN: 'INK', SKIN: 'SKIN2' }) };
   // the camera's keys, made one movement: an average over a third of a second round now
-  const camAt = (T_, ph) => { const o = new Array(8).fill(0), n = 9, sp = T_ > 32.3 && T_ < 33.25 ? 0.03 : min(0.17, max(0.02, abs(T_ - MARK.click) * 0.6)), st = S2.stretch(T_); let s = 0; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, k = 1 - u * u * 0.8, c = S2.camera(clamp(T_ + u * sp, 2, 60), ph, st); s += k; c.forEach((v, j) => { o[j] += v * k; }); } return o.map((v) => v / s); };
+  const camAt = (T_, ph) => { const o = new Array(8).fill(0), n = 9, sp = T_ > 32.3 && T_ < 33.2 ? 0.03 : T_ < 33.4 && T_ > 33 ? 0.08 : min(0.17, max(0.02, abs(T_ - MARK.click) * 0.6)), st = S2.stretch(T_); let s = 0; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, k = 1 - u * u * 0.8, c = S2.camera(clamp(T_ + u * sp, 2, 60), ph, st); s += k; c.forEach((v, j) => { o[j] += v * k; }); } return o.map((v) => v / s); };
   function scene(R, T_, env, live) { const ph = R.phone(), w = live.w ?? world(T_), o = {}; env.w = w; env.grey = live.grey; env.grade = G.street;
     const c = camAt(T_, ph); const drift = live.calm ? 0 : 0.006, frozen = T_ >= MARK.click && T_ < MARK.run;
     c[0] += drift * sin(T_ * TAU * 0.31) + (live.side || 0); c[1] += drift * 0.7 * sin(T_ * TAU * 0.47 + 1);
