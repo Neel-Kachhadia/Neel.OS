@@ -8,19 +8,19 @@ description: The checks before every git push, preview link, "done", or report t
 CLAUDE.md (Commands, Budget, Frame rates, Visible windows) wins; this is the order to do it in and the traps already met.
 
 ## 1. Before the commit
-- `git status` and `git diff --stat`: nothing unexpected, no raw art (`art/film-rupee/raw/` is ignored), no recordings, no keys, no private paths, no email or home folder. The repo is public.
+- `git status` and `git diff --stat`: nothing unexpected, no raw art (`art/*/raw/` is ignored), no recordings, no keys, no private paths, no email or home folder. The repo is public.
 - `npx tsc --noEmit`, then `npm run build` (it also checks every quoted figure against its README line).
 - Commit message: plain sentence of what changed for the visitor. **No AI co-author or "generated with" lines.** Small commits at each meaningful step. Docs only: end with `[skip ci]`.
 - Never force-push, merge or delete a branch without Neel's word.
 
 ## 2. Tests
-1. Commit and push first; CI runs everything.
+1. Commit and push first; CI runs everything. **While PROGRESS.md says CI is paused**, end every commit with `[skip ci]` and say "CI not run" in the report.
 2. Locally only the specs that changed, `--workers=1`, against the production build: `npm run build`, `npx next start -p 3100`, then `npx playwright test tests/<spec> --workers=1`. If memory is short, skip local runs and watch CI.
 3. Rebuilding while the server runs serves a mix of old and new files: stop your own server, build, start.
 4. **Read the whole summary: passed, failed, skipped, flaky.** On 22 December "75/75 passed" was reported when 5 had failed, because only the last lines were read. Use `--reporter=line` to a file and search it for `failed`.
 5. CI: `gh run watch <id>`, then every shard. One red shard is red. Known and paused: motion "a wheel tick glides" (390).
 6. Never raise a limit or skip a test to get green without saying so in the report.
-Film work touches: film.spec, rupee.spec, budget.spec, rate.spec, seo.spec.
+Film work touches: film.spec, rupee.spec, second.spec, budget.spec, rate.spec, seo.spec.
 
 ## 3. Sizes (measure, gzip or bytes on the wire)
 | What | Limit |

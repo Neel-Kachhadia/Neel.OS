@@ -5,24 +5,25 @@ description: Make, choose, cut out or compress any AI image for this site throug
 
 # Gemini art
 
-What may be AI-made is decided in CLAUDE.md (Imagery). Today: people, plus scenes, props and textures of "The Runaway Rupee" only. The coin, camera, light, shadows, dust, paper and all lettering stay code.
+What may be AI-made is decided in CLAUDE.md (Imagery): people anywhere; scenes, props and textures only in the opening film. Camera, light, shadows, rain, paper and all lettering stay code.
+A picture with **no visible mark** may be used directly in the film. One with a mark is a reference: redraw it, then run `reference-match`.
 
 ## The window
-- Only the Gemini window, tab group and tab already open in this session. No second window, never to the front. If it is gone, tell Neel before opening another.
-- Leave other tabs, chats and account settings alone. Start one new chat for the film and stay in it.
+- Only the Gemini tab this session has open. No second window, never to the front. If it is gone, tell Neel before opening another.
+- Leave other tabs, chats and account settings alone. One new chat per film, and stay in it: it remembers the style.
 - Stop and ask on any sign-in, CAPTCHA, payment or upgrade. On a usage limit: tell Neel, go on with code.
-- Upload only pictures made for this film and screenshots of the site. Download only what was generated there, into `art/film-rupee/raw/` (gitignored).
+- Upload only pictures made for this film and screenshots of the site. Keep only what was generated there, in `art/<film>/raw/` (gitignored).
 
 ## The prompt
 Six parts, in this order. Long is fine; vague is not.
 1. **What it is:** "Flat ink illustration, like a hand-inked frame of an animated feature film."
-2. **The camera:** height in centimetres, lens, where the horizon sits as a fraction of the height. "The camera lies on the floor, 5 cm up, looking level. The horizon is at 40 % of the height from the bottom."
+2. **The camera:** height in centimetres, lens, where the horizon sits as a fraction of the height. "The camera is 60 cm above the wet road, looking level. The horizon is at 40 % of the height from the bottom."
 3. **The subject:** shape, material, where it stands in the frame, where the frame cuts it. One subject.
 4. **The light:** one source, a clock direction, hard edge. "One hard light from the upper right, behind. Shadows fall towards us and to the left."
 5. **The inks:** the six to eight hexes for this shot from `ink-style`, and "no other colours, no gradients".
-6. **What not to draw:** the reject list as plain sentences, always ending "No writing, letters, numbers or signs anywhere. No coins or money."
+6. **What not to draw:** the reject list as plain sentences, always ending "No writing, letters, numbers or signs anywhere."
 
-Attach the master frame every time with: "Match the attached frame exactly: same brush line, same flat inks, same shadow shapes, same halftone. Do not copy its subject."
+If a new chat has to match an old one, attach the master frame once with: "Match the attached frame exactly: same brush line, same flat inks, same shadow shapes, same halftone. Do not copy its subject."
 
 ## Layers
 - Ask for each layer on its own, **complete**: "Draw the whole shoe and trouser leg, nothing hidden, nothing cut except by the top of the frame."
@@ -35,7 +36,7 @@ Writing of any kind · wrong fingers, toes, laces, heels · warped wheels, windo
 About five tries for one idea. Then simplify the subject, or draw it in code.
 
 ## Watermark
-Look at every corner at 100 %, bottom right first. If there is a visible mark, the picture is a **reference only**: never erase, crop, paint over or cover it, and never ship it. Redraw it (`scripts/film_kit.py` shapes, or a new vector tracing of the forms by hand). Say so in the report. Invisible provenance data is left as it is.
+Look at every corner at 100 %, bottom right first. If there is a visible mark, the picture is a **reference only**: never erase, crop, paint over or cover it, and never ship it. Redraw it by hand from looking (vectors, or a sculpted figure); never machine-trace the pixels. Say so in the report. Invisible provenance data is left as it is.
 
 ## Cutting out and compressing
 1. Key on distance from #FF00FF in Lab; feather 1 px; pull the edge colour in from 2 px inside so no pink stays.

@@ -34,7 +34,7 @@ Also from page 1: stone #D0AE6C / #B99552 / #7F6536, tiles #7C3A33 / #64302E, ev
 - Rim: one thin LAMP or LIT line on the side facing the light, broken, never all round. (A full bright halo round a person is the ring's hover light and nothing else.)
 
 ## Halftone
-- Only where light turns into shadow, inside the shadow, or in a light's glow (page 1: the evening sky's bands). Never over a whole picture, never on faces, hands or the coin's face.
+- Only where light turns into shadow, inside the shadow, or in a light's glow (page 1: the evening sky's bands). Never over a whole picture, never on faces or hands.
 - Round dots, 30°, 8 to 9 px apart at 1440, radius 0.6 to 4.2 px growing towards the dark. Colour: the neighbouring ink. Hatching instead of dots on walls and cloth, following the form, 7 px apart at −35°.
 
 ## Test it in this order
@@ -47,6 +47,8 @@ Run `python scripts/ink-check.py out.jpg <pictures>`: it lays out steps 1 and 2 
 
 ## 1950s Bombay, at ground level
 Leather chappals with a toe loop, two-tone Oxford shoes, white canvas shoes, dhoti hems, turned-up trousers with a crease, sari borders · black roadster bicycles with rod brakes, a chain case and a rear stand · basalt kerbs, cast-iron gratings, tram rails in stone setts, hand-cart wheels · brass weights, a steel-nibbed pen, red cloth ledgers, tin cash boxes, a wooden till · hand-pasted cinema bills in layers, torn edges · Art Deco and Gothic stone, cast-iron stair rails, teak doors, chequered floor tiles · green enamel lamp shades, ceiling fans, telegraph insulators.
+Monsoon: black umbrellas (one stick, eight ribs), rolled trousers, wet setts, jute sacks over the head, drips from awnings. Signs: English first, Devanagari second, painted by hand.
+Vehicles: only shapes checked against a dated source (list in STORY.md). No auto-rickshaws in south Mumbai.
 Money: "Rs.", never ₹. A coin's design is invented: no lion capital, no king's head, no real denomination.
 
 ## Never
@@ -55,7 +57,7 @@ The Defaults to avoid in CLAUDE.md, and: jointed cut-out people (Neel chose whol
 ## Lessons (add the exact value each time)
 - 23 Dec 2026, InferScale: people outlined at 1.5 px beside furniture with no outline reads as two artists. One line rule for everything in the frame.
 - 23 Dec 2026, page 1: forty roofs of one size and three colours read as a pattern. Join about a third of any repeated thing into one dark shape.
-- 23 Dec 2026, the Rupee: a 3D tube never becomes a hand, a shoe or a trouser leg. Draw it flat in vectors (45 units a centimetre, line 11 to 14 units), put it in the 3D world as a card and let the real lamp light it (`gloveArt`, `handArt`, `shoeArt` in public/film/).
-- Legs that end in a flat top read as rolled carpets or books on a shelf. Give everyone a back, and a hat, cap or umbrella (`back()` in rupee-shots.js). Never a face.
-- Beams of light in the air above alpha 0.1 turn the blacks olive. The pressroom went from 0.2 to 0.085.
+- A 3D *tube* never becomes a hand, a shoe or a trouser leg. Either draw it flat in vectors on a card (`gloveArt`, `shoeArt` in public/film/), when the camera hardly turns round it, or sculpt it as one skin (`scripts/sculpt.py`: soft-joined solids, then one mesh) when we walk past it. Separate solids that only touch look like a wooden doll.
+- Beams of light in the air above alpha 0.1 turn the blacks olive: 0.085.
 - 23 Dec 2026, from Neel: nobody may look cut in half or headless. A dark head against a black umbrella vanishes: rim at 174 cm (not 158), a SKIN neck and ears, and a PAPER cap. Sleeves need cuffs and hands. Only the edge of the frame may crop a body.
+- Faces: the crowd has them (brow, nose, moustache, a clear expression in the *pose* first). Only the Investigator's stays in shadow.
