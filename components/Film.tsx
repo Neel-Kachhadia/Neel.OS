@@ -14,15 +14,15 @@ var q=new URLSearchParams(location.search),c=q.get('tier')||t;if(/^(high|mid|lit
 var r=q.get('film')==='rupee'; // ("The Runaway Rupee", for review: plays on every visit with ?film=rupee, public/film/rupee.js)
 if((s&&!r)||location.pathname!=='/'||location.hash||q.get('film')==='0')return;
 var F=w.__film;F.over=false;F.still=matchMedia('(prefers-reduced-motion: reduce)').matches||(q.get('tier')||t)==='lite';
-w.__filmOff=function(){F.over=true;h.classList.remove('film');n.hidden=true;d.querySelectorAll('[data-film-inert]').forEach(function(e){e.inert=false;e.removeAttribute('data-film-inert')})};
+w.__filmOff=function(){F.over=true;h.classList.remove('film','film-wait');n.hidden=true;d.querySelectorAll('[data-film-inert]').forEach(function(e){e.inert=false;e.removeAttribute('data-film-inert')})};
 h.classList.add('film');n.hidden=false;if(F.still)n.classList.add('still');
 if(r){F.rupee=true;n.classList.add('rupee');n.setAttribute('aria-label','The Runaway Rupee, loading');
 // its thread starts here, before the site's own bundles: canvas, engine and first shot in one file. rupee.js joins it (and reads the mail) when it arrives
-F.lit=function(a){F.at=a;F.first=a.first-performance.timeOrigin;requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(function(){n.classList.add('on')},120)})})};
+F.lit=function(a){F.at=a;F.first=a.first-performance.timeOrigin;requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(function(){n.classList.add('on');h.classList.remove('film-wait')},120)})})};
 var v=d.createElement('canvas');if(!F.still&&v.transferControlToOffscreen&&w.Worker)try{var W=innerWidth,H=innerHeight,p=F.phone=W<H,z=h.dataset.tierChoice,l=z==='mid'||(!z&&p&&(navigator.hardwareConcurrency||8)<6),k=Math.min(devicePixelRatio||1,p?2:1.5,Math.sqrt((p?1.5e6:3.2e6)/(W*H)));
 v.width=Math.round(W*k);v.height=Math.round(H*k);v.setAttribute('aria-hidden','true');n.querySelector('.fb').appendChild(v);F.mail=[];F.port=new Worker('/film/rupee-start.js');
 F.port.onmessage=function(e){if(e.data.first){F.at=e.data.at;F.lit(e.data.at)}F.mail.push(e.data)};F.port.onerror=function(){F.mail.push({fail:'worker'})};
-var o=v.transferControlToOffscreen();F.canvas=v;F.port.postMessage({start:{canvas:o,w:v.width,h:v.height,k:p?.9:1,low:p||l,half:l,calm:false,clock:null}},[o])}catch(e){if(F.port)F.port.terminate();F.port=null;v.remove()}}
+var o=v.transferControlToOffscreen();F.canvas=v;F.port.postMessage({start:{canvas:o,w:v.width,h:v.height,k:p?.9:1,low:p||l,half:l,calm:false,clock:null}},[o]);h.classList.add('film-wait')}catch(e){if(F.port)F.port.terminate();F.port=null;v.remove()}}
 else{
 n.querySelector('.fb').appendChild(d.getElementById(matchMedia('(max-aspect-ratio: 1/1)').matches?'film-p':'film-d').content.cloneNode(true));
 F.data=fetch('/film/film.json',{priority:'high'});F.data.catch(function(){});}

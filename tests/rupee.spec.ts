@@ -10,7 +10,7 @@ const region = (page: Page) => page.getByRole('region', { name: /The Runaway Rup
 const over = (page: Page) => expect(page.locator('html')).not.toHaveClass(/film/, { timeout: 45000 });
 const how = (page: Page) => page.evaluate(() => (window as unknown as W).__film.log.how);
 // everything the live region says, in order
-const listen = (page: Page) => page.addInitScript(() => { const w = window as unknown as W; w.__said = []; document.addEventListener('DOMContentLoaded', () => { const el = document.querySelector('#film [role=status]'); if (el) new MutationObserver(() => { if (el.textContent) w.__said.push(el.textContent); }).observe(el, { childList: true, characterData: true, subtree: true }); }); });
+const listen = (page: Page) => page.addInitScript(() => { const w = window as unknown as W; w.__said = []; let last = ''; new MutationObserver(() => { const s = document.querySelector('#film [role=status]')?.textContent ?? ''; if (s && s !== last) w.__said.push(s); last = s; }).observe(document, { childList: true, characterData: true, subtree: true }); }); // (from the first moment: on a slow runner the first line is said before DOMContentLoaded)
 
 test('reduced motion: seven still pictures, the three lines said once each, then the site; and again when asked again', async ({ page }) => {
   test.setTimeout(90000);
