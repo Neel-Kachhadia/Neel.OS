@@ -1,0 +1,50 @@
+---
+name: gemini-art
+description: Make, choose, cut out or compress any AI image for this site through Neel's Gemini window - style frames, key frames, scene layers, props, textures, hands, shoes, people. Use it for every image prompt, before touching the Gemini tab, when an image has to match others, and when deciding whether to accept, retry or redraw a picture.
+---
+
+# Gemini art
+
+What may be AI-made is decided in CLAUDE.md (Imagery). Today: people, plus scenes, props and textures of "The Runaway Rupee" only. The coin, camera, light, shadows, dust, paper and all lettering stay code.
+
+## The window
+- Only the Gemini window, tab group and tab already open in this session. No second window, never to the front. If it is gone, tell Neel before opening another.
+- Leave other tabs, chats and account settings alone. Start one new chat for the film and stay in it.
+- Stop and ask on any sign-in, CAPTCHA, payment or upgrade. On a usage limit: tell Neel, go on with code.
+- Upload only pictures made for this film and screenshots of the site. Download only what was generated there, into `art/film-rupee/raw/` (gitignored).
+
+## The prompt
+Six parts, in this order. Long is fine; vague is not.
+1. **What it is:** "Flat ink illustration, like a hand-inked frame of an animated feature film."
+2. **The camera:** height in centimetres, lens, where the horizon sits as a fraction of the height. "The camera lies on the floor, 5 cm up, looking level. The horizon is at 40 % of the height from the bottom."
+3. **The subject:** shape, material, where it stands in the frame, where the frame cuts it. One subject.
+4. **The light:** one source, a clock direction, hard edge. "One hard light from the upper right, behind. Shadows fall towards us and to the left."
+5. **The inks:** the six to eight hexes for this shot from `ink-style`, and "no other colours, no gradients".
+6. **What not to draw:** the reject list as plain sentences, always ending "No writing, letters, numbers or signs anywhere. No coins or money."
+
+Attach the master frame every time with: "Match the attached frame exactly: same brush line, same flat inks, same shadow shapes, same halftone. Do not copy its subject."
+
+## Layers
+- Ask for each layer on its own, **complete**: "Draw the whole shoe and trouser leg, nothing hidden, nothing cut except by the top of the frame."
+- Background "one plain flat magenta #FF00FF, no shadow on it, no floor line". Magenta appears nowhere in the palette, so it keys cleanly. White backgrounds leave the white edges Neel rejects.
+- Far background, middle, floor, dark foreground: same sentence for camera height, horizon and light in all four. Floors are asked for from straight above, evenly lit, so code can lay them in perspective.
+- No shadows cast by a layer: code casts them.
+
+## Reject, don't repair
+Writing of any kind · wrong fingers, toes, laces, heels · warped wheels, windows, columns · anything after the 1960s · logos, real currency · white or magenta fringe · soft gradients, glow, 3D render look, photo texture · a light from another side · a horizon off by more than 3 %.
+About five tries for one idea. Then simplify the subject, or draw it in code.
+
+## Watermark
+Look at every corner at 100 %, bottom right first. If there is a visible mark, the picture is a **reference only**: never erase, crop, paint over or cover it, and never ship it. Redraw it (`scripts/film_kit.py` shapes, or a new vector tracing of the forms by hand). Say so in the report. Invisible provenance data is left as it is.
+
+## Cutting out and compressing
+1. Key on distance from #FF00FF in Lab; feather 1 px; pull the edge colour in from 2 px inside so no pink stays.
+2. Look at the cut on ink **and** on paper at 200 %.
+3. Trim to the subject, note the box and the scale in centimetres.
+4. AVIF (Pillow, quality 50 to 62) with WebP only if AVIF fails; wide at most 1920 px, phone at most 1080 px. Flat ink compresses well: over 120 KB means there is texture in it that shouldn't be.
+5. Look at the compressed file, not the source, before accepting.
+
+## Log
+Keep one line per accepted picture: file, tries, the sentence that made the difference. Newest first.
+| File | Tries | What worked |
+|---|---|---|
