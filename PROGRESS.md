@@ -1,5 +1,54 @@
 # PROGRESS
 
+## Checkpoint — 23 Dec 2026, evening: "10:31", Stage 1 plays on the site (branch `film-second`; STOP for Neel's review; not merged)
+`?film=second` plays it from the hanging drop to the hero, on every such visit. Without it nothing changed: the comic on a first visit, the plain hero after. Rooms not touched.
+
+**Done, in Neel's order**
+| Asked | Now |
+|---|---|
+| 1 Payoff | one flying shot, each rescue about a second and close: bicycle past the lens · feet on the stairs, the bus coming down a notch for each man · LIMIT, the taxi's nose dips · the short train over the bridge · the tram's lamps out · in behind the cart for the last miss, unchanged |
+| 2 Freeze | low between the vehicles, two full seconds of nobody moving, then his shoes |
+| 3 His moves | face or side, with hand, object and result in one picture; the signal arms, trains and lever together; the pole's spark dies. One back view is left (h2) |
+| 4 Turns | nothing between 14 and 43 s passes 6 frame heights a second, except through the watch glass |
+| 5 The look | lamp from below, two eyes, cheek and jaw, fingers round the watch, he leans in |
+| 6 Rain | thin streaks; when frozen, small round lenses that keep off the subject |
+| 7 Frame | 2:1 on desktop, about 3.5 % bars on phones; he still steps over the edge |
+| 8 The city | 34 groups of walkers, cycles, hand carts, umbrellas; a street dog |
+| Missing parts | drop, words in rain, cracked watch and 2026, "Hold it" with its three endings, hoarding under a wet cloth with the last stroke, the rupee onto the hero's clock, Skip, "Watch the film", a second visit (sun through rain, "You came back.", the lost hat on the dog), twelve still pictures for reduced motion |
+
+**Checks**
+- `node scripts/second-map.mjs clash`: clear. Camera 2 m sideways at five moments with the real people: everything turns like a solid (by eye).
+- tests/second.spec.ts: 12 of 12 on both sizes, one worker, production build. tests/budget.spec.ts (desktop): 5 of 5. The comic's, the Rupee's and the search-engine tests, desktop: 27 of 27. **The full suite has not run**: CI is paused ([skip ci]).
+- Played on the real page: held (mouse, finger, Space), let go early, never pressed, held for ever, pressed long before he asks, Skip, coming back. All end on the hero.
+- fresh-eyes, four rounds, unedited: `art/film-second/FRESH-EYES-1.md` to `-4.md`. (In 1 and 2 only a private folder path was taken out.) **None was truly cold:** agents started in this repo are given CLAUDE.md and the last commit messages; each said so.
+- jury-review: used as the method (strips, five weakest, fix, again). No scores given, as Neel asked.
+
+**Measured** (this laptop, RTX 4060, no window, production build on this machine; not a real phone)
+| | |
+|---|---|
+| The hanging drop on screen | 0.3 to 0.8 s; phone size, processor slowed 4 times, 4G: 1.4 to 1.7 s |
+| It starts to fall (the film is ready) | 1.6 to 3.7 s, slower when the graphics card starts cold; the slowed phone 7.6 s, once, before the last changes |
+| Skip can be pressed | 0.2 to 0.8 s; slowed phone 1.9 s |
+| Frame rate, whole film | 60 a second at 1440 x 900 and at phone size (median 16.7 ms, 95 of 100 frames within 16.8; worst 33 ms in the last run, 67 ms once with a recording being rendered alongside); no step down |
+| Length | 58.4 s of film, plus up to 2 s if the visitor never presses |
+| Sizes | start 3.6 KB + drop 44 KB; then the film 60.3 KB, its people 1,812 KB, portrait 29 KB; twelve stills 700 KB (672 KB phone) |
+| The site's first load | 175.7 KB gzip (limit 190) |
+
+**Known faults, worst first**
+1. **The umbrella is understood only afterwards** (three viewers in a row): at the time it looks like kindness to the soaked man. All six rescues can now be explained, but not all on the first watch. The tram's pole is the second weakest ("fixing it or breaking it?"). The trains never look in danger.
+2. **Nobody can tell that his watch stopped time** (three of four said so): the freeze comes first, the watch 3 s later.
+3. "Hold it": viewers of the recording didn't know what to hold. On the site a small line now says "Press and hold"; no viewer has seen that version.
+4. At 14 s his back fills the frame for a moment: thin waist, one arm short. The payoffs come 15 to 25 s after the moves.
+5. People in the middle distance repeat (umbrellas, raised hands) or are stiff; the man with the spectacles has square shoulders; the crowd on the bus step is a heap of limbs. Tram and bus wheels are plain discs. The shadow on his cheek reads as a beard in profile (two viewers) or a burn (one); mended on the hoarding only.
+6. The watch breaking, 2026, the pavement and the dog come within two seconds; 2026 is easy to miss.
+7. Under the bridge the walls are still bare. Between 6 and 9 s not much is at stake.
+8. The hero's clock is painted at about ten to four, so the hands jump as the rupee (10.31) lands on it. Not changed: the hero is not part of this stage.
+9. Not tried on a real phone, on a weak machine, or in Safari or Firefox. The numbers are from this laptop, some with its processor slowed four times.
+10. Gemini's window was not in this session: no new references. Period details still not confirmed (STORY.md).
+
+**What Neel decides:** the look of the film; whether the hero's clock should read 10.31; all words (COPY_REVIEW.md, "10:31", [DRAFT]); then the final film, the paused CI, InferScale.
+Preview (Vercel sign-in needed): the newest `film-second` deployment, `/?film=second`.
+
 ## Checkpoint — 23 Dec 2026, afternoon
 Stopped on Neel's instruction in the middle of Stage 1 of "10:31", branch `film-second`. Nothing merged. Only verified facts; "not checked" where not. The brief, in full: [art/film-second/BRIEF.md](art/film-second/BRIEF.md).
 

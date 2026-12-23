@@ -4,7 +4,7 @@
 - I am not a fully blank viewer. The project's instructions were loaded into my context before I started, so I already knew it is a Bombay detective portfolio and knew some of the names. I answered from the pictures and marked guesses. For a truly naive reading, use someone without that file.
 - These are stills, so I can't judge sound or smoothness.
 
-I opened only the look1 folder. I saved a few enlarged crops to `C:\Users\Neel\AppData\Local\Temp\claude\s\352204878902\scratchpad\look1_zoom`, to check details. Plain numbers are the a-sheets.
+I opened only the look1 folder. I saved a few enlarged crops to `[scratch folder]`, to check details. Plain numbers are the a-sheets.
 
 ## 1. What happens
 - **Before the freeze:** We swoop down over a wet old Indian street ("Dalal Street"). A fruit cart crosses, then we follow a postman on a bicycle (1–6). A dog and a kid stand on tram rails (7, d3). A tram comes out from under a railway bridge, and a red double-decker comes from the right, tipping over. They are about to meet, with the cyclist beside them (15–17).

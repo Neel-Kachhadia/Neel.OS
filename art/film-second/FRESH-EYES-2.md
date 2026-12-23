@@ -3,7 +3,7 @@
 **Before you use this**
 - I'm not a fully blank viewer. Your project notes (CLAUDE.md) loaded into my context before I saw any picture, so I already knew the site's name, the project names and that there is a detective. I answered from the pictures and marked guesses. For a truly cold read, use someone without those notes.
 - I saw stills, mostly about 640 px wide, plus six larger ones. I can't judge real speed, so "bored" means "the pictures stop telling me anything new".
-- I opened only the `look` folder. I saved enlarged crops of those same frames in `C:\Users\Neel\AppData\Local\Temp\claude\s\352204878902\scratchpad\look_crops`.
+- I opened only the `look` folder. I saved enlarged crops of those same frames in `[scratch folder]`.
 
 ## 1. What happens
 - **1–5:** A raindrop hangs from a wire with an upside-down street inside it. It falls.
