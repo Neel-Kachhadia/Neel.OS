@@ -8,26 +8,44 @@ description: The Investigator, hero of the site - his model sheet, silhouette, p
 He is the hero of the whole site and the visitor is his partner. STORY.md has his rules. `ink-style` says how he is inked.
 
 ## Who he is
-Never named, never explained. Calm when everything else is not. Dry: the joke is in what he does, never in a face he pulls. Kind to people who will never know. He is not Neel's likeness. No weapon, no cigarette, no badge.
+**He is 20, and he is drawn from Neel** (Neel, 23 Dec 2026; replaces the older man in shadow). Someone who knows Neel should smile and recognise him; a stranger just sees a great character. A confident ink drawing: not a traced photo, not a caricature. Never thinner, sharper, older or lighter-skinned "to look heroic".
+Never named, never explained. Bright, curious, a little tired, like someone who stays up solving things. Confident with problems, shy with people. Quick and precise, a bit clumsy when he runs. Kind to people who will never know. Never a hardened detective, a superhero or a comic sidekick. No weapon, no cigarette, no badge.
+The photos are in `art/film-second/ref/him/`: **out of git, off the site**, uploaded only to Neel's Gemini window and only for his model sheet. Nothing is sculpted before Neel has chosen one of the three faces.
 
 ## Model sheet (metres; he is 1.80 without the hat)
 | Part | Value |
 |---|---|
 | Heads tall | 7.6; shoulders 0.50 wide, a little sloped |
-| Hat | fedora, crown 0.13 high pinched at the front, brim 0.062, dipped 8 degrees over the left eye; oxblood band |
-| Coat | to 0.38 above the ground, belt tied not buckled, collar up at the back, one deep fold from belt to hem each side, flares when he turns |
-| Colours | coat TEAL in light and DEEP in shadow; hat UMBER / INK; band OX; gloves UMBER; shoes BLACK with an OX welt; shirt a sliver of PAPER; no other light colour on him |
-| Face | in shadow always. Two small points of LAMP for eyes, 9 mm, 64 mm apart. They narrow, widen, look; nothing else of the face shows. Jaw and nose only as an edge against light |
+| Hat | fedora, a size too big, sitting low; crown 0.13 high pinched at the front, brim 0.062; **oxblood band, his signature colour**. He pushes it back to see |
+| Hair | thick, untidy, black, the fringe falling to one side out from under the hat |
+| Glasses | a real 1950s browline shape: dark top edge, thin lower rims |
+| Coat | to 0.38 above the ground, belt tied not buckled, collar up at the back, **a little too big: sleeves past the wrist, shoulders not quite filled**. It was clearly someone else's once; never explain it. One deep fold from belt to hem each side, flares when he turns |
+| Colours | coat TEAL in light and DEEP in shadow; hat UMBER / INK; band OX; gloves UMBER; shoes BLACK with an OX welt; white shirt (PAPER), sleeves rolled under the coat, a pen in the pocket; **dark tie, loose** (not red); red ledger |
+| Face | soft, rounded, smooth, clean-shaven; full brows, calm eyes, a slight closed smile; Neel's natural build and skin tone. Shadow hides it at first. We see it properly for the first time when he looks up at the cyclist (THE WALK): that is a story moment, give it time |
 | Left hand | the watch: brass, 5 cm, on a chain from the second button |
 | Right hand | the lamp: brass hand lamp, round lens 7 cm, ring handle on top |
 | Inside left pocket | the ledger: red cloth, 11 x 17 cm, a pencil in its spine |
 
 **Silhouette test:** fill him flat black at 60 px high. Hat brim, collar and coat hem must all show, and the action must be readable. If an arm is lost against the body, move the arm or turn him.
 
+## The glasses act
+- Far away or in shadow: **two small lens glints under the brim**, everywhere. They replace the old "eye lights".
+- Close: his eyes, clearly, through the lenses. A reflection never hides an important expression.
+- At the click the ring and the freezing city are reflected in them. Rain gathers on them; he wipes them with his tie once, in THE WALK, before he sees the cyclist's face clearly.
+- When he runs they slip, and he pushes them up with one finger: his habit, once in the film, later once in each room.
+- When the watch cracks, one lens gets a small crack. On the hoarding it is mended with a tiny piece of tape.
+- He sets the other man's lost spectacles straight gently, like someone who knows.
+
+## What the minute costs
+Each move ages him a little and we must see it: tired, then hollow under the eyes, then one streak of grey in the dark hair. By the failure he could pass for 35. When the visitor holds, the years go back and he is 20 again, except **the one grey streak, which stays for good** (on the hoarding too). In MORNING, from behind, a few grey hairs already show under the hat: he has done this before.
+
+## Small human touches
+Blows rain off the watch · half smiles when a fix works · out of breath after the run · the coat drags behind him.
+
 ## Pose rules
 - Start from the line of action: one curve from the hat to the standing foot. Straight only when he is waiting.
 - Three quarters or side on for doing, from behind for looking with us, straight to the lens **only** when he speaks to the visitor. That look is the film's most valuable shot: once per film, once per room at most.
-- He is economical: one hand works, the other holds the watch or the hat. Never both arms out.
+- Quick and light, never heavy or heroic. He is economical: one hand works, the other holds the watch or the hat. Never both arms out.
 - He touches things with two or three fingers, as if they might wake.
 
 ## Walk (all by world distance, so feet never slide)

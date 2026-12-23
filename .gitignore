@@ -51,3 +51,6 @@ mockups/best-tram-*.png
 mockups/tmp/
 __pycache__/
 public/film/second/made/
+
+# The photos the Investigator is drawn from: private, never in git or on the site
+art/film-second/ref/

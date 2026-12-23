@@ -3,35 +3,69 @@
 The whole site is one movie. **The Investigator** is its hero, and the visitor is his partner. All words here are [DRAFT] (COPY_REVIEW.md).
 
 ## Him
-Never named. Face in shadow, two small points of light for eyes. Fedora, long coat, pocket watch, hand lamp, red ledger. Calm, dry, kind to people who will never know he helped.
-**His rules.** (1) Time stops only when he clicks the watch, and only for one minute. (2) He changes one small thing at a time, never pushes anything big. (3) He never explains. (4) He never takes credit; he writes it in the ledger. (5) What he moves was always the real reason. (6) Only the visitor can see him.
+Twenty years old, never named, drawn from Neel: untidy black hair, browline glasses, a hat and a long teal coat a little too big for him. They were someone else's once; never explained. Bright, curious, a little tired; confident with problems, shy with people. Pocket watch, hand lamp, red ledger, red hat band. From far away: two small lens glints under the brim.
 
-## The opening: "10:31" (58.4 s of film, one continuous shot, `?film=second`; the wait for the visitor is not counted)
-| Time | Part | What we know at the end of it |
-|---|---|---|
-| 0-3 | **The drop.** Bombay upside down in a hanging raindrop: the picture that is there while the film loads. When the film is ready, it falls. | It is raining, and something is about to happen. |
-| 3-11 | **The rush.** Low and fast up the street: cart, bicycle, bus, taxi, tram, trains, the painter on his hoarding, 10:31 on the clock. | Six things are about to go wrong at one crossing. |
-| 11-14 | **Click.** Everything stops an inch from impact. His shoes. The watch: one minute. | He stopped it. |
-| 14-34 | **Five small moves**, his lamp showing the fault inside each. | What was really wrong. |
-| 34-43 | **It fails.** The watch cracks, a glimpse of 2026, the cart too far away. He looks at us. "You're not frozen. Hold it." | We are in this too. |
-| 43-51 | **The payoff**, one chain. | Every move was the reason. |
-| 51-60 | **The title.** "Nobody noticed." Six ticks. "Except you." The wet cloth falls from the hoarding; the painter makes the one stroke that was missing. The rupee, to us: its dial at 10.31 becomes the hero's clock. | Whose site this is. |
+**The heart.** His watch doesn't stop time, it **borrows** it, and he pays with his own life: one minute each time. When he has nothing left, he asks the visitor for theirs. At the end he pays them back.
+
+**His rules.** (1) Time stops only when he presses the watch, and only for one minute: a real one, 60 seconds from the click to the restart. (2) Every minute is written in the ledger. (3) He changes one small thing at a time, never pushes anything big. (4) What he moves was always the real reason. (5) He never explains and never takes credit. (6) Only the visitor can see him.
+
+**What it costs, seen on him.** Each move makes him a little older: tired, hollow under the eyes, one streak of grey. By the failure he could pass for 35. While the visitor holds, the years go back; the one grey streak stays for good, on the hoarding too. In MORNING, from behind, a few grey hairs already show: he has done this before.
+
+## The opening: "10:31" (about 108 s of film, one continuous shot, `?film=second`; the wait for the visitor is not counted)
+The full brief is `art/film-second/BRIEF.md`; the exact times are `MARK` in `public/film/second/map.js`.
+| Time | Part | Feeling | What we know at the end of it |
+|---|---|---|---|
+| 0-2 | **The drop.** Bombay upside down in a hanging raindrop; the picture that is there while the film loads. It falls. The whole film happens while this one drop falls. | curiosity | It is raining. |
+| 2-13 | **Morning.** The seller sets a mango on top; the telegraph man tucks a letter in his coat; the conductor hooks a chain; the taxi driver rubs his eyes; a clerk's umbrella blows into a lane; a painter mixes red; a man from behind shuts a red ledger: "1 minute, borrowed", many times. | affection | Who they are. Every later fault starts here. |
+| 13-21 | **The rush.** Bus, taxi, trains, tram, cart, and three frightened faces. One man isn't running. The watch opens; he breathes in and presses. | dread | It is all about to happen at once, and he is about to do something. |
+| 21-25 | **The click.** A ring runs out from the watch, seen only by what it stops: drops, a splash, a spark, spokes, the bus, a pigeon, the cyclist's eye. The black bars go. Stillness. One footstep. | shock | He stopped it, and it cost him something. |
+| 25-33 | **The walk.** He touches one drop, the first one; wipes his glasses; sees the cyclist's frightened face; we see his, and how young he is. | wonder | He will help. |
+| 33-60 | **Five moves**, about 5 s each. He looks, his lamp shows it, his hand acts, it settles. | fascination | What was really wrong. |
+| 61-70 | **It fails.** The watch cracks, and a lens; through it, 2026. The cart is too far away. "I'm out of time." "Lend me yours." His palm on the glass. | worry, then trust | He has nothing left. He needs ours. |
+| 70-81 | **The last move.** He runs, slips, moves one mango. "Now." Exactly 60 s. | urgency | We did it together. |
+| 81-93 | **The payoff.** One flight, each rescue close, with the person's face. | exhilaration | Every move was the reason. |
+| 93-98 | **After.** The letter dry, the umbrella in the clerk's hand, the driver patting his meter, the seller biting a mango. Behind them he walks away. | relief | Nobody knows. |
+| 98-110 | **The end.** "Nobody noticed." The ledger: "1 minute, borrowed from you": paid. "Except you." The cloth falls, the last stroke, the title for 3 s. He flicks us a coin: ONE MINUTE. The first drop lands on it; the ripple is the hero. | pride | Whose site this is, and that he paid us back. |
 
 ### Setup and payoff
-He goes round the crossing once, clockwise, so nobody loses their way (your list had the bus second; from the lane it is the farthest point, and a zigzag hid where things were). The payoff keeps your order.
+He goes round the crossing once, clockwise, so nobody loses their way (your list had the bus second; from the lane it is the farthest point, and a zigzag hid where things were). The payoff keeps Neel's order.
 | # | Vehicle, project | What we see is wrong | The lamp shows | His move | Payoff |
 |---|---|---|---|---|---|
-| 1 | Telegraph man's bicycle, **ARTC** | He is under the falling bus. The one way out, a side lane, is blocked by a fallen umbrella | the lane behind it is empty | lifts the umbrella away and holds it over a soaked clerk | he swerves into the open lane |
-| 2 | Taxi, **KavachPay** | Racing in, driver asleep at the pedal, meter running | the meter's wheels, and a stop pin nobody reached | turns the meter up to its limit | it clicks to LIMIT and the taxi stops dead |
+| 1 | Telegraph man's bicycle, **ARTC** | He is under the falling bus. The one way out, a side lane, is shut by the clerk's umbrella (it blew there in MORNING). His front wheel points straight at it | the lane behind it is long and empty | lifts the umbrella away, back into the clerk's hand | he swerves into the open lane |
+| 2 | Taxi, **KavachPay** | Racing in, driver worn out, arms locked on the wheel, meter running | the meter's wheels, and a stop pin nobody reached | turns the meter up to its limit | it clicks to LIMIT and the taxi stops dead |
 | 3 | Two trains, one bridge, **InferScale** | The long goods train has the signal; the short one is alongside | the wire from lever to signal | pulls the lever: long waits, short goes | the short train is across and gone |
 | 4 | Tram, **BharatTerminal** | Its feed is failing: sparks at the wire, lamps flickering, still being driven | the broken current in the pole | lifts the pole off the wire | lights out; it rolls to rest an inch away. No feed, no guess |
 | 5 | Double-decker, **FleetRight** | Packed below, nobody above, tipping | the bent springs under the full side | unhooks the chain across the stairs | people climb, and the bus comes down a notch for each one, until it is level |
 | 6 | Mango cart, **NeuroFin** | All the mangoes in one basket; it leans and runs away | three baskets, one overfull | moves one mango to the right basket | runs straight through the middle of it all |
 
-On the way: he slides a man's lost spectacles from forehead to nose, puts a dropped membership card back in its owner's pocket, and leans in to hear two frozen brokers gossip.
+One joke: he slides a man's lost spectacles from forehead to nose, and checks they're straight, gently, like someone who knows.
 
-**The visitor.** Drops near the cursor move from the click on. Held (mouse, finger or Space): time holds, he runs. Not pressed in 2 s: he jams the watch with a rupee and only just makes it. Let go early: time slips, he still makes it. Nobody can fail, and Skip is there throughout.
-**Coming back.** The next time, the rain says "You came back. Hold it.", the sun comes through it, and the hat the wind took last time is on the street dog.
+**The visitor.** Drops near the cursor move from the click on. He asks for the visitor's minute: mouse, finger or Space. Held: warm light runs from the cursor into the watch, his years go back, the city stays still. Not pressed in 4 s: he spends the last of his own and only just makes it. Let go early: time slips, he still makes it. Nobody can fail, and Skip is there throughout.
+**Coming back.** "You came back." then "Lend me yours.", sunlight through the rain, and a different joke (the hat the wind took last time is on the street dog).
+
+### Sound cues (not built; optional, off by default, only for the film; built after the pictures are approved)
+| When | Cue |
+|---|---|
+| 0 | One drip, very close. Then the drop's own silence as it falls |
+| 2 | Light rain; a street at half past ten: cycle bells, a kettle, a cloth on a mango, far voices |
+| 6.8 | The chain's hook: one small iron click (it comes back at 58) |
+| 12.6 | A ledger shut |
+| 13 | Heavier rain. Engine, tyres, train wheels and the tram's bell pile up, each a little louder and faster |
+| 20 | It all sinks under one breath in |
+| 21 | **The click.** Every sound stops one by one as the ring passes it |
+| 24.3 | Total silence |
+| 25 | One footstep on wet stone |
+| 28 | A drop rolling on leather |
+| 33 | Only his steps and his heartbeat, a little slower after each move; each move has its own one sound (cloth, ratchet, lever, spark dying, chain) |
+| 61.9 | Glass cracking; for 0.8 s the sound of the same street in 2026 |
+| 68.9 | The visitor's hold: a low warm note that lasts exactly as long as they do; the heartbeat steadies |
+| 70 | Shoes running, coat, breath. A mango set down |
+| 81 | **Everything back at once**, from the watch outwards |
+| 83-93 | Bicycle bell; feet on stairs, springs; meter, brakes; train over iron; the tram's hum dying; cart wheels |
+| 97 | Rain thinning. A pencil on paper |
+| 103 | Wet cloth falling. One brush stroke |
+| 109 | A coin spinning; the last drop landing on it |
+No music unless Neel asks. Only sounds made in code, or recordings we have clear rights to.
 
 ### The junction
 ![Before and after](art/film-second/junction.jpg)
@@ -54,4 +88,4 @@ No auto-rickshaws. No real operator's name or badge on anything.
 Each room opens on the thing he touched. ARTC: the message that found another way. InferScale: the short one first. FleetRight: how many rooms are just enough. KavachPay: the limit that held. BharatTerminal: the empty row nobody guessed at. NeuroFin: where each rupee went. In each he is met once, and helps once.
 
 ## The finale
-Case closed: the same junction in the evening, dry, the hoarding lit. He shuts the ledger with one line left blank, and it is the visitor's: the poster their visit made. He clicks the watch, and this time he is the one who stays still.
+Case closed: the same junction in the evening, dry, the hoarding lit. He shuts the ledger with one line left blank, and it is the visitor's: the poster their visit made. He presses the watch, and this time he is the one who stays still.
