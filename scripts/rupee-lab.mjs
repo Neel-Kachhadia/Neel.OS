@@ -1,0 +1,25 @@
+// The Runaway Rupee, looked at without a window (headless Chrome on the real GPU), stepping the film's own clock.
+//   node scripts/rupee-lab.mjs sheet out.jpg 1440 0 32 0.5    contact sheet: width (1440 or 390), from, to, step
+//   node scripts/rupee-lab.mjs at outdir 1440 0.3 23.4 ...    single frames, full size
+//   node scripts/rupee-lab.mjs film out.mp4 1440 [from to]    the film at 60 frames a second (needs ffmpeg)
+//   node scripts/rupee-lab.mjs time 1440                      how long a frame takes to draw, per second of film
+import { chromium } from '@playwright/test';
+import { createServer } from 'node:http';
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { spawn, execFileSync } from 'node:child_process';
+import { extname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('../', import.meta.url)), [cmd, ...a] = process.argv.slice(2), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.avif': 'image/avif' };
+const srv = createServer(async (q, r) => { try { const p = decodeURIComponent(q.url.split('?')[0]).replace('/film-lab/', ''); if (p.includes('..')) throw 0; const b = await readFile(join(root, p)); r.writeHead(200, { 'content-type': MIME[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0); const port = srv.address().port;
+const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+async function open(w, scale = 1) { const h = +w === 390 ? 844 : 900, k = +w === 390 ? 2 : 1, p = await browser.newPage({ viewport: { width: 1440, height: 900 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => m.type() !== 'error' && console.log(m.text())); await p.goto(`http://localhost:${port}/film-lab/mockups/film/lab.html`); const g = await p.evaluate(([w, h, s]) => start(w, h, s), [w * k, h * k, scale]); if (!/NVIDIA|AMD|Intel/.test(g)) console.log('NOT the real GPU:', g); return p; }
+const shot = async (p, t, type, q) => Buffer.from(await p.evaluate(([t, ty, q]) => window.shot(t, {}, ty, q), [t, type, q]), 'base64');
+if (cmd === 'at') { const [dir, w, ...ts] = a; await mkdir(dir, { recursive: true }); const p = await open(+w, +(process.env.SCALE || 1.5)); for (const t of ts) await writeFile(join(dir, `${w}-${(+t).toFixed(2)}.jpg`), await shot(p, +t)); }
+if (cmd === 'sheet') { const [out, w, f, t, st] = a, p = await open(+w), dir = join(tmpdir(), 'rupee-sheet-' + process.pid); await mkdir(dir, { recursive: true }); let n = 0; for (let x = +f; x <= +t + 1e-6; x += +st) await writeFile(join(dir, `${String(n++).padStart(4, '0')}.jpg`), await shot(p, x));
+  execFileSync('python', ['-c', `import sys,glob\nfrom PIL import Image,ImageDraw\nd,o,w,f,s=sys.argv[1:6]\nF=sorted(glob.glob(d+'/*.jpg'));tall=w=='390';tw=230 if tall else 480;im=[Image.open(x) for x in F];th=round(tw*im[0].height/im[0].width);c=8 if tall else 4\nS=Image.new('RGB',(c*(tw+6),-(-len(F)//c)*(th+6)))\nfor i,x in enumerate(im):\n  y=x.resize((tw,th));ImageDraw.Draw(y).text((6,4),'%.2f'%(float(f)+i*float(s)),fill='white',stroke_width=2,stroke_fill='black');S.paste(y,(i%c*(tw+6),i//c*(th+6)))\nS.save(o,quality=86)`, dir, out, w, f, st]); await rm(dir, { recursive: true }); }
+if (cmd === 'film') { const [out, w, f = 0, t = 32] = a, N = 4, tot = Math.round((t - f) * 60), part = Math.ceil(tot / N), files = []; // four pages side by side, each a quarter of it
+  await Promise.all(Array.from({ length: N }, async (_, k) => { const p = await open(+w, 1.25), o = `${out}.${k}.mp4`; files[k] = o; const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', '60', '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', o], { stdio: ['pipe', 'inherit', 'inherit'] }); for (let i = k * part; i < Math.min(tot, (k + 1) * part); i++) if (!ff.stdin.write(await shot(p, +f + i / 60, 'image/jpeg', 0.95))) await new Promise((r) => ff.stdin.once('drain', r)); ff.stdin.end(); await new Promise((r) => ff.on('close', r)); await p.close(); }));
+  await writeFile(out + '.txt', files.map((x) => `file '${x.replace(/\\/g, '/').split('/').pop()}'`).join('\n')); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', out + '.txt', '-c', 'copy', out]); for (const x of [...files, out + '.txt']) await rm(x); }
+if (cmd === 'time') { const p = await open(+a[0], +(process.env.SCALE || 1)); console.log(await p.evaluate(() => { const px = new Uint8Array(4), g = film.gl, o = []; film.frame(1); for (let s = 0; s < 32; s++) { const v = []; for (let i = 0; i < 12; i++) { const t0 = performance.now(); film.frame(s + i / 12); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); v.push(performance.now() - t0); } v.sort((a, b) => a - b); o.push(`${s}: ${v[6].toFixed(1)} / ${v[11].toFixed(1)}`); } return 'ms a frame, median / worst\n' + o.join('\n'); })); }
+await browser.close(); srv.close();
