@@ -19,7 +19,7 @@ w.__filmOff=function(){F.over=true;h.classList.remove('film','film-wait');n.hidd
 h.classList.add('film');n.hidden=false;if(F.still)n.classList.add('still');
 if(x){F.second=true;try{F.again=!!localStorage.getItem('seen-1031')}catch(e){}n.classList.add('second');n.setAttribute('aria-label','10:31, a film of one minute, loading');
 // the hanging drop, a picture, is on screen before any of the film's code is here (page.js then fetches the film, and draws the same drop, alive, over it)
-n.querySelector('.fb').innerHTML=F.still?'':'<div class="drop"><svg viewBox="-1.5 0 3 1" aria-hidden="true">'+d.getElementById('film-w').innerHTML+'</svg><img alt="" fetchpriority="high" src="/film/second/drop'+(innerWidth<innerHeight?'-p':'')+'.avif"></div>'}
+n.querySelector('.fb').innerHTML=F.still?'':'<div class="drop"><svg viewBox="-1.5 0 3 1" aria-hidden="true">'+d.getElementById('film-w').innerHTML+'</svg><img alt="" fetchpriority="high" src="/film/second/drop'+(F.again?'-b':'')+(innerWidth<innerHeight?'-p':'')+'.avif"></div>'}
 else if(r){F.rupee=true;n.classList.add('rupee');n.setAttribute('aria-label','The Runaway Rupee, loading');
 // its thread starts here, before the site's own bundles: canvas, engine and first shot in one file. rupee.js joins it (and reads the mail) when it arrives
 F.lit=function(a){F.at=a;F.first=a.first-performance.timeOrigin;requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(function(){n.classList.add('on');h.classList.remove('film-wait')},120)})})};

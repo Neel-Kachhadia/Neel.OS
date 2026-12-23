@@ -5,6 +5,7 @@ import { Painting } from './Painting';
 import { Segs } from './Segs';
 import { IntroLife } from './IntroLife';
 import { HeroTickets } from './Site';
+import { WatchFilm } from './WatchFilm';
 
 const ALT = 'Painted film poster: Dalal Street at dusk, an Art Deco exchange tower with a clock, a tram and people heading home.';
 
@@ -21,6 +22,8 @@ function Billing({ where }: { where: 'col' | 'after' }) {
     </div>
   );
 }
+
+
 
 export function Intro({ m }: { m: Manifest }) {
   return (
@@ -51,6 +54,7 @@ export function Intro({ m }: { m: Manifest }) {
       </div>
       {/* on a phone the stage is one screen and the title and tickets fill it: the same block follows it, the column's copy hidden */}
       <Billing where="after" />
+      <WatchFilm />
     </section>
   );
 }
