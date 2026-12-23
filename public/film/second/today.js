@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const Q = root.Ink, S2 = root.Second, { Geo, M, T, S, RX, RY, RZ, PI, TAU, I4, sub, unit, cross, hash, mix, clamp, ease, sheet, stroke, line, seed, rr, col, grade } = Q, { sin, cos, max, min, abs, floor, tan } = Math, { MARK: K, slope } = S2;
-  const box = (g, x, y, z, w, h, d, k, top) => g.box(x, y, z, x + w, y + h, z + d, k, top), A = K.crack + 0.42, B = K.crack + 0.62, C = K.crack + 0.975; // the first line; the pieces fall out; it is over
+  const box = (g, x, y, z, w, h, d, k, top) => g.box(x, y, z, x + w, y + h, z + d, k, top), A = K.crack + 0.42, B = K.crack + 0.62, C = K.crack + 1.42; // the first line; the pieces fall out; it is over
   // the lines of the crack, from where it was hit (twelfths of the dial), and the pieces that are missing
   const HIT = [0.22, -0.30], RAYS = Array.from({ length: 11 }, (_, i) => { const a = i / 11 * TAU + 0.25 * sin(i * 7), P = [HIT]; let r = 0.05; while (r < 2) { r += 0.16 + 0.12 * hash(i, P.length); const b = a + 0.13 * (hash(i * 3, P.length + 4) - 0.5) * 2; P.push([HIT[0] + cos(b) * r, HIT[1] + sin(b) * r]); } return P; });
   const HOLES = [[0, 4, 1, 6], [1, 4, 1, 5], [2, 4, 1, 7], [4, 5, 1, 5], [5, 6, 1, 6], [6, 7, 1, 7], [8, 9, 1, 5], [9, 10, 1, 6], [3, 4, 3, 6], [7, 8, 2, 6]];
