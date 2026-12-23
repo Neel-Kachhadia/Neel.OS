@@ -5,9 +5,9 @@
   const G = { street: grade({ CEL: 'CEL' }, { CEL: 'TEAL', PAPER: 'SKY', STONE: 'UMBER', BAND: 'TILE', LIT: 'BRASS', DUSK: 'TILE', OX: 'TILE2', GREEN: 'INK', SKIN: 'SKIN2' }) };
   // the camera's keys, made one movement: an average over a third of a second round now
   const camAt = (T_, ph) => { if (T_ > 32.46 && T_ < 32.99) { const b = S2.P3(S2.spin(T_)); return [...b([-0.046, 1.43, -0.424]), ...b([-0.046, 1.216, -0.466]), ph ? 9 : 6.6, 0]; } /* (locked to the dial while he turns) */ const o = new Array(8).fill(0), n = 9, sp = T_ > 32.3 && T_ < 33.2 ? 0.03 : T_ < 33.4 && T_ > 33 ? 0.08 : min(0.17, max(0.02, abs(T_ - MARK.click) * 0.6)), st = S2.stretch(T_); let s = 0; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, k = 1 - u * u * 0.8, c = S2.camera(clamp(T_ + u * sp, 2, 60), ph, st); s += k; c.forEach((v, j) => { o[j] += v * k; }); } return o.map((v) => v / s); };
-  function scene(R, T_, env, live) { const ph = R.phone(), w = live.w ?? world(T_), o = {}; env.w = w; env.grey = live.grey; env.grade = G.street;
-    const c = camAt(T_, ph); const drift = live.calm ? 0 : 0.006, frozen = T_ >= MARK.click && T_ < MARK.run;
-    c[0] += drift * sin(T_ * TAU * 0.31) + (live.side || 0); c[1] += drift * 0.7 * sin(T_ * TAU * 0.47 + 1);
+  function scene(R, T_, env, live) { const ph = R.phone(), w = live.w ?? world(T_), o = {}; env.w = w; env.slip = live.slip; if (live.ring) env.ring = live.ring; if (live.shake) env.shake = live.shake; env.grey = live.grey; env.grade = G.street;
+    const c = camAt(T_, ph); const tn = live.now ?? T_, drift = live.calm ? 0 : 0.006, frozen = T_ >= MARK.click && T_ < MARK.run;
+    c[0] += drift * sin(tn * TAU * 0.31) + (live.side || 0); c[1] += drift * 0.7 * sin(tn * TAU * 0.47 + 1);
     if (live.lean && frozen) { const f = Math.atan2(c[3] - c[0], -(c[5] - c[2])), a = live.lean[0] * 0.22, b = -live.lean[1] * 0.1; c[0] += cos(f) * a; c[2] += sin(f) * a; c[1] += b; }
     c[1] = max(c[1], slope(c[2]) + 0.3); if (live.cam) live.cam.forEach((v, j) => { c[j] = v; }); if (T_ > 32.2 && T_ < 33.1) { const e = camAt(T_, ph); c[0] = e[0]; c[1] = e[1]; } env.cam = c; const A = R.W / R.H; env.bar = max(ph ? 0.035 : 0.045, (1 - A / (ph ? 0.6 : 2)) / 2 * (ph ? 0 : 1)) * (1 - ease(MARK.ask - 1.05, MARK.ask - 0.6, T_)); // a 2:1 picture; on a phone only a thin edge, enough to step over
     env.shR = T_ > 13 && T_ < 41 ? 6 : 11; env.run = clamp(S2.rate(T_) * 1.6); env.key = [-0.8, 0.56, 0.2]; const b = S2.V.bus.at(w); env.keep = [b.x, b.x + 8.6, 0.5, 3];
