@@ -234,7 +234,7 @@ void main(){ vec2 px=gl_FragCoord.xy;
     const where = (p) => { const m = last.vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * 0.5 + 0.5) * W, (0.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * 0.5) * H, w]; };
     R.where = where;
     // every program and buffer touched once, unseen, so no place's first frame is a slow one
-    const warm = () => { coinOf(0); for (const s of shots.slice(1)) { const w = W, h = H; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); frame((s.t0 + s.t1) / 2); gl.disable(gl.SCISSOR_TEST); } };
+    const warm = (one) => { coinOf(0); for (const s of one ? [one] : shots.slice(1)) { const w = W, h = H; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); frame((s.t0 + s.t1) / 2); gl.disable(gl.SCISSOR_TEST); } };
     return { warm, R, add: add_, frame, size, coinOf, where, shotAt, shots, END, gl, camOf: (t) => { if (!baked || bakedP !== phone()) bake(); return pick(baked.K, 8, t, shotAt(t)); }, lose() { dead = true; const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } };
   }
   root.Rupee = { Film, keys, steps, Geo, Mt, INKS, rgb, grade, gradeMix, sheet, stroke, line, fillp, dots, seed, rr, hash, clamp, mix, inv, ease, mixv, add, sub, mul, dot, cross, len, unit, at, dir, T, S, RX, RY, RZ, M, I4, PI, TAU, col };

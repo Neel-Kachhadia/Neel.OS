@@ -18,7 +18,7 @@
       while (wordsAt < WORDS.length && t >= WORDS[wordsAt][0]) say({ words: WORDS[wordsAt++][1] });
       if (!opened && t >= OPEN) { opened = true; say({ open: 1 }); }
       if (t >= END) { dead = true; log.ms = now() - t0; say({ end: 1, log: Object.assign({}, log, { size: [W, H, k] }) }); return; }
-      film.frame(t, { spin, calm, clock }); if (!log.frames++) { t0 = now(); say({ first: 1 }); } else if (log.dts.length < 9000) log.dts.push(Math.round(d * 10) / 10);
+      film.frame(t, { spin, calm, clock }); if (!log.frames++) { t0 = now(); say({ first: 1 }); } else if (log.dts.length < 9000) { log.dts.push(Math.round(d * 10) / 10); if (d > 25 && log.frames > 3) (log.slow = log.slow || []).push([Math.round(t * 100) / 100, Math.round(d), built ? 1 : 0]); }
       // the picture's own size gives way before its speed does: three steps down, never up again in one showing
       quick.push(d); if (quick.length > 24) { const m = quick.slice().sort((a, b) => a - b)[14]; quick = []; if (built && m > (every ? 40 : 18.6) && k > 0.5) { k *= 0.8; film.size(W, H, k); log.steps = (log.steps || 0) + 1; } }
     } catch (e) { fail(e); }
@@ -29,7 +29,7 @@
     film = root.Rupee.Film(m.canvas, { low, scale: k }, () => {}); film.size(W, H, k); await Promise.race([root.__fonts, new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
     m.canvas.addEventListener('webglcontextlost', () => fail('context lost')); film.add(root.RupeeShots[0]); await new Promise((r) => requestAnimationFrame((ts) => { step(ts); setTimeout(r, 60); })); // (on screen before anything else is built)
     // the other places, built one between frames while the coin spins
-    try { if (inWorker) { const r = await fetch('/film/rupee-shots.js'); await r.text(); importScripts('/film/rupee-shots.js'); } else await root.__shots; for (const s of root.RupeeShots.slice(1)) { if (dead) return; film.add(s); await new Promise((r) => setTimeout(r, 24)); } film.warm(); built = true; say({ built: 1 }); } catch (e) { fail(e); }
+    try { if (inWorker) { const r = await fetch('/film/rupee-shots.js'); await r.text(); importScripts('/film/rupee-shots.js'); } else await root.__shots; for (const s of root.RupeeShots.slice(1)) { if (dead) return; film.add(s); await new Promise((r) => setTimeout(r, 24)); } for (const s of root.RupeeShots.slice(1)) { film.warm(s); await new Promise((r) => setTimeout(r, 24)); } built = true; say({ built: 1 }); } catch (e) { fail(e); }
   }
   function on(m) { if (m.start) start(m.start).catch(fail); if (m.clock) clock = m.clock; if (m.site) site = true; if (m.stop) { dead = true; if (film) film.lose(); } if (m.size && film) { W = m.size[0]; H = m.size[1]; film.size(W, H, k); } }
   if (inWorker) onmessage = (e) => on(e.data); else root.__rupeeIn = on;
