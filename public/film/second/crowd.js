@@ -24,7 +24,7 @@
     // the east street, behind the bus
     [19, -6.0, 5.5, 1.0, 12, -PI / 2, 1.3, 0.55, 'walk', 30], [33, -6.0, 7, 1.1, 14, PI / 2, 1.25, 0.65, 'walk', 31], [21, 6.7, 5.5, 0.8, 11, PI / 2, 1.3, 0.65, 'walk', 32], [36, 6.3, 7, 1.3, 14, -PI / 2, 1.3, 0.7, 'walk', 33], [48, 1.5, 5, 4.5, 16, PI / 2, 1.3, 0.75, 'walk', 34], [24, -2.4, 4.5, 0.5, 3, -PI / 2, 3.2, 0, 'bike', 35], [31, -2.2, 3, 0.2, 2, PI / 2, 1.1, 0, 'cart', 36],
     // under the bridge and north of it, in the shade
-    [-6.1, -25, 1.6, 4.5, 11, PI, 1.35, 0.5, 'walk', 40], [6.3, -23, 1.5, 4, 9, 0, 1.3, 0.5, 'walk', 41], [-4.5, -38, 3.0, 6, 14, PI, 1.4, 0.7, 'walk', 42], [7.0, -38, 2.4, 6, 11, 0, 1.3, 0.7, 'walk', 43], [-1.6, -27, 0.4, 4, 3, PI, 3.4, 0, 'bike', 44]];
+    [-6.1, -26, 1.6, 4.5, 11, 0, 1.35, 0.5, 'walk', 40], [6.3, -23, 1.5, 4, 9, 0, 1.3, 0.5, 'walk', 41], [-4.5, -38, 3.0, 6, 14, PI, 1.4, 0.7, 'walk', 42], [7.0, -38, 2.4, 6, 11, 0, 1.3, 0.7, 'walk', 43], [-1.6, -27, 0.4, 4, 3, 0, 3.4, 0, 'bike', 44]];
 
   function build(R, raw) { const kinds = ['clerk', 'sari', 'tea', 'brokerA', 'brokerB', 'card', 'police', 'parsi', 'dabba', 'coupleA', 'coupleB', 'vendor', 'umbrellaA', 'umbrellaB', 'porter', 'photo'].filter((n) => raw[n] && raw[n].pose), fine = {}, plainOf = (n, c) => fine[n + c] || (fine[n + c] = plain(raw[n], c)), rider = raw.rider && bent(plain(raw.rider, 0.05), raw.rider.pose);
     const held = { at: [0.03, 0.0, -0.25], el: [0.8, -0.8, 0.25], f: [0, 0.4, -1], p: [-1, 0, 0] }, step = {}, walk = (n, j, um, c = 0.066) => { const k = `${n}${j}${um}${c}`; if (!step[k]) { const P = S2.stride(j / 4 * 1.32); step[k] = bent(plainOf(n, c), um ? { ...P, R: held } : P); } return step[k]; };
