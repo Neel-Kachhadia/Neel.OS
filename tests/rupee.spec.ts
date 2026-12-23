@@ -21,7 +21,7 @@ test('reduced motion: seven still pictures, the three lines said once each, then
   const said = await page.evaluate(() => (window as unknown as W).__said); expect(said).toHaveLength(7);
   for (const line of ['One rupee went missing.', 'Nobody noticed.', 'One man did.']) expect(said.filter((s) => s.startsWith(line))).toHaveLength(1);
   // only the pictures for this screen, and none of the moving film's code
-  expect(asked.filter((u) => u.endsWith('.avif'))).toHaveLength(7); expect(asked.filter((u) => /rupee-(gl|1|shots|worker)/.test(u))).toEqual([]);
+  expect(asked.filter((u) => u.endsWith('.avif'))).toHaveLength(7); expect(asked.filter((u) => /rupee-(gl|1|shots|worker|start)/.test(u))).toEqual([]);
   await expect(page.locator('[inert]')).toHaveCount(0); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); expect(await page.evaluate(() => scrollY)).toBe(0); expect(errors).toEqual([]);
   await page.goto('/?film=rupee'); await expect(region(page)).toBeVisible();
 });
@@ -48,7 +48,7 @@ test('a film that cannot load never holds the site', async ({ page }) => {
 });
 
 test('weights: the start at most 60 KB; the stills light', async () => {
-  const gz = (f: string) => gzipSync(readFileSync('public/film/' + f)).length, start = ['rupee.js', 'rupee-worker.js', 'rupee-gl.js', 'rupee-1.js'].reduce((a, f) => a + gz(f), 0), fonts = ['kalam-ledger', 'rozha-latin'].reduce((a, f) => a + statSync(`public/fonts/${f}.woff2`).size, 0);
+  const gz = (f: string) => gzipSync(readFileSync('public/film/' + f)).length, start = ['rupee.js', 'rupee-start.js'].reduce((a, f) => a + gz(f), 0), fonts = ['kalam-ledger', 'rozha-latin'].reduce((a, f) => a + statSync(`public/fonts/${f}.woff2`).size, 0);
   const st = (s: string) => Array.from({ length: 7 }, (_, i) => statSync(`public/film/rupee/still-${i + 1}${s}.avif`).size).reduce((a, b) => a + b, 0);
   console.log(`rupee film: start ${(start / 1024).toFixed(1)} KB + fonts ${(fonts / 1024).toFixed(1)} KB, later shots ${(gz('rupee-shots.js') / 1024).toFixed(1)} KB; stills ${Math.round(st('') / 1024)} KB wide, ${Math.round(st('-p') / 1024)} KB phone`);
   expect(start + fonts).toBeLessThanOrEqual(60 * 1024); expect(Math.max(st(''), st('-p'))).toBeLessThan(600 * 1024);

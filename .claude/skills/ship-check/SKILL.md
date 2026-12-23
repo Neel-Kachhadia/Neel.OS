@@ -52,3 +52,4 @@ Lead with what was done, then what is needed from Neel. Simple English, short.
 
 ## Lessons (add the exact value each time)
 - Vercel builds every pushed branch; the link for a commit is in `gh api repos/{owner}/{repo}/commits/<sha>/status`.
+- 23 Dec 2026, first picture: time the pixels (CDP screencast; dark ground *and* a bright point), not the page's own message, and stop the recording before counting its frames. Causes found on a phone slowed 4 times: five files asked for one after another (now one, `rupee-start.js`, started by the page's first lines); `innerWidth` / `getBoundingClientRect` in the player forced the whole page's layout, 0.67 s; revealing the site in the same frame as the first picture (now two frames later). 2.3 to 3.2 s became 1.3 to 2.8 s, and 0.7 s without the slowing.

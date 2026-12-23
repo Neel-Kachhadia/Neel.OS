@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const F = root.__film, el = document.getElementById('film'), d = document, html = d.documentElement; if (!F || !el || F.over) return;
-  const box = el.querySelector('.fb'), said = el.querySelector('.fs'), skip = el.querySelector('.sk'), phone = innerWidth < innerHeight, T0 = performance.now(), log = F.log = { pages: [], end: 0 };
+  const box = el.querySelector('.fb'), said = el.querySelector('.fs'), skip = el.querySelector('.sk'), phone = F.phone != null ? F.phone : innerWidth < innerHeight, T0 = performance.now(), log = F.log = { pages: [], end: 0 };
   const NAME = 'The Runaway Rupee', share = (k) => (F.in[k] ? Promise.resolve() : new Promise((r) => F.on.push((x) => { if (x === k) r(); })));
   let over = false, can = false, port = null, canvas = null, tell = () => {};
   // the clock on the hero's tower, where the site draws it (in the poster's crop: 1440 x 900, or 390 x 844 on a tall screen)
@@ -25,7 +25,7 @@
   let rt = 0; function resize() { clearTimeout(rt); rt = setTimeout(() => { if (!over && canvas) tell({ size: dims() }); }, 160); }
   const site = Promise.all([share('hero'), Promise.race([share('live'), new Promise((r) => addEventListener('film:open', () => setTimeout(r, 1700), { once: true }))])]);
   function hear(m) {
-    if (over) return; if (m.first) { F.first = performance.now(); el.classList.add('on'); } if (m.words) said.textContent = m.words; if (m.open) { tell({ clock: clock() }); open(); site.then(() => tell({ clock: clock(), site: 1 })); }
+    if (over) return; if (m.first && !F.first) F.lit(m.at); if (m.words) said.textContent = m.words; if (m.open) { el.classList.add('thru'); tell({ clock: clock() }); open(); site.then(() => tell({ clock: clock(), site: 1 })); }
     if (m.log) log.film = m.log; if (m.built) log.built = performance.now() - T0; if (m.end) end('end'); if (m.fail) { console.warn('[film] ' + m.fail); port && port.terminate(); port = null; stills(); }
   }
   // seven still pictures from the film itself: reduced motion, Still, and wherever the film cannot be drawn
@@ -36,11 +36,12 @@
     await Promise.race([share('hero'), new Promise((r) => setTimeout(r, 4000))]); end('end');
   }
   function play() {
+    if (F.port) { canvas = F.canvas; port = F.port; addEventListener('resize', resize); tell = (m, x) => port && port.postMessage(m, x || []); port.onmessage = (e) => hear(e.data); port.onerror = (e) => hear({ fail: e.message || 'worker' }); F.mail.splice(0).forEach(hear); return; } // (started by the page's first lines, components/Film.tsx. Nothing here may measure the page: that forced its whole layout, 0.7 s on a phone, before the first picture)
     canvas = d.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true'); const [w, h] = dims(); canvas.width = w; canvas.height = h; box.appendChild(canvas); addEventListener('resize', resize);
     const c = html.dataset.tierChoice, weak = c === 'mid' || (!c && phone && (navigator.hardwareConcurrency || 8) < 6), start = { w, h, k: phone ? 0.9 : 1, low: phone || weak, half: weak, calm: false, clock: clock() };
     if (canvas.transferControlToOffscreen && root.Worker) { const o = canvas.transferControlToOffscreen(); port = new Worker('/film/rupee-worker.js'); port.onmessage = (e) => hear(e.data); port.onerror = (e) => hear({ fail: e.message || 'worker' }); tell = (m, x) => port && port.postMessage(m, x || []); start.canvas = o; tell({ start }, [o]); }
     else { root.__rupeeOut = hear; const js = (u) => new Promise((r, x) => { const s = d.createElement('script'); s.src = u; s.async = false; s.onload = r; s.onerror = x; d.head.appendChild(s); }); root.__fonts = Promise.all([['KalamL', 'kalam-ledger'], ['Rozha', 'rozha-latin']].map(([n, u]) => new FontFace(n, 'url(/fonts/' + u + '.woff2)').load().then((f) => d.fonts.add(f)))); root.__shots = js('/film/rupee-gl.js').then(() => js('/film/rupee-1.js')).then(() => { js('/film/rupee-worker.js').then(() => { tell = (m) => root.__rupeeIn(m); start.canvas = canvas; tell({ start }); }); return js('/film/rupee-shots.js'); }); root.__shots.catch(() => hear({ fail: 'scripts' })); }
   }
   const gl = () => { try { const c = d.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); const ok = !!c; if (c) { const e = c.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } return ok; } catch (e) { return false; } };
-  if (F.still || !gl()) stills(); else play();
+  if (F.still || (!F.port && !gl())) stills(); else play();
 })(window);

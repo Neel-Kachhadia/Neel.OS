@@ -555,5 +555,6 @@ a.plate { text-decoration: none; }
 @media (max-aspect-ratio: 1/1) { .cap { font-size: 19px; box-shadow: 4px 4px 0 var(--ink); } .ft { left: 3.5vw; right: 3.5vw; } .fr { border-width: 24vh 25.5vw 31.5vh; } .pn { background: var(--ink); } .pi { inset: 3px; } }
 #film.still .sk { animation: none; }
 /* "The Runaway Rupee" (?film=rupee): one canvas, edge to edge, on the dark it opens in; at its end the canvas is a hole the site shows through */
-#film.rupee { background: #0B1512; } #film.rupee.on { background: none; } #film.rupee .fb { perspective: none; } #film.rupee canvas, #film.rupee .rs { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#film.rupee { background: #0B1512; } #film.rupee.thru { background: none; } #film.rupee .fb { perspective: none; } #film.rupee canvas, #film.rupee .rs { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+html.film:has(#film.rupee:not(.on):not(.still)) main { content-visibility: hidden; } /* (the hidden site is laid out after the film's first picture, not before it) */
 #film.rupee .fo, #film.rupee .ink { display: none; } #film.rupee .ft { display: block; height: auto; bottom: max(20px, env(safe-area-inset-bottom)); left: auto; right: 24px; } #film.rupee .sk { border-color: var(--paper); }

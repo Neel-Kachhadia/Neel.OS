@@ -149,7 +149,7 @@ void main(){ vec2 px=gl_FragCoord.xy;
 
   // ---------- the machine ----------
   function Film(canvas, opt, post) {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.lab }); if (!gl) throw new Error('no webgl2');
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.lab, failIfMajorPerformanceCaveat: !opt.lab }); if (!gl) throw new Error('no webgl2');
     const phone = () => W < H; let W = 1, H = 1, rw = 1, rh = 1, scale = opt.scale || 1, dead = false;
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); } gl.linkProgram(p); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = gl.getUniformLocation(p, a); } return { p, u }; };
     const P = { main: prog(V, F), sh: prog(SV, SF), air: prog(V, AF), post: prog(QV, PF) }, empty = gl.createVertexArray();
