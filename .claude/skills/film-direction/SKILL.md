@@ -61,3 +61,6 @@ Not a crop. Tall frames show height: towers, wires, the bridge above, a whole ma
 - 23 Dec 2026: over 200 degrees a second at a 40 degree lens, nobody knows where they are. Measure it for the whole path (degrees a second divided by the lens = frame heights a second); above 6 needs a reason, such as passing through something dark.
 - A 2:1 picture on a desktop, 3 % bars on a phone. The one thing allowed over the edge is the hero, close to us.
 - Words on a phone: one line of three words above a hat, not a block beside it.
+- 23 Dec 2026: check every shot for the thing it is *about* by asking the film where that thing is. "The danger, a second before" had the bus 2 m outside the frame, and nobody would have known from the sheet's label.
+- When he goes from one place to the next, he must be in the picture as the camera turns. One second of empty arcade read as a mistake.
+- On a phone frame the raised palm, the faces and the words by hand: half of the shots needed their own angle.

@@ -1,5 +1,9 @@
 # PROGRESS
 
+## Checkpoint, 23 Dec 2026 (evening): "10:31" Stage A, stopped part-way by the usage limit
+Done: whole film on its new clock; rider, driver and seller sculpted again (three moods each, wound turbans, driver's pockets); three versions of the Investigator's face and the tired / grey-streak sheet (private, `art/film-second/ref/`, not in git), waiting for Neel's choice; the sky darkens as his time runs out and clears when the visitor lends a minute (the words were unreadable on phones before).
+Left, in order: 1. build, `second.spec.ts`, and the real page once with a full hold (none run since the sky, turbans and driver changed); 2. record 1440 and 390 again (those in `mockups/tmp/sec/out` are older than these changes); 3. fresh viewers, from a folder outside the repo, no answers yet; 4. fix what they get wrong, with pictures; 5. clips: bus landing, taxi stopping, slide, time stopping; 6. redo `mockups/tmp/sec/send` pictures (driver seated); 7. still pictures again; 8. report, then stop for his choice of face. Not measured: Calmer, slow phone. CI paused, not run.
+
 ## Checkpoint — 23 Dec 2026, evening: "10:31", Stage 1 plays on the site (branch `film-second`; STOP for Neel's review; not merged)
 `?film=second` plays it from the hanging drop to the hero, on every such visit. Without it nothing changed: the comic on a first visit, the plain hero after. Rooms not touched.
 

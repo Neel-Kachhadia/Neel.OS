@@ -66,3 +66,5 @@ Same man, same measurements, same lamp. Pressed, he raises the lamp onto the key
 - 23 Dec 2026: seen from outside he has no reason to be anywhere. Every move is framed from the side or front, with the hand, the object and the result in one picture; a back view only while he walks.
 - His face for the look at us: lamp below him, two clear eyes under the brim, a cut shadow on the cheek. A hollow cheek drawn too deep reads as a beard in profile.
 - Hands holding a small thing near the lens need their own sculpt (`heroes.watchL`): thumb and finger pads on the rim, the glove between them. A general "gripping" hand reads as a lump.
+- 23 Dec 2026, cloth on a sculpted person: sculpt anyone the film will pose with the arms held 40 cm out from the body. With arms hanging, a long kurta stuck to the forearms and was pulled up with them.
+- Faces we see close: a head mesh for each mood (calm, fear, joy) on the head bone alone, the neck as its own piece. Lines laid on a face that partly follows the neck float off it.
