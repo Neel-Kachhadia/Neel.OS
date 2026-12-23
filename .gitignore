@@ -39,7 +39,11 @@ research/sheets/
 # local-only files
 neel-os.zip
 neel-os/
-.claude/
+.claude/*
+!.claude/skills/
+
+# the opening film's raw AI pictures (large; the cut-out, compressed ones are in public/film/rupee)
+art/film-rupee/raw/
 
 # reference photos supplied for MOODBOARD rows 18-19 (source and licence unknown; kept local, not published)
 mockups/best-tram-*.png
