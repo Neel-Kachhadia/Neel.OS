@@ -2,7 +2,7 @@
 // Head frame: origin at the top of the neck, chin at -z. Hand frame: wrist at 0, fingers along -y, thumb towards -z, palm towards -x (right hand).
 import { S, Part, Cloth, Raw, Strokes, normalOf, Ink, Bones } from './sculpt.mjs';
 const { at, dir, add, sub, unit, mix, M, RX, RY, RZ, T } = Ink, { sin, cos, PI, max, min } = Math, TAU = PI * 2, I4 = Ink.I4;
-export const { N, solve } = Bones; export { S, Part, Cloth, Raw, at, dir, add, sub, unit, mix, M, RX, RY, RZ, T, PI, TAU, I4 };
+export const { N, solve } = Bones; export { S, Part, Cloth, Raw, Strokes, normalOf, at, dir, add, sub, unit, mix, M, RX, RY, RZ, T, PI, TAU, I4 };
 export const k = (s, v) => ({ ...s, k: v }), o3 = (m) => [m[12], m[13], m[14]];
 const J = (B, i) => o3(B[i]);
 
