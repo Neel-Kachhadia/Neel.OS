@@ -1,6 +1,99 @@
 # PROGRESS
 
-## Now: the opening film "The Runaway Rupee" (branch `film-rupee`, from `film-loader` `8d2c44b`; started 23 Dec 2026)
+## Checkpoint — 23 Dec 2026, afternoon
+Stopped on Neel's instruction in the middle of Stage 1 of "10:31", branch `film-second`. Nothing merged. Only verified facts; "not checked" where not. The brief, in full: [art/film-second/BRIEF.md](art/film-second/BRIEF.md).
+
+**a) Main:** `1e41d5f` (14 Dec), production https://neelkachhadia.vercel.app (answers 200). Not moved since `checkpoint-2026-12-16` (same commit), so no new tag.
+
+**b) Open branches** (all other remote branches are merged into main). Previews need a Vercel sign-in; none opened this round.
+| Branch | Film it holds | Last commit | Based on | CI | Latest preview |
+|---|---|---|---|---|---|
+| `film-second` | "10:31", **not on the site yet**; also the comic (first visit) and `?film=rupee` | `a59d0ee` (WIP), then this checkpoint | `film-rupee` `8d154cb` | never run (paused, [skip ci]) | https://neel-b2tush4td-kachhadianeel155-9935s-projects.vercel.app (`a59d0ee`, built) |
+| `film-rupee` | "The Runaway Rupee", `?film=rupee`; also the comic | `8d154cb` | `film-loader` `8d2c44b` | #103 (51289539554, on `072984f`): RED, shards 1 and 3 failed. #100 (`4f7f66a`) was green, #102 (`80695c4`) red | https://neel-4xnwb1kbt-kachhadianeel155-9935s-projects.vercel.app |
+| `film-loader` | the comic, "How the Investigator began" | `8d2c44b` | `two-stories` `6ea76fc` | #98 (51138623022, on `1a1ce3d`), now finished: RED, shard 4 failed, 1 to 3 green | https://neel-6n0h93hkh-kachhadianeel155-9935s-projects.vercel.app |
+| `two-stories` | none | `6ea76fc` | `prototype-feel` `19b1948` | #91: RED | https://neel-6cg6vpvg5-kachhadianeel155-9935s-projects.vercel.app |
+| `prototype-feel` | none | `19b1948` | main `94c2037` | #55: green | https://neel-4g6m3yyuh-kachhadianeel155-9935s-projects.vercel.app |
+| `loader` | other: the older first-visit loader | `e8af602` | main `94c2037` | #54: green | https://neel-feqq63ptk-kachhadianeel155-9935s-projects.vercel.app |
+
+**`?film=second` does nothing yet.** components/Film.tsx only knows `?film=rupee`, so on this preview it shows the comic on a first visit and the plain hero after that. "10:31" runs only in the lab (`scripts/second-lab.mjs`, no window).
+
+**c) "10:31", Stage 1**
+| Part | Status | Commits, files | What's left |
+|---|---|---|---|
+| STORY.md and the junction map | done, first version; Neel hasn't seen it | `3d543bc`; STORY.md, `art/film-second/junction.svg` and `.jpg` (six paths, before and after), numbers in `public/film/second/map.js` | STORY says about 58 s, the clock in map.js ends at 60, before the wait of up to 2 s for the visitor: over the limit, must be cut |
+| Grey version | partial | `28ec860`; `gl.js`, `set.js`, `ride.js`, `scene.js`, `map.js` | The street, six vehicles, camera and payoff play from about 3 to 60 s. Missing: 0-3 s (the drop), all words, the crack and 2026, the finished hoarding, the rupee, both other endings of "Hold it". The payoff (43-51 s) read clearly to me on contact sheets; never watched as a moving film, no recording. Timing is not final. Phone framing: hoarding cropped, no board of its own yet |
+| People and the Investigator | partial | `39cfbd3`, `2d4757c`; `scripts/sculpt.mjs`, `cast.mjs`, `figure-kit.mjs`, `figures.mjs` make `cast.bin`; `bones.js`, `skin.js`, `cast.js` | About 35 sculpted people and him, placed, riding, climbing, walking. Faults in h |
+| Key frame: the drop | not started | | all of it |
+| Key frame: the freeze | partial | `2d4757c` | seen in ink on a contact sheet only; no words, no pigeons or spilled-tea detail checked |
+| Key frame: the lamp showing a fault | partial | `2d4757c` | the taxi's meter gears show; the bus, tram and signal ones are dark or small |
+| Key frame: the mango | partial | `a59d0ee` | composition works; his face is hidden, the hand holding it is a dark lump |
+| Key frame: him looking at us | partial, not good enough | `a59d0ee` | his eyes don't show, both hands are black blobs, no "Hold it" |
+| Key frame: the closest miss | partial | `a59d0ee` | the clearest one; two huge drops cross it, one hides the woman behind the cart |
+| Key frame: the finished hoarding | not started | board and scaffold only | the painting, the name, the last stroke |
+| The click, first steps | partial, lab only | `2d4757c`, `a59d0ee` | stops within one frame; he walks in. Not on the site, not at final quality |
+| "Hold it" | not started | he runs, slides, moves the mango in `cast.js` | words, press-and-hold by mouse, finger, Space, both other endings, his run hidden behind the cart |
+| Depth: real 3D space, solid vehicles | done in the lab | `28ec860` | one world in metres; the camera goes past and under the bus |
+| Depth: volume in near figures | done, quality partial | `39cfbd3` | faults in h |
+| Depth: the camera 2 m sideways, five moments | passed in grey, by my own eye | `28ec860`; `second-lab.mjs cards` | people were stand-ins then: repeat with the real ones |
+| Depth: the near-miss clip | not started | tool written, `second-lab.mjs ring`, never run | the clip |
+| Depth: view shifts with the cursor | code written, not checked | `28ec860` | no page sends it a cursor yet |
+| Skip, "Watch the film", returning visitor | not started for 10:31 | | all of it (the comic and the Rupee have their own Skip) |
+| Reduced motion, screen-reader text, tests, COPY_REVIEW.md | not started | | all of it |
+
+Collision check (`node scripts/second-map.mjs clash`): clear after the last change to paths. Not checked: the camera or him passing through things.
+
+**d) Skills** (`.claude/skills/`, `112126b`). Twelve: film-direction, film-motion, ink-style, gemini-art, jury-review, ship-check, and new: investigator, set-piece, frozen-world, visitor-partner, reference-match, fresh-eyes. Cleaned: rules that only fitted the coin or the comic taken out of the six; depth added to film-direction and frozen-world, and to the two reviews. Used: only gemini-art was opened through the skill system in this session. set-piece's grey-first order and collision check, and frozen-world's sideways test, were followed while building without opening the skill. Not used: jury-review, fresh-eyes, reference-match and visitor-partner on this film. Lessons added since they were written: none. To correct: investigator and ink-style name `scripts/sculpt.py` (it is `sculpt.mjs` and `cast.mjs`), and his coat is now teal with a darker shadow side.
+
+**e) Reviews.** "10:31": neither jury-review nor fresh-eyes has been run, so there are no results. "The Runaway Rupee" (jury, round 3, `80695c4`): Story 8, Picture 7, Motion 8, Rhythm 8, Phone 8, Speed 7; fresh-eyes did not exist then.
+
+**f) Gemini.** For "10:31": nothing generated. For the Rupee: 16 pictures kept (3 style frames, 6 wide and 7 tall key frames) in `art/film-rupee/raw/` (not in git). Chosen as master: `style-4-lamp.png`. Every one has Gemini's visible sparkle, so they are references only; none is on the site. Prompts that worked: the table and lessons in the gemini-art skill (best: ask in the same chat for "exactly the same drawing style as the lamp-and-shoe picture", then camera height, light, one near object, "no writing"). Usage limit: none recorded; some requests hung or errored and were retried. The Gemini tab is left open.
+
+**g) Measured**
+| "10:31" | |
+|---|---|
+| Film start, first picture, frame rate per level, phones | not checked (no player yet) |
+| One frame at 1440, laptop's RTX 4060, no window, **grey with stand-in people** | median 5.6 to 7 ms, worst 10.4 ms; 168k triangles, about 169 draws. With the real people: not checked |
+| Code, all eight files | 50.9 KB gzip, not minified, not yet split into a start and a rest |
+| People (`cast.bin`) | 3,544,109 bytes, 1,576,352 gzip: over my own aim of 1 MB |
+| Pictures | none: everything is drawn by code |
+
+The Rupee: first picture 1.3 to 2.8 s on a phone slowed 4 times on 4G, 0.7 s without the slowing. The comic: the table in the checkpoint below.
+
+**h) Known faults, worst first**
+1. It can't be seen on the site, and its beginning (the drop), its words and its last picture (the hoarding) don't exist.
+2. Him, looking at us: no eyes, black shapeless hands, a flat dark body. This is the most important picture of the film. The street is in shadow, so his coat, hat and gloves lose all their form.
+3. His slide to the cart happens behind it; at the signal lever the signal itself is hardly seen; the lamp's inside views are dark under the bridge and the bus.
+4. Some shots are too dark or crowded to read at once: under the bus, the lever, the pole.
+5. The people: turbans like caps, some stiff poses, hands not quite on what they hold, small scraps at hems and hats. A few were never looked at closely (driver, passengers, tram man, conductor).
+6. Big raindrops near the lens cross the important thing. One hanging drop crosses the closest miss.
+7. Phones: only the grey version looked at; none with the real people.
+8. Length may pass 60 s. Rhythm not judged: I've only seen stills.
+9. The painter finishes half a hoarding within seconds of street time. Not solved.
+10. Period details not confirmed: the bus platform's chain, the meter outside the taxi, tram colours, the telegraph uniform (STORY.md).
+
+**i) Changed on my own, and what Neel decides**
+- The bus is his fifth move, not his second: he goes round the crossing once, so nobody loses the way. The payoff keeps Neel's order. OK?
+- **People are sculpted in code and posed on one skeleton.** On 22 Dec Neel decided on AI-made whole-body pose images, not jointed figures. The depth rules need volume close up, so I went this way; it differs from that decision and needs a yes or no.
+- The hoarding needs either to be nearly finished at 10:31, or the jump is accepted as film logic (9 above).
+- CLAUDE.md still names "The Runaway Rupee" in its Imagery rule. Proposal: change it to "10:31". Not edited.
+- `.gitignore`: `art/film-rupee/raw/` became `art/*/raw/`. `art/*/ref/` is not listed there; no such folder exists.
+- His coat went from near-black to teal so its lines show.
+
+**j) Decisions from Neel**
+- The film is "10:31", as in the final prompt, plus the depth rules: [art/film-second/BRIEF.md](art/film-second/BRIEF.md).
+- Quality comes first. The target is 9.5, judged by Neel.
+- The whole site is one movie. The Investigator is the hero and the visitor is his partner.
+- The hero becomes the junction, and each case gets its own vehicle: ARTC bicycle, InferScale local train, FleetRight double-decker, KavachPay taxi, BharatTerminal tram, NeuroFin handcart, Contact last ferry.
+- The rooms will be rebuilt to the film's quality, reusing its sets, InferScale first.
+- "The Bombay Ledger" is proposed, not approved.
+
+**k) Remaining order:** Stage 1 → Neel's review → the final film → the paused CI work → InferScale → the other rooms.
+- Paused CI work: motion "a wheel tick glides" (390, cause not known), cast "the cue" (1440) and cast-artc "the queue" (390), causes not known; the drop in level after the film; the Desktop 2 launcher, never run; recordings and frame rates on the real GPU through it.
+- On hold, corrected. None is finished. Partly done: the ARTC 2026 rework (with J10, its legibility on phones, not started) and J07 (arrival frames: measured, the slow ones remain). Not started: CAST.md cuts, empty plates, J04 (InferScale and NeuroFin people), J15 (KavachPay story text), J16 (NeuroFin content order), J18 (sharing and contact), J21 (tab to stage), J22 (first reveal on small screens). Rebuilding the rooms may overtake most of these; check each before working on it.
+
+**l) Resume with:** in `public/film/second/`, make him readable first: a light that stays on him whatever shadow he stands in (a new flag in `gl.js`), lighter gloves (`scripts/figures.mjs`, then `node scripts/cast.mjs`), eyes in front of the face (`cast.js`, `him()`). Then `SCALE=1 node scripts/second-lab.mjs at mockups/tmp/sec/f 1440 38.9` and look at it. After that: the drop, the words in rain (`words.js`), the hoarding, and all seven key frames to Neel.
+
+## Earlier, 23 Dec 2026: the opening film "The Runaway Rupee", superseded by "10:31", kept (branch `film-rupee`, from `film-loader` `8d2c44b`; started 23 Dec 2026)
 Replaces the film plan below ("How the Investigator began" stays built and unchanged; it is still what a first visit plays). The new film shows only with `?film=rupee`. STOP for Neel's review after the first delivery.
 
 **Story.** A rupee goes missing; the whole city rushes past it; one man notices. About 32 s, one continuous shot, chased at ground level through 1950s Bombay.
