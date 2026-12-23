@@ -39,3 +39,5 @@ No hints, no names of projects, no story, no "it's a work in progress".
 
 ## Lessons (add the exact value each time)
 - 23 Dec 2026, "10:31": three rounds, three new agents. The same two complaints in two rounds (the bus, his hands) were right both times. They see stills, so "it jumps" can mean only that the frames are half a second apart: check at 0.1 s before restaging.
+- 23 Dec 2026: every agent started inside this repo gets CLAUDE.md and the last commit messages by itself, so none of the four was truly cold (each said so). Say it in the report. A really cold read needs a person, or an agent started outside the repo.
+- Round 4 of "10:31" found in two minutes what forty contact sheets hadn't: loose stones round the arches (only their undersides were drawn), a lamp hanging from nothing, a mango passing in front of his face, a face on the hoarding that looked burnt (under-light: fine for two seconds in the film, wrong for a painted portrait).
