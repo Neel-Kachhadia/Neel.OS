@@ -58,3 +58,6 @@ Not a crop. Tall frames show height: towers, wires, the bridge above, a whole ma
 ## Lessons (add the exact value each time)
 - Solve the camera from the subject's *screen position*: the subject stays inside the middle 60 % at both shapes.
 - A camera spring at 8 rad/s starts too late for something thrown at 2 m/s across the lens: use 13 and a head start.
+- 23 Dec 2026: over 200 degrees a second at a 40 degree lens, nobody knows where they are. Measure it for the whole path (degrees a second divided by the lens = frame heights a second); above 6 needs a reason, such as passing through something dark.
+- A 2:1 picture on a desktop, 3 % bars on a phone. The one thing allowed over the edge is the hero, close to us.
+- Words on a phone: one line of three words above a hat, not a block beside it.

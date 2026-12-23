@@ -65,3 +65,4 @@ Stills are composed, not paused frames: pick the pose with the clearest story, u
 ## Lessons (add the exact value each time)
 - Dust: solid flat puffs that shrink in 0.6 s plus ink specks. Puffs that break into halftone dots looked like cobbles.
 - Check a thrown or turning thing's *face*, not only its path: edge-on it vanishes. Look at 12 frames across the move, both sizes.
+- 23 Dec 2026: wheels are built standing up and turned about the axle (x). Look at a wheel from the side *and* the front before believing it: ours lay flat for a day.

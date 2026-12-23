@@ -57,7 +57,8 @@ The Defaults to avoid in CLAUDE.md, and: jointed cut-out people (Neel chose whol
 ## Lessons (add the exact value each time)
 - 23 Dec 2026, InferScale: people outlined at 1.5 px beside furniture with no outline reads as two artists. One line rule for everything in the frame.
 - 23 Dec 2026, page 1: forty roofs of one size and three colours read as a pattern. Join about a third of any repeated thing into one dark shape.
-- A 3D *tube* never becomes a hand, a shoe or a trouser leg. Either draw it flat in vectors on a card (`gloveArt`, `shoeArt` in public/film/), when the camera hardly turns round it, or sculpt it as one skin (`scripts/sculpt.py`: soft-joined solids, then one mesh) when we walk past it. Separate solids that only touch look like a wooden doll.
+- A 3D *tube* never becomes a hand, a shoe or a trouser leg. Either draw it flat in vectors on a card (`gloveArt`, `shoeArt` in public/film/), when the camera hardly turns round it, or sculpt it as one skin (`scripts/sculpt.mjs`: soft-joined solids, then one mesh) when we walk past it. Separate solids that only touch look like a wooden doll.
 - Beams of light in the air above alpha 0.1 turn the blacks olive: 0.085.
 - 23 Dec 2026, from Neel: nobody may look cut in half or headless. A dark head against a black umbrella vanishes: rim at 174 cm (not 158), a SKIN neck and ears, and a PAPER cap. Sleeves need cuffs and hands. Only the edge of the frame may crop a body.
 - Faces: the crowd has them (brow, nose, moustache, a clear expression in the *pose* first). Only the Investigator's stays in shadow.
+- 23 Dec 2026: a hat or an umbrella the same dark as what is behind it needs a rim, or the head is lost. In rain, a large black umbrella near the lens is a hole in the picture: use another figure.

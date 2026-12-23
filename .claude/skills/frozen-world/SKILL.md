@@ -22,7 +22,7 @@ One huge, detailed picture with real depth, that we are inside. Neel, 23 Dec 202
 **Card test:** at five moments move the camera 2 m sideways. Anything that looks like a card is rebuilt.
 
 ## A small story for each person
-Give each one: who, what they were doing at 10:31, what has just gone wrong for them, one thing in the air (tea, hat, letter, sandal, umbrella, coin). Write it in one line in the figures table (`scripts/figures.py`) *before* the pose. No two share a pose, a silhouette or a combination of clothes. Reactions are funny or tender, never hurt or in terror. No children in danger.
+Give each one: who, what they were doing at 10:31, what has just gone wrong for them, one thing in the air (tea, hat, letter, sandal, umbrella, coin). Write it in one line in the figures table (`scripts/figures.mjs`) *before* the pose. No two share a pose, a silhouette or a combination of clothes. Reactions are funny or tender, never hurt or in terror. No children in danger.
 They look at something real: eye lines join people to each other and lead to the next move.
 
 ## Things in the air
@@ -35,3 +35,6 @@ Budget on a phone: 250k triangles, 60 draw calls for each of three passes. When 
 Same rules: a room is a place, not a painting with layers.
 
 ## Lessons (add the exact value each time)
+- 23 Dec 2026, from Neel: falling drops with an outline look like boats or knives. Moving rain is thin fast streaks; frozen rain is small round lenses, radius never over 0.0105 of their distance, none within 0.55 m of the lens.
+- An empty street gives a film away. At rush hour: about 34 groups in the middle and far distance, walking on their own clocks, plus cycles and hand carts; phones get 60 % of the walkers.
+- A lamp near the lens that is not part of him must fade with distance, or a tiny figure hangs below the picture frame (`env.out`: whole under 4.8 m, gone beyond 6.4 m).

@@ -38,3 +38,4 @@ No hints, no names of projects, no story, no "it's a work in progress".
 - Then a **new** agent on the new frames.
 
 ## Lessons (add the exact value each time)
+- 23 Dec 2026, "10:31": three rounds, three new agents. The same two complaints in two rounds (the bus, his hands) were right both times. They see stills, so "it jumps" can mean only that the frames are half a second apart: check at 0.1 s before restaging.

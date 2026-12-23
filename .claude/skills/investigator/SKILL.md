@@ -16,7 +16,7 @@ Never named, never explained. Calm when everything else is not. Dry: the joke is
 | Heads tall | 7.6; shoulders 0.50 wide, a little sloped |
 | Hat | fedora, crown 0.13 high pinched at the front, brim 0.062, dipped 8 degrees over the left eye; oxblood band |
 | Coat | to 0.38 above the ground, belt tied not buckled, collar up at the back, one deep fold from belt to hem each side, flares when he turns |
-| Colours | coat DEEP in light and BLACK in shadow; hat UMBER / INK; band OX; gloves UMBER; shoes BLACK with an OX welt; shirt a sliver of PAPER; no other light colour on him |
+| Colours | coat TEAL in light and DEEP in shadow; hat UMBER / INK; band OX; gloves UMBER; shoes BLACK with an OX welt; shirt a sliver of PAPER; no other light colour on him |
 | Face | in shadow always. Two small points of LAMP for eyes, 9 mm, 64 mm apart. They narrow, widen, look; nothing else of the face shows. Jaw and nose only as an edge against light |
 | Left hand | the watch: brass, 5 cm, on a chain from the second button |
 | Right hand | the lamp: brass hand lamp, round lens 7 cm, ring handle on top |
@@ -44,4 +44,7 @@ He notices the visitor by what they do (the drops moving near the cursor), not b
 Same man, same measurements, same lamp. Pressed, he raises the lamp onto the key evidence and opens the ledger. He gets the same silhouette test in both centuries.
 
 ## Lessons (add the exact value each time)
-- 23 Dec 2026: he is sculpted as one skin (`scripts/sculpt.py`) in whole poses, never a flat drawing moving along and never a jointed doll.
+- 23 Dec 2026: he is sculpted as one skin (`scripts/sculpt.mjs` and `scripts/hero.mjs`, packed by `scripts/cast.mjs`) in whole poses, never a flat drawing moving along and never a jointed doll.
+- 23 Dec 2026: seen from outside he has no reason to be anywhere. Every move is framed from the side or front, with the hand, the object and the result in one picture; a back view only while he walks.
+- His face for the look at us: lamp below him, two clear eyes under the brim, a cut shadow on the cheek. A hollow cheek drawn too deep reads as a beard in profile.
+- Hands holding a small thing near the lens need their own sculpt (`heroes.watchL`): thumb and finger pads on the rim, the glove between them. A general "gripping" hand reads as a lump.

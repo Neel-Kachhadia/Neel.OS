@@ -383,3 +383,64 @@ The six ledger lines are verbatim from content/evidence.json; scripts/film-art.p
 | spoken 5 | The coin races towards a round bank vault as its door swings shut. |
 | spoken 6 | In a crowded trading ring, a polished shoe stops the coin. |
 | spoken 7 | One man did. A gloved hand holds the coin up in the lamplight, under the brim of a hat. |
+
+## "10:31" (?film=second; public/film/second/*.js), all [DRAFT]
+| Where | Text |
+|---|---|
+| in the rain, 36 s | You’re not frozen. Hold it. |
+| the same, for whoever has seen it before | You came back. Hold it. |
+| in the rain, 42 to 54 s | Now. · Nobody noticed. · Except you. |
+| the small line while he waits | Press and hold (with a keyboard: Press and hold, or hold Space) |
+| the hoarding's wet cloth | TODAY · आज |
+| the hoarding | NEEL KACHHADIA · in THE DALAL STREET LEDGER · दलाल स्ट्रीट का बही-खाता · BACKEND ENGINEER |
+| the invented rupee | ONE MINUTE · एक मिनट |
+| his ledger, 52 s | 10.31 · ARTC · KavachPay · InferScale · BharatTerminal · FleetRight · NeuroFin |
+| on the vehicles | ARTC · KAVACHPAY · INFERSCALE · इनफ़रस्केल · BHARATTERMINAL · भारत · FLEETRIGHT · फ़्लीटराइट · NEUROFIN · आम |
+| signals, meter, chain, baskets | LONG · SHORT · FARE · LIMIT · CLOSED · SAVINGS · SPENDING · GOALS |
+| shop and street boards | DALAL STREET · दलाल स्ट्रीट · SIDE LANE · गली · TEA · चाय · UMBRELLAS · छाते · LODGE · लॉज |
+| the price board (every number invented) | PRICES · भाव · COTTON · JUTE · SPICE · TIMBER · SILK · SALT · PRICES INVENTED · NOT MARKET DATA |
+| hero, after the film | Watch the film |
+| button | Skip |
+| region name (screen readers) | 10:31 |
+| spoken, by how the visitor held | You held time still. / You let go. Time slips, but he makes it. / He jams the watch with a rupee, and only just makes it. |
+| spoken 1 | A monsoon morning in Bombay. A whole street hangs upside down in one raindrop. |
+| spoken 2 | The drop falls. It is 10:31. |
+| spoken 3 | A bus tips over, a taxi will not slow down, two trains want one bridge, a tram runs without its feed, a telegraph man cycles under it all, and a cart of mangoes rolls downhill. |
+| spoken 4 | Click. Everything stops. The rain hangs in the air. |
+| spoken 5 | One man still walks: the Investigator, with a watch and a lamp. |
+| spoken 6 | He lifts an umbrella out of a doorway. Now the man on the bicycle has another way through. |
+| spoken 7 | He slides a man’s glasses back onto his nose. |
+| spoken 8 | He turns the taxi’s meter up to its limit. |
+| spoken 9 | He hands back a dropped card. |
+| spoken 10 | He pulls the signal, so the short train goes first. |
+| spoken 11 | He lifts the tram’s pole off its bad wire. |
+| spoken 12 | He unhooks a chain on the bus. The stairs to the empty deck are open. |
+| spoken 13 | Two brokers are gossiping. He leans in to hear. |
+| spoken 14 | The watch cracks. For a moment the same street shows through it, in 2026. |
+| spoken 15 | The mango cart is too far away. |
+| spoken 16 | He runs. |
+| spoken 17 | He moves one mango, from Spending to Savings. The cart sits level. |
+| spoken 18 | Now. Time starts again. |
+| spoken 19 | The bicycle swerves into the open lane. |
+| spoken 20 | The passengers climb, and the bus comes back onto its wheels. |
+| spoken 21 | The meter hits its limit. The taxi stops dead. |
+| spoken 22 | The short train clears the bridge first. |
+| spoken 23 | The tram’s lights go out. It rolls to rest an inch away. |
+| spoken 24 | The cart runs straight through the middle of it all. |
+| spoken 25 | Nobody noticed. |
+| spoken 26 | He ticks six lines in his ledger: ARTC, KavachPay, InferScale, BharatTerminal, FleetRight, NeuroFin. |
+| spoken 27 | He tips his hat to you. Except you. |
+| spoken 28 | A wet cloth falls from a hoarding, and the painter makes the last stroke: Neel Kachhadia, in The Dalal Street Ledger. Backend engineer. |
+| spoken 29 | A rupee turns through the air, to you. |
+| still picture 1 (reduced motion) | A monsoon morning in Bombay. A whole street hangs upside down in one raindrop. |
+| still picture 2 (reduced motion) | 10:31. The street has stopped in mid air: a bus tipping over, a man on a bicycle under it, a tram a breath away. |
+| still picture 3 (reduced motion) | One man still walks: the Investigator. He lifts an umbrella out of a doorway, and opens a lane for the bicycle. |
+| still picture 4 (reduced motion) | He turns the taxi’s meter up to its limit. |
+| still picture 5 (reduced motion) | He pulls the signal, so the short train goes first. |
+| still picture 6 (reduced motion) | He lifts the tram’s pole off its bad wire. |
+| still picture 7 (reduced motion) | He unhooks a chain on the bus. The stairs to the empty deck are open. |
+| still picture 8 (reduced motion) | You held time still. He ran. His watch has cracked. He looks at you, and you hold time for him. |
+| still picture 9 (reduced motion) | He moves one mango, from Spending to Savings. The cart sits level. |
+| still picture 10 (reduced motion) | Now. The bus is back on its wheels, the taxi has stopped, the tram has rolled to rest, and the cart runs through the middle of it all. |
+| still picture 11 (reduced motion) | Nobody noticed. Except you. He tips his hat to you. |
+| still picture 12 (reduced motion) | A hoarding above the street: Neel Kachhadia, in The Dalal Street Ledger. Backend engineer. |

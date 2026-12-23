@@ -14,7 +14,7 @@ STORY.md holds the junction map and the numbers in use. This is how to make and 
 
 ## The map
 Drawn from above, to scale, both states: paths before (what they were about to do) and after, each with its time marks every half second. Check on it, by number and not by eye:
-1. No two solids overlap at any w (oriented boxes, every 1/60 s): `node scripts/second-lab.mjs clash`.
+1. No two solids overlap at any w (oriented boxes, every 1/60 s): `node scripts/second-map.mjs clash`.
 2. The smallest gap of each near miss, and *when*. Write it in the table.
 3. The camera's path never enters a solid.
 
@@ -37,3 +37,6 @@ Plain solids, final camera, final timing, no texture, one light. It must already
 The same table, smaller: what is wrong, what the visitor does, what changes, the same thing seen again.
 
 ## Lessons (add the exact value each time)
+- 23 Dec 2026: a payoff seen from behind and far away is no payoff. Fly to each one, fill the frame with it for about a second, and show his move again in the same picture (umbrella, chain, meter, lever, pole).
+- Two strangers in turn did not believe a bus that rights itself all at once. Show the cause in steps: each passenger who climbs brings it down one notch (0.075 rad of roll here).
+- A train that passes a red signal looks like a mistake: turn the signal before it moves.
