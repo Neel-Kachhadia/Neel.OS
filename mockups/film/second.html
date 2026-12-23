@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf8"><title>10:31: the lab</title><style>@font-face{font-family:KalamL;src:url(/film-lab/public/fonts/kalam-ledger.woff2)}@font-face{font-family:RozhaL;src:url(/film-lab/public/fonts/rozha-latin.woff2)}@font-face{font-family:RozhaD;src:url(/film-lab/public/fonts/rozha-deva.woff2)}body{margin:0;background:#000}</style><canvas id="c"></canvas>
 <script>
-const list = ['gl', 'map', 'bones', 'skin', 'set', 'ride', 'cast', 'words', 'scene'];
+const list = ['gl', 'map', 'bones', 'skin', 'crowd', 'set', 'ride', 'cast', 'words', 'scene'];
 window.start = async (w, h, scale) => { for (const n of list) await new Promise((r) => { const s = document.createElement('script'); s.src = '/film-lab/public/film/second/' + n + '.js'; s.onload = r; s.onerror = r; document.head.appendChild(s); });
   await Promise.all([document.fonts.load('700 40px KalamL'), document.fonts.load('40px RozhaL'), document.fonts.load('40px RozhaD', 'दलाल')]); const c = document.getElementById('c');
   const f = window.film = Ink.Film(c, { lab: true, scale }); f.size(w, h); if (Second.load) await Second.load(f.R, '/film-lab/public/film/second/'); const t0 = performance.now(); Second.build(f.R); console.log('built in', Math.round(performance.now() - t0), 'ms'); return f.gl.getParameter(f.gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL); };

@@ -9,11 +9,11 @@
     const c = camAt(T_, ph); const drift = live.calm ? 0 : 0.006, frozen = T_ >= MARK.click && T_ < MARK.run;
     c[0] += drift * sin(T_ * TAU * 0.31) + (live.side || 0); c[1] += drift * 0.7 * sin(T_ * TAU * 0.47 + 1);
     if (live.lean && frozen) { const f = Math.atan2(c[3] - c[0], -(c[5] - c[2])), a = live.lean[0] * 0.22, b = -live.lean[1] * 0.1; c[0] += cos(f) * a; c[2] += sin(f) * a; c[1] += b; }
-    c[1] = max(c[1], slope(c[2]) + 0.3); env.cam = c; const A = R.W / R.H; env.bar = max(ph ? 0.035 : 0.045, (1 - A / (ph ? 0.6 : 2)) / 2 * (ph ? 0 : 1)) * (1 - ease(MARK.ask - 1.05, MARK.ask - 0.6, T_)); // a 2:1 picture; on a phone only a thin edge, enough to step over
+    c[1] = max(c[1], slope(c[2]) + 0.3); if (live.cam) live.cam.forEach((v, j) => { c[j] = v; }); env.cam = c; const A = R.W / R.H; env.bar = max(ph ? 0.035 : 0.045, (1 - A / (ph ? 0.6 : 2)) / 2 * (ph ? 0 : 1)) * (1 - ease(MARK.ask - 1.05, MARK.ask - 0.6, T_)); // a 2:1 picture; on a phone only a thin edge, enough to step over
     env.shR = T_ > 13 && T_ < 41 ? 6 : 11; env.run = clamp(S2.rate(T_) * 1.6); env.key = [-0.8, 0.56, 0.2]; const b = S2.V.bus.at(w); env.keep = [b.x, b.x + 8.6, 0.5, 3];
     for (const [m, q] of R.set.statics) R.draw(m, I4, q); R.draw(R.set.road[0], I4, R.set.road[1]); R.draw(R.set.scaffold[0], I4, R.set.scaffold[1]); R.draw(R.set.board.m, I4, R.tBoard ? { id: 29, tex: R.tBoard } : { id: 29 });
     const h = him(T_); if (h) env.lampOn = { umbrella: 'lane', meter: 'taxi', lever: 'signal', pole: 'tram', chain: 'bus' }[h.pose]; S2.cast.light(R, T_, w, h, env); S2.drawRide(R, T_, w, o, env); R.o = o;
-    S2.cast.draw(R, T_, w, h, o, env, live);
+    S2.cast.draw(R, T_, w, h, o, env, live); if (R.crowd) S2.crowd.draw(R, w, env);
     // light on what he does: each move gets one, on the side the camera sees
     const P = { meter: [-13.0, 1.9, 0.9, 2.6], card: [-5.2, 2.2, -8.6, 3], lever: [-3.4, 3.4, -9.6, 7.5], pole: [0.6, 2.4, -11.6, 4.4], chain: [9.6, 2.1, 3.9, 3.2], specs: [-8.8, 2.2, 2.6, 2.8] }[h && h.pose]; if (P) { const k = ease(0, 0.3, h.t) * ease(h.d, h.d - 0.3, h.t); env.pools.push([P[0], P[1], P[2], P[3] * k]); }
     if (S2.words) S2.words(R, T_, w, env, live); }
