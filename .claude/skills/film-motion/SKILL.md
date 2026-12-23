@@ -64,3 +64,4 @@ Stills are composed, not paused frames: pick the pose with the clearest story, u
 ## Lessons (add the exact value each time)
 - A camera spring at 8 rad/s starts too late to follow something thrown back at 205 cm/s: the coin passes the lens. Use 13 and give it 12 cm of head start.
 - Dust: solid flat puffs that shrink in 0.6 s plus ink specks. Puffs that break into halftone dots looked like cobbles.
+- 23 Dec 2026, thrown coin: check its *face*, not only its path. After the vault hit (18.4 s) it flew edge-on and vanished into the dark door for 0.3 s. Now `psi` turns to the camera within 0.14 s, flutters by 0.45 rad through the arc, and lands at PI + 0.95, so the bright side always shows. Strip to look at: 12 frames from 18.35 to 19.8 s, both sizes.
