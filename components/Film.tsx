@@ -11,13 +11,16 @@ import { FilmLoad } from './FilmLoad';
 const START = `(function(w,d,h){var n=d.getElementById('film');w.__film={in:{},on:[],over:true,done:function(k){if(this.in[k])return;this.in[k]=1;this.on.slice().forEach(function(f){f(k)})}};
 var s=1,t=null;try{s=localStorage.getItem('seen');t=localStorage.getItem('dsf-tier')}catch(e){}
 var q=new URLSearchParams(location.search),c=q.get('tier')||t;if(/^(high|mid|lite)$/.test(c))h.dataset.tierChoice=c; // (the Effects choice, on the closed menu from the first paint: components/Engine TierNow)
-if(s||location.pathname!=='/'||location.hash||q.get('film')==='0')return;
+var r=q.get('film')==='rupee'; // ("The Runaway Rupee", for review: plays on every visit with ?film=rupee, public/film/rupee.js)
+if((s&&!r)||location.pathname!=='/'||location.hash||q.get('film')==='0')return;
 var F=w.__film;F.over=false;F.still=matchMedia('(prefers-reduced-motion: reduce)').matches||(q.get('tier')||t)==='lite';
 w.__filmOff=function(){F.over=true;h.classList.remove('film');n.hidden=true;d.querySelectorAll('[data-film-inert]').forEach(function(e){e.inert=false;e.removeAttribute('data-film-inert')})};
 h.classList.add('film');n.hidden=false;if(F.still)n.classList.add('still');
+if(r){F.rupee=true;n.classList.add('rupee');n.setAttribute('aria-label','The Runaway Rupee, loading');}
+else{
 n.querySelector('.fb').appendChild(d.getElementById(matchMedia('(max-aspect-ratio: 1/1)').matches?'film-p':'film-d').content.cloneNode(true));
-F.data=fetch('/film/film.json',{priority:'high'});F.data.catch(function(){});
-var j=d.createElement('script');j.src='/film/film.js';j.fetchPriority='high';j.async=false;j.onerror=w.__filmOff;d.head.appendChild(j)})(window,document,document.documentElement)`;
+F.data=fetch('/film/film.json',{priority:'high'});F.data.catch(function(){});}
+var j=d.createElement('script');j.src=r?'/film/rupee.js':'/film/film.js';j.fetchPriority='high';j.async=false;j.onerror=w.__filmOff;d.head.appendChild(j)})(window,document,document.documentElement)`;
 
 const html = `<div class="fb"></div><div class="ft"><span class="ink" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="fo" aria-hidden="true">Page 1 of 6</span><button type="button" class="sk" hidden>Skip</button></div><p class="fs sr" role="status"></p>`
   + `<template id="film-d">${pageHtml(film.pages[0], 0, false, true)}</template><template id="film-p">${pageHtml(film.pages[0], 0, true, true)}</template>`;

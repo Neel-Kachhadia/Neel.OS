@@ -3,7 +3,7 @@
 // lib/film-load, its own chunk, fetched only when the film plays.)
 import { useEffect } from 'react';
 
-export type FilmState = { in: Record<string, number>; on: ((k: string) => void)[]; over: boolean; still?: boolean; done: (k: string) => void; first?: number; log?: { pages: number[]; end: number; ready?: number; how?: string } };
+export type FilmState = { in: Record<string, number>; on: ((k: string) => void)[]; over: boolean; still?: boolean; rupee?: boolean; done: (k: string) => void; first?: number; log?: { pages: number[]; end: number; ready?: number; how?: string } };
 declare global { interface Window { __film?: FilmState; __filmOff?: () => void } }
 
 export function FilmLoad() {

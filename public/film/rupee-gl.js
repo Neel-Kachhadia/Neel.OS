@@ -135,7 +135,7 @@ void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2
   const PF = `#version 300 es
 precision highp float; out vec4 o; uniform sampler2D uC,uN,uD,uA,uB; uniform vec2 uR; uniform vec2 uNF; uniform float uPx,uBoil,uRim,uInkAmt,uGap,uFade; uniform vec3 uInk,uRimC,uGlowC,uFadeC; uniform vec4 uGlow,uDisc; uniform vec2 uDiscM; ${NOISE}
 float ld(vec2 u){ float z=texture(uD,u).r*2.-1.; return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x)); }
-vec4 face(vec2 d,float r){ vec2 q=d/r; if(dot(q,q)>1.) return vec4(0); vec2 u=vec2(q.x*.4925+.5,.5-q.y*.4925); vec4 a=texture(uA,u),b=texture(uB,u); return vec4(mix(a.rgb,b.rgb,uDiscM.x),1); }
+vec4 face(vec2 d,float r){ vec2 q=d/r; if(dot(q,q)>1.) return vec4(0); vec2 u=vec2(q.x*.4925+.5,.5-q.y*.4925); vec4 a=texture(uA,u),b=texture(uB,u); vec2 p=mat2(.866,.5,-.5,.866)*gl_FragCoord.xy/(uGap*1.6); float h=length(fract(p)-.5)*1.42; return vec4(mix(a.rgb,b.rgb,smoothstep(h-.04,h+.04,uDiscM.x*1.1-.05)),1); }
 void main(){ vec2 px=gl_FragCoord.xy; 
  if(uDisc.z>0.){ vec2 d=px-uDisc.xy; float r=uDisc.z, e=length(d)-r; vec4 f=face(d,r); f.rgb=mix(f.rgb,uInk,smoothstep(-3.*uPx,-1.*uPx,e)*(1.-uDiscM.x)); float a=smoothstep(.8,-.8,e)*uDiscM.y; o=vec4(f.rgb*a,a); return; }
  vec2 w=vec2(ns(px/(38.*uPx)+uBoil*7.3),ns(px/(38.*uPx)+31.+uBoil*5.1))-.5; vec2 u=(px+w*2.6*uPx)/uR; vec4 c=texture(uC,u),n=texture(uN,u); float d=ld(u);
@@ -233,7 +233,9 @@ void main(){ vec2 px=gl_FragCoord.xy;
     /** Where a point of the world is on screen (px from the top left), after a frame. */
     const where = (p) => { const m = last.vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * 0.5 + 0.5) * W, (0.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * 0.5) * H, w]; };
     R.where = where;
-    return { R, add: add_, frame, size, coinOf, where, shotAt, shots, END, gl, camOf: (t) => { if (!baked || bakedP !== phone()) bake(); return pick(baked.K, 8, t, shotAt(t)); }, lose() { dead = true; const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } };
+    // every program and buffer touched once, unseen, so no place's first frame is a slow one
+    const warm = () => { coinOf(0); for (const s of shots.slice(1)) { const w = W, h = H; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); frame((s.t0 + s.t1) / 2); gl.disable(gl.SCISSOR_TEST); } };
+    return { warm, R, add: add_, frame, size, coinOf, where, shotAt, shots, END, gl, camOf: (t) => { if (!baked || bakedP !== phone()) bake(); return pick(baked.K, 8, t, shotAt(t)); }, lose() { dead = true; const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } };
   }
   root.Rupee = { Film, keys, steps, Geo, Mt, INKS, rgb, grade, gradeMix, sheet, stroke, line, fillp, dots, seed, rr, hash, clamp, mix, inv, ease, mixv, add, sub, mul, dot, cross, len, unit, at, dir, T, S, RX, RY, RZ, M, I4, PI, TAU, col };
 })(typeof self !== 'undefined' ? self : globalThis);
