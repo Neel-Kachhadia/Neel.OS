@@ -57,3 +57,4 @@ Keep one line per accepted picture: file, tries, the sentence that made the diff
 - A new chat starts without the image tool: choose Create image first.
 - Chrome asks where to save each download. The finished file is already in Downloads under a `.tmp` name: copy it, leave the box and the setting alone.
 - Best use: ask for the frame, put it beside your own, and list what it has that yours lacks. The press frame gave real blacks, red gears and pools of light on the paper.
+- 23 Dec 2026, from Neel ("why only half body"): "No faces" made Gemini slice people off at the waist, wide and tall street alike. Reject any cut body. Ask for: "everyone is a complete person from head to foot, seen from behind, hats and umbrellas, walking away", and let only the frame's edge crop someone close to the lens.

@@ -58,3 +58,4 @@ The Defaults to avoid in CLAUDE.md, and: jointed cut-out people (Neel chose whol
 - 23 Dec 2026, the Rupee: a 3D tube never becomes a hand, a shoe or a trouser leg. Draw it flat in vectors (45 units a centimetre, line 11 to 14 units), put it in the 3D world as a card and let the real lamp light it (`gloveArt`, `handArt`, `shoeArt` in public/film/).
 - Legs that end in a flat top read as rolled carpets or books on a shelf. Give everyone a back, and a hat, cap or umbrella (`back()` in rupee-shots.js). Never a face.
 - Beams of light in the air above alpha 0.1 turn the blacks olive. The pressroom went from 0.2 to 0.085.
+- 23 Dec 2026, from Neel: nobody may look cut in half or headless. A dark head against a black umbrella vanishes: rim at 174 cm (not 158), a SKIN neck and ears, and a PAPER cap. Sleeves need cuffs and hands. Only the edge of the frame may crop a body.
