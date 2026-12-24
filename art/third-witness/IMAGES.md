@@ -22,4 +22,19 @@ Code does the rest: camera, rain, drops, mist, wiping, his turning head, eyes, b
 
 All made 24 Dec 2026.
 
-**Open question for Neel: a mark or a raindrop?** In the three portraits that face us (3, 6, 9; the last two were painted from the first) there are two tiny pale shapes on his cheek, about 6 pixels each, at (580, 335). They can be read as "A" over "0". In 11, painted from 9, the same spot is plainly a run of rain ending in a drop, so a raindrop is likely, but not certain. Nothing was erased or covered. Painting the three again needs three pictures; one of the 15 is left.
+**The cheek shapes.** Two tiny pale shapes on his cheek in 3, 6 and 9 were raised as a possible mark. Neel's decision, 24 Dec 2026: they are raindrops; leave them. (The heads painted since, 26, have one plain drop there.)
+
+## Second round, 24 Dec 2026: the fixes (12 pictures of the 12 allowed; every one the first try)
+Everything the page loads now also goes through one press, `scripts/witness/ink.py`: few inks (PALETTE.md), stepped shadows with dry-brush edges, a loose dark line; faces half as hard. The paper grain is put on by the page.
+
+| # | File | Prompt | References, in order | Where it appears |
+|---|---|---|---|---|
+| 15 | place-26-shock-a.png | [place-26-shock.txt](prompts/place-26-shock.txt) | place-58-a; place-26-a | the street, 2026 (replaces 2); laid over 1958 by `line-up.py ... gentle`, 95 of 100 places within 1.4 of 1536 pixels |
+| 16 | traffic-26-a.png | [traffic-26.txt](prompts/traffic-26.txt) | place-26-shock's prompt style; near-26-worried-a | scooters, cars, a taxi, 2026 |
+| 17 | people-26-a.png | [people-26.txt](prompts/people-26.txt) | traffic-26-a | people under umbrellas, 2026 |
+| 18 | near-26-worried-a.png | [near-26-worried.txt](prompts/near-26-worried.txt) | near-26-a | 2026, close (replaces 9) |
+| 19 | near-26-other-worried-a.png | [near-26-other-worried.txt](prompts/near-26-other-worried.txt) | near-26-other-a; near-26-worried-a | 2026, listening the other way (replaces 12) |
+| 20 to 23 | walk-58-big-0..3-a.png | [0](prompts/walk-58-big-0.txt) [1](prompts/walk-58-big-1.txt) [2](prompts/walk-58-big-2.txt) [3](prompts/walk-58-big-3.txt) | our own moved figure (walk-ref.mjs, BIG=0..3); near-58-a; the sheet before | 1958, walking: sixteen drawings (replace 8) |
+| 24 | walk-26-half-a.png | [walk-26-half.txt](prompts/walk-26-half.txt) | our own moved figure (HALF=1); near-26-worried-a | 2026, walking: seven of its eight, and one more bent between each two by code (replaces 13) |
+| 25 | near-58-flat-a.png | [near-58-flat.txt](prompts/near-58-flat.txt) | near-58-a; near-26-worried-a | his coat, tie and lantern hand, 1958 |
+| 26 | heads-a.png | [heads.txt](prompts/heads.txt) | the six first heads on one sheet; near-26-worried-a | all his heads of 1958 and the 2026 one looking down (replace the heads of 3, 4, 5, 6, 10, 11) |

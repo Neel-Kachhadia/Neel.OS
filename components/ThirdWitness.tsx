@@ -4,13 +4,13 @@
 // pictures and a switch. The man (lib/witness/acts), the water (lib/witness/water) and the picture (lib/witness/stage) know nothing of the page.
 import { useEffect, useRef, useState } from 'react';
 import { HEAL, LENS, Man, NEAR, Other, type Hand } from '@/lib/witness/acts';
-import { Stage, type Art, type Kit, type Stroke } from '@/lib/witness/stage';
+import { ART, Stage, type Kit, type Stroke } from '@/lib/witness/stage';
 import { Water } from '@/lib/witness/water';
 
 const LINE = 'You saw that, didn’t you?'; // [DRAFT] STORY.md
 const HINT = { mouse: 'Wipe the glass', touch: 'Wipe the glass with your finger', keys: 'Wipe the glass: arrow keys, or Space' }; // [DRAFT]
-const BASE = '/lab/witness/', ART = ['p58', 'p26', 'f58', 'a58', 'o58', 's58', 't58', 'm58', 'i58', 'f26', 'a26', 'o26', 'm26', 'i26', 'w58', 'w26', 'hands'] as const;
-type Lab = { man: Man; stage: Stage; water: Water; /** hold the clock, and step it by hand (recordings, tests) */ hold: (on: boolean) => void; tick: (dt: number) => void; hand: Hand; gaps: number[]; scale: () => number; /** 1: the two years change places (for the still pictures) */ swap: number; /** false: his clock runs and nothing is drawn (tests) */ draws: boolean; ready: number };
+const BASE = '/lab/witness/';
+type Lab = { man: Man; other: Other; stage: Stage; water: Water; /** hold the clock, and step it by hand (recordings, tests) */ hold: (on: boolean) => void; tick: (dt: number) => void; hand: Hand; gaps: number[]; scale: () => number; /** 1: the two years change places (for the still pictures) */ swap: number; /** false: his clock runs and nothing is drawn (tests) */ draws: boolean; ready: number; /** pictures that have arrived, and when the last did */ loaded: number; all: number };
 declare global { interface Window { __witness?: Lab } }
 
 export function ThirdWitness() {
@@ -39,9 +39,10 @@ export function ThirdWitness() {
     on(pn, 'keyup', (e: KeyboardEvent) => { held.delete(e.key); });
 
     (async () => {
-      const kit: Kit = await (await fetch(BASE + 'kit.json')).json(); const art = {} as Art;
-      await Promise.all(ART.map(async (n) => { const b = await (await fetch(BASE + n + '.webp')).blob(); art[n] = await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }); })); if (dead) return;
-      const stage = new Stage(cv, kit, art), man = new Man(innerWidth < innerHeight * 0.8 ? 0.28 : 0), other = new Other(), phone = Math.min(innerWidth, innerHeight) < 600; let water = new Water(innerWidth / innerHeight, phone ? 520 : 1150), scale = Math.min(devicePixelRatio || 1, phone ? 1.75 : 1.5), t = 0, wipedAt = -99, wiped = 0, seed = 0, knocks = 0, still = 0, slow = 0, spent = 0, bad = 0, lagX = 0, lagV = 0, fresh = 0, bare = 0; const face = new Float32Array(30); let first = man.step(0, hand), second = other.step(0, first);
+      const began = performance.now(), got = new Map<string, ImageBitmap>(); let bytes = 0;
+      const get = async (n: string) => { const b = await (await fetch(BASE + n + '.webp')).blob(); bytes += b.size; const m = await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }); return m; };
+      const [kit] = await Promise.all([fetch(BASE + 'kit.json').then((q) => q.json() as Promise<Kit>), ...ART.slice(0, 2).map(async (n) => { got.set(n, await get(n)); })]); if (dead) return;
+      const stage = new Stage(cv, kit), man = new Man(innerWidth < innerHeight * 0.8 ? 0.28 : 0), other = new Other(), phone = Math.min(innerWidth, innerHeight) < 600; let water = new Water(innerWidth / innerHeight, phone ? 520 : 1150), scale = Math.min(devicePixelRatio || 1, phone ? 1.75 : 1.5), t = 0, wipedAt = -99, wiped = 0, seed = 0, knocks = 0, still = 0, slow = 0, spent = 0, bad = 0, lagX = 0, lagV = 0, beltX = 0, beltV = 0, fresh = 0, bare = 0; const face = new Float32Array(30); let first = man.step(0, hand), second = other.step(0, first);
       const fitTo = () => { const w = Math.round(innerWidth * scale), h = Math.round(innerHeight * scale); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; stage.size(w, h); } if (Math.abs(water.aspect - innerWidth / innerHeight) > 0.01) water = lab.water = new Water(innerWidth / innerHeight, phone ? 520 : 1150); };
       const tick = (dt: number) => {
         now = t += dt; const W = innerWidth, H = innerHeight;
@@ -58,16 +59,19 @@ export function ThirdWitness() {
         // how much of the glass over the face is clear (thirty points of it, wiped and healing as the glass does)
         { const v = stage.view, z = first.z - (NEAR.z - NEAR.lean) * first.lean, m = LENS.f / z / v[3], cx = ((0.5 + (first.x * LENS.f) / z / LENS.aspect - v[0]) / v[2]) * (W / H), cy = (LENS.h - (0.13 * LENS.f) / z - v[1]) / v[3]; let n = 0; for (let i = 0; i < 30; i++) { const x = cx + ((i % 5) - 2) * 0.055 * m, y = cy + (Math.floor(i / 5) - 2.5) * 0.06 * m; face[i] = Math.max(0, face[i] - dt / (HEAL * (open ? 1 : 0.45))); for (const s of strokes) { const ax = s.bx - s.ax, ay = s.by - s.ay, k = Math.min(1, Math.max(0, ((x - s.ax) * ax + (y - s.ay) * ay) / (ax * ax + ay * ay))); if (Math.hypot(x - s.ax - ax * k, y - s.ay - ay * k) < s.w * 0.7) face[i] = 1; } if (face[i] > 0.6) n++; } bare = n / 30; }
         second = other.step(dt, first, bare);
-        if (man.heard.knocks > knocks) { knocks = man.heard.knocks; const v = stage.view; water.knock(((0.5 + (0.15 * 1.25) / 0.75 / 1.5 - v[0]) / v[2]) * stage.asp, 0.62); }
-        water.step(dt, open ? 0.55 : 1); { const a = -first.sway * 900 - lagX; lagV += (a * 60 - lagV * 7) * dt; lagX += lagV * dt; }
-        if (lab.draws) stage.draw({ t, first, second, water, strokes, any: t - wipedAt < 14, sinceKnock: man.sinceKnock, hint: first.mood === 'walk' ? 0.2 : 0.1, swap: lab.swap, fade: Math.min(1, t / 0.9), heal: true, healFor: open ? 1 : 0.45, lag: lagX }, dt);
+        if (man.heard.knocks > knocks) { knocks = man.heard.knocks; const [kx, ky] = stage.knuckle(first); water.knock(kx, ky); }
+        water.step(dt, open ? 0.55 : 1); { const a = -first.sway * 900 - lagX; lagV += (a * 60 - lagV * 7) * dt; lagX += lagV * dt; beltV += ((lagX * 1.5 - beltX) * 34 - beltV * 3.2) * dt; beltX += beltV * dt; }
+        if (lab.draws) stage.draw({ t, first, second, water, strokes, any: both && t - wipedAt < 14, sinceKnock: man.sinceKnock, hint: !both ? 0 : first.mood === 'walk' ? 0.2 : 0.1, swap: lab.swap, fade: 1, heal: true, healFor: open ? 1 : 0.45, lag: lagX, belt: beltX, knocked: man.sinceKnock }, dt);
         el.dataset.mood = first.mood; el.dataset.hand = hand.there && !(touch && !down) ? '1' : '0'; if (dot.current) dot.current.style.transform = `translate(${px}px,${py}px)`;
         if (man.heard.line !== lineOn) setLine((lineOn = man.heard.line)); if (man.heard.hint !== hintOn) setHint((hintOn = man.heard.hint));
         const m = man.said >= 0 && !told ? ((told = 1), 'He has seen you. He leans in, lifts his lantern and knocks twice on the glass: “' + LINE + '” Wipe the glass with the arrow keys, or press Space.') : told === 1 && man.wipedAt >= 0 ? ((told = 2), 'Where the glass is wiped it is 2026: the same street, and a young man in a hoodie with the same face, on the same spot, looking for the same thing. The rain slowly covers it again.') : man.heard.lost && !was ? 'You are out of sight. He looks around for you.' : man.heard.back && was ? 'He has found you again.' : ''; was = man.heard.lost; if (m) setSay(m);
       };
-      let lineOn = false, hintOn = false, told = 0, was = false, held_ = false; const gaps: number[] = [];
-      const lab: Lab = { man, stage, water, hold: (v) => { held_ = v; }, tick, hand, gaps, scale: () => scale, swap: 0, draws: true, ready: performance.now() }; window.__witness = lab; fitTo(); on(window, 'resize', fitTo); on(cv, 'webglcontextlost', () => { cancelAnimationFrame(raf); dead = true; setMode('still'); });
-      tick(0.001); el.dataset.on = '1'; setReady(true); let last = 0;
+      let both = false, lineOn = false, hintOn = false, told = 0, was = false, held_ = false; const gaps: number[] = [];
+      const lab: Lab = { man, other, stage, water, hold: (v) => { held_ = v; }, tick, hand, gaps, scale: () => scale, swap: 0, draws: true, ready: performance.now(), loaded: 2, all: 0 }; window.__witness = lab; fitTo(); on(window, 'resize', fitTo); on(cv, 'webglcontextlost', () => { cancelAnimationFrame(raf); dead = true; setMode('still'); });
+      got.forEach((b, n) => stage.add(n, b)); const rest = 1.9e6 / Math.max(1, bytes / (performance.now() - began)) / 1000; if (rest > 3.5) man.far((rest - 3.5) * 1.02); man.ready = false;
+      // the rest, in the order it is needed, a few at a time; put on the card one a frame
+      { const left = ART.slice(2) as string[]; let on_ = 0; const next = async (): Promise<void> => { const n = left.shift(); if (!n) return; const b = await get(n); if (dead) return; stage.add(n, b); on_++; if (n === 'p26') both = true; lab.loaded = on_ + 2; return next(); }; Promise.all([next(), next(), next(), next()]).then(() => { man.ready = true; lab.all = performance.now(); }).catch((e) => { console.warn('witness:', e); if (!dead) setMode('still'); }); }
+      tick(0.001); el.dataset.on = '1'; setReady(true); const first_ = document.getElementById('wit-first'); setTimeout(() => { if (first_ && !dead) first_.dataset.off = '1'; }, 1400); let last = 0;
       const frame = (n: number) => { if (dead) return; raf = requestAnimationFrame(frame); if (held_) { last = 0; return; } const gap = last ? n - last : 16.7; last = n; if (gap > 400) return; gaps.push(gap); if (gaps.length > 1800) gaps.shift(); tick(Math.min(gap, 64) / 1000);
         // too slow for this machine: a smaller picture, never a slower man; and if even the smallest can't move, the still pictures
         still++; spent += gap; if (gap > 21) slow++; if (still >= 90 || spent > 3000) { if (slow > still * 0.27) { if (scale > 0.6) { scale = Math.max(0.6, scale * (spent / still > 45 ? 0.6 : 0.82)); fitTo(); } else if (spent / still > 60 && ++bad > 1) setMode('still'); } still = slow = spent = 0; } };

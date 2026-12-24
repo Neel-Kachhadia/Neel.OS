@@ -7,7 +7,7 @@ type Beat = { t: number; think: number; lids: number; turn: number; z: number; m
 type W = { __witness: { man: { t: number; saw: number; said: number; wipedAt: number; pose: Beat; heard: { hint: boolean; line: boolean; knocks: number; lost: boolean } }; tick: (dt: number) => void; hold: (on: boolean) => void; draws: boolean; hand: { there: boolean; x: number } } };
 
 /** CI draws in software, very slowly: only the wiping test has the picture drawn */
-async function open(page: Page, draws = false) { const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message)); await page.goto(URL_); await page.waitForFunction(() => (window as unknown as W).__witness, null, { timeout: 30000 }); await page.evaluate(() => (window as unknown as W).__witness.hold(true)); await page.evaluate((d) => { (window as unknown as W).__witness.draws = d; }, draws); return errors; }
+async function open(page: Page, draws = false) { const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message)); await page.goto(URL_); await page.waitForFunction(() => (window as unknown as { __witness?: { all: number } }).__witness?.all, null, { timeout: 30000 }); await page.evaluate(() => (window as unknown as W).__witness.hold(true)); await page.evaluate((d) => { (window as unknown as W).__witness.draws = d; }, draws); return errors; }
 /** steps the clock n seconds, twenty steps to a second; the hand goes to and fro at `at` (0..1 of the window) if it is given */
 const run = (page: Page, secs: number, at?: [number, number, number], kind = 'mouse') => page.evaluate(([secs, at, kind]) => {
   const w = (window as unknown as W).__witness, pn = document.querySelector('.wit-pane')!, log: Beat[] = [], N = Math.round((secs as number) * 20);
@@ -51,6 +51,17 @@ test('the visitor leaves: he looks to both sides for them; back: he finds them a
   await expect(page.locator('[aria-live=polite]')).toContainText('looks around'); const back = await run(page, 2.5, [0.6, 0.5, 0.01]); expect((await state(page)).lost).toBe(false); expect(Math.abs(back.at(-1)!.turn)).toBeLessThan(0.4);
 });
 
+test('the man of 2026 never looks at us: his eyes cross the middle, they do not rest there', async ({ page }) => {
+  test.setTimeout(90000); await open(page); await run(page, 13, [0.7, 0.55, 0.01]); let near = 0; const N = 24;
+  for (let i = 0; i < N; i++) { await run(page, 0.5, [0.5, 0.36, 0.2]); near += await page.evaluate(() => (Math.abs((window as unknown as { __witness: { other: { look: number[] } } }).__witness.other.look[0]) < 0.45 ? 1 : 0)); }
+  expect(near).toBeLessThanOrEqual(2);
+});
+
+test('the first picture is in the page itself: it moves with every script file and picture held back', async ({ page }) => {
+  await page.route(/\/_next\/static\/.*\.js|\/lab\/witness\//, (r) => r.abort()); await page.goto(URL_, { waitUntil: 'commit' }); await page.waitForFunction(() => (window as unknown as { __first?: number }).__first);
+  const look = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('#wit-first')!; return [...c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data].reduce((a, v, i) => (a * 31 + v * (i % 7)) % 1e9, 0); }); const a = await look(); await page.waitForTimeout(600); expect(await look()).not.toBe(a);
+});
+
 test('a finger wipes, and lifting it is not leaving', async ({ page }) => {
   test.setTimeout(90000); await open(page); await run(page, 13); await run(page, 1.5, [0.5, 0.4, 0.2], 'touch'); expect((await state(page)).wiped).toBeGreaterThan(0);
   await page.evaluate(() => document.querySelector('.wit-pane')!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', pointerId: 1 }))); await run(page, 2); expect((await state(page)).lost).toBe(false);
@@ -63,7 +74,7 @@ test('the keyboard: Space wipes right across', async ({ page }) => {
 
 test('reduced motion: two still pictures and two buttons, nothing moving', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto(URL_); const then = page.getByRole('button', { name: '1958' }), now = page.getByRole('button', { name: '2026' });
-  await expect(then).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('canvas')).toHaveCount(0); await expect(page.locator('.wit-line')).toHaveText(LINE);
+  await expect(then).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('.wit canvas')).toHaveCount(0); await expect(page.locator('.wit-line')).toHaveText(LINE);
   await now.focus(); await page.keyboard.press('Enter'); await expect(now).toHaveAttribute('aria-pressed', 'true'); await expect(page.getByAltText(/Mumbai, 2026/)).toHaveCSS('opacity', '1');
   for (const b of [then, now]) { const r = (await b.boundingBox())!; expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44); }
   expect(await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);

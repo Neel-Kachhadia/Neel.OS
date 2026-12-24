@@ -1,6 +1,8 @@
 /* "The Third Witness", a test (components/ThirdWitness). The pane fills the window; words sit on flat ink, in one calm place at the bottom. */
 body { overflow: hidden; background: var(--ink); overscroll-behavior: none; }
-.wit { position: fixed; inset: 0; background: var(--ink); color: var(--paper); overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* there before anything else is (lib/witness/first.ts): the street out of focus, and rain running down the pane */
+#wit-first { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.wit { position: fixed; inset: 0; color: var(--paper); overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .wit-pane { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; touch-action: none; cursor: none; -webkit-tap-highlight-color: transparent; }
 .wit-pane:focus-visible { outline: 3px solid var(--uv); outline-offset: -6px; box-shadow: inset 0 0 0 9px var(--ink); }
 .wit canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity .9s var(--ink-in); }

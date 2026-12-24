@@ -17,7 +17,7 @@ export const HINT_AFTER = 4, LINE_FOR = 4.2, HEAL = 8;
 export type Mood = 'walk' | 'notice' | 'watch' | 'lost';
 export type Pose = {
   mood: Mood; z: number; x: number;
-  /** which of the eight walk drawings, or -1 once he is drawn close */ step: number; bob: number; sway: number;
+  /** which of the sixteen walk drawings, or -1 once he is drawn close */ step: number; /** 0 the walk drawing, 1 the close painting; between them the one is painted over the other */ close: number; bob: number; sway: number;
   /** -1 turned aside (to the picture's left), 0 to us, 1 the other way */ turn: number; tilt: number;
   /** where the eyes point, -1..1 across and down, inside the lids */ gaze: [number, number]; lids: number; /** 1 while he is lost in thought, eyes on the road */ think: number;
   brows: number; mouth: number; lean: number; lamp: number; fist: number; hit: number; breath: number;
@@ -38,7 +38,10 @@ export class Man {
   private next = 0; private nextBlink = 2.4; private blinkAt = -9; private head = -1; private headV = 0; private gone = -1; private backAt = -9; private exit = 0; wipedAt = -1; private atHand = true; private r: () => number; private lastKnock = -9; private soft = 0;
   /** back: how much further off he stays, in metres (a narrow window shows less of him) */
   constructor(private back_ = 0, seed = 1958) { let s = seed; this.r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; this.pose = this.make('walk'); }
-  private make(mood: Mood): Pose { return { mood, z: this.z, x: 0, step: 0, bob: 0, sway: 0, turn: this.head, gaze: this.look, tilt: 0, lids: 0, think: 1, brows: 0, mouth: 0, lean: 0, lamp: 0, fist: 0, hit: 0, breath: 0 }; }
+  private make(mood: Mood): Pose { return { mood, z: this.z, x: 0, step: 0, close: 0, bob: 0, sway: 0, turn: this.head, gaze: this.look, tilt: 0, lids: 0, think: 1, brows: 0, mouth: 0, lean: 0, lamp: 0, fist: 0, hit: 0, breath: 0 }; }
+
+  /** While his close painting is still on its way he comes from further down the street (at most 20 m), and never nearer than the walk drawings allow. */
+  far(m: number) { if (this.saw < 0) this.z = Math.min(20, Math.max(this.z, WALK.from + m)); } ready = true;
 
   /** The visitor has really wiped the glass (not only passed over it). */
   wipedNow() { if (this.said >= 0 && this.wipedAt < 0) this.wipedAt = this.t; }
@@ -60,10 +63,10 @@ export class Man {
     if (this.saw < 0 && this.z < WALK.see + this.back_ && ((hand.there && t - hand.moved < 0.8) || this.z < WALK.see + this.back_ - 0.62)) this.saw = t;
     if (this.stopZ === 0 && n >= B.stop - 0.35) this.stopZ = Math.max(NEAR.z + this.back_, this.z - 0.42);
     const going = this.stopZ ? clamp((this.z - this.stopZ) / 0.34, 0, 1) : 1, slow = this.saw < 0 ? 1 : 0.86;
-    if (this.stopZ && going < 0.03) this.z = this.stopZ; else { const v = WALK.speed * slow * (this.stopZ ? Math.max(0.12, Math.sqrt(going)) : 1); this.z -= v * dt; this.stepped += v * dt; }
+    if (this.stopZ && going < 0.03) this.z = this.stopZ; else { const v = WALK.speed * slow * (this.stopZ ? Math.max(0.12, Math.sqrt(going)) : 1); if (this.ready || this.z > 3.05) { this.z -= v * dt; this.stepped += v * dt; } }
     // (never seen: he would pass; but a man this close to a window looks up)
-    const p = this.make(this.saw < 0 ? 'walk' : this.said < 0 ? 'notice' : 'watch'), phase = this.stepped / WALK.step, near = this.z < 2.8;
-    p.step = near ? -1 : Math.floor((phase / 2) * 8) % 8; const amp = this.stopZ ? going : 1;
+    const p = this.make(this.saw < 0 ? 'walk' : this.said < 0 ? 'notice' : 'watch'), phase = this.stepped / WALK.step, close = clamp((2.95 - this.z) / 0.5, 0, 1);
+    p.close = close; p.step = close >= 1 ? -1 : Math.floor((phase / 2) * 16) % 16; const amp = this.stopZ ? going : 1;
     p.bob = (0.5 - 0.5 * Math.cos(phase * 2 * Math.PI)) * 0.026 * amp; p.sway = Math.sin(phase * Math.PI) * 0.03 * amp;
     // standing still is never still: he breathes and shifts his weight
     const calm = 1 - amp; p.bob += calm * 0.004 * Math.sin(t * 1.7); p.sway += calm * (0.006 * Math.sin(t * 0.53) + 0.003 * Math.sin(t * 1.21 + 1)); p.x = p.sway * 0.4;
@@ -123,17 +126,17 @@ export class Man {
 
 /** The young man of 2026: he hasn't seen anyone. He is looking for the same thing, and his looks are his own. */
 export class Other {
-  t = 0; private look: [number, number] = [0.3, 0.1]; private goal: [number, number] = [0.3, 0.1]; private next = 0.6; private head = 0; private v = 0; private turn = 0; private nextTurn = 1.6; private blink = -9; private nextBlink = 1.7; private free = false; private r: () => number;
+  t = 0; look: [number, number] = [-0.8, 0.3]; private goal: [number, number] = [-0.8, 0.3]; private next = 0.6; private head = 0; private v = 0; private turn = 0; private nextTurn = 1.6; private blink = -9; private nextBlink = 1.7; private free = false; private r: () => number;
   constructor(seed = 2026) { let s = seed; this.r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
   /** bare: how much of the glass over his face is clear, 0..1. Half clear, the visitor sees one face made of two: then he holds his head exactly as the other man does */
   step(dt: number, first: Pose, bare = 0): Pose {
     dt = Math.min(dt, 0.1); this.t += dt; if (first.mood === 'walk' || bare < 0.8) this.free = false; else if (bare > 0.93) this.free = true; const t = this.t, walking = first.mood === 'walk';
     if (walking) { this.turn = -1; this.nextTurn = t + 1.3; } else if (t > this.nextTurn) { const o = [-1, 0, 1, 0].filter((q) => q !== this.turn), a = o[Math.floor(this.r() * o.length)]; this.turn = a; this.nextTurn = t + (a ? 1.5 : 1.9) + this.r() * 1.5; this.next = Math.min(this.next, t - 0.01); }
-    if (t > this.next) { this.goal = walking ? [-0.3, 0.7] : [clamp(this.turn * 0.45 + (this.r() - 0.5) * 1.1, -0.95, 0.95), (this.r() - 0.4) * 0.35]; this.next = t + 0.5 + this.r() * 1.2; }
+    if (t > this.next) { const side = this.turn || (this.goal[0] > 0 ? -1 : 1) * (this.r() < 0.6 ? 1 : -1); this.goal = walking ? [-0.6, 0.7] : [side * (0.62 + this.r() * 0.36), 0.05 + this.r() * 0.5]; /* (never through the middle: that is where we are) */ this.next = t + 0.9 + this.r() * 1.9; }
     const k = 1 - Math.exp(-dt * 55); this.look = [this.look[0] + (this.goal[0] - this.look[0]) * k, this.look[1] + (this.goal[1] - this.look[1]) * k];
     if (!this.free) this.turn = 0, this.nextTurn = t + 0.7; const lead = this.free ? this.turn : first.turn, stiff = this.free ? 9 : 22; for (let i = 0, h = dt / 4; i < 4; i++) { this.v += (stiff * stiff * (lead - this.head) - 2 * 0.85 * stiff * this.v) * h; this.head += this.v * h; }
     if (t > this.nextBlink) { this.blink = t; this.nextBlink = t + 2 + this.r() * 3; } const b = t - this.blink, shut = b > 0.24 ? 0 : b < 0.07 ? b / 0.07 : b < 0.11 ? 1 : 1 - (b - 0.11) / 0.13;
     // same spot, same size, same height: he is moved by the first man's feet, never by his thoughts
-    return { ...first, turn: this.head, gaze: this.look, lids: Math.max(shut, walking ? 0.3 : 0), think: 0, brows: 0, mouth: 0, lamp: 0, fist: 0, hit: 0, breath: 0 };
+    return { ...first, turn: this.head, gaze: this.look, tilt: first.tilt + (walking ? 0 : 0.035 * Math.sin(t * 0.45)), lids: Math.max(shut, walking ? 0.3 : 0), think: 0, brows: 0, mouth: 0, lamp: 0, fist: 0, hit: 0, breath: 0 };
   }
 }
