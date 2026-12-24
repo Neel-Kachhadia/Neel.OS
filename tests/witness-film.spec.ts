@@ -1,0 +1,49 @@
+// The rough cut of "The Third Witness" (/lab/third-witness/film): the four things only the visitor can do, by mouse, touch and keyboard; what happens if
+// they don't; Skip; the still version. The clock is stepped by hand and nothing is drawn, so three minutes take seconds.
+import { expect, test, type Page } from '@playwright/test';
+
+type W = { __film3: { film: { dir: { s: number; wait: string | null; waited: number; hint: boolean; alone: number; done: Set<string>; back(): void }; mark: number[][]; box(): { x: number; y: number; w: number; h: number } }; tick(dt: number): void; hold(on: boolean): void; draws: boolean; act(a: string): void; phase(): string } };
+const errors: string[] = [];
+async function open(page: Page) { errors.length = 0; page.on('pageerror', (e) => errors.push(e.message)); await page.goto('/lab/third-witness/film'); await page.waitForFunction(() => (window as unknown as W).__film3, null, { timeout: 40_000 }); await page.evaluate(() => { const L = (window as unknown as W).__film3; L.hold(true); L.draws = false; }); }
+/** plays on until he asks for this (helping with whatever comes before) or, with no name, up to a story second */
+const until = (page: Page, act: string | number) => page.evaluate((act) => { const L = (window as unknown as W).__film3, d = L.film.dir; let n = 0; while (n++ < 9000 && (typeof act === 'number' ? d.s < act : d.wait !== act)) { if (d.wait && d.wait !== act) L.act(d.wait); L.tick(1 / 15); } return d.wait; }, act);
+const run = (page: Page, s: number) => page.evaluate((s) => { const L = (window as unknown as W).__film3; for (let i = 0; i < s * 20; i++) L.tick(1 / 20); }, s);
+const done = (page: Page) => page.evaluate(() => [...(window as unknown as W).__film3.film.dir.done]);
+const box = (page: Page) => page.evaluate(() => { const b = (window as unknown as W).__film3.film.box(), h = innerHeight; return { x: b.x * h, y: b.y * h, w: b.w * h, h: b.h * h }; });
+
+test('it is a lab page: not for search engines, not in the sitemap', async ({ page, request }) => {
+  await page.goto('/lab/third-witness/film'); await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/); expect(await (await request.get('/sitemap.xml')).text()).not.toContain('third-witness');
+});
+
+test('a hand helps him: tap, wipe, pull, press; the wipe signs the ledger and stays on the device', async ({ page, isMobile }) => {
+  await open(page); const size = page.viewportSize()!, sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
+  const cdp = isMobile ? await page.context().newCDPSession(page) : null, at = (x: number, y: number) => [{ x, y }];
+  const down = (x: number, y: number) => (cdp ? cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(x, y) }) : page.mouse.move(x, y).then(() => page.mouse.down())), move = async (x: number, y: number) => { if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(x, y) }); else await page.mouse.move(x, y); await run(page, 0.05); }, up = () => (cdp ? cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) : page.mouse.up());
+  await until(page, 'tap'); await down(size.width * 0.7, size.height * 0.4); await up(); expect(await done(page)).toEqual(['tap']);
+  await until(page, 'wipe'); const b = await box(page); await down(b.x + 8, b.y + 8); for (let i = 1; i <= 14; i++) await move(b.x + (i % 2 ? b.w * 0.95 : b.w * 0.1), b.y + (b.h * i) / 14); await up(); await run(page, 1); expect(await done(page)).toContain('wipe');
+  await until(page, 'pull'); await down(size.width * 0.25, size.height * 0.5); for (let i = 1; i <= 8; i++) await move(size.width * (0.25 + 0.035 * i), size.height * 0.5); await up(); expect(await done(page)).toContain('pull');
+  await until(page, 'press'); await down(size.width / 2, size.height * 0.55); expect(await done(page)).toContain('press'); await up();
+  await until(page, 158); await expect(page.locator('.twf-you path')).toHaveAttribute('d', /^M.+Q/); expect(await page.evaluate(() => JSON.parse(localStorage.getItem('witness-mark')!).length)).toBeGreaterThan(4); expect(sent).toEqual([]);
+  await until(page, 175.2); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'site'); await expect(page.locator('.twf-hang')).toHaveCount(0); expect(errors).toEqual([]);
+});
+
+test('the keyboard does all four, and each is said aloud', async ({ page }) => {
+  await open(page); const live = page.locator('.twf [aria-live]');
+  for (const [act, key] of [['tap', 'Space'], ['wipe', 'Space'], ['pull', 'ArrowRight'], ['press', 'Enter']] as const) { await until(page, act); await page.keyboard.press(key); await run(page, act === 'tap' || act === 'press' ? 0.1 : 1.6); expect(await done(page)).toContain(act); await expect(live).not.toBeEmpty(); }
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('nobody helps: at least eight seconds and one hint, he waits, the half tram hangs over the site, and it can be freed', async ({ page }) => {
+  await open(page); await until(page, 'pull'); await run(page, 8); expect(await page.evaluate(() => (window as unknown as W).__film3.film.dir.alone)).toBeLessThan(0); await expect(page.locator('.twf-hint')).toHaveAttribute('data-up', '1'); await expect(page.locator('.twf-hint')).toHaveCount(1);
+  await run(page, 6); await expect(page.locator('.twf-line')).toHaveText('Then I’ll wait.'); await run(page, 12); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'waiting'); const tram = page.locator('.twf-hang'); await expect(tram).toBeVisible(); await expect(page.frameLocator('.twf-site iframe').locator('h1').first()).toBeAttached();
+  await tram.click(); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'film'); await run(page, 1); expect(await until(page, 'pull')).toBe('pull'); await page.keyboard.press('ArrowRight'); await run(page, 1.5); expect(await done(page)).toContain('pull');
+});
+
+test('Skip opens the site at once, with no tram', async ({ page }) => {
+  await open(page); await run(page, 3); await page.getByRole('button', { name: 'Skip' }).click(); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'site'); await expect(page.locator('.twf-hang')).toHaveCount(0); await expect(page.locator('.twf-site')).toBeVisible();
+});
+
+test('reduced motion: the same story in still pictures', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/lab/third-witness/film'); for (const n of ['Go on', 'Tap the glass', 'Wipe the flower away', 'Go on', 'Go on', 'Pull the two years together', 'Press the glass', 'Open the site']) { await expect(page.locator('.twf-still img')).toHaveJSProperty('complete', true); await page.getByRole('button', { name: n, exact: true }).click(); }
+  await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'site');
+});

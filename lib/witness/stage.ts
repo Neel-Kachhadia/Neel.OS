@@ -94,23 +94,29 @@ const DROP_V = `#version 300 es
 in vec2 aP; in vec4 aD; in float aS; uniform float uAsp; out vec2 vQ; out float vR,vS,vL; void main(){ float r=aD.z,l=aD.w; vQ=aP*vec2(1.,1.+l*.0); vR=r; vS=aS; vL=l; vec2 p=aD.xy+vec2(aP.x*r*(1.-l*.12),aP.y*r*(1.+l*.75)-l*r*.55)*1.12; gl_Position=vec4(p.x/uAsp*2.-1.,1.-p.y*2.,0.,1.); }`;
 const DROP = HEAD + `in vec2 vQ; in float vR,vS,vL; out vec4 o; void main(){ vec2 q=vQ*1.12; float a=atan(q.y,q.x), wob=1.+(ns(vec2(a*1.3+vS*40.,vS*9.))-.5)*.20*(1.-vL*.7); /* runners are round below and drawn out above */ if(q.y<0.) q.x*=1.+vL*.9*q.y*q.y+vL*.35*(-q.y); float r=length(q)/wob; float k=smoothstep(1.,.80,r); if(k<=0.) discard; vec2 n=q/wob*r; o=vec4(n*.5+.5,clamp(vR*40.,0.,1.),k); }`;
 const GLASS = HEAD + `in vec2 vU; out vec4 o; uniform sampler2D uA,uB,uW,uD; uniform vec2 uRes; uniform vec4 uV,uLamp; uniform float uAsp,uTime,uAny,uFog,uHint,uFlash,uBreath,uFade,uSwap; uniform vec3 uMouth;
-uniform vec4 uKnock; uniform vec3 uTouch; uniform float uGrain;
+uniform vec4 uKnock,uSlid,uTap; uniform sampler2D uInk; uniform vec3 uSeam,uTouch; uniform float uGlass,uCrack,uBurst,uBlink,uWhite,uMist; uniform float uGrain;
 /* water closing over a wiped place: beads that start small, grow, touch and run together until they are one film. 0 no water, 1 all water; its slope bends the light */
 float beads(vec2 p,float n,float grow){ vec2 g=p*n, id=floor(g), f=g-id; float s=0.; for(int j=-1;j<2;j++) for(int i=-1;i<2;i++){ vec2 c=vec2(float(i),float(j)); float k=h2(id+c+n), late=fract(k*17.3)*.42; vec2 at=c+vec2(.5)+(vec2(k,fract(k*7.7))-.5)*.75-f; at.y*=.90; float r=max(0.,grow-late)*(.75+.75*fract(k*31.7)); s+=r*r/(dot(at,at)+.012); } return s; }
 float film(vec2 u){ float w=texture(uW,u).r; if(w>.64) return 0.; vec2 p=vec2(u.x*uAsp,1.-u.y); float grow=clamp((.64-w)/.60,0.,1.); if(grow>.97) return 2.; float s=beads(p,17.,grow*.80)+beads(p+3.7,38.,grow*.60)*.8; return s+smoothstep(.70,.97,grow)*2.; }
-void main(){ vec2 u=vU, p=vec2(u.x*uAsp,1.-u.y), px=1./uRes; vec4 d=texture(uD,u);
+void main(){ vec2 u=vU, p=vec2(u.x*uAsp,1.-u.y), px=1./uRes; vec4 d=texture(uD,u); d.a*=uGlass;
+ if(uTap.w>0.){ vec2 k=p-uTap.xy; float r=length(k), front=uTap.z*.62, q=(r-front)/(.016+uTap.z*.05), a=exp(-q*q)*uTap.w; u-=k/(r+.001)*vec2(1./uAsp,-1.)*a*.013*sin(q*3.); }
+ // the glass goes: it falls apart into pieces, each piece into rain
+ float gone=0.; if(uBurst>0.){ vec2 g=p*vec2(5.,4.2)+vec2(ns(p*3.),ns(p*3.+5.))*1.4, id=floor(g); float k=h2(id), q=clamp(uBurst*1.7-k*.7,0.,1.); vec2 out_=normalize(p-vec2(uSeam.x*uAsp,.5)+1e-3); u-=(out_*vec2(1./uAsp,-1.)*.20*q*q+vec2(0.,q*q*.25)*vec2(1.,1.)*vec2(0.,1.))*step(q,.999); vec2 e=abs(fract(g)-.5); gone=smoothstep(.0,.55,q); d.a*=1.-gone; }
  // a knock: one small ring goes out through the glass
  if(uKnock.w>0.){ vec2 k=p-uKnock.xy; float r=length(k), front=uKnock.z*.62, q=(r-front)/(.016+uKnock.z*.05), a=exp(-q*q)*uKnock.w; u-=k/(r+.001)*vec2(1./uAsp,-1.)*a*.013*sin(q*3.); }
  float W=texture(uW,u).r; vec4 w=texture(uW,u); float F=film(u), wet=mix(1.,smoothstep(.72,.98,F),uAny), c=1.-wet;
  // the film of water: soft, uneven, foggier towards the frame, thinner round the middle, where he is
- vec2 m=(u-vec2(.5,.52))*vec2(min(uAsp,1.6),1.); float cloud=ns(p*3.1+vec2(0.,uTime*.012))*.6+ns(p*8.+4.)*.4; float fog=clamp(uFog*(.07+1.10*smoothstep(.28,.95,length(m))*(.55+.9*cloud)),0.,1.); float breath=uBreath*smoothstep(1.,.25,length((p-uMouth.xy)*vec2(1.,1.25))/uMouth.z+(cloud-.5)*.7); fog=max(fog,breath*.85); fog*=1.-w.g*.80;
+ vec2 m=(u-vec2(.5,.52))*vec2(min(uAsp,1.6),1.); float cloud=ns(p*3.1+vec2(0.,uTime*.012))*.6+ns(p*8.+4.)*.4; float fog=clamp(uFog*(.07+1.10*smoothstep(.28,.95,length(m))*(.55+.9*cloud)),0.,1.); float breath=uBreath*smoothstep(1.,.25,length((p-uMouth.xy)*vec2(1.,1.25))/uMouth.z+(cloud-.5)*.7); fog=max(fog,breath*.85); fog*=1.-w.g*.80; fog=max(fog,clamp(uMist*(.7+.6*cloud),0.,1.)); vec4 ink=texture(uInk,vec2(vU.x,1.-vU.y)); fog=max(fog,ink.g*(.62+.3*cloud)*wet); fog*=(1.-ink.r*.92)*uGlass*(1.-gone);
  // mist stands where the glass is closing: first along the edge, then all over, then it is only wet glass again
  float close=uAny*smoothstep(.80,.42,W+(cloud-.5)*.30)*smoothstep(.0,.30,W)*(.55+.6*cloud); fog=max(fog,close); fog=max(fog,w.b*(.35+.4*cloud)*wet);
- vec2 run=vec2(ns(p*vec2(46.,7.)+vec2(0.,-uTime*.10))-.5,ns(p*vec2(30.,9.)+9.)-.5)*wet*.0042*(.45+fog);
+ vec2 run=vec2(ns(p*vec2(46.,7.)+vec2(0.,-uTime*.10))-.5,ns(p*vec2(30.,9.)+9.)-.5)*wet*.0042*(.45+fog)*uGlass*(1.-gone);
  vec2 slope=vec2(0.); if(uAny>.5&&F>.25&&F<1.99){ vec2 q=px*2.5; slope=vec2(film(u+vec2(q.x,0.))-film(u-vec2(q.x,0.)),film(u+vec2(0.,q.y))-film(u-vec2(0.,q.y))); slope/=1.+length(slope)*1.6; }
- float lod=fog*3.6; vec2 at0=u+run-slope*vec2(1./uAsp,1.)*.030*wet; vec3 old=textureLod(uA,at0,lod).rgb; if(fog>.12){ old=old*.6+.1*(textureLod(uA,at0+px*vec2(5.,3.)*fog,lod).rgb+textureLod(uA,at0+px*vec2(-5.,3.)*fog,lod).rgb+textureLod(uA,at0+px*vec2(3.,-5.)*fog,lod).rgb+textureLod(uA,at0+px*vec2(-3.,-5.)*fog,lod).rgb); }
+ float lod=fog*3.6; vec2 uB_=u-uSlid.zw*vec2(1.,-1.); vec2 at0=u-uSlid.xy*vec2(1.,-1.)+run-slope*vec2(1./uAsp,1.)*.030*wet;
+ // the two years side by side: a wet, uneven line, and between them, when they have slid apart, nothing but rain
+ float side=0., gap=0.; if(uSeam.y>0.){ float e=(u.x-uSeam.x)*uAsp+(ns(vec2(p.y*7.,uTime*.05))-.5)*.030+(ns(vec2(p.y*31.,3.))-.5)*.010; side=smoothstep(-.004,.004,e); gap=uSeam.z>0.?1.-smoothstep(uSeam.z*uAsp-.006,uSeam.z*uAsp+.006,abs(e)):0.; gap=max(gap,.55*(1.-smoothstep(.0,.007,abs(abs(e)-.004)))); side*=uSeam.y; gap*=uSeam.y; } vec3 old=textureLod(uA,at0,lod).rgb; if(fog>.12){ old=old*.6+.1*(textureLod(uA,at0+px*vec2(5.,3.)*fog,lod).rgb+textureLod(uA,at0+px*vec2(-5.,3.)*fog,lod).rgb+textureLod(uA,at0+px*vec2(3.,-5.)*fog,lod).rgb+textureLod(uA,at0+px*vec2(-3.,-5.)*fog,lod).rgb); }
  vec3 mist=mix(vec3(.15,.25,.27),vec3(.56,.46,.28),clamp(uLamp.w*smoothstep(.34,.0,length((p-uLamp.xy)))*.8,0.,1.)); old=mix(old,mist,fog*.36);
- vec3 now=texture(uB,u).rgb; if(close>.02) { vec3 far=textureLod(uB,u,2.+close*2.4).rgb; now=mix(now,far*.86+textureLod(uA,u,4.).rgb*.20+vec3(.05,.06,.065),clamp(close*1.7,0.,1.)); } float s=mix(c,1.-c,uSwap); float hint=w.g*uHint*wet; vec3 col=mix(old,now,clamp(max(s,hint),0.,1.));
+ vec3 now=texture(uB,uB_).rgb; if(close>.02) { vec3 far=textureLod(uB,u,2.+close*2.4).rgb; now=mix(now,far*.86+textureLod(uA,u,4.).rgb*.20+vec3(.05,.06,.065),clamp(close*1.7,0.,1.)); } float s=mix(c,1.-c,uSwap); s=max(max(s,side),uBlink); s*=mix(1.,side,step(.5,uSeam.y)); float hint=w.g*uHint*wet; vec3 col=mix(old,now,clamp(max(s,hint),0.,1.)); if(uSeam.z>0.){ vec2 q=mix(at0,uB_,step(.5,side)); gap=max(gap,1.-step(0.,min(min(q.x,1.-q.x),min(q.y,1.-q.y)))); }
+ { col=mix(col,vec3(.055,.10,.095)+vec3(.5,.56,.52)*step(.80,ns(vec2(p.x*150.,p.y*7.-uTime*9.)))*.35,gap); { float k=(1.-c)*uGlass*(1.-gone); col=mix(col,vec3(.47,.53,.47),ink.g*(1.-ink.r)*k*(.34+.16*cloud)); col=mix(col,col*.62,ink.r*k*.6); float lip=clamp(texture(uInk,vec2(vU.x,1.-vU.y)+vec2(0.,.006)).r-ink.r,0.,1.); col+=vec3(.55,.58,.48)*lip*k*.5; } float cr=ink.b*uCrack*(1.-gone); col=mix(col,vec3(.93,.95,.90),cr*.9); col+=vec3(.8,.85,.8)*gone*(1.-gone)*1.1*step(.62,ns(vec2(p.x*70.,p.y*9.-uTime*8.))); }
  // every bead has a lit lip above and a dark one below
  { float l=dot(slope,normalize(vec2(-.5,.86))), rimq=smoothstep(.40,.80,F)*smoothstep(1.9,1.0,F)*uAny; col+=vec3(.70,.74,.66)*clamp(-l,0.,1.)*.42*rimq; col*=1.-clamp(l,0.,1.)*.55*rimq; }
  // the drops: each a small lens with the street upside down in it
@@ -118,23 +124,27 @@ void main(){ vec2 u=vU, p=vec2(u.x*uAsp,1.-u.y), px=1./uRes; vec4 d=texture(uD,u
  if(uTouch.z>0.){ for(int i=0;i<2;i++){ vec2 k=(p-uTouch.xy-vec2(float(i)*.044-.022,float(i)*.004))*vec2(1.,1.15); float r=length(k)/(.0165+.004*uTouch.z); col=mix(col,col*.62,uTouch.z*.8*smoothstep(1.45,1.,r)*smoothstep(.8,1.05,r)); col=mix(col,mix(col*1.12,vec3(.80,.60,.46),.35),uTouch.z*smoothstep(1.,.75,r)); } }
  // printed on paper: grain that stays with the sheet, a little stronger in the flats' middle tones; never a veil over the blacks
  { vec2 g=gl_FragCoord.xy/uRes.y*900.; float n=(ns(g*.95)-.5)*.6+(ns(g*vec2(.33,.42)+7.)-.5)*.55+(ns(g*vec2(.05,.9))-.5)*.25; float l=dot(col,vec3(.3,.55,.15)); col*=1.+n*uGrain*(.35+.65*smoothstep(.02,.30,l)); }
- o=vec4(col*uFade,1.); }`;
+ col=mix(col,vec3(.93,.94,.88),uWhite); o=vec4(col*uFade,1.); }`;
 
 type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null>; a: Record<string, number> };
-type Target = { t: WebGLTexture; f: WebGLFramebuffer; w: number; h: number };
-export type Frame = { t: number; first: Pose; second: Pose; water: Water; strokes: Stroke[]; any: boolean; sinceKnock: number; hint: number; swap: number; fade: number; heal: boolean; healFor: number; lag: number; belt: number; knocked: number };
+export type Target = { t: WebGLTexture; f: WebGLFramebuffer; w: number; h: number };
+export type Frame = { t: number; first: Pose; second: Pose; water: Water; strokes: Stroke[]; any: boolean; sinceKnock: number; hint: number; swap: number; fade: number; heal: boolean; healFor: number; lag: number; belt: number; knocked: number;
+  // ---- the whole film (lib/witness/film) uses the same glass over its own places. Left out, all of this is as in the test
+  /** draws the place behind the glass itself */ back?: (to: Target, old: boolean) => void; /** and what stands between the place and him */ mid?: (to: Target, old: boolean) => void; /** is the man there, in 1958 and in 2026 */ men?: [boolean, boolean]; /** a hand or a thing in front of him */ front?: (to: Target, old: boolean) => void;
+  /** 0 no glass, 1 the wet window */ glass?: number; /** the two years side by side: where the line between them is (0..1), how much, half the gap, and how far each has slid (x, y of the first, x, y of the second) */ seam?: [number, number, number]; slid?: [number, number, number, number];
+  crack?: number; burst?: number; /** only the second year is seen */ blink?: number; /** nobody of 2026 passes close by */ quiet?: boolean; white?: number; mist?: number; /** seconds since a tap, and where */ tapped?: [number, number, number] };
 
 export class Stage {
   gl: WebGL2RenderingContext; w = 1; h = 1; /** the part of the painting that is seen: x, y, width, height */ view: [number, number, number, number] = [0, 0, 1, 1]; asp = 1.6;
-  private P: Record<string, Prog> = {}; private T: Record<string, WebGLTexture> = {}; private A!: Target; private B!: Target; private D!: Target; private W: Target[] = []; private quad!: WebGLVertexArrayObject; private tri: { vao: WebGLVertexArrayObject; n: number }[] = [];
+  private P: Record<string, Prog> = {}; /** textures by name */ T: Record<string, WebGLTexture> = {}; A!: Target; B!: Target; private depth: WebGLRenderbuffer | null = null; private D!: Target; private W: Target[] = []; private quad!: WebGLVertexArrayObject; private tri: { vao: WebGLVertexArrayObject; n: number }[] = [];
   private drops!: { vao: WebGLVertexArrayObject; buf: WebGLBuffer; data: Float32Array }; private lines!: { vao: WebGLVertexArrayObject; buf: WebGLBuffer; data: Float32Array }; private owed = 0; /** a narrow window: his hands closer in */ private get reach() { return this.asp < 0.8 ? 0.82 : 1; }
-  constructor(canvas: HTMLCanvasElement, private kit: Kit) {
+  constructor(canvas: HTMLCanvasElement, readonly kit: Kit) {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); if (!gl) throw new Error('no webgl2'); this.gl = gl;
     const all: [string, string, string][] = [['place', FULL, PLACE], ['rain', FULL, NEARRAIN], ['card', CARD_V, CARD], ['man', MAN_V, MAN], ['wet', FULL, WET], ['track', TRACK_V, TRACK], ['drop', DROP_V, DROP], ['glass', FULL, GLASS]];
     const sh = (ty: number, src: string) => { const s = gl.createShader(ty)!; gl.shaderSource(s, src); gl.compileShader(s); return s; }, made = all.map(([n, v, f]) => { const p = gl.createProgram()!, a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); return { n, p, a, b }; });
     for (const { n, p, a, b } of made) { if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(n + ': ' + gl.getShaderInfoLog(a) + gl.getShaderInfoLog(b) + gl.getProgramInfoLog(p)); const u: Prog['u'] = {}, at: Prog['a'] = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const k = gl.getActiveUniform(p, i)!.name.replace(/\[0\]$/, ''); u[k] = gl.getUniformLocation(p, k); } for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i++) { const k = gl.getActiveAttrib(p, i)!.name; at[k] = gl.getAttribLocation(p, k); } this.P[n] = { p, u, a: at }; }
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    for (const k of ART) this.put(k, new Uint8Array(4));
+    for (const k of ART) this.put(k, new Uint8Array(4)); this.put('ink', new Uint8Array(4)); this.put('flat', new Uint8Array([255, 255, 255, 255]));
     const buf = (d: BufferSource) => { const b = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; }, Q = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
     // (every program with aP keeps it at one place: linked separately, so bound by name for each)
     const vao = (fill: () => void) => { const v = gl.createVertexArray()!; gl.bindVertexArray(v); fill(); gl.bindVertexArray(null); return v; }, at = (l: number, n: number, st: number, off: number, div = 0) => { if (l === undefined || l < 0) return; gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, st, off); gl.vertexAttribDivisor(l, div); };
@@ -145,17 +155,22 @@ export class Stage {
   }
   /** a picture that has arrived (until then its place is empty: he can walk before his close painting is there) */
   add(k: string, b: ImageBitmap) { this.put(k, b); b.close(); }
-  private put(k: string, b: ImageBitmap | Uint8Array) { const gl = this.gl, t = this.T[k] ?? gl.createTexture()!; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); if (b instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.T[k] = t; }
+  /** a drawing made here, or drawn again */
+  paint(k: string, c: HTMLCanvasElement) { const gl = this.gl; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.put(k, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); }
+  /** a drawing laid into the painting: its foot at X, z metres, so high; mirrored if asked, lying on the wet road too */
+  lay(to: Target, k: string, X: number, z: number, w: number, h: number, a = 1, flip = false, Y = 0, wet = true) { const gl = this.gl, u = this.card(to, this.T[k], 0), [x, y] = project(X, Y, z), pw = (w * LENS.f) / z / LENS.aspect, ph = (h * LENS.f) / z; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform2f(u.uHold, 0.5, 1); gl.uniform4f(u.uFrom, flip ? 1 : 0, 0, flip ? -1 : 1, 1); if (wet) { gl.uniform4f(u.uTo, x, project(X, 0, z)[1], pw, -ph * 0.9); gl.uniform1f(u.uMir, 1); gl.uniform1f(u.uA, a * 0.5); this.flat(); } gl.uniform4f(u.uTo, x, y, pw, ph); gl.uniform1f(u.uMir, 0); gl.uniform1f(u.uA, a); this.flat(); }
+  put(k: string, b: ImageBitmap | Uint8Array | HTMLCanvasElement) { const gl = this.gl, t = this.T[k] ?? gl.createTexture()!; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); if (b instanceof Uint8Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.T[k] = t; }
   private target(w: number, h: number, mip = false): Target { const gl = this.gl, t = gl.createTexture()!, f = gl.createFramebuffer()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, mip ? 5 : 1, gl.RGBA8, w, h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return { t, f, w, h }; }
   private drop(t?: Target) { if (t) { this.gl.deleteTexture(t.t); this.gl.deleteFramebuffer(t.f); } }
   /** canvas pixels; the painting fills it, cut at the sides on a phone and a little above and below on a wide screen */
   size(w: number, h: number) {
     this.w = w; this.h = h; this.asp = w / h; const a = this.asp; this.view = a >= LENS.aspect ? [0, 0.06 * (1 - LENS.aspect / a) / 0.16, 1, LENS.aspect / a] : [0.5 - a / LENS.aspect / 2, 0, a / LENS.aspect, 1]; if (this.view[1] + this.view[3] > 1) this.view[1] = 1 - this.view[3];
     for (const t of [this.A, this.B, this.D]) this.drop(t); this.A = this.target(w, h, true); this.B = this.target(w, h, true); this.D = this.target(w, h);
+    { const gl = this.gl; if (this.depth) gl.deleteRenderbuffer(this.depth); this.depth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); for (const t of [this.A, this.B]) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depth); } }
     const wh = 480, ww = Math.round(wh * a); if (!this.W.length || this.W[0].w !== ww) { this.W.forEach((t) => this.drop(t)); this.W = [this.target(ww, wh), this.target(ww, wh)]; }
   }
-  private use(n: string, to: Target | null) { const gl = this.gl, p = this.P[n]; gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : this.w, to ? to.h : this.h); return p.u; }
-  private tex(u: WebGLUniformLocation | null | undefined, i: number, t: WebGLTexture) { if (!u) return; const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, i); }
+  use(n: string, to: Target | null) { const gl = this.gl, p = this.P[n]; gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : this.w, to ? to.h : this.h); return p.u; }
+  tex(u: WebGLUniformLocation | null | undefined, i: number, t: WebGLTexture) { if (!u) return; const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, i); }
   private flat() { const gl = this.gl; gl.bindVertexArray(this.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
 
   /** Where the lamp in his raised hand is, in the painting, and how strong. */
@@ -169,23 +184,23 @@ export class Stage {
 
   private night(to: Target, f: Frame, old: boolean) {
     const gl = this.gl, p = old ? f.first : f.second, V = this.view, K = this.kit, walk = old ? K.walk : K.walk26, foot = LENS.h + (LENS.y * LENS.f) / p.z;
-    let u = this.use('place', to); gl.disable(gl.BLEND); this.tex(u.uT, 0, old ? this.T.p58 : this.T.p26); gl.uniform4fv(u.uV, V); gl.uniform1f(u.uTime, f.t); gl.uniform1f(u.uAge, old ? 0 : 1); gl.uniform1f(u.uCalm, 1); gl.uniform3f(u.uMan, 0.5 + (p.x * LENS.f) / p.z / LENS.aspect, foot, 0.62 / p.z);
-    const cars = old ? [] : CARS.map((c) => { const z = 1.2 + ((((c.from + c.v * f.t) % FAR) + FAR) % FAR); return { ...c, z }; }).sort((a, b) => b.z - a.z);
-    if (u.uCar) { gl.uniform1i(u.uCars, cars.length); if (cars.length) gl.uniform4fv(u.uCar, cars.flatMap((c) => { const q = K.traffic.cells[c.c], [x, y] = project(c.x, 0, c.z); return [x, y, ((q[2] / q[3]) * q[4] * LENS.f) / c.z / LENS.aspect, c.v < 0 ? 1 : -1]; })); } this.flat();
+    let u = this.use('place', to); gl.disable(gl.BLEND); type Moving = Car & { z: number }; let cars: Moving[] = []; const here = f.men ? f.men[old ? 0 : 1] : true; if (f.back) f.back(to, old); else { this.tex(u.uT, 0, old ? this.T.p58 : this.T.p26); gl.uniform4fv(u.uV, V); gl.uniform1f(u.uTime, f.t); gl.uniform1f(u.uAge, old ? 0 : 1); gl.uniform1f(u.uCalm, 1); gl.uniform3f(u.uMan, !here ? -9 : 0.5 + (p.x * LENS.f) / p.z / LENS.aspect, foot, 0.62 / p.z);
+    cars = old ? [] : CARS.map((c) => { const z = 1.2 + ((((c.from + c.v * f.t) % FAR) + FAR) % FAR); return { ...c, z }; }).filter((c) => !f.quiet || c.z > 11).sort((a, b) => b.z - a.z);
+    if (u.uCar) { gl.uniform1i(u.uCars, cars.length); if (cars.length) gl.uniform4fv(u.uCar, cars.flatMap((c) => { const q = K.traffic.cells[c.c], [x, y] = project(c.x, 0, c.z); return [x, y, ((q[2] / q[3]) * q[4] * LENS.f) / c.z / LENS.aspect, c.v < 0 ? 1 : -1]; })); } this.flat(); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const lamp: [number, number, number, number] = old ? this.lamp(p) : [0, 0, 0, 0];
     const thing = (k: Things, tex: 'traffic' | 'people', c: number, X: number, z: number, a: number, rot = 0, up = 0) => { const q = k.cells[c], h = (q[4] * LENS.f) / z, w = ((q[2] / q[3]) * h) / LENS.aspect, [x, y] = project(X, up, z); if (x + w < V[0] || x - w > V[0] + V[2] || a <= 0) return; u = this.card(to, this.T[tex], f.t); gl.uniform2f(u.uHold, 0.5, 1); gl.uniform4f(u.uFrom, q[0] / k.size[0], q[1] / k.size[1], q[2] / k.size[0], q[3] / k.size[1]); gl.uniform1f(u.uRot, rot);
       gl.uniform4f(u.uTo, x, project(X, 0, z)[1], w, -h * 0.9); gl.uniform1f(u.uMir, 1); gl.uniform1f(u.uA, a * 0.55); this.flat(); gl.uniform4f(u.uTo, x, y, w, h); gl.uniform1f(u.uMir, 0); gl.uniform1f(u.uA, a); this.flat(); };
     /** everything of 2026 that is further off than `from` and nearer than `till` */
-    const street = (from: number, till: number) => { if (old) return; type T = { z: number; go: () => void }; const all: T[] = cars.filter((c) => c.z > from && c.z <= till).map((c) => ({ z: c.z, go: () => thing(K.traffic, 'traffic', c.c, c.x + 0.04 * Math.sin(f.t * 1.1 + c.from), c.z, Math.min(1, (FAR - c.z) / 6), 0.012 * Math.sin(f.t * 1.7 + c.from)) }));
-      WALKERS.forEach((w, i) => { const span = w.side ? 12 : Math.abs(w.to - w.from), T_ = w.v ? span / w.v : 1, q = w.v ? ((f.t + w.at) % (T_ + 2.5)) / T_ : 0.5; if (q > 1) return; const z = w.side ? w.from : w.from + (w.to - w.from) * q, X = w.side ? w.x + w.side * 12 * q : w.x + Math.sign(w.x) * 1.1 * Math.max(0, 1 - q * 5) ** 2, st = f.t * w.v * 4.6 + i; if (z > from && z <= till) all.push({ z, go: () => thing(K.people, 'people', w.c, X, z, w.v ? Math.min(1, q * 9, (1 - q) * 9) : 1, w.v ? 0.022 * Math.sin(st) : 0.008 * Math.sin(f.t), w.v ? 0.028 * Math.abs(Math.sin(st)) : 0) }); });
+    const street = (from: number, till: number) => { if (old || f.back) return; type T = { z: number; go: () => void }; const all: T[] = cars.filter((c) => c.z > from && c.z <= till).map((c) => ({ z: c.z, go: () => thing(K.traffic, 'traffic', c.c, c.x + 0.04 * Math.sin(f.t * 1.1 + c.from), c.z, Math.min(1, (FAR - c.z) / 6), 0.012 * Math.sin(f.t * 1.7 + c.from)) }));
+      WALKERS.forEach((w, i) => { const span = w.side ? 12 : Math.abs(w.to - w.from), T_ = w.v ? span / w.v : 1, q = w.v ? ((f.t + w.at) % (T_ + 2.5)) / T_ : 0.5; if (q > 1) return; const z = w.side ? w.from : w.from + (w.to - w.from) * q, X = w.side ? w.x + w.side * 12 * q : w.x + Math.sign(w.x) * 1.1 * Math.max(0, 1 - q * 5) ** 2, st = f.t * w.v * 4.6 + i; if (z > from && z <= till && (!f.quiet || z > 8)) all.push({ z, go: () => thing(K.people, 'people', w.c, X, z, w.v ? Math.min(1, q * 9, (1 - q) * 9) : 1, w.v ? 0.022 * Math.sin(st) : 0.008 * Math.sin(f.t), w.v ? 0.028 * Math.abs(Math.sin(st)) : 0) }); });
       all.sort((a, b) => b.z - a.z).forEach((a) => a.go()); };
-    street(p.z, 99);
-    if (p.close < 1) { // a walk drawing stands on the road, and hangs under it in the wet
+    street(here ? p.z : 0, 99); if (f.mid) { f.mid(to, old); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
+    if (here && p.close < 1) { // a walk drawing stands on the road, and hangs under it in the wet
       const [cw, ch] = walk.cell, [SW, SH] = walk.size, h = ((ch / walk.scale) * LENS.f) / p.z, w = (cw / ch) * h / LENS.aspect, x = 0.5 + ((p.x + p.sway * 0.3) * LENS.f) / p.z / LENS.aspect; u = this.card(to, old ? this.T.w58 : this.T.w26, f.t); const i = p.step;
       gl.uniform2f(u.uHold, walk.hold[0], walk.hold[1]); gl.uniform4f(u.uFrom, ((i % 8) * cw) / SW, (Math.floor(i / 8) * ch) / SH, cw / SW, ch / SH); gl.uniform1f(u.uGone, p.close > 0.5 ? (p.close - 0.5) * 2 : 0); if (old) gl.uniform3f(u.uSwing, (f.lag * 0.00016 * cw) / SW, 0.46, 0.75);
       gl.uniform4f(u.uTo, x, foot, w, -h * 0.92); gl.uniform1f(u.uMir, 1); gl.uniform1f(u.uA, 0.75); this.flat(); gl.uniform4f(u.uTo, x, foot, w, h); gl.uniform1f(u.uMir, 0); gl.uniform1f(u.uA, 1); this.flat();
     }
-    if (p.close > 0) {
+    if (here && p.close > 0) {
       const rig = old ? K.first : K.other, z = p.z - (NEAR.z - NEAR.lean) * p.lean; u = this.use('man', to); const y = old ? '58' : '26'; this.tex(u.uTF, 0, this.T['f' + y]); this.tex(u.uTA, 1, this.T['a' + y]); this.tex(u.uTO, 2, this.T['o' + y]); this.tex(u.uTS, 3, old ? this.T.s58 : this.T.f26); this.tex(u.uM, 4, this.T['m' + y]); this.tex(u.uI, 5, this.T['i' + y]); this.tex(u.uTT, 6, old ? this.T.t58 : this.T.a26); gl.uniform1f(u.uThink, old ? p.think : 0);
       gl.uniform4fv(u.uV, V); gl.uniform2fv(u.uSize, rig.size); gl.uniform2fv(u.uPivot, rig.pivot); gl.uniform4fv(u.uCrop, rig.crop); gl.uniform4fv(u.uE, rig.eyes.flat()); gl.uniform4f(u.uLamp, ...lamp); gl.uniform1f(u.uHas, old ? 1 : 0); gl.uniform2fv(u.uGaze, p.gaze);
       for (const [k, v] of Object.entries({ uScale: rig.scale, uTop: rig.top, uRow: rig.row, uTurn: p.turn, uTilt: p.tilt, uZ: z, uX: p.x, uLean: p.lean, uBob: p.bob, uLag: f.lag, uBreath: Math.sin(f.t * 1.7), uLids: p.lids, uBrows: p.brows, uMouth: p.mouth, uClose: Math.min(1, p.close * 1.8), uBelt: old ? f.belt : 0 })) gl.uniform1f(u[k], v);
@@ -195,12 +210,12 @@ export class Stage {
         if (p.lamp > 0.002) put(K.lamp, -0.205 * this.reach + p.x, 0.86 + p.lamp * 0.45, z - 0.07, (1 - p.lamp) * 0.22 + 0.02 * Math.sin(f.t * 1.3), true);
         if (p.fist > 0.002) { const [X, Y, Z] = this.fist(p); put(K.fist, X, Y, Z, (1 - p.fist) * 0.25 + 0.40 - p.hit * 0.05, false); } }
     }
-    street(0, p.z);
+    if (here) street(0, p.z); if (f.front) { f.front(to, old); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
     u = this.use('rain', to); gl.uniform4fv(u.uV, V); gl.uniform1f(u.uTime, f.t); gl.uniform1f(u.uCalm, 1); this.flat(); gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, to.t); gl.generateMipmap(gl.TEXTURE_2D);
   }
 
   draw(f: Frame, dt: number) {
-    const gl = this.gl, asp = this.asp; this.night(this.A, f, true); if (f.any || f.hint > 0) this.night(this.B, f, false);
+    const gl = this.gl, asp = this.asp; this.night(this.A, f, true); if (f.any || f.hint > 0 || f.seam?.[1] || f.blink) this.night(this.B, f, false);
     // the film of water. It closes again in steps of a twentieth of a second, so that eight bits are enough
     this.owed += dt; const n = Math.min(4, Math.floor(this.owed / 0.05)); if (n > 0) this.owed -= n * 0.05; const drop = f.heal ? (n * 0.05) / (HEAL * f.healFor) : 0; let u = this.use('wet', this.W[1]); this.tex(u.uW, 0, this.W[0].t); const S = new Float32Array(32), Kk = new Float32Array(24), L = f.strokes.slice(-8); L.forEach((s, i) => { S.set([s.ax, s.ay, s.bx, s.by], i * 4); Kk.set([s.w, s.firm, s.seed], i * 3); });
     gl.uniform4fv(u.uS, S); gl.uniform3fv(u.uK, Kk); gl.uniform1i(u.uN, L.length); gl.uniform1f(u.uDrop, drop); gl.uniform1f(u.uAsp, asp); gl.uniform1f(u.uSlide, n > 0 ? 1 / 480 : 0); this.flat();
@@ -210,7 +225,8 @@ export class Stage {
     u = this.use('glass', null); const p = f.first, V = this.view, lp = this.lamp(p), on = (x: number, y: number): [number, number] => [((x - V[0]) / V[2]) * asp, (y - V[1]) / V[3]], z = p.z - (NEAR.z - NEAR.lean) * p.lean, mo = on(0.5 + (p.x * LENS.f) / z / LENS.aspect, LENS.h + ((LENS.y - 1.5 + 0.07 * p.lean) * LENS.f) / z), la = on(lp[0], lp[1]);
     this.tex(u.uA, 0, this.A.t); this.tex(u.uB, 1, this.B.t); this.tex(u.uW, 2, this.W[0].t); this.tex(u.uD, 3, this.D.t); gl.uniform2f(u.uRes, this.w, this.h); gl.uniform4fv(u.uV, V); gl.uniform4f(u.uLamp, la[0], la[1], 0, lp[3]); gl.uniform3f(u.uMouth, mo[0] + 0.02, mo[1] + 0.02, 0.10);
     const kn = this.knuckle(p), kt = f.knocked; gl.uniform4f(u.uKnock, kn[0], kn[1], kt, kt < 1.1 ? Math.exp(-kt * 2.6) * (1 - kt / 1.1) : 0); gl.uniform3f(u.uTouch, kn[0], kn[1], p.fist > 0.9 ? p.hit : 0);
-    for (const [k, v] of Object.entries({ uGrain: 0.24, uAsp: asp, uTime: f.t, uAny: f.any ? 1 : 0, uFog: 1, uHint: f.hint, uFlash: Math.max(0, 1 - f.sinceKnock * 9), uBreath: p.breath, uFade: f.fade, uSwap: f.swap })) gl.uniform1f(u[k] ?? null, v); this.flat();
+    this.tex(u.uInk, 4, this.T.ink); { const m = f.seam ?? [0.5, 0, 0], q = f.slid ?? [0, 0, 0, 0], k = f.tapped; gl.uniform3f(u.uSeam, m[0], m[1], m[2]); gl.uniform4f(u.uSlid, q[0], q[1], q[2], q[3]); if (k && k[0] < 1.1) gl.uniform4f(u.uTap, k[1], k[2], k[0], Math.exp(-k[0] * 2.6) * (1 - k[0] / 1.1)); else gl.uniform4f(u.uTap, 0, 0, 0, 0); }
+    for (const [k, v] of Object.entries({ uGlass: f.glass ?? 1, uCrack: f.crack ?? 0, uBurst: f.burst ?? 0, uBlink: f.blink ?? 0, uWhite: f.white ?? 0, uMist: f.mist ?? 0, uGrain: 0.24, uAsp: asp, uTime: f.t, uAny: f.any ? 1 : 0, uFog: 1, uHint: f.hint, uFlash: Math.max(0, 1 - f.sinceKnock * 9), uBreath: p.breath, uFade: f.fade, uSwap: f.swap })) gl.uniform1f(u[k] ?? null, v); this.flat();
   }
   dry() { const gl = this.gl; for (const t of this.W) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } }
 }
