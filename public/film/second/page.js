@@ -48,7 +48,7 @@
     await Promise.race([share('hero'), new Promise((r) => setTimeout(r, 4000))]); end('end');
   }
   function play() {
-    const c = html.dataset.tierChoice, weak = c === 'mid' || (!c && phone && (navigator.hardwareConcurrency || 8) < 6), [w, h] = dims(), start = { w, h, k: 1, low: phone || weak, half: c === 'mid', calm: false, again: F.again }; canvas = d.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true'); canvas.width = w; canvas.height = h; box.appendChild(canvas);
+    const c = html.dataset.tierChoice, weak = c === 'mid' || (!c && phone && (navigator.hardwareConcurrency || 8) < 6), [w, h] = dims(), start = { w, h, k: 1, low: phone || weak, cap: c === 'mid', calm: false, again: F.again }; canvas = d.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true'); canvas.width = w; canvas.height = h; box.appendChild(canvas);
     if (canvas.transferControlToOffscreen && root.Worker) { const o = canvas.transferControlToOffscreen(); start.canvas = o; port = new Worker('/film/second/made/film.js'); port.onmessage = (e) => hear(e.data); port.onerror = (e) => hear({ fail: e.message || 'worker' }); tell = (m, x) => port && port.postMessage(m, x || []); tell({ start }, [o]); }
     else { root.__secondOut = hear; const s = d.createElement('script'); s.src = '/film/second/made/film.js'; s.onload = () => { tell = (m) => root.__secondIn(m); start.canvas = canvas; tell({ start }); }; s.onerror = () => hear({ fail: 'script' }); d.head.appendChild(s); }
   }
