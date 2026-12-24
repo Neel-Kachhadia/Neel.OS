@@ -58,7 +58,7 @@ vec4 eyes(vec4 c,sampler2D t,vec2 p,float col,bool cut){ vec2 u=(p-uCrop.xy)/uCr
  return c; }
 vec4 off(sampler2D t,vec2 p,vec4 base){ vec2 u=(p-uCrop.xy)/uCrop.zw; return any(lessThan(u,vec2(.002)))||any(greaterThan(u,vec2(.998)))?base:texture(t,u); }
 /* the face from the front: the whole painting has its eyes; brows and mouth come from the one in which he speaks */
-vec4 front(vec2 p,vec4 f){ vec4 c=f; if(uHas>.5){ if(uBrows>.01) c=mix(c,off(uTS,p,f),smoothstep(0.,.5,uBrows)*smoothstep(1.,.72,length((p-vec2(515.,247.))/vec2(98.,20.)))); if(uMouth>.12){ vec2 q=p; float k=mix(.42,1.,uMouth); q.y=364.+(p.y-364.)/k; c=mix(c,off(uTS,q,f),smoothstep(1.,.80,length((p-vec2(515.,372.))/vec2(56.,34.)))); } } return c; }
+vec4 front(vec2 p,vec4 f){ vec4 c=f; if(uHas>.5){ if(uBrows>.01) c=mix(c,off(uTS,p,f),smoothstep(0.,.5,uBrows)*smoothstep(1.,.72,length((p-vec2(515.,247.))/vec2(98.,20.)))); if(uMouth>.12){ vec2 q=p; float d=clamp((p.y-352.)/54.,0.,1.); q.y=p.y+54.*d*(1.-d)*.85*(1.-uMouth); /* half open: the lower lip comes up, the nose and the chin stay */ c=mix(c,off(uTS,q,f),smoothstep(1.,.80,length((p-vec2(515.,372.))/vec2(56.,34.)))); } } return c; }
 void main(){ vec4 f=texture(uTF,vF/uSize); vec4 c=f; if(vW>.001){ float a=smoothstep(.34,.66,-uTurn),b=smoothstep(.34,.66,uTurn); c=eyes(front(vF,f),uTF,vF,0.,false); if(a>0.){ vec4 A=eyes(off(uTA,vA,f),uTA,vA,1.,true); if(uThink>0.) A=mix(A,off(uTT,vA,f),uThink); c=mix(c,A,a); } if(b>0.) c=mix(c,eyes(off(uTO,vO,f),uTO,vO,2.,true),b); }
  if(uLamp.w>0.){ vec2 d=(vP-uLamp.xy)*vec2(1.5,1.); float r=length(d), up=smoothstep(-.02,-.16,d.y); float k=smoothstep(uLamp.z,.02,r); k=mix(k,floor(k*5.+ns(vP*vec2(240.,120.))*.9)/5.,.18); c.rgb+=c.rgb*vec3(1.15,.74,.30)*k*uLamp.w*(.8+.5*up); }
  o=c; }`;

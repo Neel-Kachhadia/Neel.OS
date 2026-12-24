@@ -4,9 +4,10 @@ import { test, expect, type Page } from '@playwright/test';
 
 const URL_ = '/lab/third-witness', LINE = 'You saw that, didn’t you?';
 type Beat = { t: number; think: number; lids: number; turn: number; z: number; mood: string };
-type W = { __witness: { man: { t: number; saw: number; said: number; wipedAt: number; pose: Beat; heard: { hint: boolean; line: boolean; knocks: number; lost: boolean } }; tick: (dt: number) => void; hold: (on: boolean) => void; hand: { there: boolean; x: number } } };
+type W = { __witness: { man: { t: number; saw: number; said: number; wipedAt: number; pose: Beat; heard: { hint: boolean; line: boolean; knocks: number; lost: boolean } }; tick: (dt: number) => void; hold: (on: boolean) => void; draws: boolean; hand: { there: boolean; x: number } } };
 
-async function open(page: Page) { const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message)); await page.goto(URL_); await page.waitForFunction(() => (window as unknown as W).__witness, null, { timeout: 30000 }); await page.evaluate(() => (window as unknown as W).__witness.hold(true)); return errors; }
+/** CI draws in software, very slowly: only the wiping test has the picture drawn */
+async function open(page: Page, draws = false) { const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message)); await page.goto(URL_); await page.waitForFunction(() => (window as unknown as W).__witness, null, { timeout: 30000 }); await page.evaluate(() => (window as unknown as W).__witness.hold(true)); await page.evaluate((d) => { (window as unknown as W).__witness.draws = d; }, draws); return errors; }
 /** steps the clock n seconds, twenty steps to a second; the hand goes to and fro at `at` (0..1 of the window) if it is given */
 const run = (page: Page, secs: number, at?: [number, number, number], kind = 'mouse') => page.evaluate(([secs, at, kind]) => {
   const w = (window as unknown as W).__witness, pn = document.querySelector('.wit-pane')!, log: Beat[] = [], N = Math.round((secs as number) * 20);
@@ -34,8 +35,9 @@ test('no instruction for four seconds after he speaks, then one small hint, and 
 });
 
 test('wiped glass shows the other year, and the rain covers it again', async ({ page }) => {
-  test.setTimeout(120000); await open(page); await run(page, 14, [0.72, 0.6, 0.002]);
-  // the lamp glass of 1958 (upper left) is warm; 2026 has a flat street lamp there: read the canvas straight after a step
+  test.setTimeout(120000); await page.setViewportSize({ width: 480, height: 300 }); await open(page); const draws = (d: boolean) => page.evaluate((d) => { (window as unknown as W).__witness.draws = d; }, d);
+  await run(page, 14, [0.72, 0.6, 0.002]); await draws(true);
+  // his hat against the other man's hair: the canvas is read straight after a step
   const look = () => page.evaluate(() => { const w = (window as unknown as W).__witness, cv = document.querySelector<HTMLCanvasElement>('.wit canvas')!; w.tick(0.001); const c = document.createElement('canvas'); c.width = 48; c.height = 32; const g = c.getContext('2d')!; g.drawImage(cv, cv.width * 0.3, cv.height * 0.15, cv.width * 0.4, cv.height * 0.35, 0, 0, 48, 32); return [...g.getImageData(0, 0, 48, 32).data]; });
   const far = (a: number[], b: number[]) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
   const before = await look(); await run(page, 2, [0.5, 0.32, 0.22]); const wiped = await look(); await run(page, 16); const after = await look();

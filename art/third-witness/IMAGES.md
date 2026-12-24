@@ -1,5 +1,5 @@
 # "The Third Witness": the painted pictures
-Made by GPT Images through the official Codex CLI (its built-in image tool, Neel's own ChatGPT Plus plan; no key, no credits bought), by `scripts/second-paint.mjs gen`. **14 pictures, of the 15 allowed; every one the first try.** None has a visible mark. No photo of Neel was used: his face comes from the painted model sheet, and the 2026 face from the 1958 portrait painted from that sheet. The full pictures are in `raw/` (not in git); what the page loads is cut and packed from them by `scripts/witness/kit.py` into `public/lab/witness/`. Credit on the credits page: "Illustrations made with AI tools, art-directed by Neel Kachhadia".
+Made by GPT Images through the official Codex CLI (its built-in image tool, Neel's own ChatGPT Plus plan; no key, no credits bought), by `scripts/second-paint.mjs gen`. **14 pictures, of the 15 allowed; every one the first try.** One open question about a possible mark: see the end. No photo of Neel was used: his face comes from the painted model sheet, and the 2026 face from the 1958 portrait painted from that sheet. The full pictures are in `raw/` (not in git); what the page loads is cut and packed from them by `scripts/witness/kit.py` into `public/lab/witness/`. Credit on the credits page: "Illustrations made with AI tools, art-directed by Neel Kachhadia".
 
 Code does the rest: camera, rain, drops, mist, wiping, his turning head, eyes, blink, lantern light, all lettering. The two still pictures (reduced motion) are drawn by the page itself (`node scripts/witness/lab.mjs stills`).
 
@@ -20,4 +20,6 @@ Code does the rest: camera, rain, drops, mist, wiping, his turning head, eyes, b
 | 13 | walk-26-a.png | [walk-26.txt](prompts/walk-26.txt) | walk-58-a; near-26-a | 2026, walking; the eighth drawing is faulty (denim like a skirt), the seventh is shown twice |
 | 14 | knock-58-a.png | [knock-58.txt](prompts/knock-58.txt) | near-58-a; hands-58-a | the knocking hand |
 
-All made 24 Dec 2026. A raindrop painted on his cheek in the front portrait has a broken outline that, very close, can look a little like letters; judged a raindrop and left alone.
+All made 24 Dec 2026.
+
+**Open question for Neel: a mark or a raindrop?** In the three portraits that face us (3, 6, 9; the last two were painted from the first) there are two tiny pale shapes on his cheek, about 6 pixels each, at (580, 335). They can be read as "A" over "0". In 11, painted from 9, the same spot is plainly a run of rain ending in a drop, so a raindrop is likely, but not certain. Nothing was erased or covered. Painting the three again needs three pictures; one of the 15 is left.
