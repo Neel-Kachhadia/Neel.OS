@@ -1,8 +1,22 @@
 # PROGRESS
 
-## Checkpoint, 23 Dec 2026 (evening): "10:31" Stage A, stopped part-way by the usage limit
-Done: whole film on its new clock; rider, driver and seller sculpted again (three moods each, wound turbans, driver's pockets); three versions of the Investigator's face and the tired / grey-streak sheet (private, `art/film-second/ref/`, not in git), waiting for Neel's choice; the sky darkens as his time runs out and clears when the visitor lends a minute (the words were unreadable on phones before).
-Left, in order: 1. build, `second.spec.ts`, and the real page once with a full hold (none run since the sky, turbans and driver changed); 2. record 1440 and 390 again (those in `mockups/tmp/sec/out` are older than these changes); 3. fresh viewers, from a folder outside the repo, no answers yet; 4. fix what they get wrong, with pictures; 5. clips: bus landing, taxi stopping, slide, time stopping; 6. redo `mockups/tmp/sec/send` pictures (driver seated); 7. still pictures again; 8. report, then stop for his choice of face. Not measured: Calmer, slow phone. CI paused, not run.
+## Checkpoint, 24 Dec 2026: "10:31" Stage A finished (branch `film-second`; STOP for Neel's review; not merged, rooms not touched)
+Neel's ten fixes are in, story, order and length unchanged (110.2 s; the click at 21 s to the go at 81 s is exactly 60 s). Face from sheet B, hoarding from C, dark tie. Everything for him is in `mockups/tmp/sec/stage-a/` (not in git): recordings at 1440 and 390, four clips, two sheets, 18 key frames, the viewers' answers.
+
+**After the fresh viewers** (`art/film-second/FRESH-EYES-5.md`, `-6.md`, unedited; they saw the cut before these): driver sits up in his cab; men on the bus step and the bald man in the arcade dressed and jointed again; clerk's and woman's hems; he shows us the ONE MINUTE coin before he tips his hat; white at his temples thick enough to see. **Those repairs have not been seen by a new viewer.**
+**Also changed:** Calmer was locked to 30; it now runs at 60 and drops to an even 30 only if it must (the rule of 22 December).
+
+**Checks:** build passes. `second.spec.ts` 24 of 24 on the final build; `budget.spec.ts` 10 of 10 just before the Calmer change. One worker, both sizes. CI paused, full suite not run.
+**Measured** on this laptop (RTX 4060, no window, 60 Hz; not a real phone), real page, full hold: 60 a second at 1440, at phone size, in Calmer, and at phone size with the processor slowed 4 times (4G) and 6 times (Calmer); median 16.7 ms, 95 of 100 within 16.8, worst 33. In the slowed runs, and in one of three runs at 1440, the picture went to 82 % of its size once.
+| | 1440 | phone size | phone, slowed 4 times, 4G |
+|---|---|---|---|
+| Hanging drop on screen | 0.7 s | 0.6 s | 1.5 s |
+| Film ready, the drop falls | 4.1 s | 3.8 s | 8.5 s |
+| Skip can be pressed | 0.5 s | 0.5 s | 2.0 s |
+
+**Sizes:** people 1,720 KB (from 2,997); film code 69.8 KB gzip (**its test limit was raised from 68 to 70**); start 3.7 KB + drop 46 KB (phone 23); stills 780 KB (phone 664).
+**Known faults, worst first:** 1. how each repair prevents its accident is worked out afterwards, not while watching; the near misses are never seen in one picture. 2. His cost: neither viewer could read the ageing cold; made stronger since, not re-tested. 3. His face is leaner and squarer than sheet B, and looks 35 to 40 at 61 to 69 s. 4. Rushed: 5 to 11 s (about ten people and places). Drags: tram pole 53 to 56 s, cart 75 to 79 s, finished hoarding 106 to 109 s. 5. 2026 inside the broken watch (62 to 64 s) is not understood; then a second of empty paving. 6. A pillar covers about half the phone at 37.6 s. 7. A runner cut by the frame at 82 s for a fifth of a second; the bus radiator reads as a second man behind the cyclist. 8. The raised palm also says "stop". 9. Signal arms small in the lever's close shot. 10. Middle-distance people repeat. Not tried: a real phone, Safari, Firefox. Period details unconfirmed.
+**Neel decides:** whether Stage A passes; likeness; the 70 KB; all words ([DRAFT], COPY_REVIEW.md). Then Stage B.
 
 ## Checkpoint — 23 Dec 2026, evening: "10:31", Stage 1 plays on the site (branch `film-second`; STOP for Neel's review; not merged)
 `?film=second` plays it from the hanging drop to the hero, on every such visit. Without it nothing changed: the comic on a first visit, the plain hero after. Rooms not touched.
