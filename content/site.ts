@@ -56,6 +56,8 @@ export const roll = {
     'Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta and Mukta Vaani (Ek Type), all SIL Open Font License 1.1',
     'Paintings: placeholders drawn in code',
     AI_CREDIT,
+    // the opening film's recorded movement: both sources ask for these words (art/film-second/MOTION.md)
+    'Movement in the opening film: the data used in this project was obtained from mocap.cs.cmu.edu; the database was created with funding from NSF EIA-0196217 · The 100STYLE Dataset - Ian Mason, CC BY 4.0',
     'Built with Next.js · WebGL · TypeScript',
   ],
   by: 'Written, directed and built by Neel Kachhadia',

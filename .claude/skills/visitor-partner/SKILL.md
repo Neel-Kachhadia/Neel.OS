@@ -5,7 +5,7 @@ description: Design any moment where the visitor takes part - live reaction to t
 
 # Visitor as partner
 
-The visitor matters to the story, and **nobody can fail**. Doing nothing, doing it wrong and doing it well are three good endings of the same scene.
+The visitor matters to the story, and **what they do changes it**. In "10:31" (Neel, 24 Dec 2026): held to the end, let go early and never held are three different endings, each finished and well made. Refusing should hurt quietly: no blame, no death, never a dead end. Skip always gives the good one. In the rooms nobody can fail.
 
 ## Before asking
 - The world has already answered them: from the click on, hanging drops within 0.9 m of the cursor's line lean away and swing back (ω 7, ζ 0.35). They learn it by accident.

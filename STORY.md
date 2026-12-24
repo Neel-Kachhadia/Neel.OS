@@ -2,6 +2,8 @@
 
 The whole site is one movie. **The Investigator** is its hero, and the visitor is his partner. All words here are [DRAFT] (COPY_REVIEW.md).
 
+> **Neel, 24 December 2026 (art/film-second/BRIEF.md, first section) changes four things below, built in Steps 2 to 5 after he has chosen a look:** a new painted look; a morning up to 10 s longer with short subtitles, so that we know who everyone is; **three endings** that depend on whether the visitor holds (everyone saved; saved, but half paid; never held, and he pays with his own last minute and grows old); and he gets heavier with each of his five moves. Until then the table below is what plays.
+
 ## Him
 Twenty years old, never named, drawn from Neel: untidy black hair, browline glasses, a hat and a long teal coat a little too big for him. They were someone else's once; never explained. Bright, curious, a little tired; confident with problems, shy with people. Pocket watch, hand lamp, red ledger, red hat band. From far away: two small lens glints under the brim.
 

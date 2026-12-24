@@ -1,4 +1,138 @@
 # "10:31": the brief
+
+## 24 December 2026: new look, real movement, real consequences (this one wins)
+Neel's message, in full and unchanged. It replaces the old Stage B. Where anything further down differs, this is right. Step 1 ends with Neel's choice of look; Steps 2 to 5 follow without stopping.
+
+"10:31": NEW LOOK, REAL MOVEMENT, REAL CONSEQUENCES
+Branch: film-second. This replaces the old Stage B and every earlier version of this prompt.
+
+GOAL
+I'm not happy with the art or the animation. The people look like smooth dolls and move stiffly, the opening doesn't explain who anyone is to each other, and nothing happens if the visitor refuses to help. Fix all of it. The standard is a great hand-painted animated film: any paused frame should look like a painting. Quality comes before speed.
+
+Read STORY.md, art/film-second/BRIEF.md, PROGRESS.md and the film skills first. Give me a two-line plan, then start. If this prompt conflicts with older notes, this prompt wins; update the notes.
+
+================ HOW TO MAKE IMAGES ================
+Use GPT Images through the official Codex CLI, which I've signed in to with my ChatGPT Plus plan. Call it with codex exec and tell it to use its built-in image tool. No API key, pay-as-you-go billing, extra credits, third-party wrappers, or any option that turns off its sandbox. Don't touch my login file. If it isn't signed in, stop and ask me.
+
+- Every prompt says: keep the camera, layout, poses and proportions exactly; change only the painting. Describe the light, brushwork, colours and materials. No text in the image; we add lettering ourselves. No living artist's name and no studio's style.
+- Images use up my plan quickly. Before each batch, tell me how many you need. Most important first, at most 3 tries per image. Paint key frames and places, not every frame. If the limit runs out, save your work, carry on with movement, and resume when it resets.
+- Never crop, cover or remove a visible mark.
+- Use my photos in art/film-second/ref/him/ only for his model sheet. They never go into git. After that, use the painted model sheet.
+- Record each image in art/film-second/IMAGES.md: file, prompt, references, date, where it appears. Keep the AI credit on the credits page.
+- Use Gemini only if GPT can't keep my face after 3 tries, and ask me first.
+
+================ STEP 1: PROVE IT, THEN STOP ================
+
+1A. ONE TEST IMAGE
+Repaint ONE frame from 28-32 s (he walks up to the hanging drop), using our 3D frame as the picture to edit. Check that the outlines line up with our 3D shapes, he still looks like me, and the style matches our site. If the outlines move, tighten the prompt or add a line drawing of the frame as a second reference.
+Then make a style sheet: him from the front, side and three-quarter, one street, one crowd. Give it to every later image so the film looks painted by one hand.
+
+1B. REAL MOVEMENT
+Use motion capture instead of moving bodies by formula. Download from these only:
+- CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu or its BVH conversion)
+- Quaternius Universal Animation Library 1 and 2, free versions (quaternius.com or its itch.io page)
+- 100STYLE, with its credit
+Read each licence page yourself. Record source, link, licence, clip numbers and date in art/film-second/MOTION.md, and put required credits on the credits page. No Mixamo (its raw files can't go in a public repo), Bandai Namco or LaFAN1, and nothing copied from films or videos. Ask before using any other source. Buy nothing and run no downloaded programs. Keep original downloads out of git; commit only the converted clips we use.
+
+Find 2 or 3 choices for each, shown as moving skeletons on one page with your pick marked:
+1. His calm, curious walk, looking around
+2. A sprint, a slip on wet ground, and catching himself
+3. Pulling a heavy lever
+4. Reaching up and pulling a rope or pole
+5. Bending to lift something awkward
+6. Ducking past something
+7. Standing tired, catching his breath
+8. Crowd walks: old man, tired worker, someone hurrying, someone with a load on the head
+9. Running after a cart; hurrying up stairs
+10. A relaxed wave and a laugh
+If nothing good exists for one, say so and key it by hand.
+
+1C. THREE LOOK TESTS
+Make 28-32 s three ways, with the same camera and the same mocap walk:
+A. The present method, pushed as far as it goes
+B. Painted: project the repainted image back onto the 3D shapes, so the camera can still move
+C. A mix: painted places and faces, 3D bodies with painted light and texture
+Give each one real shadow shapes, rich dark areas, visible brushwork, one clear light source, texture on cloth, skin and stone, and a face you'd remember.
+
+1D. SEND ME, THEN STOP
+- The test image beside the original frame, and the style sheet
+- The three look tests as clips and as big stills side by side
+- His run and slip at 71-75 s, old and new side by side, in plain shading
+- The page of movement choices
+- Your honest pick, its weak points, what it costs in file size and frame rate, and how many images the whole film would need
+Wait for my choice.
+
+================ STEP 2: ANIMATE THE WHOLE FILM ================
+Start after I choose. Then do Steps 2 to 5 in order without stopping, sending me a clip after each.
+
+- Apply the chosen look to every scene.
+- Match every movement to our figures' height, build and age. Feet lock to the ground: no sliding or floating. Knees and elbows bend the right way.
+- Turn it into acting. Push the key poses, pause before a big move, settle after it, and cut anything that says nothing.
+- His minute is being spent, so he gets heavier with each of the five moves: quick at first, slow by the last.
+- Hands, faces and eyes are not in the data. Do them by hand: fingers grip, eyes move before the head, head before the body.
+- His coat has weight: it flaps, wraps his legs, drags when wet and arrives late. The stiff cone goes.
+- Physics shows cause and effect: the umbrella pulls his arm, the lever fights back, the cart's load shifts, puddles answer feet, cloth and rain react to passing vehicles.
+- People at 12 poses a second. Camera, rain and vehicles stay smooth. Paint must stick to surfaces and never shimmer or crawl.
+
+================ STEP 3: A MORNING THAT EXPLAINS WHO THEY ARE ================
+Everyone he later saves must first matter to us. Add up to 10 seconds to the morning, with short subtitles:
+- Mango seller, throwing him a mango: "Eat something, detective."
+  Him: "I'll pay you tomorrow."
+  Mango seller: "You always say tomorrow."
+- Telegraph man, touching his bag: "My daughter's first letter."
+- Conductor, blocking the stairs: "Upstairs is closed!"
+- Taxi driver, rubbing his eyes: "Two nights, no sleep."
+- Him, looking up at the covered hoarding: "Who is it today?"
+  Painter: "You'll see."
+Subtitles sit in one calm place at the bottom, easy to read on a phone, one line at a time, on screen long enough to read twice, never over a face. The picture must still tell the story without them. Each person returns in the rescue and again at the end, so every line pays off.
+
+================ STEP 4: THREE ENDINGS ================
+At "I'm out of time." / "Lend me yours." the visitor's choice now matters.
+
+HELD TO THE END
+Everyone is saved. He stays young with one grey streak. Ledger: "paid", then "Except you." The hoarding shows him young. The visitor gets the ONE MINUTE coin.
+
+LET GO EARLY
+Time comes back too soon. People are safe, but the mango cart tips and the mangoes roll away. His hair is half grey. Ledger: "Half." The coin is chipped.
+
+NEVER HELD
+He waits and looks at us. "It's all right." Then: "Most people don't." He spends his own last minute and saves them alone. His hair turns white and his hands age. Ledger: "1 minute. Mine." No coin. The cloth falls and the hoarding shows an old man. It should hurt quietly: no blame, no death.
+
+Rules:
+- Give at least 5 seconds to respond, with a clear, calm prompt. The film pauses if the tab is hidden.
+- Works with mouse, touch and keyboard. Offer a two-button choice for anyone who can't hold.
+- My name and "Backend engineer" stay clear in all three.
+- Remember the ending on this device only. The site opens with that version of him, and a small "Lend him a minute" lets people go back and change it.
+- Skip goes to the normal young version, never the sad one.
+- Reduced motion gets the same choice and endings as still pictures.
+
+================ STEP 5: FIXES ================
+- Him: 20, rounder and softer face, my black fringe, browline glasses, coat and hat slightly too big. Curious, not stern. He must not look angry at 67-69 s, and his palm must say "help me", not "stop".
+- Mangoes look like mangoes, not eggs
+- The watch stays at 10:31 while time is stopped, including at 62 s
+- No dark head filling the screen at 9 s
+- The tram pole at 52-57 s is quicker and clearer
+- Lettering is clean, never ragged
+- We see who throws the coin
+- The modern city inside the broken watch is easy to recognise
+- On a slowed phone, the full film starts sooner than 8.5 s
+
+================ DONE WHEN ================
+- You've watched the whole film at normal speed, at 1440 and 390 wide, for all three endings, and checked every scene, not samples
+- Someone who has never seen it (fresh-eyes) can say who he is, who his friends are, what he gave up and why the visitor matters
+- It holds 60 fps on a normal laptop, with the lighter levels still working
+- Film tests cover all three endings, Skip, keyboard and reduced motion
+
+SEND ME AT THE END
+The full film for each ending at both sizes, one sheet with a frame per second, the preview link, before and after frames, and an honest list of what is still weak.
+
+DON'T TOUCH
+main, the rooms, evidence.json, or the old films (leave them until I approve this one). No merge or force-push. Commits as Neel Kachhadia <kachhadianeel155@gmail.com>, with no AI attribution. No secrets, private photos or phone number in git. Browser windows open on Desktop 2 and never take focus. Sound stays off unless the visitor turns it on.
+Tell me about small side effects and keep going. Stop only for Step 1's choice, a merge or force-push, deleting something you didn't create, spending money, or a real art decision.
+
+---
+
+## Before that: 23 December 2026
 Neel's message of 23 December 2026 (night), in full and unchanged. It replaces every earlier film message (those are in this file's git history). Two later messages, at the end, change the Investigator; where they differ, the last one wins. Status: PROGRESS.md.
 
 "10:31": THE COMPLETE BRIEF. It replaces every earlier film message. Read CLAUDE.md, PROGRESS.md and STORY.md, then save this in full as art/film-second/BRIEF.md and update STORY.md to match. Continue on film-second. Open and use the project skills. The story is now locked: put all your effort into faces, weight, light and timing.

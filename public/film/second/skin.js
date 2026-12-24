@@ -18,6 +18,10 @@
   S2.people = (R, buf) => { const P = unpack(buf), o = {}; if (S2.crowd && !R.crowd && P.sari) R.crowd = S2.crowd.build(R, P); for (const [n, f] of Object.entries(P)) { o[n] = { ...f, v: null, i: null, skin: null, mesh: R.upload(f), bind: f.pose ? B.solve(f.pose).map(B.undo) : null, still: Q.I4 && new Float32Array(Array.from({ length: 24 }, () => Q.I4).flat()) }; } return o; };
   /** The file is kept packed (no server packs a .bin by itself): 1f 8b at its head says so. */
   S2.open = async (r) => { const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
+  /** Captured movement (moves.bin, made by scripts/mocap.mjs; sources in MOTION.md): poses for bones.js, and the way they have come since the start. */
+  function readMoves(buf) { const hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), d = new Int16Array(buf.slice(4 + hl)), o = {}; let p = 0; for (const h of head) { const v = new Float32Array(h.k * 60); for (let c = 0; c < 60; c++) { let a = 0; for (let i = 0; i < h.k; i++) { a += d[p++]; v[i * 60 + c] = a / 1000; } } o[h.n] = { ...h, v, d: (h.k - 1) / h.fps }; } return o; }
+  S2.move = (name, t) => { const m = S2.moves && S2.moves[name]; if (!m) return null; const x = Math.min(m.k - 1, Math.max(0, t * m.fps)), i = Math.min(m.k - 2, Math.floor(x)), u = x - i, v = (c) => m.v[i * 60 + c] * (1 - u) + m.v[i * 60 + 60 + c] * u, w = (c) => [v(c), v(c + 1), v(c + 2)], arm = (c) => ({ in: 'w', at: w(c), el: w(c + 3), f: w(c + 6), p: w(c + 9) }), leg = (c) => ({ at: w(c), yaw: v(c + 3), pitch: v(c + 4), roll: v(c + 5), kn: w(c + 6) });
+    return { x: v(0) - m.v[0], z: v(2) - m.v[2], pose: { hip: [0, v(1), 0], pel: w(3), spi: w(6), che: w(9), nec: w(12), hea: w(15), R: arm(18), L: arm(30), fR: leg(42), fL: leg(51) } }; };
   S2.unpack = unpack;
-  S2.load = async (R, base) => { const r = await fetch(base + 'cast.bin'); if (r.ok) S2.castBuf = await S2.open(r); };
+  S2.load = async (R, base) => { const r = await fetch(base + 'cast.bin'); if (r.ok) S2.castBuf = await S2.open(r); const q = await fetch(base + 'moves.bin'); if (q.ok) S2.moves = readMoves(await S2.open(q)); };
 })(typeof self !== 'undefined' ? self : globalThis);

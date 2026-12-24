@@ -10,7 +10,7 @@ He is the hero of the whole site and the visitor is his partner. STORY.md has hi
 ## Who he is
 **He is 20, and he is drawn from Neel** (Neel, 23 Dec 2026; replaces the older man in shadow). Someone who knows Neel should smile and recognise him; a stranger just sees a great character. A confident ink drawing: not a traced photo, not a caricature. Never thinner, sharper, older or lighter-skinned "to look heroic".
 Never named, never explained. Bright, curious, a little tired, like someone who stays up solving things. Confident with problems, shy with people. Quick and precise, a bit clumsy when he runs. Kind to people who will never know. Never a hardened detective, a superhero or a comic sidekick. No weapon, no cigarette, no badge.
-The photos are in `art/film-second/ref/him/`: **out of git, off the site**, uploaded only to Neel's Gemini window and only for his model sheet. Nothing is sculpted before Neel has chosen one of the three faces.
+The photos are in `art/film-second/ref/him/`: **out of git, off the site**, used only to make his model sheet (done: `raw/painted/him-turn-a.png`, 24 Dec 2026). Every later picture uses the painted sheet, never a photo.
 
 ## Model sheet (metres; he is 1.80 without the hat)
 | Part | Value |

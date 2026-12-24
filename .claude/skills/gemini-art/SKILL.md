@@ -5,6 +5,8 @@ description: Make, choose, cut out or compress any AI image for this site throug
 
 # Gemini art
 
+> **For "10:31" this is the second choice** (Neel, 24 Dec 2026): its pictures come from GPT Images through the Codex CLI (`scripts/second-paint.mjs`; list in art/film-second/IMAGES.md). Use Gemini there only if GPT can't keep his face after 3 tries, and ask Neel first. The rules below on marks, matching and cut bodies hold for both.
+
 What may be AI-made is decided in CLAUDE.md (Imagery): people anywhere; scenes, props and textures only in the opening film. Camera, light, shadows, rain, paper and all lettering stay code.
 A picture with **no visible mark** may be used directly in the film. One with a mark is a reference: redraw it, then run `reference-match`.
 
