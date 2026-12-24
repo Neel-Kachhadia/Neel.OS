@@ -68,3 +68,8 @@ Same man, same measurements, same lamp. Pressed, he raises the lamp onto the key
 - Hands holding a small thing near the lens need their own sculpt (`heroes.watchL`): thumb and finger pads on the rim, the glove between them. A general "gripping" hand reads as a lump.
 - 23 Dec 2026, cloth on a sculpted person: sculpt anyone the film will pose with the arms held 40 cm out from the body. With arms hanging, a long kurta stuck to the forearms and was pulled up with them.
 - Faces we see close: a head mesh for each mood (calm, fear, joy) on the head bone alone, the neck as its own piece. Lines laid on a face that partly follows the neck float off it.
+- 24 Dec 2026: his face is B on the model sheet (A to check he is still Neel, C on the hoarding), dark tie, bare hands with nails. A face is drawn with `line: -1` (no outline between inks inside it), or the eyes turn black two metres away.
+- What the minute costs him shows only within about 1.5 m of the lens (he fills half the height). At 2 m, hollow eyes and a grey lock were there and nobody could have seen them. The brim hides the forehead: grey must fall out below it, past the brow, and sit at the temples.
+- His watch must be filmed from over his own shoulder; from in front it is upside down and 10:31 reads about four.
+- Face, hand and something high above in one picture: camera low beside the hand, about 1 m from his face, lens 80 to 86 degrees (48.2 s, the signal arms).
+- Nobody near the lens in an ink close to skin (BAND, TILE, OX in low light): it reads as no clothes.

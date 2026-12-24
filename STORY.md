@@ -19,12 +19,12 @@ The full brief is `art/film-second/BRIEF.md`; the exact times are `MARK` in `pub
 | 2-13 | **Morning.** The seller sets a mango on top; the telegraph man tucks a letter in his coat; the conductor hooks a chain; the taxi driver rubs his eyes; a clerk's umbrella blows into a lane; a painter mixes red; a man from behind shuts a red ledger: "1 minute, borrowed", many times. | affection | Who they are. Every later fault starts here. |
 | 13-21 | **The rush.** Bus, taxi, trains, tram, cart, and three frightened faces. One man isn't running. The watch opens; he breathes in and presses. | dread | It is all about to happen at once, and he is about to do something. |
 | 21-25 | **The click.** A ring runs out from the watch, seen only by what it stops: drops, a splash, a spark, spokes, the bus, a pigeon, the cyclist's eye. The black bars go. Stillness. One footstep. | shock | He stopped it, and it cost him something. |
-| 25-33 | **The walk.** He touches one drop, the first one; wipes his glasses; sees the cyclist's frightened face; we see his, and how young he is. | wonder | He will help. |
+| 25-33 | **The walk.** One bare fingertip under one drop, the street upside down in it; then his face through wet glasses, and how young he is; then the cyclist's frightened face. | wonder | He will help. |
 | 33-60 | **Five moves**, about 5 s each. He looks, his lamp shows it, his hand acts, it settles. | fascination | What was really wrong. |
 | 61-70 | **It fails.** The watch cracks, and a lens; through it, 2026. The cart is too far away. "I'm out of time." "Lend me yours." His palm on the glass. | worry, then trust | He has nothing left. He needs ours. |
 | 70-81 | **The last move.** He runs, slips, moves one mango. "Now." Exactly 60 s. | urgency | We did it together. |
 | 81-93 | **The payoff.** One flight, each rescue close, with the person's face. | exhilaration | Every move was the reason. |
-| 93-98 | **After.** The letter dry, the umbrella in the clerk's hand, the driver patting his meter, the seller biting a mango. Behind them he walks away. | relief | Nobody knows. |
+| 93-98 | **After.** The morning's light again, and faces: the clerk puzzled by an umbrella he doesn't remember holding, the letter handed over dry, the driver's grin, the seller's bite. Behind them he walks away. | relief | Nobody knows. |
 | 98-110 | **The end.** "Nobody noticed." The ledger: "1 minute, borrowed from you": paid. "Except you." The cloth falls, the last stroke, the title for 3 s. He flicks us a coin: ONE MINUTE. The first drop lands on it; the ripple is the hero. | pride | Whose site this is, and that he paid us back. |
 
 ### Setup and payoff
@@ -55,7 +55,7 @@ One joke: he slides a man's lost spectacles from forehead to nose, and checks th
 | 21 | **The click.** Every sound stops one by one as the ring passes it |
 | 24.3 | Total silence |
 | 25 | One footstep on wet stone |
-| 28 | A drop rolling on leather |
+| 28 | A drop shivering on a bare fingertip |
 | 33 | Only his steps and his heartbeat, a little slower after each move; each move has its own one sound (cloth, ratchet, lever, spark dying, chain) |
 | 61.9 | Glass cracking; for 0.8 s the sound of the same street in 2026 |
 | 68.9 | The visitor's hold: a low warm note that lasts exactly as long as they do; the heartbeat steadies |
