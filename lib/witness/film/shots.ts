@@ -24,8 +24,9 @@ export class Film {
     stage.paint('tram', tramSide()); stage.paint('tramF', tramFront()); stage.paint('tramR', tramFront(true)); stage.paint('tramI', tramInside()); stage.paint('hand58', handArt('#2F626A')); stage.paint('hand26', handArt('#43566B')); this.resize();
   }
   resize() { this.asp = innerWidth / innerHeight; this.phone = this.asp < 0.8; if (Math.abs(this.water.aspect - this.asp) > 0.01) this.water = new Water(this.asp, Math.min(innerWidth, innerHeight) < 600 ? 480 : 950); this.ink = sheet(Math.round(512 * this.asp), 512); this.inkWas = ''; }
-  /** a sketched person, drawn again into their own small canvas */
-  private who(k: string, look: keyof typeof LOOKS, p: Pose) { const c = (this.C[k] ??= sheet(CW, CH)), g = c.getContext('2d')!; g.clearRect(0, 0, CW, CH); person(g, CW / 2, FOOT, M, LOOKS[look], p, this.art); this.stage.paint('p-' + k, c); }
+  private drawn: Record<string, number> = {};
+  /** a sketched person, drawn again into their own small canvas; on twos, as drawings are, which is also what a slow phone can afford */
+  private who(k: string, look: keyof typeof LOOKS, p: Pose) { const q = this.t - (this.drawn[k] ?? -9); if (q >= 0 && q < 0.08) return; this.drawn[k] = this.t; const c = (this.C[k] ??= sheet(CW, CH)), g = c.getContext('2d')!; g.clearRect(0, 0, CW, CH); person(g, CW / 2, FOOT, M, LOOKS[look], p, this.art); this.stage.paint('p-' + k, c); }
   private stand(c: Cam, k: string, x: number, z: number, y = 0): Quad { return card(c, [x, y - (CH - FOOT) / M, z], CW / M, CH / M, 'p-' + k); }
   /** one of the painted walk drawings, standing in the set */
   private walker(c: Cam, old: boolean, x: number, z: number, step: number): Quad { const w = old ? this.stage.kit.walk : this.stage.kit.walk26, [cw, ch] = w.cell, [W, H] = w.size, h = ch / w.scale, i = ((step % 16) + 16) % 16; return card(c, [x, -(1 - w.hold[1]) * h, z], (cw / ch) * h, h, old ? 'w58' : 'w26', [((i % 8) * cw) / W, (Math.floor(i / 8) * ch) / H, cw / W, ch / H]); }
