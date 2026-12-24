@@ -27,7 +27,7 @@ export const LINES: Line[] = [
 /** the story stops at `at` until it is done; a visitor who is early by up to `early` seconds has done it already */
 export const WAITS: { act: Act; at: number; early: number; hint: Record<'mouse' | 'touch' | 'keys', string>; done: string }[] = [
   { act: 'tap', at: 41.2, early: 1.8, hint: { mouse: 'Tap the glass', touch: 'Tap the glass', keys: 'Press Space to tap the glass' }, done: 'You tap the glass. He hears it.' },
-  { act: 'wipe', at: 54.6, early: 2.5, hint: { mouse: 'Wipe her flower away', touch: 'Wipe her flower away with your finger', keys: 'Press Space to wipe her flower away' }, done: 'Where her flower was, the glass is clear, and the street behind it is Mumbai, 2026.' },
+  { act: 'wipe', at: 54.6, early: 7.4, hint: { mouse: 'Wipe her flower away', touch: 'Wipe her flower away with your finger', keys: 'Press Space to wipe her flower away' }, done: 'Where her flower was, the glass is clear, and the street behind it is Mumbai, 2026.' },
   { act: 'pull', at: 121.4, early: 0, hint: { mouse: 'Drag the two years together', touch: 'Drag the two years together', keys: 'Press Space to pull the two years together' }, done: 'The two years meet. So do two hands, on the crack between them.' },
   { act: 'press', at: 127.2, early: 1.0, hint: { mouse: 'Press the glass', touch: 'Press the glass', keys: 'Press Space' }, done: 'Both lights turn green.' },
 ];
@@ -39,7 +39,7 @@ export const ALONE = { nod: 0.6, say: 1.6, sit: 5.2, open: 11 };
 export class Director {
   s = 0; /** what the story is waiting for */ wait: Act | null = null; waited = 0; hint = false; done = new Set<Act>(); /** seconds since he gave up on us, or -1 */ alone = -1; missed: Act | null = null; private tried = -9; over = false;
   /** they did it. True if the story wanted it */
-  act(a: Act): boolean { const w = WAITS.find((q) => q.act === a)!; if (this.done.has(a) || this.alone >= 0 || this.s < w.at - w.early) return false; this.done.add(a); if (this.wait === a) { this.wait = null; this.hint = false; this.s = w.at; } return true; }
+  act(a: Act): boolean { const w = WAITS.find((q) => q.act === a)!; if (this.done.has(a) || this.alone >= 0 || this.s < w.at - w.early) return false; this.done.add(a); if (this.wait === a) { this.wait = null; this.hint = false; this.s = w.at; } /* whoever finds the flower early needn't wait to be asked */ if (a === 'wipe') this.s = Math.max(this.s, w.at); return true; }
   /** they are trying: nobody gives up on a person who is trying */
   trying() { this.tried = this.waited; }
   step(dt: number) {

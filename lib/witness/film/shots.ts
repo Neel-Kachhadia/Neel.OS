@@ -51,7 +51,7 @@ export class Film {
   /** where her flower is on our glass, in glass heights */
   box() { const w = this.phone ? 0.17 : 0.25; return { x: this.phone ? 0.045 : 0.27 * this.asp - w / 2, y: this.phone ? 0.56 : 0.45, w, h: w * 1.5 }; }
   /** a wipe from a to b (glass heights). Before her flower is there to be wiped the hand only moves the drops */
-  wipe(s: Stroke): Stroke | null { this.water.push(s.ax, s.ay, s.bx, s.by, s.w, s.firm); const at = WAITS[1].at - WAITS[1].early, d = this.dir; if (d.s < at || d.s > 79 || d.alone >= 0) return null; const b = this.box(); if (!d.done.has('wipe')) { d.trying(); const px = clamp(s.bx, b.x, b.x + b.w), py = clamp(s.by, b.y, b.y + b.h); if (Math.hypot(px - s.bx, py - s.by) < s.w) this.wiped += Math.hypot(s.bx - s.ax, s.by - s.ay); if (this.wiped > b.w * 1.5) this.act('wipe'); } const cx = b.x + b.w / 2, cy = b.y + b.h * 0.55, far = Math.hypot((s.bx - cx) / 1.0, (s.by - cy) / 1.35), w = s.w * clamp((b.w * 1.05 - far) / (b.w * 0.3)); if (w < 0.012) return null; const R = b.w * 1.05, o = Math.hypot(s.ax - cx, (s.ay - cy) / 1.35), k = o > R ? clamp((R - far) / (o - far + 1e-4)) : 1; return { ...s, w, ax: mix(s.bx, s.ax, k), ay: mix(s.by, s.ay, k) }; }
+  wipe(s: Stroke): Stroke | null { this.water.push(s.ax, s.ay, s.bx, s.by, s.w, s.firm); const at = WAITS[1].at - WAITS[1].early, d = this.dir; if (d.s < at || d.s > 79 || d.alone >= 0) return null; const b = this.box(); if (!d.done.has('wipe')) { d.trying(); const px = clamp(s.bx, b.x, b.x + b.w), py = clamp(s.by, b.y, b.y + b.h); if (Math.hypot(px - s.bx, py - s.by) < s.w) this.wiped += Math.min(b.w * 0.5, Math.hypot(s.bx - s.ax, s.by - s.ay)); if (this.wiped > b.w * 1.8) this.act('wipe'); } const cx = b.x + b.w / 2, cy = b.y + b.h * 0.55, far = Math.hypot((s.bx - cx) / 1.0, (s.by - cy) / 1.35), w = s.w * clamp((b.w * 1.05 - far) / (b.w * 0.3)); if (w < 0.012) return null; const R = b.w * 1.05, o = Math.hypot(s.ax - cx, (s.ay - cy) / 1.35), k = o > R ? clamp((R - far) / (o - far + 1e-4)) : 1; return { ...s, w, ax: mix(s.bx, s.ax, k), ay: mix(s.by, s.ay, k) }; }
   /** drags the years: how much, in shares of the window's width */
   pull(k: number) { if (this.dir.wait !== 'pull') return; this.dir.trying(); this.apart = clamp(this.apart - k); if (this.apart <= 0.04) this.act('pull'); }
 
@@ -82,7 +82,7 @@ export class Film {
     { const a = -him.sway * 900 - this.lag; this.lagV += (a * 60 - this.lagV * 7) * dt; this.lag += this.lagV * dt; }
     const go = this.queue.splice(0, 2); for (const q of go) strokes.push(q); this.water.step(dt, s < 21 ? 0.1 : 0.7); if (!draw) return; this.inkDraw();
     const st = this.stage, tr = st.kit.traffic, pe = st.kit.people;
-    const F: Frame = { t, first: him, second: it, water: this.water, strokes, any: s > 52 && s < 80, sinceKnock: this.started ? this.man.sinceKnock : 99, knocked: this.started ? this.man.sinceKnock : 99, hint: 0, swap: 0, fade: 1, heal: s > 78.4, healFor: 0.16, lag: this.lag, belt: this.lag * 1.2, tapped: this.tapped };
+    const F: Frame = { t, first: him, second: it, water: this.water, strokes, any: s > 47 && s < 80, sinceKnock: this.started ? this.man.sinceKnock : 99, knocked: this.started ? this.man.sinceKnock : 99, hint: 0, swap: 0, fade: 1, heal: s > 78.4, healFor: 0.16, lag: this.lag, belt: this.lag * 1.2, tapped: this.tapped };
     const f0 = ph ? 0.82 : 1.25, world = (c: Cam, items: (old: boolean) => Quad[], gap?: [number, number]) => { F.back = (to, old) => this.set.draw(to, old, c, items(old), gap); F.men = [false, false]; };
     const traffic = (c: Cam, list: [number, number, number, number][]) => list.map(([i, x, z0, v]) => { const z = z0 + v * t, w = c.z - 8 + ((((z - c.z + 8) % 70) + 70) % 70); return this.thing(c, tr, 'traffic', i, x, w); });
     const crowd = (c: Cam, z: number) => [this.thing(c, pe, 'people', 7, 4.3, z + 1), this.thing(c, pe, 'people', 2, -4.6 + ((t * 0.5) % 3), z + 5), this.thing(c, pe, 'people', 0, 4.8, z + 9 - ((t * 1.1) % 9)), this.thing(c, pe, 'people', 3, -4.4, z + 11)];
@@ -131,6 +131,6 @@ export class Film {
       world(c, (old) => [...(q < 11 ? this.tram(zf, drop) : []), ...this.rain(c, 130), ...(old ? [turn ? this.walker(c, true, mix(-X, 0, S(14.6, 19, q)), hz, q > 15 ? Math.floor((q - 15) * 9.5) : idle) : this.stand(c, 'f58', -X, mz)] : [turn ? this.walker(c, false, X, mz, idle) : this.stand(c, 'f26', X, mz), ...traffic(c, [[1, 2.9, 7, -5], [0, 2.5, 19, -4.6], [2, 2.7, 33, -5.2], [1, 3.0, 50, -5]]).filter((k) => k.p[0][2] > mz + (q > 3 ? 9 : 5)), ...crowd(c, mz + 3)])]);
       F.seam = [mix(clamp(v[2] > 0.4 ? v[0] : -0.2, -0.2, 1.2), 1.3, home), 1, 0]; F.glass = 0; F.burst = q < 1.4 ? 0.5 + S(0, 1.4, q) * 0.5 : 0; F.crack = q < 1.2 ? 1 : 0; if (F.burst) F.glass = 1 - S(0.2, 1.2, q); F.fade = 1 - 0.62 * S(22, 23.4, q);
     }
-    if (was < 52 && s >= 52) st.dry(); st.draw(F, dt);
+    if (was < 47 && s >= 47) st.dry(); st.draw(F, dt);
   }
 }
