@@ -1,5 +1,23 @@
 # PROGRESS
 
+## Checkpoint, 24 Dec 2026, night: "The Third Witness", a 20-second test (branch `film-second`; STOP for Neel's review; not merged)
+`/lab/third-witness`: not linked, not in the sitemap, not for search engines. The idea is in STORY.md, "being tested". "10:31" and the rooms are not touched. Clips (not in git): `art/third-witness/raw/third-witness-1440.mp4` (29 s) and `third-witness-phone.mp4` (20 s).
+
+**How it is made:** painted drawings (14 pictures of 15, `art/third-witness/IMAGES.md`), not 3D dolls: that is this test's answer to the stretched paint, smooth face and stiff coat of look B. In "10:31" those three faults are **not** fixed. Code: `lib/witness/` (what he does, the water, the picture), `components/ThirdWitness.tsx`, `scripts/witness/` (`lab.mjs shots | film | stills | rate`).
+**The two streets:** laid over each other by `line-up.py`; middle difference 0.0 px, 95 of 100 places under 1.4 px of 1536.
+
+| This laptop (RTX 4060, no window, 60 Hz; not a real phone) | 1440 | phone size | phone size, processor slowed 4 times |
+|---|---|---|---|
+| Frames a second (middle / worst) | 60 (16.7 / 16.8 ms) | 60 (16.7 / 16.8 ms) | 59.5 (16.7 / 167 ms, once) |
+| Moving after | 1.2 s | not measured | 3.7 s on 4G |
+Pictures 1.7 MB, JS 151 KB (as sent).
+
+**Checks:** build passes; `witness.spec.ts` 15 passed, 1 skipped by design (a lifted finger is not leaving), one worker. CI paused: not run. No fresh viewer has seen it (needs a separate agent; Neel hasn't asked for one).
+**My scores:** story 7.5, picture 8, depth 7, motion 7, rhythm 7, phone 7.5, speed 6 (3.7 s on the slowed phone).
+**Weak, worst first:** 1. as the rain closes over his chest, coat and hoodie are torn into strips for 2 to 3 s. 2. the walk is eight drawings and steps a little; at about 5.2 s it changes to the close painting. 3. the coat is painted, it does not swing. 4. nothing shows for the first 3 to 4 s on a slow phone. 5. on a phone the lantern is at the very edge.
+**Neel decides:** does the idea pass; the two tiny shapes on his cheek (raindrop or mark, IMAGES.md); all words ([DRAFT], COPY_REVIEW.md).
+**Side effect:** `scripts/second-paint.mjs gen` can now ask for upright pictures (`SHAPE=`).
+
 ## Checkpoint, 24 Dec 2026, evening: "10:31" new look, Step 1 done (branch `film-second`; STOP: Neel chooses the look; not merged, rooms not touched)
 The brief is the first section of `art/film-second/BRIEF.md`; it replaces Stage B. Everything for Neel is in `art/film-second/raw/step1/` (not in git) and `mockups/film/moves.html`.
 
