@@ -411,7 +411,7 @@ The six ledger lines are verbatim from content/evidence.json; scripts/film-art.p
 | spoken 5 | A bus conductor hooks a chain across the stairs. |
 | spoken 6 | A taxi driver rubs his tired eyes. |
 | spoken 7 | The wind takes a clerk’s umbrella into a side lane. |
-| spoken 8 | High on a hoarding, a painter mixes red under a wet cloth. |
+| spoken 8 | A sign painter stirs his red under a hoarding still wrapped in wet cloth. |
 | spoken 9 | At a tea stall a man, seen from behind, shuts a red ledger: a long column of “1 minute, borrowed”. |
 | spoken 10 | The rain grows heavier and everything goes wrong at once: the mango cart runs away, a bus tips over the telegraph man, a taxi will not slow down, two trains head for one bridge, a tram’s wire throws sparks. |
 | spoken 11 | In the middle of it one young man stands still. He opens a pocket watch. |
