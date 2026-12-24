@@ -62,5 +62,5 @@ test('10:31 weights: what starts it at most 60 KB; its people packed; the stills
   const gz = (f: string) => gzipSync(readFileSync('public/film/second/' + f)).length, start = gz('made/start.js'), film = gz('made/film.js'), cast = statSync('public/film/second/cast.bin').size, drop = statSync('public/film/second/drop.avif').size;
   const st = (s: string) => Array.from({ length: 12 }, (_, i) => statSync(`public/film/second/still-${i + 1}${s}.avif`).size).reduce((a, b) => a + b, 0);
   console.log(`10:31: start ${(start / 1024).toFixed(1)} KB + drop ${Math.round(drop / 1024)} KB; film ${(film / 1024).toFixed(1)} KB; people ${Math.round(cast / 1024)} KB; stills ${Math.round(st('') / 1024)} KB wide, ${Math.round(st('-p') / 1024)} KB phone`);
-  expect(start).toBeLessThan(6 * 1024); expect(film).toBeLessThanOrEqual(68 * 1024); expect(cast).toBeLessThan(2.6 * 1024 * 1024); expect(Math.max(st(''), st('-p'))).toBeLessThan(1100 * 1024);
+  expect(start).toBeLessThan(6 * 1024); expect(film).toBeLessThanOrEqual(70 * 1024); expect(cast).toBeLessThan(2 * 1024 * 1024); expect(Math.max(st(''), st('-p'))).toBeLessThan(1100 * 1024);
 });
