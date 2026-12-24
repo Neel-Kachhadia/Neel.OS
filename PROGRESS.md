@@ -1,5 +1,26 @@
 # PROGRESS
 
+## Checkpoint, 24 Dec 2026, late: "The Third Witness" is the film; its first test fixed, and a rough cut of the whole film (branch `film-second`; STOP for Neel's review; not merged)
+"10:31" is stopped and kept. The story, the dates of Bombay's trams and which scenes need 3D: STORY.md. Every line: COPY_REVIEW.md. Neither page is linked, in the sitemap or for search engines.
+
+| | Page | Clip (not in git) |
+|---|---|---|
+| Part 1, the test | `/lab/third-witness` | `art/third-witness/raw/third-witness-2-1440.mp4`, `third-witness-2-phone.mp4` |
+| Part 2, the rough cut, 3:01 | `/lab/third-witness/film` | `art/third-witness/raw/rough-cut.mp4` |
+
+**How the rough cut is made:** no new pictures. `lib/witness/film/`: `script.ts` (every line, when he waits, what happens if nobody helps), `shots.ts` (camera and people), `set.ts` (the street as a place: our two paintings on real walls and road), `sketch.ts` (tram, girl, people, hands). Same glass as the test (`lib/witness/stage.ts`). `scripts/witness/film.mjs shots | film | alone | stills | rate`.
+
+| Frames a second (this laptop, no window, 60 Hz; not a real phone) | 1440 | phone size, processor slowed 4 times |
+|---|---|---|
+| scenes 1, 2, 3, 6, 7 | 60 | 60 |
+| scene 4 | 60 | 49 to 60 |
+| scene 5 | 60 | 33 |
+
+**Checks:** build passes; `witness-film.spec.ts` 12 passed, `witness.spec.ts` 19 passed and 1 skipped by design, one worker (the second one ran before the last small change, which touches only the rough cut's sketches). CI paused: not run.
+**Rough on purpose:** nothing is staged for speed; the film page waits for all its pictures (2.6 MB) before it shows anything (the test page doesn't).
+**The full film needs about 37 new pictures** (about 50 tries): scene 1: 16 (street surfaces for both years 8, tram 3, passengers 1, girl 2, his run and miss 2); scene 2: 1; scene 3: 3; scene 4: 8 (signalman, officer, two walks from the side, side street in both years, stuck traffic, lamps); scene 5: 3; scene 6: 2; scene 7: 4.
+**Fresh viewer** (one agent, only frames; its answers unedited): `art/third-witness/FRESH_VIEWER.md`.
+
 ## Checkpoint, 24 Dec 2026, night: "The Third Witness", a 20-second test (branch `film-second`; STOP for Neel's review; not merged)
 `/lab/third-witness`: not linked, not in the sitemap, not for search engines. The idea is in STORY.md, "being tested". "10:31" and the rooms are not touched. Clips (not in git): `art/third-witness/raw/third-witness-1440.mp4` (29 s) and `third-witness-phone.mp4` (20 s).
 

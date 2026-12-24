@@ -473,3 +473,30 @@ The six ledger lines are verbatim from content/evidence.json; scripts/film-art.p
 | still picture 1958 | Bombay, 1958, at night in the rain: a young man in a coat and hat holds a lantern up to the window and looks at you. |
 | still picture 2026 | The same street in Mumbai, 2026: a young man in a hoodie with a laptop bag stands on the same spot, with the same face. |
 | no JavaScript | A test for a new story: a wet window with Bombay, 1958, on it, and Mumbai, 2026, where the rain is wiped away. It needs JavaScript. |
+
+## "The Third Witness", the rough cut (/lab/third-witness/film; lib/witness/film/script.ts, components/ThirdWitnessFilm.tsx), all [DRAFT]
+The lines are Neel's, from his brief, but for the ones marked *.
+| Who | Text |
+|---|---|
+| card * | Bombay, 1958. The last tram. |
+| 1958 | You saw that, didn’t you? |
+| 1958 | Good. Then I’m not mad. |
+| card * | The same street. 2026. |
+| 2026 | I can hear a tram. There are no trams here. |
+| 1958 | Who are you looking at? |
+| signalman, 1958 | I can’t send it till they clear the line. |
+| traffic officer, 2026 | I can’t clear the line till it comes. |
+| both | I can only see half of it. |
+| both | Can you bring us together? |
+| both | Now. |
+| both | You look familiar. |
+| 1958 | Come on. There are other cases. |
+| 1958, nobody helped | Then I’ll wait. |
+| hints * | Tap the glass · Wipe her flower away (with your finger) · Drag the two years together · Press the glass |
+| hints, keyboard * | Press Space to tap the glass · Press Space to wipe her flower away · Press Space to pull the two years together · Press Space |
+| spoken after each * | You tap the glass. He hears it. · Where her flower was, the glass is clear, and the street behind it is Mumbai, 2026 (…) · The two years meet. So do two hands, on the crack between them. · Both lights turn green. |
+| ledger | The last tram, 1958 * · Witnesses: 3 · 1958 · 2026 · you * |
+| title | Neel Kachhadia · Backend engineer · Two worlds that couldn’t see each other. Someone had to carry the message. |
+| the hanging tram (label) * | Half a tram still hangs over the street, and he is waiting. Go back and help. |
+| buttons * | Pause · Play · Skip · Watch the film; in the still version: Go on · Tap the glass · Wipe the flower away · Pull the two years together · Press the glass · Open the site |
+| still version * | the eight captions and descriptions in `STILLS`, components/ThirdWitnessFilm.tsx |

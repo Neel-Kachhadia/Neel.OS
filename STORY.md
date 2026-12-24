@@ -13,7 +13,7 @@ Twenty years old, never named, drawn from Neel: untidy black hair, browline glas
 
 **What it costs, seen on him.** Each move makes him a little older: tired, hollow under the eyes, one streak of grey. By the failure he could pass for 35. While the visitor holds, the years go back; the one grey streak stays for good, on the hoarding too. In MORNING, from behind, a few grey hairs already show: he has done this before.
 
-## The opening: "10:31" (about 108 s of film, one continuous shot, `?film=second`; the wait for the visitor is not counted)
+## "10:31": stopped 24 Dec 2026, kept as it is, replaced by "The Third Witness" below (about 108 s of film, one continuous shot, `?film=second`; the wait for the visitor is not counted)
 The full brief is `art/film-second/BRIEF.md`; the exact times are `MARK` in `public/film/second/map.js`.
 | Time | Part | Feeling | What we know at the end of it |
 |---|---|---|---|
@@ -86,19 +86,27 @@ We always look north: taxi left, bus right, bridge ahead, hoarding above it.
 | Telegraph man | khaki, cap, black roadster bicycle, a grown man | bicycle messengers: general practice; uniform **not confirmed** |
 No auto-rickshaws. No real operator's name or badge on anything.
 
-## "The Third Witness" (being tested, 24 Dec 2026)
-Not chosen, not on the site: a 20-second test at `/lab/third-witness`. "10:31" stays as it is.
+## "The Third Witness" (the opening film; chosen by Neel, 24 Dec 2026)
+It replaces "10:31", which stops here and is kept untouched. Now a rough cut of the whole film at `/lab/third-witness/film`, in sketches and blocks; the finished look of one scene is the test at `/lab/third-witness`. All words [DRAFT].
 
-**The idea.** Your screen is a wet window. On the other side it is Bombay, 1958. Wipe the rain away and it is the same street in Mumbai, 2026. A tram is stuck between the two times, and an investigator in each year is looking for it. They have the same face. Neither can see the other. Only you see both: you are the third witness.
+**The idea.** Your screen is a wet window. Behind it is Bombay, 1958. Wipe the rain away and it is the same street in Mumbai, 2026. The night's last tram is stuck between the two years, and a man in each year is looking for it. They have the same face. Neither can see the other. Only you see both: you are the third witness.
+**Why the tram is stuck.** Each side waits for the other. The signalman of 1958 can't send it until the line is clear; the officer of 2026 can't clear the line until it comes. Someone who sees both has to pass the message. (That is a backend engineer's job, and it is never said before the title.)
 
-**The test.** One street, one camera that never moves, night, rain.
-1. He walks up the tram lines with his lantern, eyes on the road, lost in thought.
-2. He catches your cursor: first his eyes, then one blink, then his head, then he stops. He leans in, lifts the lantern, knocks twice. [DRAFT] "You saw that, didn't you?"
-3. For four seconds nobody tells you what to do. Then one small hint.
-4. Where you wipe it is 2026: a young man in a hoodie with a laptop bag, on the same spot. He looks around for the tram and never at you on purpose. The rain covers him again in about eight seconds.
-5. Leave the window and he looks for you, one side and then the other. Come back and he finds you.
+| | Scene | What happens | The visitor | How it is made |
+|---|---|---|---|---|
+| 1 | The last tram, 0:00 | A full tram comes; a girl draws a flower on its window; he runs and misses by one step; lightning, and for a blink it is 2026; the rails are empty, and her flower is on **our** glass | watches | **3D street and tram, painted surfaces** (the camera travels) |
+| 2 | He sees you, 0:25 | "You saw that, didn't you?" "Good. Then I'm not mad." | **taps** | layered paintings |
+| 3 | The other one, 0:55 | Behind the flower a man in a hoodie kneels, a hand on the road: "I can hear a tram. There are no trams here." 1958: "Who are you looking at?" He turns round. Nothing | **wipes** | layered paintings |
+| 4 | Half a tram, 1:25 | Both walk the same street, a year each. The tram hangs in the rain, its back half in 1958, its front half in 2026. Two red lights, back to back | watches | **3D**, the same street and tram, and the side street |
+| 5 | Bring us together, 1:55 | "I can only see half of it. Can you bring us together?" Two hands meet, the glass cracks. "Now." Both lights turn green | **pulls together, presses** | layered paintings over scene 4's 3D view |
+| 6 | Through the glass, 2:20 | The glass bursts into rain; the tram runs through both years; only the girl sees us, and waves; the two men face to face: "You look familiar." Then each is alone again | watches | **3D** |
+| 7 | Three witnesses, 2:40 | His ledger: Witnesses: 3. The third signature is the visitor's own first wipe, in ink. NEEL KACHHADIA, Backend engineer. "Two worlds that couldn't see each other. Someone had to carry the message." A door: "Come on. There are other cases." | signed without knowing it | layered paintings; the ledger and the door are the page itself |
 
-**Rules it must keep.** The two years never jump at the edge of the wipe. While the glass over the face is only half clear, both men hold their heads the same way, so it is always one face. The tram is not seen in the test: the lines in 1958 end where they are tarred over in 2026.
+**If the visitor doesn't help** (any of the four): twelve seconds and one hint, and longer while they are trying. Then he nods: "Then I'll wait." He sits down by the rails with his lantern. The site opens, and half a tram hangs faintly over it; press it and the film goes on from what was missed. **Skip** opens the plain site: no tram, no guilt.
+
+**Rules it must keep.** He notices a person, not a mouse. Only four things to do: tap, wipe, pull together, press; each by mouse, touch and keyboard. The 2026 man looks at us only once, when he asks for help. The visitor's wipe never leaves their device. The two years never jump at the edge of a wipe. Reduced motion has the same story in stills with the same four things to do.
+
+**When Bombay's trams really stopped.** The last one ran on 31 March 1964, about 10 in the evening, Bori Bunder to Dadar ([DNA](https://www.dnaindia.com/mumbai/report-dna-special-it-s-50-years-since-the-last-tram-chugged-along-on-mumbai-streets-1970894), [Live History India](https://www.livehistoryindia.com/story/amazing-india/bombays-tryst-with-trams/)); lines had been closing one by one since 1953. So in 1958 trams still ran, and "the last tram" means **the last tram of that night**, never the last tram of Bombay. If it should be Bombay's very last tram, the year must be 1964. **Not confirmed:** which lines ran in 1958, the colours, the size (ours: 9.5 by 2.75 m).
 
 ## The six cases
 Each room opens on the thing he touched. ARTC: the message that found another way. InferScale: the short one first. FleetRight: how many rooms are just enough. KavachPay: the limit that held. BharatTerminal: the empty row nobody guessed at. NeuroFin: where each rupee went. In each he is met once, and helps once.
