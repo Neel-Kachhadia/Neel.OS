@@ -1,0 +1,22 @@
+/* "The Third Witness", a test (components/ThirdWitness). The pane fills the window; words sit on flat ink, in one calm place at the bottom. */
+body { overflow: hidden; background: var(--ink); overscroll-behavior: none; }
+.wit { position: fixed; inset: 0; background: var(--ink); color: var(--paper); overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.wit-pane { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; touch-action: none; cursor: none; -webkit-tap-highlight-color: transparent; }
+.wit-pane:focus-visible { outline: 3px solid var(--uv); outline-offset: -6px; box-shadow: inset 0 0 0 9px var(--ink); }
+.wit canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity .9s var(--ink-in); }
+.wit[data-on='1'] canvas { opacity: 1; }
+/* the place that would be wiped next: a short wet smear, not an arrow */
+.wit-hand { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 2.5px solid var(--paper); border-radius: 47% 53% 50% 50% / 55% 52% 48% 45%; box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px var(--ink); pointer-events: none; opacity: 0; }
+.wit[data-hand='1'] .wit-hand { opacity: .85; }
+.wit-say { position: absolute; left: 0; right: 0; bottom: max(7.2vh, calc(env(safe-area-inset-bottom) + 40px)); display: grid; justify-items: center; gap: 12px; padding: 0 20px; pointer-events: none; text-align: center; }
+.wit-line, .wit-hint { background: var(--ink); color: var(--paper); font-family: var(--body); opacity: 0; transform: translateY(6px); }
+.wit-line { font-size: clamp(21px, 1.9vw, 30px); font-weight: 600; line-height: 1.3; padding: .34em .8em .4em; transition: opacity .28s var(--ink-in), transform .5s var(--spring); }
+.wit-hint { font-size: clamp(16px, 1.15vw, 18px); line-height: 1.4; padding: .3em .8em .36em; transition: opacity .5s var(--ink-in), transform .5s var(--spring); }
+.wit [data-up='1'] { opacity: 1; transform: none; }
+/* two still pictures and one plain control: reduced motion, and wherever the pane can't be drawn */
+.wit-still { position: absolute; inset: 0; } .wit-still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transition: opacity .25s linear; }
+.wit-years { position: absolute; left: 50%; bottom: max(3.4vh, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; background: var(--ink); padding: 5px; gap: 5px; }
+.wit-years button { font: 600 18px/1 var(--body); min-width: 104px; min-height: 48px; color: var(--paper); background: transparent; border: 2px solid var(--paper); cursor: pointer; } .wit-years button[aria-pressed='true'] { background: var(--paper); color: var(--ink); }
+.wit-still ~ .wit-say { bottom: calc(max(3.4vh, env(safe-area-inset-bottom)) + 78px); }
+.wit-plain { position: absolute; inset: auto 0 0 0; padding: 20px; background: var(--ink); color: var(--paper); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .wit canvas, .wit-line, .wit-hint { transition: none; } }

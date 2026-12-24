@@ -455,3 +455,21 @@ The six ledger lines are verbatim from content/evidence.json; scripts/film-art.p
 | still picture 10 (reduced motion) | Now. The bus is back on its wheels, the taxi has stopped, the tram has rolled to rest, and the cart runs through the middle of it all. |
 | still picture 11 (reduced motion) | Nobody noticed. Except you. In his ledger he writes: 1 minute, borrowed from you. Paid. He tips his hat to you. |
 | still picture 12 (reduced motion) | A hoarding above the street: Neel Kachhadia, in The Dalal Street Ledger. Backend engineer. |
+
+## "The Third Witness" (/lab/third-witness; components/ThirdWitness.tsx), all [DRAFT]
+| Where | Text |
+|---|---|
+| he says (subtitle) | You saw that, didn’t you? |
+| hint, mouse | Wipe the glass |
+| hint, touch | Wipe the glass with your finger |
+| hint, keyboard | Wipe the glass: arrow keys, or Space |
+| buttons (reduced motion) | 1958 · 2026 |
+| spoken, he sees you | He has seen you. He leans in, lifts his lantern and knocks twice on the glass: “You saw that, didn’t you?” Wipe the glass with the arrow keys, or press Space. |
+| spoken, first wipe | Where the glass is wiped it is 2026: the same street, and a young man in a hoodie with the same face, on the same spot, looking for the same thing. The rain slowly covers it again. |
+| spoken, you leave | You are out of sight. He looks around for you. |
+| spoken, you come back | He has found you again. |
+| spoken, reduced motion | A wet window. Bombay, 1958, at night, in the rain. A young man in a coat and hat raises a lantern to the glass and looks at you: “You saw that, didn’t you?” Two buttons change the year. |
+| the glass (label) | A wet window. Arrow keys wipe the glass, Space wipes right across it. |
+| still picture 1958 | Bombay, 1958, at night in the rain: a young man in a coat and hat holds a lantern up to the window and looks at you. |
+| still picture 2026 | The same street in Mumbai, 2026: a young man in a hoodie with a laptop bag stands on the same spot, with the same face. |
+| no JavaScript | A test for a new story: a wet window with Bombay, 1958, on it, and Mumbai, 2026, where the rain is wiped away. It needs JavaScript. |

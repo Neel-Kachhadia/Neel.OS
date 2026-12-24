@@ -86,6 +86,20 @@ We always look north: taxi left, bus right, bridge ahead, hoarding above it.
 | Telegraph man | khaki, cap, black roadster bicycle, a grown man | bicycle messengers: general practice; uniform **not confirmed** |
 No auto-rickshaws. No real operator's name or badge on anything.
 
+## "The Third Witness" (being tested, 24 Dec 2026)
+Not chosen, not on the site: a 20-second test at `/lab/third-witness`. "10:31" stays as it is.
+
+**The idea.** Your screen is a wet window. On the other side it is Bombay, 1958. Wipe the rain away and it is the same street in Mumbai, 2026. A tram is stuck between the two times, and an investigator in each year is looking for it. They have the same face. Neither can see the other. Only you see both: you are the third witness.
+
+**The test.** One street, one camera that never moves, night, rain.
+1. He walks up the tram lines with his lantern, eyes on the road, lost in thought.
+2. He catches your cursor: first his eyes, then one blink, then his head, then he stops. He leans in, lifts the lantern, knocks twice. [DRAFT] "You saw that, didn't you?"
+3. For four seconds nobody tells you what to do. Then one small hint.
+4. Where you wipe it is 2026: a young man in a hoodie with a laptop bag, on the same spot. He looks around for the tram and never at you on purpose. The rain covers him again in about eight seconds.
+5. Leave the window and he looks for you, one side and then the other. Come back and he finds you.
+
+**Rules it must keep.** The two years never jump at the edge of the wipe. While the glass over the face is only half clear, both men hold their heads the same way, so it is always one face. The tram is not seen in the test: the lines in 1958 end where they are tarred over in 2026.
+
 ## The six cases
 Each room opens on the thing he touched. ARTC: the message that found another way. InferScale: the short one first. FleetRight: how many rooms are just enough. KavachPay: the limit that held. BharatTerminal: the empty row nobody guessed at. NeuroFin: where each rupee went. In each he is met once, and helps once.
 
