@@ -11,7 +11,8 @@ export const NAMES: [keyof typeof SCENE, string][] = [['tram', 'The last tram'],
 
 // every line [DRAFT] (COPY_REVIEW.md)
 export const LINES: Line[] = [
-  { at: 0.5, for: 4.2, who: 'card58', say: 'Bombay, 1958. The last tram of the night.' },
+  { at: 0.15, for: 1.5, who: 'bell', say: 'Ting. Ting.' },
+  { at: 1.7, for: 3.4, who: 'card58', say: 'Bombay, 1958. The last tram of the night.' },
   { at: 27.8, for: 99, who: '58', say: 'You saw that, didn’t you?' },
   { at: 29.7, for: 2.2, who: '58', say: 'Good. Then I’m not mad.' },
   { at: 32.3, for: 99, who: '58', say: 'That’s hers. She was on it.' },

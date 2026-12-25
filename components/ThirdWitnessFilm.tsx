@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Hand } from '@/lib/witness/acts';
 import { ALONE, NAMES, SCENE, WAITS, type Act, type Line } from '@/lib/witness/film/script';
+import { NEEDS, type FilmKit } from '@/lib/witness/film/paint';
 import { Film } from '@/lib/witness/film/shots';
 import { sheet, tramInside, tramSide } from '@/lib/witness/film/sketch';
 import { ART, Stage, type Kit, type Stroke } from '@/lib/witness/stage';
@@ -49,10 +50,10 @@ export function ThirdWitnessFilm() {
 
     (async () => {
       // the street and his walk first: the tram can come with those two; the rest arrives behind it
-      const keep = new Set(['w58', 'w26', 'f58', 'f26', 'a26']), get = async (n: string) => createImageBitmap(await (await fetch(BASE + n + '.webp')).blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }), give = (n: string, b_: ImageBitmap) => { if (keep.has(n)) { const c = sheet(b_.width, b_.height); c.getContext('2d')!.drawImage(b_, 0, 0); film!.got(n, c); } film!.stage.add(n, b_); };
-      const [kit, p58, w58] = await Promise.all([fetch(BASE + 'kit.json').then((q) => q.json() as Promise<Kit>), get('p58'), get('w58')]); if (dead) return;
-      const stage = new Stage(cv, kit), small = Math.min(innerWidth, innerHeight) < 600; let scale = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.25), held = false, n_ = 0, slow = 0, tried_ = -1, before = scale, stuck = false; const fit = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); stage.size(cv.width, cv.height); film?.resize(); }; fit(); film = new Film(stage); film.ready = false; give('p58', p58); give('w58', w58); on(window, 'resize', fit);
-      const rest = ['p26', 'traffic', 'people', 'f58', ...ART.filter((n) => !['p58', 'w58', 'p26', 'traffic', 'people', 'f58'].includes(n))], next = async (): Promise<void> => { const n = rest.shift(); if (!n || dead) return; const b_ = await get(n); if (dead) return; give(n, b_); return next(); }; Promise.all([next(), next(), next()]).then(() => { film!.ready = true; }).catch((e) => { console.warn('film:', e); if (!dead) setMode('still'); });
+      const keep = new Set(['w58', 'w26', 'f58', 'f26', 'a26']), get = async (n: string) => createImageBitmap(await (await fetch(BASE + n + '.webp')).blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }), give = (n: string, b_: ImageBitmap) => { if (keep.has(n)) { const c = sheet(b_.width, b_.height); c.getContext('2d')!.drawImage(b_, 0, 0); film!.got(n, c); } film!.stage.add(n, b_); film!.here.add(n); };
+      const [kit, art, p58] = await Promise.all([fetch(BASE + 'kit.json').then((q) => q.json() as Promise<Kit>), fetch(BASE + 'film.json').then((q) => q.json() as Promise<FilmKit>), get('p58')]); if (dead) return;
+      const stage = new Stage(cv, kit), small = Math.min(innerWidth, innerHeight) < 600; let scale = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.25), held = false, n_ = 0, slow = 0, tried_ = -1, before = scale, stuck = false; const fit = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); stage.size(cv.width, cv.height); film?.resize(); }; fit(); film = new Film(stage, art); give('p58', p58); on(window, 'resize', fit);
+      const rest = [...new Set([...NEEDS.flatMap(([, n]) => n), ...ART])].filter((n) => n !== 'p58'), next = async (): Promise<void> => { const n = rest.shift(); if (!n || dead) return; const b_ = await get(n); if (dead) return; give(n, b_); return next(); }; Promise.all([next(), next(), next()]).then(() => { film!.all = true; }).catch((e) => { console.warn('film:', e); if (!dead) setMode('still'); });
       let lineOn: Line | null = null, hintOn: string | null = null, endOn = '', scene = ''; const told = new Set<string>();
       const tick = (dt: number) => {
         const f = film!, W = innerWidth, H = innerHeight, d = f.dir, b = f.box();

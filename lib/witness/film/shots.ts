@@ -2,11 +2,12 @@
 // clocks; draws through the stage (the glass, the painted street, the two painted men) and the set (the street as a place).
 // One lens everywhere (the painting's own): a place in the set and the close painting of a man agree, so he can walk out of the one into the other.
 import { LENS, Man, Other, type Hand, type Pose as Him } from '../acts';
-import { Stage, type Frame, type Stroke, type Target, type Things } from '../stage';
+import { Stage, type Frame, type Stroke, type Things } from '../stage';
 import { Water } from '../water';
 import { Director, LINES, WAITS, type Act } from './script';
 import { Set3, block, card, turned, type Cam, type Quad, type V3 } from './set';
-import { DOOR, HERS, LOOKS, STAND, WINDOW, backs, doorLeaf, finger, flower, girl, hand as handArt, listener, offer, person, platform, reach, shadow, sheet, smiling, tramFront, tramInside, tramOpen, tramSide, type Pose } from './sketch';
+import * as Pt from './paint';
+import { DOOR, HERS, LOOKS, STAND, WINDOW, backs, beam, doorLeaf, finger, flower, girl, hand as handArt, listener, offer, person, platform, reach, shadow, sheet, smiling, tramFront, tramInside, tramOpen, tramSide, type Pose } from './sketch';
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a: number, b: number, u: number) => a + (b - a) * u, S = (a: number, b: number, t: number) => { const u = clamp((t - a) / (b - a)); return u * u * u * (u * (u * 6 - 15) + 10); };
 /** a short act: up at a, down again at b */
@@ -15,14 +16,15 @@ const LEN = 9.5, HALF = 1.05, TALL = 2.75, G = (h: string): V3 => [0, 2, 4].map(
 const M = 180, CW = 320, CH = 420, FOOT = 410; // the sketched people: pixels a metre, their canvas, where the ground is
 const EYE: Cam = { x: 0, y: LENS.y, z: 0, yaw: 0, pitch: 0, f: LENS.f };
 
-// ---- the last tram's way: along our kerb, then away to the right. Its near side passes about two metres from our glass
-const WAY = (() => { const P: [number, number][] = []; let x = -4.4, z = -9; for (let i = 0; i <= 300; i++) { const h = ((76.8 - 50.7 * clamp((i / 10 - 14.3) / 9)) * Math.PI) / 180; P.push([x, z]); x += Math.cos(h) / 10; z += Math.sin(h) / 10; } return P; })();
-const onWay = (s: number): [number, number] => { const q = clamp(s, 0, 29.9) * 10, i = Math.floor(q), f = q - i; return [mix(WAY[i][0], WAY[i + 1][0], f), mix(WAY[i][1], WAY[i + 1][1], f)]; };
+// ---- the last tram's way: from the left, close along our glass, round, and away up the street. Its near side passes about two metres from us
+const WAY = (() => { const P: [number, number][] = [], at = 11.3, h0 = 2, h1 = 104, len = ((h1 - h0) * Math.PI * 4.7) / 180; let x = -13, z = 2.05; for (let i = 0; i <= 420; i++) { const u = clamp((i / 10 - at) / len), h = ((h0 + (h1 - h0) * u * u * (3 - 2 * u) - (h1 - 90) * clamp((i / 10 - at - len - 3) / 6)) * Math.PI) / 180; P.push([x, z]); x += Math.cos(h) / 10; z += Math.sin(h) / 10; } return P; })();
+const onWay = (s: number): [number, number] => { const q = clamp(s, 0, 41.9) * 10, i = Math.floor(q), f = q - i; return [mix(WAY[i][0], WAY[i + 1][0], f), mix(WAY[i][1], WAY[i + 1][1], f)]; };
 /** the tram's front and where it is heading, when its front has come s metres */
 const rides = (s: number) => { const a = onWay(s - 2.2), b = onWay(s - 7.3), l = Math.hypot(a[0] - b[0], a[1] - b[1]), dx = (a[0] - b[0]) / l, dz = (a[1] - b[1]) / l; return { x: a[0] + 2.2 * dx, z: a[1] + 2.2 * dz, dx, dz, /** a place u metres behind the front, o metres out from its middle on our side */ at: (u: number, o: number): [number, number] => [a[0] + (2.2 - u) * dx + o * dz, a[1] + (2.2 - u) * dz - o * dx] }; };
-const STOP = 26.6, CUT = STOP - LEN / 2; // where it comes to a stand, and where on its way the curtain hangs
-const come = (s: number) => (s < 6.6 ? 15.8 - 7.6 * Math.pow(1 - clamp((s - 3.2) / 3.4), 2) : s < 11.6 ? 15.8 + 0.08 * (s - 6.6) : 16.2 + (STOP - 16.2) * Math.pow(clamp((s - 11.6) / 4.7), 1.7));
-const RAILS = [-0.7, 0.7].flatMap((o) => Array.from({ length: 46 }, (_, i): Quad => { const p = (s: number, w: number): V3 => { const r = rides(s + 7), q = r.at(4.75, o + w); return [q[0], 0.012, q[1]]; }, a = 1 + i * 0.5; return { p: [p(a, 0.035), p(a, -0.035), p(a + 0.5, 0.035), p(a + 0.5, -0.035)], tex: 'flat', col: PALE, a: 0.55 }; }));
+const HERE = 18.05, STOP = 30, CUT = STOP - Pt.CUTAT; // where it stops for her, how far it has come at the flash, and where on its way the curtain hangs
+const come = (s: number) => (s < 4.4 ? HERE - 11.6 * Math.pow(1 - clamp((s - 0.5) / 3.9), 2.1) : s < 11.6 ? HERE : HERE + (STOP - HERE) * Math.pow(clamp((s - 11.6) / 4.8), 1.65) + Math.max(0, s - 16.4) * 3.4);
+const pace = (s: number) => (come(s + 0.05) - come(s - 0.05)) * 10;
+const RAILS = [-0.7, 0.7].flatMap((o) => Array.from({ length: 62 }, (_, i): Quad => { const p = (s: number, w: number): V3 => { const r = rides(s + 7), q = r.at(4.75, o + w); return [q[0], 0.012, q[1]]; }, a = 1 + i * 0.5; return { p: [p(a, 0.035), p(a, -0.035), p(a + 0.5, 0.035), p(a + 0.5, -0.035)], tex: 'flat', col: PALE, a: 0.5 }; }));
 
 // ---- the tram that comes back: its front, looking down the street, in the sixth scene
 const CATCH = 109, BACK = (s: number) => { if (s <= CATCH) { const q = CATCH - s; return -0.6 + 3.4 * q + 1.1 * q * q; } const q = s - CATCH; if (q < 1.2) return -0.6 - (3.4 * q - (2.5 / 2.4) * q * q); if (s < 112) return -3.18 - 0.9 * (s - 110.4); const u = clamp((s - 112) / 4.4), a = -3.18 - 1.44; return mix(a, -10.7, u * u * u * -1.35 + u * u * 1.7 + 0.65 * u); };
@@ -34,7 +36,8 @@ export class Film {
   /** the paper slip on our glass, the board over his head, the door: the page draws these three (shares of the window) */
   slip = { on: 0, x: 0.3, y: 0.66, k: 1 }; board = { on: 0, roll: 0, x: 0.5, y: 0.1 }; door = { on: 0, open: 0, x: 0, y: 0, w: 0, h: 0 }; zoom = 1;
   private set: Set3; private C: Record<string, HTMLCanvasElement> = {}; private ink: HTMLCanvasElement; private inkWas = ''; private started = false; private wiped = 0; private queue: Stroke[] = []; private lag = 0; private lagV = 0; private dryAt = -1; private head: HTMLCanvasElement | null = null; private tip: [number, number] = [0, 0]; private flowerK = 0;
-  constructor(public stage: Stage) {
+  private train: Pt.Tram;
+  constructor(public stage: Stage, private K: Pt.FilmKit) { this.train = new Pt.Tram(K); for (const [, n] of Pt.NEEDS) for (const k of n) if (!stage.T[k]) stage.put(k, new Uint8Array(4)); stage.paint('beam', beam());
     this.set = new Set3(stage); this.water = new Water(1.6, 900); this.ink = sheet(8, 8); stage.grip = { lamp: -0.2, fist: 0.7 };
     const P: [string, HTMLCanvasElement][] = [['tram', tramSide()], ['tramF', tramFront()], ['tramR', tramFront(true)], ['tramI', tramInside()], ['finger', finger()], ['reach', reach('#2A5660')], ['hand58', handArt('#2F626A')], ['hand26', handArt('#43566B')]]; for (const [k, c] of P) stage.paint(k, c); for (const k of ['b58', 'b26', 'sh58', 'sh26', 'girl', 'listen']) stage.put(k, new Uint8Array(4)); this.resize();
   }
@@ -45,7 +48,7 @@ export class Film {
     const st = this.stage, K = st.kit; if (k === 'w58') st.paint('b58', backs(c, K.walk.cell, true)); if (k === 'w26') this.later.push(() => st.paint('b26', backs(c, K.walk26.cell, false))); if (k === 'a26') this.head = c;
     if (k === 'f58') this.later.push(() => st.paint('smile58', smiling(c, 513, 371, 36, 8)), () => st.paint('sh58', shadow(c, '#5C8790', 1))); if (k === 'f26') this.later.push(() => st.paint('smile26', smiling(c, 502, 377, 36, 11)), () => st.paint('sh26', shadow(c, '#7FA3B4', -1)));
   }
-  /** all the pictures are here */ ready = true;
+  /** the pictures that are here; the story waits for one rather than show a hole */ here = new Set<string>(); all = false; private have(s: number) { return this.all || Pt.NEEDS.every(([at, n]) => s < at || n.every((k) => this.here.has(k))); }
   resize() { this.asp = innerWidth / innerHeight; this.phone = this.asp < 0.8; if (Math.abs(this.water.aspect - this.asp) > 0.01) this.water = new Water(this.asp, Math.min(innerWidth, innerHeight) < 600 ? 420 : 950); this.ink = sheet(Math.round(512 * this.asp), 512); this.inkWas = ''; }
 
   // ---- things to stand in the street
@@ -75,8 +78,6 @@ export class Film {
   /** rain that stands in the place, not on the glass */
   private rain(c: Cam, n = 110): Quad[] { if (this.phone) n = Math.round(n * 0.4); const q: Quad[] = []; for (let i = 0; i < n; i++) { const h = (k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, sp = 7 + h(4) * 3, x = c.x + ((h(1) * 14 - c.x) % 14 + 14) % 14 - 7, z = c.z + ((h(2) * 16 - c.z) % 16 + 16) % 16 - 8, y = 5 - ((h(3) * 5 + this.t * sp) % 5.2), Z = Set3.see(c, [x, y, z])[2]; if (Z < 0.9) continue; const w = 0.006 + h(5) * 0.006, k = Math.cos(c.yaw) * w, s = -Math.sin(c.yaw) * w; q.push({ p: [[x, y, z], [x + k, y, z + s], [x + 0.03, y + 0.42, z], [x + 0.03 + k, y + 0.42, z + s]], tex: 'flat', col: [0.72, 0.78, 0.70], a: 0.34, last: true }); } return q; }
   private lampPost(z: number, x: number, on: V3, y = 2.25): Quad[] { return [...block([x - 0.04, 0, z - 0.04], [x + 0.04, y + 0.1, z + 0.04], INK), ...block([x - 0.10, y, z - 0.17], [x + 0.06, y + 0.42, z + 0.17], INK), ...block([x - 0.13, y + 0.08, z - 0.11], [x - 0.10, y + 0.34, z + 0.11], on, 1.2)]; }
-  /** a drawing right on our glass: its middle at (x, y) in shares of the window, h high in shares of its height */
-  private onGlass(to: Target, k: string, x: number, y: number, w: number, h: number, a = 1, flip = false, rot = 0) { const V = this.stage.view, z = 0.6, X = ((V[0] + x * V[2] - 0.5) * LENS.aspect * z) / LENS.f, Y = LENS.y - ((V[1] + (y + h / 2) * V[3] - LENS.h) * z) / LENS.f, m = (V[3] * z) / LENS.f; this.stage.lay(to, k, X, z, w * m, h * m, a, flip, Y, false, rot); }
   /** where something at X, Y metres and Z away is seen in the window */
   private seen(X: number, Y: number, Z: number): [number, number] { const V = this.stage.view; return [(0.5 + (X * LENS.f) / Z / LENS.aspect - V[0]) / V[2], (LENS.h + ((LENS.y - Y) * LENS.f) / Z - V[1]) / V[3]]; }
 
@@ -84,14 +85,14 @@ export class Film {
   act(a: Act): boolean { const ok = this.dir.act(a); if (ok) { this.did[a] = this.t; if (a === 'wipe') { const b = this.box(), cx = b.x + b.w / 2, cy = b.y + b.h * 0.62; for (let i = 0; i < 26; i++) { const r = b.w * (0.2 + i * 0.045), q = i * 1.9; this.queue.push({ ax: cx + Math.cos(q) * r, ay: cy + Math.sin(q) * r * 0.9, bx: cx + Math.cos(q + 1.9) * r, by: cy + Math.sin(q + 1.9) * r * 0.9, w: 0.085, firm: 1, seed: i }); } } } return ok; }
   tap(x: number, y: number) { this.tapped = [0, x * this.asp, y]; this.water.knock(x * this.asp, y); this.dir.trying(); return this.act('tap'); }
   /** where her flower is on our glass, in glass heights */
-  box() { const w = this.phone ? 0.15 : 0.24; return { x: this.phone ? 0.05 : 0.2 * this.asp - w / 2, y: this.phone ? 0.645 : 0.42, w, h: w * 1.5 }; }
+  box() { const w = this.phone ? 0.15 : 0.24; return { x: this.phone ? 0.05 : 0.225 * this.asp - w / 2, y: this.phone ? 0.645 : 0.40, w, h: w * 1.5 }; }
   /** a wipe from a to b (glass heights). Before her flower is there to be wiped the hand only moves the drops */
   wipe(s: Stroke): Stroke | null { this.water.push(s.ax, s.ay, s.bx, s.by, s.w, s.firm); const at = WAITS[1].at - WAITS[1].early, d = this.dir; if (d.s < at || d.s > 52.6 || d.alone >= 0) return null; const b = this.box(); if (!d.done.has('wipe')) { d.trying(); const px = clamp(s.bx, b.x, b.x + b.w), py = clamp(s.by, b.y, b.y + b.h); if (Math.hypot(px - s.bx, py - s.by) < s.w) this.wiped += Math.min(b.w * 0.5, Math.hypot(s.bx - s.ax, s.by - s.ay)); if (this.wiped > b.w * 1.8) this.act('wipe'); } const cx = b.x + b.w / 2, cy = b.y + b.h * 0.55, far = Math.hypot((s.bx - cx) / 1.0, (s.by - cy) / 1.35), w = s.w * clamp((b.w * 1.05 - far) / (b.w * 0.3)); if (w < 0.012) return null; const R = b.w * 1.05, o = Math.hypot(s.ax - cx, (s.ay - cy) / 1.35), k = o > R ? clamp((R - far) / (o - far + 1e-4)) : 1; return { ...s, w, ax: mix(s.bx, s.ax, k), ay: mix(s.by, s.ay, k) }; }
   /** carries the slip: how much, in shares of the way */
   carry(k: number) { if (this.dir.wait !== 'carry') return; this.dir.trying(); this.carried = clamp(this.carried + k); if (this.carried >= 0.86) this.act('carry'); }
 
   private inkDraw() {
-    const s = this.dir.s, w = this.dir.alone >= 5.2 ? 0 : this.did.wipe === undefined ? 1 : 1 - S(0, 0.9, this.t - this.did.wipe), fl = s > 7.6 && s < 52 ? w : 0, k = clamp((s - 8) / 3), crack = S(88.6, 90, s) * (s < 92.4 ? 1 : 0), fog = clamp((s - 7.6) / 0.5), key = `${fl.toFixed(2)} ${k.toFixed(2)} ${fog.toFixed(1)} ${crack.toFixed(2)} ${this.ink.width}`; if (key === this.inkWas) return; this.inkWas = key; this.flowerK = k;
+    const s = this.dir.s, w = this.dir.alone >= 5.2 ? 0 : this.did.wipe === undefined ? 1 : 1 - S(0, 0.9, this.t - this.did.wipe), fl = s > 7.6 && s < 52 ? w : 0, k = clamp((s - 7.9) / 2.7), crack = S(88.6, 90, s) * (s < 92.4 ? 1 : 0), fog = clamp((s - 7.6) / 0.5), key = `${fl.toFixed(2)} ${k.toFixed(2)} ${fog.toFixed(1)} ${crack.toFixed(2)} ${this.ink.width}`; if (key === this.inkWas) return; this.inkWas = key; this.flowerK = k;
     const c = this.ink, g = c.getContext('2d')!, H = c.height; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, H); g.globalCompositeOperation = 'lighter';
     if (fl > 0) { const b = this.box(), cx = (b.x + b.w / 2) * H, cy = (b.y + b.h * 0.42) * H, q = g.createRadialGradient(cx, cy, 0, cx, cy, b.h * 0.66 * H), n = fl * fog; q.addColorStop(0, `rgba(0,255,0,${n})`); q.addColorStop(0.6, `rgba(0,255,0,${0.9 * n})`); q.addColorStop(1, 'rgba(0,255,0,0)'); g.fillStyle = q; g.fillRect(0, 0, c.width, H); g.strokeStyle = `rgba(255,0,0,${fl})`; if (k > 0) { const e = flower(g, k, (x, y) => [(b.x + x * b.w) * H, (b.y + y * b.h * 0.72) * H], b.w * 0.075 * H); this.tip = [e[0] / H, e[1] / H]; } }
     if (crack > 0) { g.strokeStyle = '#00f'; g.lineJoin = 'miter'; const cx = c.width / 2, cy = H * 0.56; for (let i = 0; i < 15; i++) { let a = i * 0.4189 + Math.sin(i * 7.7) * 0.16, x = cx, y = cy; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x, y); const n = Math.floor(crack * 9); for (let j = 0; j < n; j++) { a += Math.sin(i * 3.1 + j * 5.3) * 0.32; const l = H * (0.05 + 0.03 * ((i * j) % 3)); x += Math.cos(a) * l; y += Math.sin(a) * l; g.lineTo(x, y); } g.stroke(); if (i % 2 === 0 && n > 1) { g.lineWidth = 1.6; const r = H * 0.07 * (1 + (i % 6)) * crack; g.beginPath(); g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.lineTo(cx + Math.cos(a + 0.42) * r * 0.94, cy + Math.sin(a + 0.42) * r * 0.94); g.stroke(); } } }
@@ -106,11 +107,12 @@ export class Film {
   private smile(old: boolean, on: boolean) { const T = this.stage.T, y = old ? '58' : '26', k = 'plain' + y; if (!T['smile' + y]) return; T[k] ??= T['f' + y]; T['f' + y] = on ? T['smile' + y] : T[k]; }
 
   step(dt: number, hand: Hand, strokes: Stroke[], draw: boolean) {
-    dt = Math.min(dt, 0.1); this.t += dt; const d = this.dir; if (this.ready || d.s < 20.8) d.step(dt); const s = d.s, t = this.t, ph = this.phone, st = this.stage; this.tapped[0] += dt; if (draw && this.later.length && s > 1.5 && Math.floor(t * 4) !== Math.floor((t - dt) * 4)) this.later.shift()!();
+    dt = Math.min(dt, 0.1); this.t += dt; const d = this.dir; if (this.have(d.s + dt)) d.step(dt); const s = d.s, t = this.t, ph = this.phone, st = this.stage; this.tapped[0] += dt; if (draw && this.later.length && s > 1.5 && Math.floor(t * 4) !== Math.floor((t - dt) * 4)) this.later.shift()!();
     // ---- the man of 1958 of scenes 2 and 3 is the test's own man; he starts where the run left him
-    if (!this.started && s >= 21) { this.started = true; this.man = new Man(ph ? 0.28 : 0, 1958, ph ? 4.0 : 3.9); }
+    if (!this.started && s >= 21) { this.started = true; this.man = new Man(ph ? 0.28 : 0, 1958, 4.85); }
     let him = this.man.pose; if (this.started && s < 54.2) him = this.first(dt, hand); const it = this.other.step(dt, him, 0);
     { const a = -him.sway * 900 - this.lag; this.lagV += (a * 60 - this.lagV * 7) * dt; this.lag += this.lagV * dt; }
+    this.follow(dt, s < 21 ? (s < 4.4 ? -0.10 * (1 - S(2, 4.4, s)) : (this.phone ? 0.36 : 0.22) * S(11.9, 14.2, s) * (1 - S(15.2, 18.6, s))) : 0, s < 21 ? Math.min(1, Math.abs(pace(s)) / 4) * (1 - S(13, 16, s)) : 0, s < 21 ? (pace(s) - pace(s - 0.25)) * -1.2 : 0);
     for (const q of this.queue.splice(0, 2)) strokes.push(q); this.water.step(dt, 0.7);
     this.slips(s, dt); this.board = { on: S(117.2, 117.6, s), roll: S(124, 125, s), x: 0.5, y: 0 }; { const Z = this.far + 1.3, a = this.seen(DOOR.x - DOOR.w / 2, DOOR.top, Z), b = this.seen(DOOR.x + DOOR.w / 2, 0.1, Z); this.door = { on: s > 130.6 ? 1 : 0, open: S(130.8, 132.4, s), x: a[0], y: a[1], w: b[0] - a[0], h: b[1] - a[1] }; this.zoom = 1 + 1.7 * S(133, 137.2, s); }
     if (!draw) return; this.inkDraw(); const alone = d.alone;
@@ -124,25 +126,37 @@ export class Film {
   private get far() { return this.phone ? 2.0 : 1.55; }
 
   // ---- 1. THE LAST TRAM: all of it through our own wet window
+  /** the camera is a person's head: it follows what moves, arrives a little late, goes a touch too far and settles */
+  private eye = { yaw: 0, v: 0, dip: 0, dv: 0 }; private swing = 0; private swingV = 0;
+  private follow(dt: number, yaw: number, shake: number, pull: number) { const n = 4, h = dt / n; for (let i = 0; i < n; i++) { this.eye.v += (9 * (yaw - this.eye.yaw) - 4.4 * this.eye.v) * h; this.eye.yaw += this.eye.v * h; this.eye.dv += (-220 * this.eye.dip - 9 * this.eye.dv + shake * 40 * Math.sin(this.t * 47 + i) * Math.sin(this.t * 19)) * h; this.eye.dip += this.eye.dv * h; /* the lamps hang from the roof: what the tram does, they do later */ this.swingV += (-30 * this.swing - 1.5 * this.swingV + pull * 5) * h; this.swing += this.swingV * h; } }
+  /** water that the wheels throw up beside it */
+  private splash(at: (u: number, o: number) => [number, number], v: number, from = 0, to = Pt.LEN): Quad[] { const n = Math.min(26, Math.round(v * 9)), Q: Quad[] = []; for (let i = 0; i < n; i++) { const h = (k: number) => { const q = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return q - Math.floor(q); }, u = (this.t * (1.6 + h(1)) + h(2)) % 1, U = 1.2 + h(3) * (Pt.LEN - 2.4); if (U < from || U > to) continue; const p = at(U + u * 0.5, 1.12 + 0.5 * u * h(4)), y = 0.55 * Math.min(1, v / 4) * (0.4 + h(5)) * 4 * u * (1 - u), w = 0.014 + 0.012 * h(6); Q.push({ p: [[p[0] - w, y, p[1]], [p[0] + w, y, p[1]], [p[0] - w * 0.6, y + w * 4, p[1]], [p[0] + w * 0.6, y + w * 4, p[1]]], tex: 'flat', col: i % 3 ? PALE : GOLD, a: 0.75 }); } return Q; }
   private last(F: Frame, s: number) {
-    const ph = this.phone, t = this.t, r = rides(come(s)), past = clamp((come(s) - CUT) / LEN, 0, 0.5), blink = s >= 16.5 && s < 17.5, c: Cam = { ...EYE, f: ph ? mix(mix(0.8, 0.62, S(12, 15, s)), LENS.f, S(19.8, 21, s)) : LENS.f, yaw: ph ? mix(-0.2, -0.12, S(11.8, 15.6, s)) * (1 - S(19.8, 21, s)) : 0 };
-    const jolt = s > 16.3 ? 0.05 * Math.exp(-(s - 16.3) * 5) * Math.sin((s - 16.3) * 26) : 0, lamps = s < 17.5 ? 1 : 0.45 + 0.55 * (Math.sin(s * 31) * Math.sin(s * 12.7) > -0.1 ? 1 : 0), fade = 1 - S(18.1, 19.7, s); this.girl(s < 7.2 ? 0 : s < 8 ? 1 : s < 11 ? 2 : 3, s > 11.3 && s < 12.6 ? s - 11.3 : 0);
-    // he runs along behind it, and is one step short of its pole when it is gone
-    const gap = 2.6 * (1 - S(11.8, 15.4, s)) + 0.35, run = r.at(LEN + 1.45 + gap, HALF + 0.42), halt = S(16.4, 17.1, s), turn = clamp((s - 19.7) / 0.6), wide = Math.max(0.12, Math.abs(1 - 2 * turn)), steps = 16 + come(s) * 4.6, Z = run[1], X = ph ? mix(run[0], -0.09 * Z, S(19.2, 20.8, s)) : run[0]; // (on a phone he steps into the middle of the road, where we can see him)
-    const tear = (() => { const p = rides(STOP), q: Quad[] = []; for (let i = 0; i < 34; i++) { const o = -1.5 + 3 * ((i * 0.618) % 1), h = 0.5 + 0.9 * ((i * 0.37) % 1), y = 3.2 - ((((i * 0.71) % 1) * 3.2 + t * (3 + 2 * ((i * 0.23) % 1))) % 3.2), a = p.at(LEN / 2, o), b = p.at(LEN / 2, o + 0.03 + 0.05 * ((i * 0.51) % 1)); q.push({ p: [[a[0], y, a[1]], [b[0], y, b[1]], [a[0], y + h, a[1]], [b[0], y + h, b[1]]], tex: 'flat', col: PALE, a: 0.55 * S(15, 15.6, s) * (1 - S(18.6, 19.6, s)) }); } return q; })();
-    if (blink) { // the lightning: one second of the front half, standing in 2026. We are pushed closer, as a flash does
-      const w = rides(STOP), near: Cam = ph ? { ...EYE, x: 2.3, z: 3.2, yaw: 0.27, f: 0.9 } : { ...EYE, x: 2.0, z: 4.9, yaw: 0.27 }, q = s - 16.5, at = (u: number, o: number) => w.at(u, o); this.girl(1);
-      F.back = (to, old) => { if (!old) this.set.draw(to, old, near, [...turned(this.tram(0, 0.5, 1, -1), w.x, w.z, w.dx, w.dz), ...([[1, -0.4, 1.3, -0.5], [3, 6.4, 0.3, -0.9]] as const).map(([i, u, o, v]) => { const [x, z] = at(u + v * q * 0.8, o); return this.people(near, i, x, z, 0.8); }), this.cars(near, 0, -2.6, 15), this.cars(near, 4, -3.2, 10.5), ...this.rain(near, 90)]); }; F.blink = 1; F.only = 'now';
-    } else F.back = (to, old) => { if (old) this.set.draw(to, old, c, [...RAILS, ...(past < 1 && fade > 0.01 ? turned(this.tram(past, 1, lamps, -1, fade), r.x, r.z, r.dx, r.dz).map((q) => ({ ...q, p: q.p.map(([x, y, z]) => [x, y + jolt, z]) as Quad['p'] })) : []), ...tear, ...(Z > 0.4 && s > 11.8 ? [this.walker(c, turn > 0.5 ? 'w58' : 'b58', X, Z, halt > 0.5 ? 5 : steps, wide, halt < 0.5 ? 0.05 * Math.abs(Math.sin(steps * 0.39)) : 0), ...(turn < 0.3 && s > 14.4 ? [card(c, [X + 0.42, 1.28 - 0.42 * S(18.6, 19.5, s), Z - 0.02], 0.72, 0.36, 'reach', [1, 0, -1, 1], { wet: false, a: S(14.4, 14.9, s) * (1 - S(19.2, 19.6, s)) })] : [])] : []), ...this.rain(c)]); };
-    F.white = (s >= 16.42 && s < 16.5) || (s >= 17.44 && s < 17.5) ? 0.8 : s >= 16.3 && s < 16.36 ? 0.35 : 0; F.fade = S(0, 0.5, s);
-    // her finger, on the other side of our glass
-    if (s > 7.4 && s < 11.6 && !blink) { const b = this.box(), away = S(7.4, 8, s) * (1 - S(11, 11.5, s)), h = 0.42, w = 0.42, tip: [number, number] = this.flowerK > 0 ? this.tip : [b.x + b.w * 0.6, b.y + b.h * 0.05]; F.front = (to, old) => { if (old) this.onGlass(to, 'finger', (tip[0] + w * (0.5 - 40 / 256)) / this.asp, tip[1] + h * (0.5 - 12 / 256) + (1 - away) * 0.6, w, h); }; }
+    const ph = this.phone, t = this.t, K = this.K, S12 = Math.floor(s * 12) / 12, r = rides(come(s)), v = pace(s), past = clamp(come(s) - CUT, 0, Pt.CUTAT), blink = s >= 16.4 && s < 17.95, c: Cam = { ...EYE, y: LENS.y + this.eye.dip, z: -1.15 * S(12.1, 13.3, s) * (1 - S(14.6, 17.4, s)), yaw: this.eye.yaw, f: ph ? mix(0.82, LENS.f, S(17.9, 20.8, s)) : LENS.f };
+    const lamps = s < 17.95 ? 1 : 0.45 + 0.55 * (Math.sin(s * 31) * Math.sin(s * 12.7) > -0.1 ? 1 : 0), fade = 1 - S(18.3, 19.6, s), lean = S(7.1, 7.7, S12) * (1 - S(10.75, 11.2, S12)), girl: Pt.Girl = s < 5.7 ? 'bored' : s < 6.5 ? 'sees' : lean > 0.12 && s < 11.3 ? 'leans' : 'glad';
+    const other = -(c.x - r.x) * r.dz + (c.z - r.z) * r.dx > 0, roll = 0.012 * this.swing + (v > 0.4 ? 0.006 * Math.sin(s * 5.1) * Math.min(1, v / 3) : 0), dip = 0.012 * Math.sin(s * 9.3) * Math.min(1, v / 3) + this.eye.dip * 0.3;
+    // he comes running after it, and is one step short of its pole when it is gone
+    const chase = clamp((S12 - 12.6) / 3.6), halt = S(16.2, 17, S12), run = r.at(Pt.LEN + 0.9, -0.7), X = mix(-2.1, mix(run[0], ph ? 0.5 : 1.35, S(15.4, 16.6, S12)), chase), Z = mix(1.5, Math.min(run[1], 6.4), S(12.6, 16.6, S12)), turned_ = s > 19.35, back = clamp((S12 - 20.05) / 0.95), hx = mix(X, ph ? 0.3 : 1.0, back), hz = Z - 1.55 * back;
+    const who = (): Quad => (turned_ ? (back > 0 ? this.walker(c, 'w58', hx, hz, (s - 20.05) * 16) : Pt.fig(K, c, 'tu', Math.min(3, Math.floor((s - 19.35) * 6)), hx, hz)) : halt > 0.9 ? Pt.fig(K, c, 'tu', 0, hx, hz) : Pt.fig(K, c, 'rb', Math.floor(s * 12) % 8, hx, hz));
+    const tear = ((): Quad[] => { const a = S(14.6, 15.2, s) * (1 - S(18.6, 19.6, s)); if (a <= 0) return []; const p = rides(STOP), q: Quad[] = []; for (let i = 0; i < 40; i++) { const o = -1.6 + 3.2 * ((i * 0.618) % 1), h = 0.5 + 0.9 * ((i * 0.37) % 1), y = 3.3 - ((((i * 0.71) % 1) * 3.3 + t * (3 + 2 * ((i * 0.23) % 1))) % 3.3), A = p.at(Pt.CUTAT, o), B = p.at(Pt.CUTAT, o + 0.03 + 0.05 * ((i * 0.51) % 1)); q.push({ p: [[A[0], y, A[1]], [B[0], y, B[1]], [A[0], y + h, A[1]], [B[0], y + h, B[1]]], tex: 'flat', col: PALE, a: 0.55 * a }); } return q; })();
+    // its lamp comes first: on the wet road, before there is a tram
+    const glare = ((): Quad[] => { const a = S(0.05, 1.1, s) * (1 - S(2.2, 3.2, s)); if (a <= 0) return []; const g = 1 + 0.08 * Math.sin(t * 23) * Math.sin(t * 7), w = S(0, 2.4, s), O: V3 = [mix(-4.6, -1.6, w), 0.015, 2.9], far = mix(5, 17, S(0, 1.7, s)); return [1, 0.72].map((k): Quad => ({ p: [O, [O[0] + 9.5 * k, 0.015, 3.0], [O[0] - 0.1, 0.015, 3.5], [mix(-1.6, 3.4, w) * k, 0.015, 3 + far * k]], tex: 'beam', lit: 1.12, a: a * g * k })); })();
+    if (blink) this.sliced(F, s - 16.4); else F.back = (to, old) => { if (!old) return; const q = Pt.LEN, away = past >= Pt.LEN || fade <= 0.01, place = (Q: Quad[]) => turned(Q, r.x, r.z, r.dx, r.dz);
+      this.set.draw(to, old, c, [...RAILS, ...glare, ...(away || s < 0.9 ? [] : place(this.train.quads(past, q, { t, far: other,  lit: lamps, fade, girl: other ? 'none' : girl, lean, roll, dip, swing: this.swing }))), ...this.splash(r.at, v * fade, past), ...tear, ...(s > 12.5 ? [who()] : []), ...this.rain(c)]); };
+    F.white = (s >= 16.3 && s < 16.4) || (s >= 17.88 && s < 17.95) ? 0.8 : s >= 16.12 && s < 16.18 ? 0.35 : 0; F.fade = S(0, 0.35, s);
+    // she reaches out: her arm ends on our side of the rain, at our glass
+    if (girl === 'leans') { const b = this.box(), k = this.flowerK, tip: [number, number] = k > 0 ? this.tip : [b.x + b.w * 0.6, b.y + b.h * 0.05], sl = Pt.Tram.sleeve(lean, K.gr.size, 0.19, 0.555), p = ((q: V3): V3 => [r.x - q[0] * r.dz - q[2] * r.dx, q[1], r.z + q[0] * r.dx - q[2] * r.dz])(sl), P = this.set.spot(c, p), on = lean, end: [number, number] = [mix(P[0] - 0.01, tip[0] / this.asp, on), mix(P[1] + 0.12, tip[1], on)]; F.front = (to, old) => { if (old) this.stage.pin(to, 'ga', K.ga.size[0] / K.ga.size[1], [0.885, 0.165], [0.135, 0.53], [P[0], P[1]], end); }; }
+  }
+  /** the flash: for a second and a half the front half stands in 2026, and nobody there sees it */
+  private sliced(F: Frame, q: number) {
+    const ph = this.phone, K = this.K, u = q / 1.55, push = 1 - Math.pow(1 - u, 2.2), c: Cam = { ...EYE, x: mix(-0.28, 0.12, push), z: mix(0, 0.45, push), y: LENS.y + this.eye.dip, yaw: 0, f: ph ? 0.74 : LENS.f }, Z = 6.1, b = K.tc.box, m = (b[3] - 60) / 3.55, w = K.tc.size[0] / m, h = K.tc.size[1] / m, x = ph ? 0.75 : 0.25;
+    F.back = (to, old) => { if (!old) this.set.draw(to, old, c, [card(c, [x, -(K.tc.size[1] - b[3]) / m, Z], w, h, 'tc'), this.cars(c, 0, -3.5, 9.5), this.cars(c, 4, 3.6, 13), this.cars(c, 3, -1.9, 15), this.people(c, 1, -3.2 + q * 0.75, 4.7), this.people(c, 6, 3.35 - q * 0.6, 4.4), this.people(c, 3, -3.9 + q * 0.5, 7.6), ...this.rain(c, 90)]); }; F.blink = 1; F.only = 'now'; F.glass = 0;
   }
 
   // ---- 2. HE SEES YOU   3. THE OTHER ONE
   private first(dt: number, hand: Hand): Him {
     const s = this.dir.s, t = this.t, ph = this.phone, b = this.box(), v = this.stage.view, alone = this.dir.alone, fx = v[0] + ((b.x + b.w / 2) / this.asp) * v[2], fy = v[1] + (b.y + b.h * 0.4) * v[3], idle = t - hand.moved > 1.6, him = { ...this.man.step(dt, s > 40 && idle ? { x: fx, y: fy, there: true, moved: t - 1 } : { ...hand, there: true, moved: s < 24 ? -9 : hand.moved }) };
-    him.x += (ph ? -0.35 : -1.3) * clamp((this.man.pose.z - 2.0) / 1.9) ** 2.4; him.lamp *= ph ? 0 : 1 - S(29.6, 31.2, s); if (s > 27.2 && s < 29.6) him.gaze = [0.02 * Math.sin(t), 0.02];
+    him.x += (ph ? 0.3 : 1.0) * clamp((this.man.pose.z - 1.9) / 2.95) ** 1.3; him.lamp *= ph ? 0 : 1 - S(29.6, 31.2, s); if (s > 27.2 && s < 29.6) him.gaze = [0.02 * Math.sin(t), 0.02];
     // he is believed: a breath out, and the corners of his mouth
     him.mouth = s < 27.6 ? 0 : Math.max(this.talk(27.8, 1.2), this.talk(29.8, 0.3), this.talk(30.5, 0.9), this.talk(32.3, 0.7), this.talk(33.4, 0.8), this.talk(45.2, 1.2)); him.breath = Math.max(during(28, 29.6, s, 0.6), during(30, 31, s, 0.5) * 0.7); him.brows = Math.max(during(27.7, 29.4, s) * 0.8, during(29.6, 30.2, s) * 0.5, during(32.2, 33, s) * 0.5, during(45, 48.4, s) * 0.8); if (s > 29.6 && s < 31.8) { him.gaze = [0, 0.03]; him.bob += -0.012 * during(30, 31.2, s, 0.5); him.tilt += 0.05 * during(29.9, 31.6, s, 0.4); }
     // "That's hers": his eyes to the flower, then to us. That is the invitation
