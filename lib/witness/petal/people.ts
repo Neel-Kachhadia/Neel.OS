@@ -1,4 +1,5 @@
 // The people of the opening, put together from painted pieces (relief.ts, petal2.json): how they stand, breathe, look and turn. Metres and radians.
+import { BAY, FRONT, SEATS } from './tram';
 import type { V3 } from '../film/set';
 import { aim, bend, joint, place, root, spot, turn, type Joint, type Light, type Part, type Piece } from './relief';
 export type Pieces = Record<string, Piece>;
@@ -36,7 +37,7 @@ export const flatPaper = (at: V3, a: number): Part[] => paper(root(at, turn(0, -
 /** pose a: he bends down to the road. at: the middle of his hat; hand: where his fingertips are */
 export function manA(K: Pieces, at: V3, hand: V3, m: Move & { holds: boolean }): Part[] {
   const b = m.breath ?? 0, body = root([at[0], at[1] + 0.004 * b, at[2]], turn(m.body ?? 0, m.lean ?? 0, m.roll ?? 0)), hat = joint(body, [0, 0.002 * b, -0.10], turn(m.yaw ?? 0, m.nod ?? 0, 0)), H = K['a-hand'], pin = spot(H, H.at!.pinch, -0.02), arm = root([hand[0] - pin[0], hand[1] - pin[1], hand[2] - pin[2]], turn(0, 0, m.arm ?? 0));
-  const low = joint(body, [-0.235, -0.33, 0.05], turn(0, 0, 0.05)); low.p = [low.p[0], Math.max(low.p[1], 0.235), low.p[2]];
+  const low = joint(body, [-0.235, -0.33, -0.02], turn(0, 0, 0.05)), dn = Math.max(0, Math.min(1, (0.62 - at[1]) / 0.12)); /* planted: it lies on the road in front of the sleeve, fingers towards us */ if (dn > 0) { low.p = [low.p[0], low.p[1] + (0.30 - low.p[1]) * dn, low.p[2] - 0.10 * dn]; low.r = turn(0, -0.55 * dn, 0.05); }
   return [/* his other hand, on the road */ { tex: 'a-hand', P: H, on: low, flip: true, lit: 0.62 }, { tex: 'a-body', P: K['a-body'], on: body }, { tex: 'a-hat', P: K['a-hat'], on: hat, cast: [0.018, 0.030, 4, 0.6] }, { tex: 'a-arm', P: K['a-arm'], on: joint(body, [0, 0, -0.06]), cast: [0.02, 0.02, 4, 0.5] }, ...(m.holds ? paper(arm, [pin[0], pin[1] + 0.004, pin[2] + 0.008], 0.058, { swing: m.swing, yaw: 0.2 }) : []), { tex: 'a-hand', P: H, on: arm, cast: [0.02, 0.03, 4, 0.5] }];
 }
 /** poses b and d: straight in front of us. near: his hand with the ticket is up at the glass (b) */
@@ -69,3 +70,8 @@ export function cutTram(K: Pieces, at: V3, m: { t: number; swing: number; gaze?:
 export const CUTLIGHT: Light = { lamp: [0.1, 0.9, -0.2], warm: [1.0, 0.74, 0.32], add: 0.34, cool: [0.020, 0.040, 0.050], dark: 0.45 };
 export const LAMP: Light = { lamp: [-0.86, 0.42, 0.02], warm: [1.0, 0.72, 0.30], add: 0.55, cool: [0.030, 0.070, 0.085], dark: 0.62 };
 export { place };
+
+/** who rides with her: bodies with depth in their seats; those across the aisle are a little darker. at: a place in the tram (along, across) in the world; way: how the tram stands */
+export function riders(K: Pieces, at: (z: number, x: number) => [number, number], way: number, dip: number, t: number, swing: number, a: number): Part[] {
+  return SEATS.map(([i, far, w, d]) => { const [x, z] = at(FRONT + (i + 0.5) * BAY - (d ?? 0), far ? -0.55 : 0.68), k = Math.sin(t * (1.1 + w * 0.07) + w * 2.1), flip = w === 4; return { tex: `r${w}`, P: K[`r${w}`], on: root([x, (far ? 1.30 : 1.27) - dip + 0.003 * k, z], turn(way + 0.05 * Math.sin(t * 0.31 + w), 0.012 * k, 0.03 * swing + 0.008 * Math.sin(t * 1.9 + w))), size: far ? 1 : 1.05, flip, lit: far ? 0.74 : 0.98, a, cast: [0.03, 0.02, 4, 0.4] } as Part; });
+}

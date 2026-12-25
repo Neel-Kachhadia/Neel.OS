@@ -130,7 +130,13 @@ def cut():
     for n, at, foot, m, deep in G:
         c = comp(s, L, *at); ys, xs = np.where(c[..., 3] > 0.05); part(O, n, c, (max(0, xs.min() - 8), max(0, ys.min() - 8), min(w, xs.max() + 9), min(h, ys.max() + 9)), [(n, None)], foot, m, deep)
     return O
-PARTS = {k: globals()[k] for k in ('man_c', 'girl', 'man_heads', 'man_front', 'man_turns', 'conductor', 'cut') if k in globals()}
+def riders():
+    """the people who sit in the tram (the film's own painting, already in our inks): each a body with depth, held at the seat"""
+    s = cv2.imread('public/lab/witness/pa.webp', cv2.IMREAD_UNCHANGED).astype(np.float32) / 255; O = {}
+    for i, (x, y, w, h) in enumerate(json.load(open('public/lab/witness/film.json'))['pa']['cells']):
+        part(O, f'r{i}', s, (x, y, x + w - w % 2, y + h - h % 2), [(f'r{i}', None)], (x + w / 2, y + h), 640, 0.30, q=80, ink=0)
+    return O
+PARTS = {k: globals()[k] for k in ('man_c', 'girl', 'man_heads', 'man_front', 'man_turns', 'conductor', 'cut', 'riders') if k in globals()}
 if __name__ == '__main__': # several parts are cut side by side; each writes its own share, and the last step joins them
     import subprocess; todo = sys.argv[1:] or list(PARTS); f = OUT + 'petal2.json'; cv2.setNumThreads(3)
     if len(todo) == 1 and os.environ.get('SHARE'): r = PARTS[todo[0]](); json.dump(r, open(RAW + 'cache/' + todo[0] + '.json', 'w'), default=float); sys.exit()

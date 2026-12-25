@@ -11,19 +11,19 @@ export type Flower = { x: number; y: number; /** length of a petal */ len: numbe
 const D = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const length = (p: P[]) => { let l = 0; for (let i = 1; i < p.length; i++) l += D(p[i], p[i - 1]); return l; };
 /** five places, a fifth of a circle apart; the empty one is at the upper right, clear of her arm and in nobody's way */
-export const GAP = -58, TURN = [GAP + 74, GAP + 145, GAP + 215, GAP + 286], /** how much of the fifth she draws before she stops and looks at us */ BEGUN = 0.41;
+export const GAP = -58, TURN = [GAP + 74, GAP + 145, GAP + 215, GAP + 286], /** how much of the fifth she draws before she stops and looks at us */ BEGUN = 0.30;
 /** one petal as a child draws it: out from the middle, round, and back, in one stroke; no two alike. u from 0 to 1 */
 export function petal(f: Flower, turn: number, seed: number, u: number): [number, number] {
   const r = (k: number) => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) - 0.5; };
   const a = (turn + r(1) * 8) * Math.PI / 180, len = f.len * (1 + r(2) * 0.16), half = f.half * (1 + r(3) * 0.22), q = u * (1.02 + r(4) * 0.03) - 0.005, t = Math.PI * 2 * q;
   // a drop shape: narrow at the middle of the flower, round outside
-  const along = len * (0.5 - 0.5 * Math.cos(t)) + f.len * 0.13, side = half * Math.sin(t) * (0.34 + 0.66 * (0.5 - 0.5 * Math.cos(t))) * -1 + f.len * 0.018 * Math.sin(t * 2.3 + seed * 3) + r(5) * f.len * 0.05 * q;
+  const along = len * (0.5 - 0.5 * Math.cos(t)) + f.len * 0.23, side = half * Math.sin(t) * (0.34 + 0.66 * (0.5 - 0.5 * Math.cos(t))) * -1 + f.len * 0.018 * Math.sin(t * 2.3 + seed * 3) + r(5) * f.len * 0.05 * q;
   return [f.x + Math.cos(a) * along - Math.sin(a) * side, f.y + Math.sin(a) * along + Math.cos(a) * side];
 }
 /** its stem, from under the lowest petal down to the end of her breath */
-export const stem = (f: Flower, u: number): [number, number] => [f.x + f.len * (0.05 - 0.02 * u - 0.20 * u * u), f.y + f.len * (1.16 + 0.46 * u)];
+export const stem = (f: Flower, u: number): [number, number] => [f.x + f.len * (0.05 - 0.02 * u - 0.20 * u * u), f.y + f.len * (1.27 + 0.46 * u)];
 /** the place where the fifth would be */
-export const gapAt = (f: Flower): [number, number] => { const a = GAP * Math.PI / 180, r = f.len * 0.70; return [f.x + Math.cos(a) * r, f.y + Math.sin(a) * r]; };
+export const gapAt = (f: Flower): [number, number] => { const a = GAP * Math.PI / 180, r = f.len * 0.78; return [f.x + Math.cos(a) * r, f.y + Math.sin(a) * r]; };
 
 export class Marks {
   lines: Line[] = []; beads: Bead[] = []; /** shapes that closed: their outline, and when */ shapes: { who: Who; pts: [number, number][] }[] = [];
@@ -39,7 +39,7 @@ export class Marks {
   }
   /** the finger is lifted: a heavier drop where the line ends, and a drip or two from its lowest places */
   end(l: Line) {
-    if (l.done) return; l.done = true; const p = l.pts, e = p[p.length - 1]; if (l.wide) { this.drip(l, 3); return; }
+    if (l.done) return; l.done = true; const p = l.pts, e = p[p.length - 1]; if (l.who === 'she' && this.lines[0] === l) return; /* the middle of the flower stays plain */ if (l.wide) { this.drip(l, 3); return; }
     this.beads.push({ x: e[0], y: e[1] + l.w * 0.35, r: Math.min(0.0105, l.w * 0.5), long: 0.15, seed: this.r(), v: 0, to: 0, from: e[1], who: l.who, wait: 0 }); if (l.who === 'she' && length(p) > 0.12) { /* two short drips on the whole flower, no more */ this.ran++; if (this.ran === 2 || this.ran === 3) this.drip(l, 1); } else if (length(p) > 0.12) this.drip(l, 1);
   }
   private ran = 0;

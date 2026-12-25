@@ -8,7 +8,7 @@ export const HALF = 1.1, FRONT = 1.85, BAY = 0.92, BAYS = 6, BACK = FRONT + BAY 
 /** a window's opening, in shares of its bay (from the rear) and metres */
 const OPEN = [0.115, 0.885, SILL, 2.217] as const, RED: V3 = [0.46, 0.085, 0.095], CREAM: V3 = [0.80, 0.66, 0.42], BRASS: V3 = [0.70, 0.50, 0.22], WOOD: V3 = [0.40, 0.20, 0.10], DARK: V3 = [0.045, 0.085, 0.085], ROOF: V3 = [0.12, 0.22, 0.21];
 /** who sits where: the bay, near the window or across the aisle, which of the eight, how far along. The girl has bay 0 */
-const SEATS: [number, 0 | 1, number, number, number?][] = [[0, 1, 5, -0.10], [1, 1, 6, 0.12], [1, 0, 2, 0.02], [2, 1, 1, 0.16], [2, 0, 0, -0.03], [3, 1, 3, -0.10], [4, 0, 4, 0.03], [5, 1, 7, 0.05]];
+export const SEATS: [number, 0 | 1, number, number, number?][] = [[0, 1, 5, -0.10], [1, 1, 6, 0.12], [1, 0, 2, 0.02], [2, 1, 1, 0.16], [2, 0, 0, -0.03], [3, 1, 3, -0.10], [4, 0, 4, 0.03], [5, 1, 7, 0.05]];
 export type Ride = { t: number; lit?: number; fade?: number; swing?: number; roll?: number; dip?: number; far?: boolean; girl?: 'bored' | 'sees' | 'glad' | 'none'; /** what is drawn: all of it, only what is behind her, or only what is in front of her */ part?: 'behind' | 'before' };
 export class Tram {
   constructor(private K: FilmKit) {}
@@ -36,14 +36,14 @@ export class Tram {
       for (let i = 0; i < BAYS; i++) { const z = FRONT + i * BAY; side(HALF, z + BAY, z, 0.3, 3.02, 'tif', [(3 - (i % 4)) / 4, (4 - (i % 4)) / 4, 0, 1], { lit: 0.92 * warm }); }
       level(FLOOR - 0.1, N, HALF, FRONT, BACK, WOOD, 0.5 * warm); level(TOP + 0.02, N, HALF, FRONT, BACK, RED, 0.5 * warm);
       for (const z of [FRONT + 0.03, BACK - 0.03]) { cross(z, N, HALF, 0.4, TOP, WOOD, 0.62 * warm); put([P(-0.40, FLOOR - 0.1, z), P(0.40, FLOOR - 0.1, z), P(-0.40, 2.45, z), P(0.40, 2.45, z)], 'te', { uv: [0.725, 0.24, 0.25, 0.70], lit: 0.95 * warm }); }
-      const sway = (i: number) => sw * 0.16 + 0.006 * Math.sin(t * 0.9 + i * 2.1), breath = (i: number) => 0.006 * Math.sin(t * (1.3 + (i % 3) * 0.17) + i);
+      const sway = (i: number) => sw * 0.16 + 0.006 * Math.sin(t * 0.9 + i * 2.1);
       /** a seat back across the tram: slats with an edge */
       const seat = (z: number, x0: number, x1: number, k: number) => { cross(z, x0, x1, 0.5, 1.36, WOOD, 0.55 * k); for (let j = 0; j < 4; j++) { const y = 0.72 + j * 0.17; cross(z - 0.004, x0, x1, y, y + 0.115, WOOD, (1.05 + 0.08 * (j % 2)) * k); cross(z - 0.005, x0, x1, y + 0.095, y + 0.115, CREAM, 0.72 * k); } level(1.36, x0, x1, z - 0.03, z + 0.03, CREAM, 0.8 * k); flat(x0 - 0.002, z - 0.03, z + 0.03, 0.4, 1.40, WOOD, 1.25 * k); flat(x0 - 0.003, z - 0.03, z - 0.014, 0.4, 1.40, CREAM, 0.7 * k); };
       const strap = (x: number, z: number, i: number) => { const s = sw * 1.7 + 0.03 * Math.sin(t * 1.25 + i * 1.9), l = 0.40, w = 0.075, y = 2.86, c = Math.cos(s), n = Math.sin(s), R = (dx: number, dy: number): V3 => P(x, y - dy * c - dx * n, z - dx * c + dy * n); put([R(-w, l), R(w, l), R(-w, 0), R(w, 0)], 'strap', { lit: warm }); };
       const lamp = (z: number, i: number) => { const s = sw * 1.5 + 0.02 * Math.sin(t * 1.3 + i), W = 0.25, H = 0.37, y = 2.98, c = Math.cos(s), n = Math.sin(s), R = (dx: number, dy: number): V3 => P(0, y - dy * c - dx * n, z - dx * c + dy * n); put([R(-W, H), R(W, H), R(-W, 0), R(W, 0)], 'tl', { lit: warm * 1.06 }); };
-      for (let i = 0; i < BAYS; i++) seat(FRONT + (i + 0.97) * BAY, 0.24, HALF - 0.03, 0.70 * warm); for (const [i, n, w, d] of SEATS) if (n) person(K.pa.cells[w], K.pa.size, 0.58, FRONT + (i + 0.5) * BAY - d, 1.30, 640, 'pa', sway(w), 0.76 * warm, w === 4, breath(w));
+      for (let i = 0; i < BAYS; i++) seat(FRONT + (i + 0.97) * BAY, 0.24, HALF - 0.03, 0.70 * warm); /* who sits there: people.ts (riders) */
       for (let i = 0; i < 9; i++) strap(0.36, FRONT + 0.35 + i * 0.62, i); lamp(FRONT + BAY * 1.45, 0); lamp(FRONT + BAY * 4.2, 1); for (let i = 0; i < 9; i++) strap(-0.34, FRONT + 0.16 + i * 0.64, i + 4);
-      for (let i = BAYS - 1; i >= 0; i--) { seat(FRONT + (i + 0.97) * BAY, N + 0.06, -0.24, 0.95 * warm); } for (const [i, n, w, d] of SEATS) if (!n) person(K.pa.cells[w], K.pa.size, -0.70, FRONT + (i + 0.5) * BAY - d, 1.27, 610, 'pa', sway(w), warm, w === 4, breath(w));
+      for (let i = BAYS - 1; i >= 0; i--) { seat(FRONT + (i + 0.97) * BAY, N + 0.06, -0.24, 0.95 * warm); }
       // ---- the front platform, open to us: far gate, the canvas let down against the rain, floor, roof
       side(HALF - 0.02, FRONT, 0.02, 0.40, 1.24, 'te', [0.31, 0.64, 0.565, 0.87], { lit: 0.36 }); side(HALF - 0.10, FRONT + 0.02, -0.12, 1.06, TOP, 'canvas', [0, 1, 0, 1], { lit: 0.92 }); level(FLOOR - 0.12, N, HALF, 0, FRONT, WOOD, 0.42 * lit); level(TOP - 0.02, N, HALF, 0, FRONT, DARK, 1);
       if (o.girl && o.girl !== 'none') person(K.gb.cells[{ bored: 0, sees: 1, glad: 2 }[o.girl]], K.gb.size, N + 0.10, HER + 0.02, SILL - 0.05 + (o.girl === 'bored' ? 0 : 0.012), 900, 'gb', sway(9) * 0.4, warm);
