@@ -38,3 +38,23 @@ Everything the page loads now also goes through one press, `scripts/witness/ink.
 | 24 | walk-26-half-a.png | [walk-26-half.txt](prompts/walk-26-half.txt) | our own moved figure (HALF=1); walk-26-a | 2026, walking: seven of its eight, and one more bent between each two by code (replaces 13) |
 | 25 | near-58-flat-a.png | [near-58-flat.txt](prompts/near-58-flat.txt) | near-58-a; near-26-worried-a | his coat, tie and lantern hand, 1958 |
 | 26 | heads-a.png | [heads.txt](prompts/heads.txt) | the six first heads on one sheet; near-26-worried-a | all his heads of 1958 and the 2026 one looking down (replace the heads of 3, 4, 5, 6, 10, 11) |
+
+## Third round, 25 Dec 2026: the cast and the tram (14 pictures of the 14 allowed; 13 the first try, the knocking hand the second)
+None of them is on the site or in the film yet: rough cut 2 uses only sketches and the pictures above. `scripts/witness/cast.py` puts them through the same press as the two men and lays them on one sheet, `raw/cast-sheet.jpg` (not in git).
+
+| # | File | Prompt | References, in order | For |
+|---|---|---|---|---|
+| 27 | girl-sheet-a.png | [girl-sheet.txt](prompts/girl-sheet.txt) | near-58-flat-a | the girl, about seven: front, side, back, three faces. Her own detail: old tram tickets wound round her wrist like bangles |
+| 28 | girl-draws-a.png | [girl-draws.txt](prompts/girl-draws.txt) | near-58-flat-a; girl-sheet-a | she draws the flower |
+| 29 | girl-sees-a.png | [girl-sees.txt](prompts/girl-sees.txt) | the same two | she notices us |
+| 30 | girl-waves-a.png | [girl-waves.txt](prompts/girl-waves.txt) | the same two | she waves |
+| 31 | tram-side-a.png | [tram-side.txt](prompts/tram-side.txt) | near-58-flat-a; place-58-a | the tram, side. Its driver came in our hero's hat, glasses and tie; painted over by hand in `scripts/witness/driver.py` (tram-side-b.png) |
+| 32 | tram-front-a.png | [tram-front.txt](prompts/tram-front.txt) | near-58-flat-a; tram-side-a | the tram, front |
+| 33 | tram-window-a.png | [tram-window.txt](prompts/tram-window.txt) | the same two | a lit window, close |
+| 34 | tram-footboard-a.png | [tram-footboard.txt](prompts/tram-footboard.txt) | the same two | footboard, pole and door |
+| 35 | signalman-a.png | [signalman.txt](prompts/signalman.txt) | near-58-flat-a; heads-a | the signalman, 1958, three poses |
+| 36 | officer-a.png | [officer.txt](prompts/officer.txt) | near-26-worried-a; people-26-a | the traffic officer, 2026, three poses |
+| 37 | knock-first.png | an earlier wording of knock.txt | near-58-flat-a; heads-a | not used: it reads as a raised fist |
+| 38 | knock-a.png | [knock.txt](prompts/knock.txt) | the same two | his knocking hand |
+| 39 | two-hands-a.png | [two-hands.txt](prompts/two-hands.txt) | near-58-flat-a; near-26-worried-a | the two hands on the glass |
+| 40 | place-26-mumbai-a.png | [place-26-mumbai.txt](prompts/place-26-mumbai.txt) | place-26-shock-a; place-58-a | the street, 2026, as Mumbai. The shop boards are blank: invented names come from code |

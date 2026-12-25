@@ -6,7 +6,7 @@ export type V3 = [number, number, number];
 /** yaw: 0 looks up the street, positive to the right; f: the lens (the painting's is 1.25) */
 export type Cam = { x: number; y: number; z: number; yaw: number; pitch: number; f: number };
 /** four corners (bottom left, bottom right, top left, top right), a part of a picture, how bright, how solid; wet: it is also seen in the road */
-export type Quad = { p: [V3, V3, V3, V3]; tex: string; uv?: [number, number, number, number]; col?: [number, number, number]; lit?: number; a?: number; wet?: boolean };
+export type Quad = { p: [V3, V3, V3, V3]; tex: string; uv?: [number, number, number, number]; col?: [number, number, number]; lit?: number; a?: number; wet?: boolean; /** thin and everywhere (rain): drawn last, all at once */ last?: boolean };
 const WALL_L = -5.5, WALL_R = 6;
 const VS = `#version 300 es
 in vec4 aC; in vec3 aW; in vec2 aT; in vec4 aK; out vec3 vW; out vec2 vT; out vec4 vK; out float vZ; void main(){ vW=aW; vT=aT; vK=aK; vZ=aC.w; gl_Position=aC; }`;
@@ -33,20 +33,26 @@ export class Set3 {
   static see(c: Cam, [x, y, z]: V3): V3 { const dx = x - c.x, dz = z - c.z, s = Math.sin(c.yaw), k = Math.cos(c.yaw), X = dx * k - dz * s, Z = dx * s + dz * k; return [X, y - c.y - Z * c.pitch, Z]; }
   /** ... and where that is on the glass, 0..1 across and down */
   spot(c: Cam, p: V3): [number, number, number] { const [X, Y, Z] = Set3.see(c, p), V = this.s.view; return [(0.5 + (X * c.f) / LENS.aspect / Z - V[0]) / V[2], (LENS.h - (Y * c.f) / Z - V[1]) / V[3], Z]; }
-  private push(o: number, c: Cam, p: V3, u: number, v: number, k: number[]) { const [X, Y, Z] = Set3.see(c, p), V = this.s.view, d = this.data, n = 0.12, f = 140; let i = o * 13; d[i++] = ((0.5 * Z + (X * c.f) / LENS.aspect - V[0] * Z) / V[2]) * 2 - Z; d[i++] = Z - ((LENS.h * Z - Y * c.f - V[1] * Z) / V[3]) * 2; d[i++] = (Z * (f + n) - 2 * f * n) / (f - n); d[i++] = Z; d[i++] = p[0]; d[i++] = p[1]; d[i++] = p[2]; d[i++] = u; d[i++] = v; d[i++] = k[0]; d[i++] = k[1]; d[i++] = k[2]; d[i++] = k[3]; }
-  private quad(o: number, c: Cam, q: Quad, mir: boolean) { const [x, y, w, h] = q.uv ?? [0, 0, 1, 1], l = (q.lit ?? 1) * (mir ? 0.62 : 1), k = [l * (q.col?.[0] ?? 1), l * (q.col?.[1] ?? 1), l * (q.col?.[2] ?? 1), (q.a ?? 1) * (mir ? 0.42 : 1)], P = mir ? q.p.map((p) => [p[0], -p[1], p[2]] as V3) : q.p, T = [[x, y + h], [x + w, y + h], [x, y], [x + w, y]]; [0, 1, 2, 1, 3, 2].forEach((i, j) => this.push(o + j, c, P[i], T[i][0], T[i][1], k)); }
+  private sn = 0; private cs = 1; private at = new Float64Array(28);
+  /** one quad into the frame's data: its four corners are worked out once, then written as two triangles */
+  private quad(o: number, c: Cam, q: Quad, mir: boolean) {
+    const V = this.s.view, d = this.data, A = this.at, uv = q.uv, x = uv ? uv[0] : 0, y = uv ? uv[1] : 0, w = uv ? uv[2] : 1, h = uv ? uv[3] : 1, l = (q.lit ?? 1) * (mir ? 0.62 : 1), r = l * (q.col ? q.col[0] : 1), g = l * (q.col ? q.col[1] : 1), b = l * (q.col ? q.col[2] : 1), a = (q.a ?? 1) * (mir ? 0.42 : 1), near = 0.12, far = 140, lens = c.f / LENS.aspect;
+    for (let i = 0; i < 4; i++) { const p = q.p[i], py = mir ? -p[1] : p[1], dx = p[0] - c.x, dz = p[2] - c.z, X = dx * this.cs - dz * this.sn, Z = dx * this.sn + dz * this.cs, Y = py - c.y - Z * c.pitch, k = i * 7; A[k] = ((0.5 * Z + X * lens - V[0] * Z) / V[2]) * 2 - Z; A[k + 1] = Z - ((LENS.h * Z - Y * c.f - V[1] * Z) / V[3]) * 2; A[k + 2] = (Z * (far + near) - 2 * far * near) / (far - near); A[k + 3] = Z; A[k + 4] = p[0]; A[k + 5] = py; A[k + 6] = p[2]; }
+    let i = o * 13; for (let j = 0; j < 6; j++) { const v = j === 0 ? 0 : j === 1 || j === 3 ? 1 : j === 2 || j === 5 ? 2 : 3, k = v * 7; d[i] = A[k]; d[i + 1] = A[k + 1]; d[i + 2] = A[k + 2]; d[i + 3] = A[k + 3]; d[i + 4] = A[k + 4]; d[i + 5] = A[k + 5]; d[i + 6] = A[k + 6]; d[i + 7] = v & 1 ? x + w : x; d[i + 8] = v < 2 ? y + h : y; d[i + 9] = r; d[i + 10] = g; d[i + 11] = b; d[i + 12] = a; i += 13; }
+  }
   /** gap: a stretch of the left side without houses (a side street), from, to */
   draw(to: Target, old: boolean, c: Cam, items: Quad[], gap?: [number, number]) {
-    const s = this.s, gl = s.gl, paint = old ? s.T.p58 : s.T.p26; gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.disable(gl.BLEND); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+    this.sn = Math.sin(c.yaw); this.cs = Math.cos(c.yaw); const s = this.s, gl = s.gl, paint = old ? s.T.p58 : s.T.p26; gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.disable(gl.BLEND); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(this.sky); s.tex(this.L.suT, 0, paint); gl.uniform4fv(this.L.suV, s.view); gl.uniform3f(this.L.suL, c.yaw, c.pitch, c.f); gl.bindVertexArray(this.svao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.useProgram(this.p); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); const far = old ? [0.07, 0.13, 0.13] : [0.17, 0.14, 0.24]; gl.uniform3f(this.L.uFar, far[0], far[1], far[2]);
     // walls and road, in strips, so that nothing big is cut badly behind the lens
     const A = Math.floor((c.z - 26) / 6) * 6, E = A + 108, W: Quad[] = [], R: Quad[] = []; for (let z = A; z < E; z += 6) { const wall = (x: number): Quad => ({ p: [[x, 0, z], [x, 0, z + 6], [x, 13, z], [x, 13, z + 6]], tex: '' }); if (!gap || z + 6 <= gap[0] || z >= gap[1]) W.push(wall(WALL_L)); else R.push({ p: [[-40, 0, z], [WALL_L, 0, z], [-40, 0, z + 6], [WALL_L, 0, z + 6]], tex: '' }); W.push(wall(WALL_R)); R.push({ p: [[WALL_L, 0, z], [WALL_R, 0, z], [WALL_L, 0, z + 6], [WALL_R, 0, z + 6]], tex: '' }); }
-    const run = (Q: Quad[], mode: number, tex: WebGLTexture, mir = false) => { if (!Q.length) return; Q.forEach((q, i) => this.quad(i * 6, c, q, mir)); s.tex(this.L.uT, 0, tex); gl.uniform1i(this.L.uMode, mode); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, Q.length * 6 * 13); gl.drawArrays(gl.TRIANGLES, 0, Q.length * 6); };
-    run(R, 2, paint); run(W, 1, paint); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const far_ = (q: Quad) => (Set3.see(c, q.p[0])[2] + Set3.see(c, q.p[1])[2]) / 2, order = items.map((q) => ({ q, z: far_(q) })).filter((e) => e.z > -14).sort((a, b) => b.z - a.z).map((e) => e.q);
-    const batches = (Q: Quad[], mir: boolean) => { let i = 0; while (i < Q.length) { let j = i + 1; while (j < Q.length && Q[j].tex === Q[i].tex) j++; run(Q.slice(i, j), 0, s.T[Q[i].tex], mir); i = j; } };
-    gl.disable(gl.DEPTH_TEST); batches(order.filter((q) => q.wet), true); gl.enable(gl.DEPTH_TEST); batches(order, false); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    // everything is worked out first and handed over once; then drawn piece by piece
+    const z = (q: Quad) => ((q.p[0][0] + q.p[1][0]) / 2 - c.x) * this.sn + ((q.p[0][2] + q.p[1][2]) / 2 - c.z) * this.cs, order = items.map((q) => ({ q, z: z(q) })).filter((e) => e.z > -14).sort((a, b) => (a.q.last ? 1 : 0) - (b.q.last ? 1 : 0) || b.z - a.z), shows = (q: Quad) => { for (const p of q.p) if ((p[0] - c.x) * this.sn + (p[2] - c.z) * this.cs > 0.12) return true; return false; };
+    type Piece = { from: number; n: number; tex: WebGLTexture; mode: number }; let n = 0; const ground: Piece[] = [], wet: Piece[] = [], stands: Piece[] = [], add = (to: Piece[], q: Quad, mode: number, tex: WebGLTexture, mir: boolean) => { if (n >= 1500 || !shows(q)) return; this.quad(n * 6, c, q, mir); const l = to[to.length - 1]; if (l && l.tex === tex && l.mode === mode && l.from + l.n === n) l.n++; else to.push({ from: n, n: 1, tex, mode }); n++; };
+    for (const q of R) add(ground, q, 2, paint, false); for (const q of W) add(ground, q, 1, paint, false); for (const { q } of order) if (q.wet) add(wet, q, 0, s.T[q.tex], true); for (const { q } of order) add(stands, q, 0, s.T[q.tex], false);
+    gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, n * 78); const show = (P: Piece[]) => { for (const k of P) { s.tex(this.L.uT, 0, k.tex); gl.uniform1i(this.L.uMode, k.mode); gl.drawArrays(gl.TRIANGLES, k.from * 6, k.n * 6); } };
+    show(ground); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); show(wet); gl.enable(gl.DEPTH_TEST); show(stands); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
   }
 }
 /** a card that stands on the road and faces the camera: its foot at p, so wide, so high */

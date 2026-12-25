@@ -478,25 +478,30 @@ The six ledger lines are verbatim from content/evidence.json; scripts/film-art.p
 The lines are Neel's, from his brief, but for the ones marked *.
 | Who | Text |
 |---|---|
-| card * | Bombay, 1958. The last tram. |
+| card | Bombay, 1958. The last tram of the night. |
 | 1958 | You saw that, didn’t you? |
 | 1958 | Good. Then I’m not mad. |
+| 1958 | That’s hers. She was on it. |
 | card * | The same street. 2026. |
 | 2026 | I can hear a tram. There are no trams here. |
 | 1958 | Who are you looking at? |
 | signalman, 1958 | I can’t send it till they clear the line. |
 | traffic officer, 2026 | I can’t clear the line till it comes. |
-| both | I can only see half of it. |
-| both | Can you bring us together? |
-| both | Now. |
-| both | You look familiar. |
+| 1958 | You can see them both. |
+| the slip, and the phone | TRAM WAITING. CLEAR THE LINE? |
+| 1958 | Take it across. |
+| 1958 | Now. |
+| 1958 | You look familiar. |
+| the bell * | Ting. Ting. |
+| 2026 | There are no trams here. |
 | 1958 | Come on. There are other cases. |
 | 1958, nobody helped | Then I’ll wait. |
-| hints * | Tap the glass · Wipe her flower away (with your finger) · Drag the two years together · Press the glass |
-| hints, keyboard * | Press Space to tap the glass · Press Space to wipe her flower away · Press Space to pull the two years together · Press Space |
-| spoken after each * | You tap the glass. He hears it. · Where her flower was, the glass is clear, and the street behind it is Mumbai, 2026 (…) · The two years meet. So do two hands, on the crack between them. · Both lights turn green. |
+| names over the lines * | 1958 · 2026 · Signalman, 1958 · Traffic officer, 2026 |
+| hints * | Tap the glass · Wipe her flower away (with your finger) · Drag the slip across to 2026 · Press the glass |
+| hints, keyboard * | Press Space to tap the glass · Press Space to wipe her flower away · Press Space to carry the slip across · Press Space |
+| spoken after each * | `done` in lib/witness/film/script.ts, four sentences |
 | ledger | The last tram, 1958 * · Witnesses: 3 · 1958 · 2026 · you * |
-| title | Neel Kachhadia · Backend engineer · Two worlds that couldn’t see each other. Someone had to carry the message. |
+| board and line | Neel Kachhadia · Backend engineer · Two worlds that couldn’t see each other. Someone had to carry the message. |
 | the hanging tram (label) * | Half a tram still hangs over the street, and he is waiting. Go back and help. |
-| buttons * | Pause · Play · Skip · Watch the film; in the still version: Go on · Tap the glass · Wipe the flower away · Pull the two years together · Press the glass · Open the site |
+| buttons * | Pause · Play · Skip · Watch the film; in the still version: Go on · Tap the glass · Wipe the flower away · Carry the slip across · Press the glass · Open the site |
 | still version * | the eight captions and descriptions in `STILLS`, components/ThirdWitnessFilm.tsx |
