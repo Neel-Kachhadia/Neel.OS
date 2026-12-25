@@ -98,7 +98,7 @@ No auto-rickshaws. No real operator's name or badge on anything.
 3. She leans out, breathes on the glass, and draws four petals in the fog with one finger, placed as if there were five. Her petals are lines.
 4. She waits six seconds, and so does the tram. No arrow, word, glow or button: she begins the fifth petal with one short line, dashes the rest of its edge, looks at us, takes her hand away, is unimpressed, nearly does it herself.
 5. The fifth petal. Any stroke or tap in or near the gap, from either end, kept exactly as drawn. 2026 shows through it and she grins. If nobody draws, she does, and hers shows 1958.
-6. The loose end of one ticket bangle sticks to the glass above the fifth petal, tears off, and slides down across it. Behind the visitor's petal, and only there, it is a phone ticket of 2026.
+6. She presses the loose end of one ticket bangle on the glass above the fifth petal; it unrolls, tears off, and slides down across it. Behind the visitor's petal, and only there, it is a phone ticket of 2026.
 7. The tram leaves; its conductor rings and looks at us for a second. The investigator runs and is one step short. A flash: the cut-open tram in 2026. Then the lamps die, the rain closes over it, and the rails are empty.
 8. He bends down at our window, lifts the wet ticket off the road and comes up with it. "She was real."
 9. His eyes find the petal, then us. "You drew that?" (If she drew it: "You saw her draw that?") A still second. "Then you remember her too." He never says or suggests that others have forgotten the tram.
