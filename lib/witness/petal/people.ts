@@ -62,11 +62,14 @@ export function conductor(K: Pieces, at: V3, m: { yaw?: number; looks: boolean; 
 export const PLATFORM: Light = { lamp: [0.45, 0.62, -0.62], warm: [1.0, 0.78, 0.40], add: 0.42, cool: [0.020, 0.050, 0.060], dark: 0.55 };
 
 // ---- the cut tram. at: the middle of its opening at the floor, in the plane where the rain cut it
-export function cutTram(K: Pieces, at: V3, m: { t: number; swing: number; gaze?: number; nod: number }): Part[] {
+export function cutTram(K: Pieces, at: V3, m: { t: number; swing: number; gaze?: number; nod: number }): { far: Part[]; near: Part[]; edge: Part[] } {
   const E = 2.5, EY = 0.989, o = root([at[0], at[1] + EY, at[2]]) /* the painter's eye: everything of the painting is laid out around it */, in_ = (px: number, r: number): Joint => root([at[0] + ((px - 475) / 357) * r, at[1], at[2] + E * (r - 1)]), P = (n: string, z = 0, more: Partial<Part> = {}): Part => ({ tex: n, P: { ...K[n], hold: [K[n].hold[0], K[n].hold[1] - 353] }, on: o, proj: E, z: z + K[n].deep / 2, ...more }), b = (k: number) => Math.sin(m.t * (1.1 + 0.2 * k) + k * 2);
   const sit = (n: string, px: number, r: number, k: number, flip = false): Part => { const j = in_(px, r); return { tex: n, P: K[n], on: { r: turn(0.03 * b(k), 0.02 * b(k + 1), m.swing * 0.12 + 0.010 * b(k + 2)), p: j.p }, flip, cast: [0.05, 0.03, 4, 0.5] }; };
-  return [P('x-in'), sit('p-two', 270, 2.1, 0), { ...sit('p-two', 690, 2.5, 3, true), lit: 0.9 }, sit('p-girl', 505, 1.62, 1), P('x-b1'), P('x-b2'), sit('p-clerk', 235, 1.16, 2), sit('p-shawl', 740, 1.14, 4), P('x-lamp', 0, { on: { r: turn(0, 0, m.swing * 1.2), p: o.p } }), P('x-frame', 0, { cast: [0.07, 0.05, 4.5, 0.5] })];
+  /* the cut wall is as thick as a hand: its inner side, further in and in shadow */ const inner = (k: number, lit: number) => P('x-frame', 0, { on: { r: turn(), p: [o.p[0], o.p[1], o.p[2] + k] }, lit });
+  return { far: [P('x-in'), sit('p-two', 270, 2.1, 0), { ...sit('p-two', 690, 2.5, 3, true), lit: 0.9 }, sit('p-girl', 505, 1.62, 1)], near: [P('x-b1', 0, { cast: [0.10, -0.02, 5, 0.55] }), P('x-b2', 0, { cast: [-0.10, -0.02, 5, 0.55] }), sit('p-clerk', 235, 1.16, 2), sit('p-shawl', 740, 1.14, 4)], edge: [P('x-lamp', 0, { on: { r: turn(0, 0, m.swing * 1.2), p: o.p } }), inner(0.17, 0.20), inner(0.10, 0.30), inner(0.04, 0.42), P('x-frame', 0, { cast: [0.07, 0.05, 4.5, 0.5] })] };
 }
+/** the ones nearest to us sit with the lamps behind them: a warm edge, and their near side in shadow */
+export const CUTNEAR: Light = { lamp: [0.15, 0.80, 0.42], warm: [1.0, 0.74, 0.32], add: 0.40, cool: [0.030, 0.050, 0.055], dark: 0.80 };
 export const CUTLIGHT: Light = { lamp: [0.1, 0.9, -0.2], warm: [1.0, 0.74, 0.32], add: 0.34, cool: [0.020, 0.040, 0.050], dark: 0.45 };
 export const LAMP: Light = { lamp: [-0.86, 0.42, 0.02], warm: [1.0, 0.72, 0.30], add: 0.55, cool: [0.030, 0.070, 0.085], dark: 0.62 };
 export { place };

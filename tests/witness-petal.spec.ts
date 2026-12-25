@@ -1,7 +1,8 @@
 // The new opening of "The Third Witness" (/lab/third-witness/petal): what a visitor can do with it. The page's clock is stepped by the test, so nothing waits.
 import { expect, test, type Page } from '@playwright/test';
 const URL_ = '/lab/third-witness/petal';
-async function open(p: Page) { await p.goto(URL_); await p.waitForFunction(() => window.__petal?.petal.all, null, { timeout: 45000 }); await p.evaluate(() => { const L = window.__petal!; L.hold(true); L.draws = false; }); }
+/** the page draws in software here: it stops drawing as soon as it is there, and only its story goes on */
+async function open(p: Page) { await p.goto(URL_); await p.waitForFunction(() => window.__petal, null, { timeout: 25000 }); await p.evaluate(() => { const L = window.__petal!; L.hold(true); L.draws = false; }); await p.waitForFunction(() => window.__petal?.petal.all, null, { timeout: 45000 }); await p.evaluate(() => { const L = window.__petal!; L.hold(true); L.draws = false; }); }
 /** on to her wait, or to where he waits */
 const to = (p: Page, hold: 'petal' | 'wipe' | 'end') => p.evaluate((h) => { const L = window.__petal!, st = L.petal.story; let n = 0; while (n++ < 6000 && !L.over() && (h === 'end' || st.hold !== h)) L.tick(1 / 30); return { s: st.s, hold: st.hold, by: st.by, over: L.over() }; }, hold);
 /** a real finger or mouse on the glass, through the gap */
@@ -31,7 +32,7 @@ test('Pause, Skip and Again', async ({ page }) => {
   await open(page); await page.getByRole('button', { name: 'Pause' }).click(); await expect(page.getByRole('button', { name: 'Play' })).toBeVisible(); await page.getByRole('button', { name: 'Skip' }).click(); await page.getByRole('button', { name: 'Again' }).click(); await page.waitForFunction(() => window.__petal && !window.__petal.over()); await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
 });
 test('reduced motion: the same story in still pictures', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto(URL_); const card = page.locator('.ptl-card'); await expect(card).toContainText('Bombay, 1958', { timeout: 45000 }); await card.getByRole('button', { name: 'Go on' }).click(); await card.getByRole('button', { name: 'Draw the fifth petal' }).click(); await expect(card).toContainText('She grins');
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto(URL_); const card = page.locator('.ptl-card'); await expect(card).toContainText('Bombay, 1958', { timeout: 45000 }); expect(await page.evaluate(() => window.__petal!.petal.calm)).toBe(true); /* and the view doesn't drift */ await card.getByRole('button', { name: 'Go on' }).click(); await card.getByRole('button', { name: 'Draw the fifth petal' }).click(); await expect(card).toContainText('She grins');
   for (let i = 0; i < 4; i++) await card.getByRole('button', { name: 'Go on' }).click(); await card.getByRole('button', { name: 'Go on' }).click(); await expect(card).toContainText('You drew that?'); await card.getByRole('button', { name: 'Go on' }).click(); await card.getByRole('button', { name: 'Go on' }).click(); await card.getByRole('button', { name: 'Wipe the glass' }).click(); await expect(card).toContainText('no trams here'); await card.getByRole('button', { name: 'Go on' }).click(); await expect(page.getByRole('button', { name: 'Again' })).toBeVisible();
 });
 test('not for search engines, and nothing on it wider than the screen', async ({ page }) => { await page.goto(URL_); await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); });

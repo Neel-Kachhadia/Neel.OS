@@ -136,7 +136,13 @@ def riders():
     for i, (x, y, w, h) in enumerate(json.load(open('public/lab/witness/film.json'))['pa']['cells']):
         part(O, f'r{i}', s, (x, y, x + w - w % 2, y + h - h % 2), [(f'r{i}', None)], (x + w / 2, y + h), 640, 0.30, q=80, ink=0)
     return O
-PARTS = {k: globals()[k] for k in ('man_c', 'girl', 'man_heads', 'man_front', 'man_turns', 'conductor', 'cut', 'riders') if k in globals()}
+def listener():
+    """the young man of 2026, kneeling (0) and looking up (1), from the film's own painting: held at his feet"""
+    s = cv2.imread('public/lab/witness/lo.webp', cv2.IMREAD_UNCHANGED).astype(np.float32) / 255; O = {}
+    for i, (x, y, w, h, foot) in enumerate(json.load(open('public/lab/witness/film.json'))['lo']['cells'][:2]):
+        part(O, f'l{i}', s, (x, y, x + w - w % 2, y + h - h % 2), [(f'l{i}', None)], (x + w * foot, y + h), 600, 0.42, q=84, ink=0)
+    return O
+PARTS = {k: globals()[k] for k in ('man_c', 'girl', 'man_heads', 'man_front', 'man_turns', 'conductor', 'cut', 'riders', 'listener') if k in globals()}
 if __name__ == '__main__': # several parts are cut side by side; each writes its own share, and the last step joins them
     import subprocess; todo = sys.argv[1:] or list(PARTS); f = OUT + 'petal2.json'; cv2.setNumThreads(3)
     if len(todo) == 1 and os.environ.get('SHARE'): r = PARTS[todo[0]](); json.dump(r, open(RAW + 'cache/' + todo[0] + '.json', 'w'), default=float); sys.exit()

@@ -18,14 +18,14 @@ type How = 'mouse' | 'touch' | 'keys';
 const STILLS: { to: number; text: string; does?: 'petal' | 'wipe'; also?: string }[] = [
   { to: 5.2, text: 'Bombay, 1958. The last tram of the night stops at your window. A girl sits in it, bored.' },
   { to: AT.wait, text: 'She has seen you. She leans out and draws four petals on your wet glass. There is room for one more. She looks at it, and then at you.', does: 'petal', also: 'Wait' },
-  { to: 15.5, text: 'She grins.' },
+  { to: 15.2, text: 'She grins.' },
   { to: 19.6, text: 'A paper ticket slips off her wrist and slides down your glass, across the fifth petal.' },
   { to: 22.9, text: 'The tram leaves. A man runs after it and is one step short.' },
   { to: 26.2, text: 'A flash. For a moment half of the tram stands in 2026, cut open. Then the lamps die, the rain closes over it, and the rails are empty.' },
-  { to: 38.0, text: 'He comes to your window with her wet ticket in his hand. “She was real.”' },
-  { to: 43.2, text: '' }, { to: 47.8, text: '“Then you remember her too.”' },
+  { to: AT.real + 0.7, text: 'He comes to your window with her wet ticket in his hand. “She was real.”' },
+  { to: AT.asks + 0.9, text: '' }, { to: AT.too + 1.2, text: '“Then you remember her too.”' },
   { to: AT.wipe, text: 'He looks at the petal, and waits.', does: 'wipe', also: 'Go on' },
-  { to: 55.6, text: 'Mumbai, 2026. A young man kneels and listens to the road. “I can hear a tram. There are no trams here.”' },
+  { to: AT.fades - 0.5, text: 'Mumbai, 2026. A young man kneels and listens to the road. “I can hear a tram. There are no trams here.”' },
 ];
 
 export function ThirdWitnessPetal() {
@@ -54,7 +54,7 @@ export function ThirdWitnessPetal() {
     (async () => {
       const get = async (n: string) => { const r = await fetch(BASE + n + '.webp'); if (!r.ok) throw new Error(n + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }); }, json = async <T,>(n: string) => (await fetch(BASE + n)).json() as Promise<T>;
       const [kit, film, art, pieces, p58] = await Promise.all([json<Kit>('kit.json'), json<FilmKit>('film.json'), json<Art>('petal/petal.json'), json<Pieces>('petal2/petal2.json'), get('p58'), document.fonts?.ready]); if (dead) return;
-      const stage = new Pane(cv, kit), small = Math.min(innerWidth, innerHeight) < 600; let scale = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.25), held = mode === 'still', n_ = 0, slow = 0, tried = -1, before = scale, stuck = false; const fit = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); stage.size(cv.width, cv.height); petal?.resize(); if (held) petal?.step(1e-4); }; stage.size((cv.width = Math.round(innerWidth * scale)), (cv.height = Math.round(innerHeight * scale))); petal = new Petal(stage, film, art, pieces); on(window, 'resize', fit);
+      const stage = new Pane(cv, kit), small = Math.min(innerWidth, innerHeight) < 600; let scale = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.25), held = mode === 'still', n_ = 0, slow = 0, tried = -1, before = scale, stuck = false; const fit = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); stage.size(cv.width, cv.height); petal?.resize(); if (held) petal?.step(1e-4); }; stage.size((cv.width = Math.round(innerWidth * scale)), (cv.height = Math.round(innerHeight * scale))); petal = new Petal(stage, film, art, pieces); petal.calm = mode === 'still'; on(window, 'resize', fit);
       const give = (n: string, b: ImageBitmap) => { stage.add(n.replace(/^petal2?\//, ''), b); petal!.here.add(n); }; give('p58', p58);
       const rest = [...new Set(NEED.flatMap(([, n]) => n))].filter((n) => n !== 'p58'), next = async (): Promise<void> => { const n = rest.shift(); if (!n || dead) return; const b = await get(n); if (dead) return; give(n, b); return next(); }; Promise.all([next(), next(), next(), next()]).then(() => { petal!.all = true; setReady(true); }).catch((e) => { console.warn('petal:', e); if (!dead) setMode('none'); });
       let lineOn = '', hintOn: string | null = null, told = false, wiped = false; const query = new URLSearchParams(location.search).has('notes');
