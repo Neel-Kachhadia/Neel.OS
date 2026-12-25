@@ -11,7 +11,7 @@ export type Flower = { x: number; y: number; /** length of a petal */ len: numbe
 const D = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const length = (p: P[]) => { let l = 0; for (let i = 1; i < p.length; i++) l += D(p[i], p[i - 1]); return l; };
 /** five places, a fifth of a circle apart; the empty one is at the upper right, clear of her arm and in nobody's way */
-export const GAP = -58, TURN = [GAP + 72, GAP + 144, GAP + 216, GAP + 288];
+export const GAP = -58, TURN = [GAP + 77, GAP + 147, GAP + 213, GAP + 283];
 /** one petal as a child draws it: out from the middle, round, and back, in one stroke; no two alike. u from 0 to 1 */
 export function petal(f: Flower, turn: number, seed: number, u: number): [number, number] {
   const r = (k: number) => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) - 0.5; };
@@ -38,11 +38,12 @@ export class Marks {
   /** the finger is lifted: a heavier drop where the line ends, and a drip or two from its lowest places */
   end(l: Line) {
     if (l.done) return; l.done = true; const p = l.pts, e = p[p.length - 1]; if (l.wide) { this.drip(l, 3); return; }
-    this.beads.push({ x: e[0], y: e[1] + l.w * 0.35, r: Math.min(0.0105, l.w * 0.5), long: 0.15, seed: this.r(), v: 0, to: 0, from: e[1], who: l.who, wait: 0 }); this.drip(l, length(p) > 0.12 ? 1 + (this.r() < 0.45 ? 1 : 0) : 0);
+    this.beads.push({ x: e[0], y: e[1] + l.w * 0.35, r: Math.min(0.0105, l.w * 0.5), long: 0.15, seed: this.r(), v: 0, to: 0, from: e[1], who: l.who, wait: 0 }); if (l.who === 'she' && length(p) > 0.12) { /* two short drips on the whole flower, no more */ this.ran++; if (this.ran === 2 || this.ran === 3) this.drip(l, 1); } else if (length(p) > 0.12) this.drip(l, 1);
   }
-  private drip(l: Line, n: number) { const low = [...l.pts].sort((a, b) => b[1] - a[1]); for (let i = 0; i < n && low.length; i++) { const p = low[Math.floor(this.r() * low.length * 0.22) + (i ? Math.floor(low.length * 0.1) : 0)] ?? low[0]; this.beads.push({ x: p[0], y: p[1] + l.w * 0.7, r: 0.0042 + this.r() * 0.0022, long: 0.5, seed: this.r(), v: 0, to: p[1] + l.w + 0.035 + this.r() * 0.075, from: p[1], who: l.who, wait: 0.3 + i * 0.9 + this.r() * 0.8 }); } }
+  private ran = 0;
+  private drip(l: Line, n: number) { const low = [...l.pts].sort((a, b) => b[1] - a[1]); for (let i = 0; i < n && low.length; i++) { const p = low[Math.floor(this.r() * low.length * 0.22) + (i ? Math.floor(low.length * 0.1) : 0)] ?? low[0]; this.beads.push({ x: p[0], y: p[1] + l.w * 0.7, r: 0.0042 + this.r() * 0.0022, long: 0.5, seed: this.r(), v: 0, to: p[1] + l.w + 0.025 + this.r() * 0.04, from: p[1], who: l.who, wait: 0.3 + i * 0.9 + this.r() * 0.8 }); } }
   /** drips run, slower and slower, and leave a thin clean track in the colour of whoever drew the line */
-  step(dt: number) { for (const b of this.beads) { if (!b.to) continue; if ((b.wait -= dt) > 0) continue; const left = b.to - b.y; if (left < 0.001) { b.to = 0; b.long = 0.25; continue; } const y = b.y; b.y += left * (1 - Math.exp(-dt * 0.75)); this.fresh.push({ ax: b.x, ay: y - 0.002, bx: b.x, by: b.y, w: b.r * 0.62, who: b.who }); } }
+  step(dt: number) { for (const b of this.beads) { if (!b.to) continue; if ((b.wait -= dt) > 0) continue; const left = b.to - b.y; if (left < 0.001) { b.to = 0; b.long = 0.25; continue; } const y = b.y; b.y += left * (1 - Math.exp(-dt * 0.75)); this.fresh.push({ ax: b.x, ay: y - 0.002, bx: b.x, by: b.y, w: b.r * 0.5, who: b.who }); } }
 
   // ---- what counts
   /** is this place in the gap, or near enough that nobody could mean anything else */

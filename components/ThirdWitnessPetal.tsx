@@ -6,6 +6,7 @@ import type { FilmKit } from '@/lib/witness/film/paint';
 import { Sound } from '@/lib/witness/film/sound';
 import { Pane } from '@/lib/witness/petal/pane';
 import { NEED, Petal, type Art } from '@/lib/witness/petal/petal';
+import type { Pieces } from '@/lib/witness/petal/people';
 import { AT, HINTS, type Line } from '@/lib/witness/petal/script';
 import type { Kit } from '@/lib/witness/stage';
 
@@ -52,9 +53,9 @@ export function ThirdWitnessPetal() {
 
     (async () => {
       const get = async (n: string) => { const r = await fetch(BASE + n + '.webp'); if (!r.ok) throw new Error(n + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }); }, json = async <T,>(n: string) => (await fetch(BASE + n)).json() as Promise<T>;
-      const [kit, film, art, p58] = await Promise.all([json<Kit>('kit.json'), json<FilmKit>('film.json'), json<Art>('petal/petal.json'), get('p58'), document.fonts?.ready]); if (dead) return;
-      const stage = new Pane(cv, kit), small = Math.min(innerWidth, innerHeight) < 600; let scale = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.25), held = mode === 'still', n_ = 0, slow = 0, tried = -1, before = scale, stuck = false; const fit = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); stage.size(cv.width, cv.height); petal?.resize(); if (held) petal?.step(1e-4); }; stage.size((cv.width = Math.round(innerWidth * scale)), (cv.height = Math.round(innerHeight * scale))); petal = new Petal(stage, film, art); on(window, 'resize', fit);
-      const give = (n: string, b: ImageBitmap) => { stage.add(n.replace('petal/', ''), b); petal!.here.add(n); }; give('p58', p58);
+      const [kit, film, art, pieces, p58] = await Promise.all([json<Kit>('kit.json'), json<FilmKit>('film.json'), json<Art>('petal/petal.json'), json<Pieces>('petal2/petal2.json'), get('p58'), document.fonts?.ready]); if (dead) return;
+      const stage = new Pane(cv, kit), small = Math.min(innerWidth, innerHeight) < 600; let scale = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.25), held = mode === 'still', n_ = 0, slow = 0, tried = -1, before = scale, stuck = false; const fit = () => { cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); stage.size(cv.width, cv.height); petal?.resize(); if (held) petal?.step(1e-4); }; stage.size((cv.width = Math.round(innerWidth * scale)), (cv.height = Math.round(innerHeight * scale))); petal = new Petal(stage, film, art, pieces); on(window, 'resize', fit);
+      const give = (n: string, b: ImageBitmap) => { stage.add(n.replace(/^petal2?\//, ''), b); petal!.here.add(n); }; give('p58', p58);
       const rest = [...new Set(NEED.flatMap(([, n]) => n))].filter((n) => n !== 'p58'), next = async (): Promise<void> => { const n = rest.shift(); if (!n || dead) return; const b = await get(n); if (dead) return; give(n, b); return next(); }; Promise.all([next(), next(), next(), next()]).then(() => { petal!.all = true; setReady(true); }).catch((e) => { console.warn('petal:', e); if (!dead) setMode('none'); });
       let lineOn = '', hintOn: string | null = null, told = false, wiped = false; const query = new URLSearchParams(location.search).has('notes');
       const tick = (dt: number) => {

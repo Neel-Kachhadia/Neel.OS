@@ -3,7 +3,7 @@
 export type Say = 'card58' | '58' | '26';
 export type Line = { at: number; for: number; who: Say; say: string };
 /** the beats, in story seconds */
-export const AT = { sees: 5.4, glad: 6.1, leans: 6.9, petals: 8.1, each: 1.46, wait: 14.1, ticket: 15.9, sticks: 16.5, back: 16.2, leaves: 20.4, flash: 25.2, flashEnd: 26.75, dark: 28.9, turns: 28.3, comes: 28.95, here: 32.2, bends: 32.35, rises: 34.0, up: 35.1, real: 35.9, finds: 40.3, us: 41.7, asks: 42.1, still: 44.2, soft: 45.5, too: 46.0, looks: 50.2, wipe: 51.6, hears: 53.0, fades: 57.8, end: 59.4 } as const;
+export const AT = { sees: 5.4, glad: 6.1, leans: 6.3, petals: 8.1, each: 1.46, wait: 14.1, ticket: 15.3, sticks: 16.4, back: 16.9, leaves: 19.8, flash: 25.2, flashEnd: 26.85, dark: 28.9, turns: 28.3, comes: 28.95, here: 32.0, bends: 32.1, picks: 33.2, rises: 33.9, up: 34.9, real: 35.4, finds: 37.6, us: 38.9, asks: 39.1, soft: 40.8, too: 41.9, looks: 44.7, wipe: 46.4, hears: 47.8, fades: 52.6, end: 54.2 } as const;
 export const OPEN = 7.7; /** from here on the glass takes a finger's mark */
 export const WAITS_FOR = 6, HERS = 2.5, /** after the last stroke: do they go on? */ GRACE = 0.85, HINT = 12, GIVES_UP = 30;
 export const HINTS = { mouse: 'Wipe the glass', touch: 'Wipe the glass with your finger', keys: 'Press Space to wipe the glass' };
