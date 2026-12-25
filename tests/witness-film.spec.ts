@@ -35,7 +35,7 @@ test('the keyboard does all four, and each is said aloud', async ({ page }) => {
 
 test('nobody helps: at least eight seconds and one hint, he waits, the half tram hangs over the site, and it can be freed', async ({ page }) => {
   await open(page); await until(page, 'carry'); await run(page, 8); expect(await page.evaluate(() => (window as unknown as W).__film3.film.dir.alone)).toBeLessThan(0); await expect(page.locator('.twf-hint')).toHaveAttribute('data-up', '1'); await expect(page.locator('.twf-hint')).toHaveCount(1);
-  await run(page, 6); await expect(page.locator('.twf-line')).toHaveText('Then I’ll wait.'); await run(page, 12); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'waiting'); const tram = page.locator('.twf-hang'); await expect(tram).toBeVisible(); await expect(page.frameLocator('.twf-site iframe').locator('h1').first()).toBeAttached();
+  await run(page, 6); await expect(page.locator('.twf-line')).toHaveText('1958Then I’ll wait.'); await run(page, 12); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'waiting'); const tram = page.locator('.twf-hang'); await expect(tram).toBeVisible(); await expect(page.frameLocator('.twf-site iframe').locator('h1').first()).toBeAttached();
   await tram.click(); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'film'); await run(page, 1); expect(await until(page, 'carry')).toBe('carry'); await page.keyboard.press('ArrowRight'); await run(page, 1.5); expect(await done(page)).toContain('carry');
 });
 
