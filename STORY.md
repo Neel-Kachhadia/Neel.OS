@@ -95,12 +95,12 @@ No auto-rickshaws. No real operator's name or badge on anything.
 **The opening** (`/lab/third-witness/petal`, a rough playable test; the full film at `/lab/third-witness/film` is unchanged)
 1. The last tram arrives and stops at our glass. "Bombay, 1958. The last tram of the night."
 2. The girl is bored. She sees us and lights up.
-3. She leans out and draws four petals with one finger, placed as if there were five.
-4. She waits six seconds, and so does the tram. No arrow, hint, glow or button: she looks at the gap, at us, taps it once, takes her hand away, is unimpressed, nearly does it herself.
+3. She leans out, breathes on the glass, and draws four petals in the fog with one finger, placed as if there were five. Her petals are lines.
+4. She waits six seconds, and so does the tram. No arrow, word, glow or button: she begins the fifth petal with one short line, dashes the rest of its edge, looks at us, takes her hand away, is unimpressed, nearly does it herself.
 5. The fifth petal. Any stroke or tap in or near the gap, from either end, kept exactly as drawn. 2026 shows through it and she grins. If nobody draws, she does, and hers shows 1958.
-6. A paper ticket slips off her wrist and slides down across the fifth petal. Behind the visitor's petal, and only there, it is a phone ticket of 2026.
+6. The loose end of one ticket bangle sticks to the glass above the fifth petal, tears off, and slides down across it. Behind the visitor's petal, and only there, it is a phone ticket of 2026.
 7. The tram leaves; its conductor rings and looks at us for a second. The investigator runs and is one step short. A flash: the cut-open tram in 2026. Then the lamps die, the rain closes over it, and the rails are empty.
-8. He bends down at our window and comes up with the wet ticket. "She was real."
+8. He bends down at our window, lifts the wet ticket off the road and comes up with it. "She was real."
 9. His eyes find the petal, then us. "You drew that?" (If she drew it: "You saw her draw that?") A still second. "Then you remember her too." He never says or suggests that others have forgotten the tram.
 10. He looks at the petal and waits. The visitor's wipe opens 2026, where a young man kneels: "I can hear a tram. There are no trams here." One short hint after twelve seconds.
 11. A quiet dark screen, and "Again".
@@ -110,7 +110,7 @@ No auto-rickshaws. No real operator's name or badge on anything.
 **Later, not built:** carrying the slip; the catch; the girl presses her ticket on the wet flower, and it prints with the fifth petal exactly as it was drawn. It reads "Witness No. 3" and opens the site. (The opening already keeps the points of the drawing, on the visitor's device only.) Also later: a line for returning visitors, and the 39 minutes as a hidden detail.
 **Cut:** the knock, the cracking glass, the ledger signature, the tap on the glass, "You saw that, didn't you?", "Good. Then I'm not mad.", "That's hers. She was on it."
 
-**Where the investigator still has Neel's face** (left as they are until Neel decides): the full film `/lab/third-witness/film`, with its still version; the first test `/lab/third-witness`; "10:31" (`/?film=second`), its hoarding and its last picture. In the rooms, the street and the tram of the main site he is a small code-drawn figure with a general young face that was never Neel's likeness (`lib/investigator.ts`), but he is young there. The written rules that still say "20 years old and drawn from Neel": CLAUDE.md ("People"), `.claude/skills/investigator/SKILL.md`, "10:31" above.
+**The investigator is his own man everywhere from now on (Neel, 25 Dec 2026).** CLAUDE.md and the investigator skill say so. Left as they are, by Neel's decision, with the younger face: the full film `/lab/third-witness/film`, the first test `/lab/third-witness`, and "10:31". In the rooms, the street and the tram of the main site he is a small code-drawn figure who is still young (`lib/investigator.ts`): to be redrawn when the rooms are next touched.
 
 ### The full film as it plays now (older version, kept)
 It replaces "10:31", which stops here and is kept untouched. The painted film is at `/lab/third-witness/film` (story locked by Neel, 25 Dec); the first test of one scene stays at `/lab/third-witness`. All words [DRAFT]. Not on the main site until Neel approves it.

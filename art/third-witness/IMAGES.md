@@ -127,3 +127,21 @@ His turn and his walk are the old paintings with the new head laid on by code (`
 5. The conductor turning his head towards us, seen from the angle of the leaving tram (23.0 s).
 6. The investigator bending down, from the front (32.4 s). Now he sinks out of the picture.
 7. The run seen from the side, for the one step he is short (24 to 25 s).
+
+## The new opening, round 2 (`/lab/third-witness/petal`), 25 Dec 2026
+Limits: 22 finished pictures, 39 tries, no money. **Used: 9 finished, 13 tries (GPT 9, Gemini 4).** Tools and plans as above; nothing bought, no limit reached, no new agreement accepted. Only our own paintings were attached. Raw pictures: `raw/petal2/`, not in git. Both tools painted the four important ones; one person has one painter, and that is GPT for all of them, because **every Gemini picture carries its visible sparkle and so is a reference only**.
+Each sheet is a set of cut-out pieces. `scripts/witness/petal2-kit.py` cuts them, paints in what lay behind a lifted piece, works out which way each surface faces, and packs them into `public/lab/witness/petal2/` (84 pieces, 2.4 MB with what they reuse).
+
+| # | File | Prompt | References | GPT / Gemini tries | Where |
+|---|---|---|---|---|---|
+| 72 | man-c-1.png | [prompt](prompts/petal2-man-c.txt) | ref-man-brown (our film-man picture, hat recoloured brown); man-gpt-1 | 1 / 1 | the investigator, three-quarters: the one-pose test, then "You drew that?" |
+| 73 | man-front-1.png | [prompt](prompts/petal2-man-front.txt) | man-c-1; ref-man-brown | 1 / 0 | he rises with the ticket, "She was real." |
+| 74 | man-turns-1.png | [prompt](prompts/petal2-man-turns.txt) | man-c-1; man-gpt-1 | 1 / 0 | he bends; he turns to the opening |
+| 75 | man-heads-1.png | [prompt](prompts/petal2-man-heads.txt) | man-gpt-1; man-c-1 | 1 / 0 | his eyes and mouth |
+| 76 | girl-body-1.png | [prompt](prompts/petal2-girl-body.txt) | film-girl-draw-1; girl-gpt-1 | 1 / 1 | her body, both arms, hands, ribbons |
+| 77 | girl-heads-1.png | [prompt](prompts/petal2-girl-heads.txt) | girl-gpt-1; film-girl-waits-1 | 1 / 0 | her six heads |
+| 78 | conductor-1.png | [prompt](prompts/petal2-conductor.txt) | film-conductor | 1 / 1 | the conductor at the bell cord |
+| 79 | cut-empty-1.png | [prompt](prompts/petal2-cut-empty.txt) | tram-cut | 1 / 1 | the cut tram without people |
+| 80 | cut-people-1.png | [prompt](prompts/petal2-cut-people.txt) | girl-gpt-1; tram-cut | 1 / 0 | our girl standing in the aisle; passengers |
+
+The street, the tram outside, the riders, the lamps, puddles and the young man of 2026 are older paintings (above), cut into layers and set in depth. Marks, fog, breath, both tickets, rain, shadows and reflections are code.

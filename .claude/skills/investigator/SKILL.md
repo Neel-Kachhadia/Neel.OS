@@ -8,27 +8,29 @@ description: The Investigator, hero of the site - his model sheet, silhouette, p
 He is the hero of the whole site and the visitor is his partner. STORY.md has his rules. `ink-style` says how he is inked.
 
 ## Who he is
-**He is 20, and he is drawn from Neel** (Neel, 23 Dec 2026; replaces the older man in shadow). Someone who knows Neel should smile and recognise him; a stranger just sees a great character. A confident ink drawing: not a traced photo, not a caricature. Never thinner, sharper, older or lighter-skinned "to look heroic".
-Never named, never explained. Bright, curious, a little tired, like someone who stays up solving things. Confident with problems, shy with people. Quick and precise, a bit clumsy when he runs. Kind to people who will never know. Never a hardened detective, a superhero or a comic sidekick. No weapon, no cigarette, no badge.
-The photos are in `art/film-second/ref/him/`: **out of git, off the site**, used only to make his model sheet (done: `raw/painted/him-turn-a.png`, 24 Dec 2026). Every later picture uses the painted sheet, never a photo.
+**He is his own man, about 50** (Neel, 25 Dec 2026; replaces "20, and drawn from Neel" of 23 Dec): lean, a long face, a short grey moustache, grey at the temples, deep lines beside the mouth, tired kind eyes, **no glasses**. A confident ink drawing: not a traced photo, not a caricature. **He never has Neel's face.** Neel is another person, in every case, each time in a different role (STORY.md).
+The old film pages ("10:31", `/lab/third-witness`, `/lab/third-witness/film`) still show the younger man and stay as they are; what below is marked *10:31 only* belongs to them. Never copy from them.
+Never named, never explained. Curious, tired, like someone who has looked for the same thing for years. Confident with problems, shy with people. Quiet and precise. Kind to people who will never know. Never a hardened detective, a superhero or a comic sidekick. No weapon, no cigarette, no badge.
+His painted sheets: `art/third-witness/raw/sheets/man-gpt-1.png` (one face, eight times) and `raw/petal2/man-*-1.png` (pieces for depth), not in git; prompts in `art/third-witness/prompts/`. Every later picture uses these sheets.
 
 ## Model sheet (metres; he is 1.80 without the hat)
+Hat, coat, lamp and ledger as in the table. In the paintings the hat is warm brown, the coat blue, collar up, and the tie dark.
 | Part | Value |
 |---|---|
 | Heads tall | 7.6; shoulders 0.50 wide, a little sloped |
 | Hat | fedora, a size too big, sitting low; crown 0.13 high pinched at the front, brim 0.062; **oxblood band, his signature colour**. He pushes it back to see |
-| Hair | thick, untidy, black, the fringe falling to one side out from under the hat |
-| Glasses | a real 1950s browline shape: dark top edge, thin lower rims |
+| Hair | short, dark, grey at the temples, mostly under the hat |
+| Glasses | none |
 | Coat | to 0.38 above the ground, belt tied not buckled, collar up at the back, **a little too big: sleeves past the wrist, shoulders not quite filled**. It was clearly someone else's once; never explain it. One deep fold from belt to hem each side, flares when he turns |
 | Colours | coat TEAL in light and DEEP in shadow; hat UMBER / INK; band OX; gloves UMBER; shoes BLACK with an OX welt; white shirt (PAPER), sleeves rolled under the coat, a pen in the pocket; **dark tie, loose** (not red); red ledger |
-| Face | soft, rounded, smooth, clean-shaven; full brows, calm eyes, a slight closed smile; Neel's natural build and skin tone. Shadow hides it at first. We see it properly for the first time when he looks up at the cyclist (THE WALK): that is a story moment, give it time |
+| Face | long and lean, a short grey moustache, deep lines beside the mouth, warm brown skin, tired kind eyes; the brim shades the forehead, the chin the neck |
 | Left hand | the watch: brass, 5 cm, on a chain from the second button |
 | Right hand | the lamp: brass hand lamp, round lens 7 cm, ring handle on top |
 | Inside left pocket | the ledger: red cloth, 11 x 17 cm, a pencil in its spine |
 
 **Silhouette test:** fill him flat black at 60 px high. Hat brim, collar and coat hem must all show, and the action must be readable. If an arm is lost against the body, move the arm or turn him.
 
-## The glasses act
+## The glasses act (*10:31 only*)
 - Far away or in shadow: **two small lens glints under the brim**, everywhere. They replace the old "eye lights".
 - Close: his eyes, clearly, through the lenses. A reflection never hides an important expression.
 - At the click the ring and the freezing city are reflected in them. Rain gathers on them; he wipes them with his tie once, in THE WALK, before he sees the cyclist's face clearly.
@@ -36,7 +38,7 @@ The photos are in `art/film-second/ref/him/`: **out of git, off the site**, used
 - When the watch cracks, one lens gets a small crack. On the hoarding it is mended with a tiny piece of tape.
 - He sets the other man's lost spectacles straight gently, like someone who knows.
 
-## What the minute costs
+## What the minute costs (*10:31 only*)
 Each move ages him a little and we must see it: tired, then hollow under the eyes, then one streak of grey in the dark hair. By the failure he could pass for 35. When the visitor holds, the years go back and he is 20 again, except **the one grey streak, which stays for good** (on the hoarding too). In MORNING, from behind, a few grey hairs already show under the hat: he has done this before.
 
 ## Small human touches
@@ -62,6 +64,7 @@ He notices the visitor by what they do (the drops moving near the cursor), not b
 Same man, same measurements, same lamp. Pressed, he raises the lamp onto the key evidence and opens the ledger. He gets the same silhouette test in both centuries.
 
 ## Lessons (add the exact value each time)
+- 25 Dec 2026: he looks solid when he is in layers with their own shape (hat, head, collar, chest, two shoulders, hand), lit warm from the lamp and dark blue on the other side, with the brim's shadow on his forehead and the hand's on his coat. Eyes move first, then head, shoulders, coat. He comes nearer in depth; he is never made bigger in place.
 - 23 Dec 2026: he is sculpted as one skin (`scripts/sculpt.mjs` and `scripts/hero.mjs`, packed by `scripts/cast.mjs`) in whole poses, never a flat drawing moving along and never a jointed doll.
 - 23 Dec 2026: seen from outside he has no reason to be anywhere. Every move is framed from the side or front, with the hand, the object and the result in one picture; a back view only while he walks.
 - His face for the look at us: lamp below him, two clear eyes under the brim, a cut shadow on the cheek. A hollow cheek drawn too deep reads as a beard in profile.
