@@ -40,7 +40,7 @@ vec2 tk(vec2 p){ vec2 d=p-uTk.xy; float c=cos(-uTk.w),s=sin(-uTk.w); d=vec2(c*d.
 const float TH=2.35; bool on(vec2 q){ return abs(q.x)<.5&&abs(q.y)<TH*.5; } vec2 tuv(vec2 q){ return vec2(q.x+.5,q.y/TH+.5); }
 void main(){ vec2 s=vec2(vU.x,1.-vU.y); vec2 p=uCam.xy+(s-.5)*vec2(uAsp,1.)/uCam.z; vec2 g=vec2(p.x/uAsp,1.-p.y);
  vec2 u=vU; /* the tap: one ring runs out through the glass */ if(uTap.w>0.){ vec2 k=p-uTap.xy; float r=length(k), q=(r-uTap.z*.55)/(.014+uTap.z*.05); u-=k/(r+.001)*vec2(1./uAsp,-1.)*exp(-q*q)*uTap.w*.008*sin(q*3.); }
- float n1=ns(p*31.),n2=ns(p*83.+7.),n3=ns(p*230.); vec2 wob=vec2(ns(p*17.+3.)-.5,ns(p*17.+19.)-.5)*.0042; vec4 m=texture(uM,g+wob*vec2(1./uAsp,1.)); float rough=(n1-.5)*.16+(n2-.5)*.18+(n3-.5)*.20;
+ float n1=ns(p*31.),n2=ns(p*83.+7.),n3=ns(p*230.); vec2 wob=vec2(ns(p*17.+3.)-.5,ns(p*17.+19.)-.5)*.0042; vec4 m=texture(uM,g+wob*vec2(1./uAsp,1.)); float rough=(n1-.5)*.16+(n2-.5)*.18+(n3-.5)*.24+(ns(p*470.+3.)-.5)*.34;
  float hers=sm(.36,.58,m.r+rough*sm(.02,.2,m.r)*sm(.98,.7,m.r)), yours=sm(.36,.58,m.g+rough*sm(.02,.2,m.g)*sm(.98,.7,m.g)); float hf=sm(.30,.72,m.b+rough*.7), yf=sm(.30,.72,m.a+rough*.7), now=max(max(yours,yf),uAll)*(1.-max(hers,hf)), clear_=max(max(hers,yours),max(hf*.97,yf*.97));
  float track=texture(uW,g).g, cloud=ns(p*2.7+vec2(0.,uTime*.010))*.62+ns(p*7.3+4.)*.38;
  // fog: a breath on the glass round the flower, a thin veil towards the frame
@@ -51,7 +51,7 @@ void main(){ vec2 s=vec2(vU.x,1.-vU.y); vec2 p=uCam.xy+(s-.5)*vec2(uAsp,1.)/uCam
  // and 2026: colder, brighter, awake
  vec3 b=soft(uB,u,uBlur*.6*uRes.y/900.); float l=dot(b,vec3(.3,.55,.15)); b=mix(b,mix(vec3(l),b,1.28)*vec3(1.02,1.16,1.34)+vec3(.006,.030,.058),1.-uAll); /* in the flash all of the street is 2026, but her fog stays on the glass */ if(uAll>0.) b=mix(b,mix(soft(uB,u,px).rgb,vec3(.30,.36,.40),.55)*(1.+bead*.17),clamp(raw,0.,1.)*.9*uAll); col=mix(col,b,now); /* what a finger has cleared is a little brighter than the fog round it, most of all at night */ { float dark=sm(.40,.08,dot(col,vec3(.3,.55,.15)))*max(hers,hf)*(1.-uAll); col=col*(1.+1.05*dark)+vec3(.050,.034,.006)*dark; }
  // wet at the very edge of a wiped line: a little darker inside, never a rim
- { float in_=max(m.r,m.g); col*=1.-.13*sm(.42,.56,in_+rough*.6)*sm(.86,.62,in_)*step(.05,raw)*clear_; }
+ { float in_=max(m.r,m.g); col*=1.-.13*sm(.42,.56,in_+rough*.6)*sm(.86,.62,in_)*step(.05,raw)*clear_*(1.-sm(.2,.6,max(m.b,m.a))); /* the fog stands thickest in beads just outside a wiped line, broken, never a rim */ float lip=sm(.03,.26,in_)*(1.-clear_)*raw; col+=vec3(.60,.60,.50)*lip*sm(.56,.86,ns(p*350.+23.))*.26; }
  // the phone throws a little light on the wet glass round it
  if(uLight.z>0.){ float r=length((p-uLight.xy)*vec2(1.,.8)); col+=vec3(.30,.66,.86)*uLight.z*(exp(-r*r*62.)*.34+exp(-r*r*14.)*.10)*(.35+.9*fog+.5*n3)*(1.-now*.6); }
  // the ticket lies on the wet glass, behind her lines and the visitor's

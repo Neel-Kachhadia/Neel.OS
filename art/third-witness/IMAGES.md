@@ -120,7 +120,7 @@ Tools: GPT Images through the Codex CLI (Neel's ChatGPT Plus plan) and the Gemin
 His turn and his walk are the old paintings with the new head laid on by code (`petal-kit.py`), no new picture. Running away, from behind, is unchanged. The petals, the fog, both tickets and the ticket in his hand are drawn in code.
 
 **Where only a new painted angle would cure the flatness** (not painted; for Neel to decide)
-1. The investigator turning his head: front, a third, two thirds, side. Now one painting dissolves into the next (40.3, 41.7, 50.2 s).
+1. The investigator turning his head: front, a third, two thirds, side. Now one painting takes the place of the next behind shut eyes (40.4, 41.8, 50.3 s).
 2. His hand lowering the ticket. Now it is gone when his head comes up (40.3 s).
 3. The girl between sitting and leaning out, and between drawing and pulling back (6.9, 17.6 s).
 4. Her drawing arm in two more bends of the elbow. Now it is one arm, turned and stretched a little (8 to 14 s).

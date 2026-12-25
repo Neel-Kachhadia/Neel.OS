@@ -1,5 +1,26 @@
 # PROGRESS
 
+## Checkpoint, 25 Dec 2026: "The Third Witness", a new opening to test (branch `film-second`; done, stopped here; not merged)
+`/lab/third-witness/petal`: a rough, playable first minute. The visitor draws the fifth petal. Not on the main site, not linked, not for search engines. The painted film at `/lab/third-witness/film` plays as before. Story: STORY.md (locked version). Lines: COPY_REVIEW.md, all [DRAFT]. Pictures and choices: art/third-witness/IMAGES.md. **Next step is Neel's: five strangers, with art/third-witness/PETAL-TEST.md.** What GPT and Gemini saw: PETAL-VIEWERS.md.
+
+**Recordings, on this PC only,** `art/third-witness/raw/petal/`: `draws.mp4`, `nothing.mp4`, `phone.mp4` (390x844), story time on every frame. The conductor (Neel, 1958) is there from 22.3 to 24.3 s, rings at 22.4 and 22.7, looks at us 23.05 to 24.3 s.
+
+**Length:** 59.4 s of story and the visitor's own time (asked for: about 55).
+**Speed on this laptop,** production build, real graphics card, no window, 60 Hz: 60 frames a second in all nine beats at 1440x900 and at 390x844, slowest frame 17 ms. Not a real phone.
+**Tests,** production build, one worker: `witness-petal.spec.ts` 14 of 14; `witness-film.spec.ts` and `witness.spec.ts` 37 passed, 1 skipped by design. CI is paused: not run.
+**Played:** draws well, badly, only taps, nothing, keyboard only, at phone size; also from the other end of the gap, and far from it first.
+
+**Weak, worst first** (story time)
+1. 32.4 to 34.8: he sinks out of the picture and slides back up; there is no painting of him bending.
+2. 14.1 (in the wait), 40.4, 41.8, 50.3: she and he change pose by a change of painting behind a blink. The ticket in his hand is gone at 40.4.
+3. 29 to 32.3: his walk is one picture that grows and sways. 42 to 58: his body never changes.
+4. 27 to the end: her four petals are pale once the tram is gone.
+5. 6.9 and 17.6: the girl jumps between sitting and leaning. 8 to 14: her arm is one stretched piece.
+6. 23.5 to 24.2 and 26.9 to 28: he is partly hidden behind the flower.
+7. 23.05: the conductor's look is a change of picture. 25.2 to 26.8: her petals look like patches on the cut tram. 51: the young man fades in.
+
+**Waiting for Neel:** five strangers; the seven new angles listed in IMAGES.md; what to do with the places where the investigator still has Neel's face (list in STORY.md; CLAUDE.md and the investigator skill still say so too); the "12 film pictures" list, which never reached us.
+
 ## Checkpoint, 25 Dec 2026: "The Third Witness", the painted film (branch `film-second`; stopped by Neel part-way through the final checks; not merged)
 Last commit of the film: `6d4f94d` (the commit after it only adds this note). Preview (needs Neel's Vercel sign-in; not opened by us): https://neel-1hja88wht-kachhadianeel155-9935s-projects.vercel.app/lab/third-witness/film . Not on the main site, not linked, not in the sitemap. `main` has not moved (`1e41d5f`, 14 Dec): no new tag.
 
