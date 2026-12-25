@@ -1,4 +1,4 @@
-// The rough cut of "The Third Witness" (/lab/third-witness/film): the four things only the visitor can do, by mouse, touch and keyboard; what happens if
+// The film "The Third Witness" (/lab/third-witness/film): the four things only the visitor can do, by mouse, touch and keyboard; what happens if
 // they don't; Skip; the still version. The clock is stepped by hand and nothing is drawn, so minutes take seconds.
 import { expect, test, type Page } from '@playwright/test';
 
@@ -23,8 +23,8 @@ test('a hand helps him: tap, wipe, carry, press; the wipe signs the ledger and s
   await until(page, 'wipe'); const b = await box(page); await down(b.x + 8, b.y + 8); for (let i = 1; i <= 14; i++) await move(b.x + (i % 2 ? b.w * 0.95 : b.w * 0.1), b.y + (b.h * i) / 14); await up(); await run(page, 1); expect(await done(page)).toContain('wipe');
   await until(page, 'carry'); await expect(page.locator('.twf-slip')).toHaveCSS('opacity', '1'); await down(size.width * 0.3, size.height * 0.68); for (let i = 1; i <= 10; i++) await move(size.width * (0.3 + 0.05 * i), size.height * 0.68); await up(); expect(await done(page)).toContain('carry');
   await until(page, 'press'); await down(size.width / 2, size.height * 0.55); expect(await done(page)).toContain('press'); await up();
-  await until(page, 121); await expect(page.locator('.twf-you path')).toHaveAttribute('d', /^M.+Q/); expect(await page.evaluate(() => JSON.parse(localStorage.getItem('witness-mark')!).length)).toBeGreaterThan(4); expect(sent).toEqual([]);
-  await until(page, 126); await expect(page.locator('.twf-name')).toBeVisible(); await expect(page.locator('.twf-role')).toHaveText('Backend engineer'); await until(page, 137.5); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'site'); await expect(page.locator('.twf-hang')).toHaveCount(0); expect(errors).toEqual([]);
+  await until(page, 131); await expect(page.locator('.twf-you path')).toHaveAttribute('d', /^M.+Q/); expect(await page.evaluate(() => JSON.parse(localStorage.getItem('witness-mark')!).length)).toBeGreaterThan(4); expect(sent).toEqual([]);
+  await until(page, 135); await expect(page.locator('.twf-name')).toBeVisible(); await expect(page.locator('.twf-role')).toHaveText('Backend engineer'); await until(page, 147); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'site'); await expect(page.locator('.twf-hang')).toHaveCount(0); expect(errors).toEqual([]);
 });
 
 test('the keyboard does all four, and each is said aloud', async ({ page }) => {
@@ -37,6 +37,18 @@ test('nobody helps: at least eight seconds and one hint, he waits, the half tram
   await open(page); await until(page, 'carry'); await run(page, 8); expect(await page.evaluate(() => (window as unknown as W).__film3.film.dir.alone)).toBeLessThan(0); await expect(page.locator('.twf-hint')).toHaveAttribute('data-up', '1'); await expect(page.locator('.twf-hint')).toHaveCount(1);
   await run(page, 6); await expect(page.locator('.twf-line')).toHaveText('1958Then I’ll wait.'); await run(page, 12); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'waiting'); const tram = page.locator('.twf-hang'); await expect(tram).toBeVisible(); await expect(page.frameLocator('.twf-site iframe').locator('h1').first()).toBeAttached();
   await tram.click(); await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'film'); await run(page, 1); expect(await until(page, 'carry')).toBe('carry'); await page.keyboard.press('ArrowRight'); await run(page, 1.5); expect(await done(page)).toContain('carry');
+});
+
+test('the board: his name whole, then what he does; the ledger is under nothing; at every size', async ({ page }) => {
+  await open(page); await page.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<style>.twf *{animation:none!important;transition:none!important}</style>'); }); const sizes = [[320, 568], [360, 640], [390, 844], [430, 932], [600, 960], [768, 1024], [844, 390], [1024, 768], [1280, 600], [1280, 720], [1440, 900], [1920, 1080], [2560, 1080]] as const;
+  const look = () => page.evaluate(() => { const r = (q: string) => { const b = document.querySelector(q)!.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; }, inside = (a: ReturnType<typeof r>, o: ReturnType<typeof r>) => a.l >= o.l - 0.5 && a.r <= o.r + 0.5 && a.t >= o.t - 0.5 && a.b <= o.b + 0.5, win = { l: 0, r: innerWidth, t: 0, b: innerHeight }; const range = (q: string) => { const g = document.createRange(); g.selectNodeContents(document.querySelector(q)!); const b = g.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+    const book = document.querySelector('.twf-page') ? r('.twf-page') : null, tools = r('.twf-tools'); return { name: inside(range('.twf-name span'), r('.twf-board')), role: inside(range('.twf-role'), r('.twf-board')), board: inside(r('.twf-board'), win), under: range('.twf-role').t >= range('.twf-name span').b - 12, page: !book || (inside(book, win) && (book.b <= tools.t || book.r <= tools.l)), said: !book || range('.twf-count').r <= r('.twf-page ol').l + 1 }; });
+  await until(page, 131); for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); await run(page, 0.05); const q = await look(); expect(q.page, `ledger ${width}x${height}`).toBe(true); expect(q.said, `its words ${width}x${height}`).toBe(true); }
+  await until(page, 135); for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); await run(page, 0.02); const q = await look(); expect(q, `board ${width}x${height}`).toMatchObject({ name: true, role: true, board: true, under: true }); }
+});
+
+test('the message is 68 years old on the phone; sound is off until it is asked for', async ({ page }) => {
+  await open(page); await expect(page.locator('.twf-phone small')).toHaveText('68 years ago'); const b = page.getByRole('button', { name: 'Sound: off' }); await expect(b).toHaveAttribute('aria-pressed', 'false'); await b.click(); await expect(page.getByRole('button', { name: 'Sound: on' })).toHaveAttribute('aria-pressed', 'true'); await run(page, 3); expect(errors).toEqual([]);
 });
 
 test('Skip opens the site at once, with no tram', async ({ page }) => {

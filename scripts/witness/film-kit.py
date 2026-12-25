@@ -20,6 +20,10 @@ def boxes(c, across, down, top=False):
     for j in range(down):
         for i in range(across): I = [k for k in range(1, n) if s[k, 4] > 60 and i * W / across <= ce[k][0] < (i + 1) * W / across and j * H / down <= ce[k][1] < (j + 1) * H / down]; x0 = min(s[k, 0] for k in I); y0 = min(s[k, 1] for k in I); x1 = max(s[k, 0] + s[k, 2] for k in I); y1 = max(s[k, 1] + s[k, 3] for k in I); R.append([int(max(0, x0 - 2)), int(max(0, y0 - 2)), int(min(W, x1 + 2) - max(0, x0 - 2)), int(min(H, y1 + 2) - max(0, y0 - 2))])
     return R
+def stands(c, R, top=False):
+    out = []
+    for x, y, w, h in R: a = c[y:y + h, x:x + w, 3] > 0.5; r = a[:round(h * 0.3)] if top else a[round(h * 0.94):]; xs = np.where(r.any(0))[0]; out.append([x, y, w, h, round(float((xs.min() + xs.max()) / 2 / w), 3)])
+    return out
 def street():
     im = read('place-26-mumbai-g')[..., :3]; save('p26', press(im, '26', 0.35), 82); return {}
 def tram():
@@ -61,13 +65,48 @@ def steps(name, sheets, across, down, px, year, order=None, smooth=True, q=78, r
     cols = 8 if cw < 400 else 6; rows = -(-len(C) // cols); S = np.zeros((rows * ch, cols * cw, 4), np.float32)
     for i, c in enumerate(C): S[i // cols * ch:i // cols * ch + ch, i % cols * cw:i % cols * cw + cw] = c
     S[..., 3] = keep(S[..., 3], 12); yy = np.mgrid[0:S.shape[0], 0:S.shape[1]][0] % ch; red = (np.clip((S[..., 2] - S[..., 1] - 0.16) / 0.12, 0, 1) * (yy > ch * 0.80) * (S[..., 0] < 0.34))[..., None]; S[..., :3] = S[..., :3] * (1 - red) + np.array([0.13, 0.17, 0.20]) * (0.6 + S[..., 2:3]) * red  # (his shoes are black, soles too)
-    size = save(name, press(S, year, 0.4), q); print(name, 'heads', F.round().astype(int).tolist()); return {name: dict(size=size, cell=[cw, ch], cols=cols, scale=px, foot=float(np.max(F[:, 2])) if smooth else ch * 0.93, heads=F.round(1).tolist())}
-def runback(): return steps('rb', ['run-back-a'], 4, 2, 244, '58', ref='walk-58-big-0-a', hat=True)
-def turns(): return steps('tu', ['turn-a'], 4, 2, 264, '58', smooth=False, hat=True)
+    S = press(S, year, 0.4) if isinstance(year, str) else np.hstack([press(S[:, :S.shape[1] // 2], year[0], 0.4), press(S[:, S.shape[1] // 2:], year[1], 0.4)]); size = save(name, S, q); print(name, 'heads', F.round().astype(int).tolist()); return {name: dict(size=size, cell=[cw, ch], cols=cols, scale=px, foot=float(np.max(F[:, 2])) if smooth else float(np.percentile(F[:, 2], 60)), heads=F.round(1).tolist())}
+def runback(): return steps('rb', ['run-back-a'], 4, 2, 226, '58', ref='walk-58-big-0-a', hat=True)
+def turns(): # the upper row is the man of 1958, the lower one of 2026: each in his own colours
+    c = cut('turn-a'); h = c.shape[0] // 2; a, b = c[:h], c[h:]; L = cv2.cvtColor(a[..., :3], cv2.COLOR_BGR2LAB); yy = np.mgrid[0:h, 0:a.shape[1]][0]; top = np.where((a[..., 3] > 0.5).any(1))[0].min(); m = np.clip((L[..., 0] - 14) / 10, 0, 1) * np.clip((22 - L[..., 1]) / 8, 0, 1) * np.clip((top + 243 * 0.150 - yy) / 4, 0, 1); L[..., 1] += m * (14 - L[..., 1]); L[..., 2] += m * (32 - L[..., 2]); L[..., 0] -= m * np.clip(L[..., 0] - 50, 0, 50) * 0.6; hat = np.dstack([cv2.cvtColor(L, cv2.COLOR_LAB2BGR), a[..., 3]]); a = like(a, cut('walk-58-big-0-a')); k = np.clip((top + 243 * 0.165 - yy) / 6, 0, 1)[..., None]; a = np.dstack([(a[..., :3] * (1 - k) + hat[..., :3] * k), a[..., 3]]); b = like(b, cut('back-26-a'))
+    return steps('tu', [np.vstack([a, b]).astype(np.float32)], 4, 2, 243, ('58', '26'), smooth=False)
 def run():  # the run (eight drawings, a loop), the slip (nine), the reach, the miss and the catch (seven): one movement after the other, 512 px a cell, painted over recorded movement (MOTION.md)
-    return steps('run', ['run-1-a', 'run-2-a', 'run-3-a', 'run-4-a'], 3, 2, 222, '58', smooth=False, q=76, ref='walk-58-big-0-a')
+    return steps('run', ['run-1-a', 'run-2-a', 'run-3-a', 'run-4-a'], 3, 2, 206, '58', smooth=False, q=76, ref='walk-58-big-0-a')
 def backs(): return {**steps('b58', ['back-58-a'], 4, 2, 250, '58', ref='walk-58-big-0-a'), **steps('b26', ['back-26-a'], 4, 2, 250, '26', ref='near-26-worried-a')}
-PARTS = dict(run=run, backs=backs, street=street, tram=tram, cut=cutTram, girl=girl, crowd=crowd, runback=runback, turns=turns)
+def low(): # the young man kneels and listens, looks up; the man of 1958 sits with his lantern
+    c = cut('men-low-a'); a, b = c[:, :1024], c[:, 1024:]; a = press(like(a, cut('near-26-worried-a')), '26', 0.4); b = press(like(b, cut('walk-58-big-0-a')), '58', 0.4); c = np.hstack([a, b]); R = stands(c, boxes(c, 3, 1)); return dict(lo=dict(size=save('lo', c), cells=R))
+def crew():
+    g = press(cut('signalman-b'), '58', 0.4); o = press(cut('officer-b'), '26', 0.35); B = stands(o, boxes(o, 3, 1)); H = o.shape[0]
+    # he looks up from the phone: the body that reads, with the head that has looked up (from the third drawing)
+    (x1, y1, w1, h1, f1), (x2, y2, w2, h2, _) = B[1], B[2]; one = o[:, x1 - 4:x1 + w1 + 4].copy(); hd = lambda x, y, w: (lambda a: (np.where(a.any(0))[0].min() + np.where(a.any(0))[0].max()) / 2 + x)(o[y:y + 70, x:x + w, 3] > 0.5); c1 = hd(x1, y1, w1); c2 = hd(x2 + w2 // 3, y2, w2 - w2 // 3); dx, dy = round(c2 - c1), y2 - y1; yy, xx = np.mgrid[0:H, 0:one.shape[1]]; m = np.clip((y1 + 168 - yy) / 8, 0, 1) * np.clip((74 - np.abs(xx + x1 - 4 - c1)) / 6, 0, 1); src = np.roll(np.roll(o, -dy, 0), -(dx + x1 - 4), 1)[:, :one.shape[1]]; pm = kit.pre(one) * (1 - m[..., None]) + kit.pre(src) * m[..., None]; one = np.dstack([pm[..., :3] / np.maximum(pm[..., 3:], 1e-3), pm[..., 3]]).astype(np.float32); o2 = np.hstack([o, one]); last = [o.shape[1] + 4, y1, w1, h1, f1]
+    return dict(sm=dict(size=save('sm', g), cells=stands(g, boxes(g, 3, 1))), of=dict(size=save('of', o2), cells=B + [last]))
+def lights():
+    c = cut('signals-a'); c = np.hstack([press(c[:, :768], '58', 0.4), press(c[:, 768:], '26', 0.4)]); return dict(sg=dict(size=save('sg', c), cells=stands(c, boxes(c, 4, 1))))
+def sides(): # the side street, both years, straight on; the right edge is led into the left one, so that it can go on
+    for n, src, y in (('q58', 'side-58-a', '58'), ('q26', 'side-26-a', '26')): save(n, press(read(src)[..., :3], y, 0.35), 80)
+    return {}
+def close(): # both men over the shoulder
+    c = cut('backs-close-a'); c = np.hstack([press(c[:, :768], '58', 0.4), press(c[:, 768:], '26', 0.4)]); c[1024 * 928 // 1024:, :, 3] = 0; return dict(bc=dict(size=save('bc', c), cells=stands(c, boxes(c, 4, 1), True)))
+def hands(): # one finger to the bridge of the glasses (1958, 2026), the open ledger, the hand held out; and the two hands on the glass
+    c = press(cut('hands-2-a'), '58', 0.4); out = dict(h2=dict(size=save('h2', c), cells=boxes(c, 2, 2))); t = press(cut('two-hands-a'), '58', 0.4); print('two hands', t.shape, boxes(t, 2, 1)); out['th'] = dict(size=save('th', t), cells=boxes(t, 2, 1)); return out
+def faces():
+    """six expressions, each laid back over the calm face; only the face itself is taken, with its own painted eyes"""
+    kit.cv2.setNumThreads(3); sh = read('heads-2-a')[..., :3]; X, Y, CW, CH = kit.CROP; out = []
+    yy, xx = np.mgrid[0:kit.H, 0:kit.W].astype(np.float32)
+    for i in range(6):
+        tag = '58' if i < 3 else '26'; base = kit.rd('near-58-a') if i < 3 else kit.rd('near-26-worried-a'); cell = cv2.resize(sh[i // 3 * 512 + 22:i // 3 * 512 + 490, i % 3 * 512:i % 3 * 512 + 512], (560, 512), interpolation=cv2.INTER_CUBIC); n = base.copy(); n[20:532, 232:792] = cell; n = kit.lay(n, base, [380, 100, 270, 260]); q = kit.ink(like(kit.cut(n), kit.cut(base)), tag)
+        m = np.clip((1 - np.hypot((xx - 513) / 118, (yy - 312) / 142)) / 0.10, 0, 1) if i < 3 else np.clip((1 - np.hypot((xx - 505) / 122, (yy - 300) / 160)) / 0.10, 0, 1); q[..., 3] = m; out.append(q[Y:Y + CH, X:X + CW])
+    S = np.vstack([np.hstack(out[:3]), np.hstack(out[3:])]); im = np.clip(S, 0, 1) * 255; cv2.imwrite(OUT + 'fx.webp', im.round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 86]); print('fx', S.shape, os.path.getsize(OUT + 'fx.webp') // 1024); return dict(fx=dict(size=[S.shape[1], S.shape[0]]))
+def dry(): # the drop on his cheek stood still and read as a tear: painted out in every head it is in (run it again after kit.py)
+    for n, x, y in (('f58', 590, 334), ('s58', 358, 314), ('a58', 305, 305), ('t58', 304, 310), ('f26', 581, 328), ('a26', 308, 326)):
+        im = cv2.imread(OUT + n + '.webp', cv2.IMREAD_UNCHANGED); m = np.zeros(im.shape[:2], np.uint8); cv2.ellipse(m, (x, y), (9, 21) if n == 'f26' else (12, 29), 0, 0, 360, 255, -1); c = cv2.inpaint(im[..., :3], m, 5, cv2.INPAINT_TELEA); g = cv2.GaussianBlur(np.random.default_rng(4).normal(0, 1, m.shape).astype(np.float32), (0, 0), sigmaX=0.8, sigmaY=2.2)[..., None]; w = cv2.GaussianBlur(m, (0, 0), 1.2)[..., None] / 255.0
+        im[..., :3] = np.clip(im[..., :3] * (1 - w) + (c * (1 + g * 0.10)) * w, 0, 255); cv2.imwrite(OUT + n + '.webp', im, [cv2.IMWRITE_WEBP_QUALITY, 90])
+    return {}
+def foot(): # he stands on the footboard: a new body under exactly the same head (the calm face of f58, its eyes already lifted out)
+    kit.cv2.setNumThreads(3); f = cv2.imread(OUT + 'f58.webp', cv2.IMREAD_UNCHANGED).astype(np.float32) / 255; b = read('footboard-a')[..., :3]; b = cv2.resize(b, (1024, 1536)) if b.shape[:2] != (1536, 1024) else b; b = kit.lay(b, kit.rd('near-58-a'), [300, 40, 430, 400]); q = kit.ink(like(kit.cut(b), f), '58')
+    yy, xx = np.mgrid[0:1536, 0:1024].astype(np.float32); m = (np.clip((425 - yy) / 34, 0, 1) * np.clip((285 - np.abs(xx - 510)) / 10, 0, 1) * np.clip(1 - np.clip((np.abs(xx - 512) - 62) / 14, 0, 1) * np.clip((yy - 366) / 12, 0, 1), 0, 1))[..., None]
+    p = kit.pre(f) * m + kit.pre(q) * (1 - m); q = np.dstack([p[..., :3] / np.maximum(p[..., 3:], 1e-3), p[..., 3]]); save('fb', q, 84); return {}
+PARTS = dict(foot=foot, dry=dry, low=low, crew=crew, lights=lights, sides=sides, close=close, hands=hands, faces=faces, run=run, backs=backs, street=street, tram=tram, cut=cutTram, girl=girl, crowd=crowd, runback=runback, turns=turns)
 def part(n): cv2.setNumThreads(3); return PARTS[n]()
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor

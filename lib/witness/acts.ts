@@ -20,7 +20,7 @@ export type Pose = {
   /** which of the sixteen walk drawings, or -1 once he is drawn close */ step: number; /** 0 the walk drawing, 1 the close painting; between them the one is painted over the other */ close: number; bob: number; sway: number;
   /** -1 turned aside (to the picture's left), 0 to us, 1 the other way */ turn: number; tilt: number;
   /** where the eyes point, -1..1 across and down, inside the lids */ gaze: [number, number]; lids: number; /** 1 while he is lost in thought, eyes on the road */ think: number;
-  brows: number; mouth: number; lean: number; lamp: number; fist: number; hit: number; breath: number;
+  brows: number; mouth: number; lean: number; lamp: number; fist: number; hit: number; breath: number; /** an expression painted for him (which one of the sheet, how much, 0..1) */ fx?: [number, number];
 };
 export type Heard = { line: boolean; hint: boolean; knocks: number; lost: boolean; back: boolean };
 export type Hand = { x: number; y: number; there: boolean; moved: number };

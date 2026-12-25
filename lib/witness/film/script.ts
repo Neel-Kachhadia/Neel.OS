@@ -1,4 +1,4 @@
-// "The Third Witness", rough cut 2 (STORY.md): what is said, when, and the four things only the visitor can do. Pure logic.
+// "The Third Witness" (STORY.md): what is said, when, and the four things only the visitor can do. Pure logic.
 // Two clocks. `s` is the story: it stops where the film needs the visitor. `t` is the world: rain, traffic, breathing. It never stops.
 /** who speaks: the year decides the side and the look of the words (paper on the left, a phone message on the right) */
 export type Who = '58' | '26' | 'signal' | 'police' | 'card58' | 'card26' | 'bell';
@@ -6,7 +6,7 @@ export type Act = 'tap' | 'wipe' | 'carry' | 'press';
 export type Line = { at: number; for: number; who: Who; say: string };
 
 /** where each scene starts, in story seconds */
-export const SCENE = { tram: 0, sees: 21, other: 35, half: 54, message: 70, through: 91, three: 117, end: 137.4 };
+export const SCENE = { tram: 0, sees: 21, other: 35, half: 54, message: 70, through: 92.6, three: 126.6, end: 146.8 };
 export const NAMES: [keyof typeof SCENE, string][] = [['tram', 'The last tram'], ['sees', 'He sees you'], ['other', 'The other one'], ['half', 'Half a tram'], ['message', 'Carry the message'], ['through', 'Through the glass'], ['three', 'Three witnesses']];
 
 // every line [DRAFT] (COPY_REVIEW.md)
@@ -23,18 +23,18 @@ export const LINES: Line[] = [
   { at: 63, for: 3.7, who: 'police', say: 'I can’t clear the line till it comes.' },
   { at: 74.4, for: 2.6, who: '58', say: 'You can see them both.' },
   { at: 78.8, for: 99, who: '58', say: 'Take it across.' },
-  { at: 89.8, for: 99, who: '58', say: 'Now.' },
-  { at: 97.4, for: 2.6, who: '58', say: 'You look familiar.' },
-  { at: 101.2, for: 2.0, who: 'bell', say: 'Ting. Ting.' },
-  { at: 103.2, for: 3.0, who: '26', say: 'There are no trams here.' },
-  { at: 129.8, for: 4, who: '58', say: 'Come on. There are other cases.' },
+  { at: 91.4, for: 99, who: '58', say: 'Now.' },
+  { at: 103.9, for: 2.0, who: '58', say: 'You look familiar.' },
+  { at: 106.4, for: 1.9, who: 'bell', say: 'Ting. Ting.' },
+  { at: 108.2, for: 2.9, who: '26', say: 'There are no trams here.' },
+  { at: 139.1, for: 2.4, who: '58', say: 'Come on. There are other cases.' },
 ];
 /** the story stops at `at` until it is done; a visitor who is early by up to `early` seconds has done it already */
 export const WAITS: { act: Act; at: number; early: number; hint: Record<'mouse' | 'touch' | 'keys', string>; done: string }[] = [
   { act: 'tap', at: 29.4, early: 1.6, hint: { mouse: 'Tap the glass', touch: 'Tap the glass', keys: 'Press Space to tap the glass' }, done: 'You tap the glass. He hears it.' },
   { act: 'wipe', at: 35, early: 2.6, hint: { mouse: 'Wipe her flower away', touch: 'Wipe her flower away with your finger', keys: 'Press Space to wipe her flower away' }, done: 'Where her flower was, the glass is clear, and the street behind it is Mumbai, 2026. A young man with the same face kneels there and listens to the road.' },
-  { act: 'carry', at: 80.2, early: 0, hint: { mouse: 'Drag the slip across to 2026', touch: 'Drag the slip across to 2026', keys: 'Press Space to carry the slip across' }, done: 'The slip crosses the line and is a message on the officer’s phone. He reads it, and his light turns green. The green runs back along the rail, and the light of 1958 turns green too.' },
-  { act: 'press', at: 90.8, early: 0.8, hint: { mouse: 'Press the glass', touch: 'Press the glass', keys: 'Press Space' }, done: 'The glass bursts into rain, and the tram goes through.' },
+  { act: 'carry', at: 80.2, early: 0, hint: { mouse: 'Drag the slip across to 2026', touch: 'Drag the slip across to 2026', keys: 'Press Space to carry the slip across' }, done: 'The slip crosses the line and is a message on the officer’s phone. Under it stands: 68 years ago. He reads it twice, and turns his light green. The green runs back along the rail, the light of 1958 turns green too, and the man in the hat smiles.' },
+  { act: 'press', at: 92.4, early: 0.9, hint: { mouse: 'Press the glass', touch: 'Press the glass', keys: 'Press Space' }, done: 'The glass bursts into rain, and the tram goes through.' },
 ];
 /** after this long one hint; and only this long after it, and not while they are trying, he stops asking */
 export const HINT = 4, PATIENCE = 12;
