@@ -11,17 +11,19 @@ export type Flower = { x: number; y: number; /** length of a petal */ len: numbe
 const D = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const length = (p: P[]) => { let l = 0; for (let i = 1; i < p.length; i++) l += D(p[i], p[i - 1]); return l; };
 /** five places, a fifth of a circle apart; the empty one is at the upper right, clear of her arm and in nobody's way */
-export const GAP = -58, TURN = [GAP + 77, GAP + 147, GAP + 213, GAP + 283];
+export const GAP = -58, TURN = [GAP + 74, GAP + 145, GAP + 215, GAP + 286], /** how much of the fifth she draws before she stops and looks at us */ BEGUN = 0.41;
 /** one petal as a child draws it: out from the middle, round, and back, in one stroke; no two alike. u from 0 to 1 */
 export function petal(f: Flower, turn: number, seed: number, u: number): [number, number] {
   const r = (k: number) => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) - 0.5; };
   const a = (turn + r(1) * 8) * Math.PI / 180, len = f.len * (1 + r(2) * 0.16), half = f.half * (1 + r(3) * 0.22), q = u * (1.02 + r(4) * 0.03) - 0.005, t = Math.PI * 2 * q;
   // a drop shape: narrow at the middle of the flower, round outside
-  const along = len * (0.5 - 0.5 * Math.cos(t)) + f.len * 0.33, side = half * Math.sin(t) * (0.42 + 0.58 * (0.5 - 0.5 * Math.cos(t))) * -1 + f.len * 0.018 * Math.sin(t * 2.3 + seed * 3) + r(5) * f.len * 0.05 * q;
+  const along = len * (0.5 - 0.5 * Math.cos(t)) + f.len * 0.13, side = half * Math.sin(t) * (0.34 + 0.66 * (0.5 - 0.5 * Math.cos(t))) * -1 + f.len * 0.018 * Math.sin(t * 2.3 + seed * 3) + r(5) * f.len * 0.05 * q;
   return [f.x + Math.cos(a) * along - Math.sin(a) * side, f.y + Math.sin(a) * along + Math.cos(a) * side];
 }
+/** its stem, from under the lowest petal down to the end of her breath */
+export const stem = (f: Flower, u: number): [number, number] => [f.x + f.len * (0.05 - 0.02 * u - 0.20 * u * u), f.y + f.len * (1.16 + 0.46 * u)];
 /** the place where the fifth would be */
-export const gapAt = (f: Flower): [number, number] => { const a = GAP * Math.PI / 180, r = f.len * 0.85; return [f.x + Math.cos(a) * r, f.y + Math.sin(a) * r]; };
+export const gapAt = (f: Flower): [number, number] => { const a = GAP * Math.PI / 180, r = f.len * 0.70; return [f.x + Math.cos(a) * r, f.y + Math.sin(a) * r]; };
 
 export class Marks {
   lines: Line[] = []; beads: Bead[] = []; /** shapes that closed: their outline, and when */ shapes: { who: Who; pts: [number, number][] }[] = [];

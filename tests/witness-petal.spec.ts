@@ -19,7 +19,7 @@ test('a single tap makes a small petal; a quick stroke across the gap counts', a
   const quick = await page.evaluate(() => { const m = window.__petal!.petal.marks, f = m.flower, l = m.start('you', f.x - f.len, f.y - f.len * 1.6, 0.01); m.to(l, f.x + f.len * 1.9, f.y + f.len * 0.1, 0.05); return m.fifth(l); }); expect(quick).toBe(true);
 });
 test('nobody draws: she does it herself, he asks differently, one hint, and it ends', async ({ page }) => {
-  await open(page); await to(page, 'petal'); const w = await to(page, 'wipe'); expect(w.by).toBe('she'); expect(await page.evaluate(() => window.__petal!.petal.marks.lines.filter((l) => l.who === 'she').length)).toBe(6);
+  await open(page); await to(page, 'petal'); const w = await to(page, 'wipe'); expect(w.by).toBe('she'); expect(await page.evaluate(() => window.__petal!.petal.marks.lines.filter((l) => l.who === 'she').length)).toBe(8);
   await page.evaluate(() => { const L = window.__petal!; for (let i = 0; i < 30 * 12.5; i++) L.tick(1 / 30); }); await expect(page.locator('.ptl-hint')).toHaveAttribute('data-up', '1');
   expect((await to(page, 'end')).over).toBe(true); await expect(page.getByRole('button', { name: 'Again' })).toBeVisible();
 });

@@ -62,7 +62,7 @@ export class Tram {
       // ---- the front platform's near side: rounded dash, driver, corner pole
       person([0, 0, K.td.size[0], K.td.size[1]], K.td.size, N + 0.34, 0.34, 1.36, 600, 'td', 0, 0.8 * lit); side(N, -0.04, 0.42, 0.28, 1.40, 'te', [0.02, 0.28, 0.585, 0.965], { wet: true }); pole(N - 0.01, 0.44, 0.024, 0.4, TOP, BRASS, lit);
       // ---- the rear platform: what is behind the conductor
-      side(N + 0.62, BACK + 1.95, BACK, 0.02, 3.03, 'te', [0.01, 0.9, 0.09, 1], { lit: 0.78 * lit, wet: true }); level(FLOOR - 0.12, N, N + 0.62, BACK, LEN - 0.1, WOOD, 0.8 * lit); level(TOP - 0.04, N, N + 0.62, BACK, LEN, DARK, 1);
+      side(N + 1.70, BACK + 1.88, BACK, 0.40, 1.24, 'te', [0.31, 0.64, 0.565, 0.87], { lit: 0.36 }); side(N + 1.62, BACK + 1.88, BACK, 1.06, TOP, 'canvas', [0, 1, 0, 1], { lit: 0.85 }); level(FLOOR - 0.13, N + 0.62, N + 1.7, BACK, LEN - 0.1, WOOD, 0.6 * lit); level(FLOOR - 0.12, N, N + 0.62, BACK, LEN - 0.1, WOOD, 0.8 * lit); level(TOP - 0.04, N, N + 1.7, BACK, LEN, DARK, 1);
       // ---- the roof's edge hangs over all of it
       bar(N, 0.17, -0.18, LEN + 0.12, TOP - 0.035, TOP + 0.075, ROOF, 1.0); flat(N - 0.172, -0.18, LEN + 0.12, TOP + 0.055, TOP + 0.075, CREAM, 0.42); side(N - 0.10, LEN + 0.1, -0.16, TOP + 0.07, TOP + 0.27, 'te', [0.1, 0.98, 0.135, 0.20], { lit: 0.8 * lit }); side(N - 0.02, LEN - 0.12, LEN - 1.75, TOP + 0.20, TOP + 0.52, 'te', [0.17, 0.99, 0.005, 0.125]); side(N - 0.02, 1.65, 0.05, TOP + 0.20, TOP + 0.52, 'te', [0.17, 0.99, 0.005, 0.125]);
       put([P(-1.17, 0, LEN - 0.02), P(1.17, 0, LEN - 0.02), P(-1.17, 3.5, LEN - 0.02), P(1.17, 3.5, LEN - 0.02)], 'tr', { uv: [1, 0, -1, 1], wet: true });
