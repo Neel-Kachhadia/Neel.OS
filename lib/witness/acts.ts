@@ -37,7 +37,7 @@ export class Man {
   private z = WALK.from; private stopZ = 0; private stepped = 0; private seen: { x: number; y: number }[] = []; private look: [number, number] = [-0.35, 0.75]; private from: [number, number] = [-0.35, 0.75]; private goal: [number, number] = [-0.35, 0.75]; private jump = -9;
   private next = 0; private nextBlink = 2.4; private blinkAt = -9; private head = -1; private headV = 0; private gone = -1; private backAt = -9; private exit = 0; wipedAt = -1; private atHand = true; private r: () => number; private lastKnock = -9; private soft = 0;
   /** back: how much further off he stays, in metres (a narrow window shows less of him) */
-  constructor(private back_ = 0, seed = 1958) { let s = seed; this.r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; this.pose = this.make('walk'); }
+  constructor(private back_ = 0, seed = 1958, from = WALK.from) { this.z = from; let s = seed; this.r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; this.pose = this.make('walk'); }
   private make(mood: Mood): Pose { return { mood, z: this.z, x: 0, step: 0, close: 0, bob: 0, sway: 0, turn: this.head, gaze: this.look, tilt: 0, lids: 0, think: 1, brows: 0, mouth: 0, lean: 0, lamp: 0, fist: 0, hit: 0, breath: 0 }; }
 
   /** While his close painting is still on its way he comes from further down the street (at most 20 m), and never nearer than the walk drawings allow. */

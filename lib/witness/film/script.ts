@@ -1,35 +1,39 @@
-// "The Third Witness", the whole film as a rough cut (STORY.md): what is said, when, and the four things only the visitor can do. Pure logic.
+// "The Third Witness", rough cut 2 (STORY.md): what is said, when, and the four things only the visitor can do. Pure logic.
 // Two clocks. `s` is the story: it stops where the film needs the visitor. `t` is the world: rain, traffic, breathing. It never stops.
-export type Who = '58' | '26' | 'both' | 'signal' | 'police' | 'card';
-export type Act = 'tap' | 'wipe' | 'pull' | 'press';
+/** who speaks: the year decides the side and the look of the words (paper on the left, a phone message on the right) */
+export type Who = '58' | '26' | 'signal' | 'police' | 'card58' | 'card26' | 'bell';
+export type Act = 'tap' | 'wipe' | 'carry' | 'press';
 export type Line = { at: number; for: number; who: Who; say: string };
 
 /** where each scene starts, in story seconds */
-export const SCENE = { tram: 0, sees: 25, other: 50, half: 81, together: 111, through: 130, three: 153, end: 175 };
-export const NAMES: [keyof typeof SCENE, string][] = [['tram', 'The last tram'], ['sees', 'He sees you'], ['other', 'The other one'], ['half', 'Half a tram'], ['together', 'Bring us together'], ['through', 'Through the glass'], ['three', 'Three witnesses']];
+export const SCENE = { tram: 0, sees: 21, other: 35, half: 54, message: 70, through: 91, three: 117, end: 137.4 };
+export const NAMES: [keyof typeof SCENE, string][] = [['tram', 'The last tram'], ['sees', 'He sees you'], ['other', 'The other one'], ['half', 'Half a tram'], ['message', 'Carry the message'], ['through', 'Through the glass'], ['three', 'Three witnesses']];
 
 // every line [DRAFT] (COPY_REVIEW.md)
 export const LINES: Line[] = [
-  { at: 0.8, for: 3.6, who: 'card', say: 'Bombay, 1958. The last tram.' },
-  { at: 38.4, for: 99, who: '58', say: 'You saw that, didn’t you?' },
-  { at: 42.6, for: 3.4, who: '58', say: 'Good. Then I’m not mad.' },
-  { at: 56.6, for: 2.8, who: 'card', say: 'The same street. 2026.' },
-  { at: 60.4, for: 4.6, who: '26', say: 'I can hear a tram. There are no trams here.' },
-  { at: 67.6, for: 3.4, who: '58', say: 'Who are you looking at?' },
-  { at: 99.4, for: 4.2, who: 'signal', say: 'I can’t send it till they clear the line.' },
-  { at: 104.4, for: 4.2, who: 'police', say: 'I can’t clear the line till it comes.' },
-  { at: 114.2, for: 3.0, who: 'both', say: 'I can only see half of it.' },
-  { at: 118.2, for: 99, who: 'both', say: 'Can you bring us together?' },
-  { at: 126.2, for: 99, who: 'both', say: 'Now.' },
-  { at: 131.7, for: 2.8, who: 'both', say: 'You look familiar.' },
-  { at: 168.4, for: 4.5, who: '58', say: 'Come on. There are other cases.' },
+  { at: 0.5, for: 4.2, who: 'card58', say: 'Bombay, 1958. The last tram of the night.' },
+  { at: 27.8, for: 99, who: '58', say: 'You saw that, didn’t you?' },
+  { at: 29.7, for: 2.2, who: '58', say: 'Good. Then I’m not mad.' },
+  { at: 32.3, for: 99, who: '58', say: 'That’s hers. She was on it.' },
+  { at: 36.4, for: 2.6, who: 'card26', say: 'The same street. 2026.' },
+  { at: 39.8, for: 4.2, who: '26', say: 'I can hear a tram. There are no trams here.' },
+  { at: 45.2, for: 2.8, who: '58', say: 'Who are you looking at?' },
+  { at: 58.8, for: 3.7, who: 'signal', say: 'I can’t send it till they clear the line.' },
+  { at: 63, for: 3.7, who: 'police', say: 'I can’t clear the line till it comes.' },
+  { at: 74.4, for: 2.6, who: '58', say: 'You can see them both.' },
+  { at: 78.8, for: 99, who: '58', say: 'Take it across.' },
+  { at: 89.8, for: 99, who: '58', say: 'Now.' },
+  { at: 97.4, for: 2.6, who: '58', say: 'You look familiar.' },
+  { at: 101.2, for: 2.0, who: 'bell', say: 'Ting. Ting.' },
+  { at: 103.2, for: 3.0, who: '26', say: 'There are no trams here.' },
+  { at: 129.8, for: 4, who: '58', say: 'Come on. There are other cases.' },
 ];
 /** the story stops at `at` until it is done; a visitor who is early by up to `early` seconds has done it already */
 export const WAITS: { act: Act; at: number; early: number; hint: Record<'mouse' | 'touch' | 'keys', string>; done: string }[] = [
-  { act: 'tap', at: 41.2, early: 1.8, hint: { mouse: 'Tap the glass', touch: 'Tap the glass', keys: 'Press Space to tap the glass' }, done: 'You tap the glass. He hears it.' },
-  { act: 'wipe', at: 54.6, early: 7.4, hint: { mouse: 'Wipe her flower away', touch: 'Wipe her flower away with your finger', keys: 'Press Space to wipe her flower away' }, done: 'Where her flower was, the glass is clear, and the street behind it is Mumbai, 2026.' },
-  { act: 'pull', at: 121.4, early: 0, hint: { mouse: 'Drag the two years together', touch: 'Drag the two years together', keys: 'Press Space to pull the two years together' }, done: 'The two years meet. So do two hands, on the crack between them.' },
-  { act: 'press', at: 127.2, early: 1.0, hint: { mouse: 'Press the glass', touch: 'Press the glass', keys: 'Press Space' }, done: 'Both lights turn green.' },
+  { act: 'tap', at: 29.4, early: 1.6, hint: { mouse: 'Tap the glass', touch: 'Tap the glass', keys: 'Press Space to tap the glass' }, done: 'You tap the glass. He hears it.' },
+  { act: 'wipe', at: 35, early: 2.6, hint: { mouse: 'Wipe her flower away', touch: 'Wipe her flower away with your finger', keys: 'Press Space to wipe her flower away' }, done: 'Where her flower was, the glass is clear, and the street behind it is Mumbai, 2026. A young man with the same face kneels there and listens to the road.' },
+  { act: 'carry', at: 80.2, early: 0, hint: { mouse: 'Drag the slip across to 2026', touch: 'Drag the slip across to 2026', keys: 'Press Space to carry the slip across' }, done: 'The slip crosses the line and is a message on the officer’s phone. He reads it, and his light turns green. The green runs back along the rail, and the light of 1958 turns green too.' },
+  { act: 'press', at: 90.8, early: 0.8, hint: { mouse: 'Press the glass', touch: 'Press the glass', keys: 'Press Space' }, done: 'The glass bursts into rain, and the tram goes through.' },
 ];
 /** after this long one hint; and only this long after it, and not while they are trying, he stops asking */
 export const HINT = 4, PATIENCE = 12;
