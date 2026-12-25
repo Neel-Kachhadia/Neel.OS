@@ -1,5 +1,63 @@
 # PROGRESS
 
+## Checkpoint, 25 Dec 2026: "The Third Witness", the painted film (branch `film-second`; stopped by Neel part-way through the final checks; not merged)
+Last commit of the film: `6d4f94d` (the commit after it only adds this note). Preview (needs Neel's Vercel sign-in; not opened by us): https://neel-1hja88wht-kachhadianeel155-9935s-projects.vercel.app/lab/third-witness/film . Not on the main site, not linked, not in the sitemap. `main` has not moved (`1e41d5f`, 14 Dec): no new tag.
+
+**Files, on this PC only, in `art/third-witness/raw/`:** the painted film has **no finished video**; recording was stopped. Pieces that play: `film-1440.mp4.p0.mp4` (0:00 to 0:21), `film-phone.mp4.p0.mp4` and `.p1.mp4` (0:00 to 0:46). The last full video is the old sketch version, `rough-cut-2.mp4`. Cast sheet: `cast-sheet.jpg`, made before this round, so its signalman and officer are the old ones.
+
+**Scene by scene** (all painted; story and lines: STORY.md; story time 2:27, Neel asked for about 2:35)
+
+| | Scene | State |
+|---|---|---|
+| 1 | The last tram | finished: the light and bell first, the girl reaches out and draws beside her face, the cut tram held in 2026 |
+| 2 | He sees you | finished: the drop on his cheek is gone |
+| 3 | The other one | finished: painted kneeling man, the new Mumbai street in place of the purple one |
+| 4 | Half a tram | finished: one house in both years, repainted signalman and officer |
+| 5 | Carry the message | finished: "68 years ago", he reads twice, the 1958 man smiles |
+| 6 | Through the glass | finished: three windows, the grin, run, slip and catch, the girl waves |
+| 7 | Three witnesses | finished: ledger, board (name, then role), the door |
+| | "Then I'll wait", Skip, the still version (9 pictures, 10 steps), read-aloud text, sound | finished; sound is off until asked for |
+
+**Images:** 24 used of 30 (`art/third-witness/IMAGES.md`, 41 to 64). None left to do for this version. The next round will need new ones; not counted yet.
+
+**Tests on `6d4f94d`:** `witness-film.spec.ts` and `witness.spec.ts`: 37 passed, 1 skipped by design, one worker, production build. An earlier run had 3 timeouts on desktop: the test let the film play while its pictures loaded; now it rests. CI is paused: not run.
+
+**Measured on this laptop, no window, 60 Hz** (before the last small changes to one hand, the ledger's size on tall screens and the stills)
+
+| | 1440 | phone size, processor slowed 4 times |
+|---|---|---|
+| Frames a second, 13 places | 60 | 59 to 60; one frame of 67 ms as the tram stops |
+| First moving picture, slow 4G | | 0.80 s (worst of 5: 0.85) |
+| The painted street | | 5.1 s (worst 6.6) |
+| Every picture | | **31.5 s** (worst 33.0); rough cut 2 took 14.3 |
+
+**Never tested:** a real phone; Safari or Firefox; a screen above 60 Hz; the sound, by ear; a real screen reader; the whole film watched at normal speed (only still frames were looked at, 1280x720 and 390x844, helping and not); captions against faces at other sizes (only the ledger and the board were checked, at 13 sizes); the full site's tests; a fresh viewer.
+**Not made from the brief:** both full videos, the sheet with a frame every 2 seconds, before and after of the three weakest moments ("before" is at 0:45, 1:40 and 1:55 of `rough-cut-2.mp4`).
+
+**Weakest, worst first**
+1. Depth: people are flat pictures standing in the street (Neel's first note).
+2. The flower doesn't read as a finger drawing in fog.
+3. "That's hers. She was on it." is unclear.
+4. The same building repeats down the street.
+5. Loading: 5.9 MB of pictures, 31 s on slow 4G.
+6. On a phone the man in front is cut by the edge in the passing windows, and scene 4 is crowded.
+7. Shop signs on the Mumbai street are blank.
+
+**Side effects**
+- Behind the tram's door is now a picture of the site's first scene (`door-w.webp`, `door-t.webp`), because loading the real site there cost frames. The site loads when the film ends. If the hero changes, run `node scripts/witness/door.mjs` again.
+- In one frame, about 3 s after the site opened, a dark empty panel stood under its two buttons. Not looked into.
+- The test page `/lab/third-witness` still has the purple street.
+- Outside the film, only STORY.md, COPY_REVIEW.md and art/film-second/MOTION.md changed.
+
+**Waiting for Neel:** a look at the painted film; the signalman and officer; all [DRAFT] words (COPY_REVIEW.md), new: "68 years ago", "Sound: off / on", the still version's texts; 2:27 or longer; when it goes on the main site.
+
+### Neel's notes, next round (not started)
+- The film stays 2D but needs much more depth: things in front of and behind people, a travelling camera, mist, focus, light and shadow that touch the people.
+- The people of "10:31" had better volume and depth. Study how they turned, overlapped and were lit, and the variety of camera angles.
+- The flower on the glass is unclear. It looks like metal and its stem looks like a letter. It must read at once as a child's finger drawing in fog.
+- "That's hers. She was on it." is unclear.
+- The same building repeats down the street.
+
 ## Checkpoint, 25 Dec 2026: "The Third Witness", rough cut 2, and the painted cast (branch `film-second`; STOP for Neel's review; not merged)
 Neel's changes of 25 Dec, both parts. Scenes and lines: STORY.md, COPY_REVIEW.md. Pictures: `art/third-witness/IMAGES.md`, third round.
 
