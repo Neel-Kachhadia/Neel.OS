@@ -9,7 +9,7 @@
 | Fog and breath | 6.9 to 23; 47 | - | yes | - | yes | yes | yes | blooms from her mouth and from his, thins from the edge |
 | **The girl** | 4.4 to 21 | yes | yes | yes | yes | yes | yes | head, ribbons, plaits, body, two arms, two hands; warm from inside, cool from the rain; shadow under chin and arm and on the tram's side; the sill crosses her waist. Gemini still finds her edge sticker-like against the sill |
 | Her bangles, the loose end | 4.4 to 17 | yes | yes | yes | yes | yes | - | turn with the wrist |
-| **The ticket** | 16.4 to 52 | yes | yes | yes | yes | yes | yes | bends, thin edge, lifted corner, shadow on glass, road and coat. Paper, so both call it flat |
+| **The ticket** | 16.4 to 34, then in his hand | yes | yes | yes | yes | yes | yes | bends, thin edge, lifted corner, shadow on glass, road and coat. Paper, so both call it flat |
 | The phone ticket | behind the petal | yes | yes | yes | yes | yes | - | thin body, one reflection |
 | **The investigator** | 27 to end | yes | yes | yes | yes | yes | yes | hat, head, collar, chest, two shoulders, hand; warm edge, dark blue side; brim, chin and hand cast shadows; rain in front, mist behind |
 | His run past us | 23.1 to 25 | **no** | yes | yes | yes | yes | yes | from behind, one flat painting with a shadow and a reflection; the only person without a body |
@@ -35,11 +35,11 @@ Nearest thing at 0.95 m, people at 2.4 m, far things at 60 m; the largest shift 
 
 | Shot | 1440 x 900: near / people / far | 390 x 844: near / people / far |
 |---|---|---|
-| The arrival (4 s) | 382 / 211 / 126 | 294 / 146 / 73 |
+| The arrival (4 s) | 382 / 211 / 126 | 234 / 122 / 72 |
 | The girl drawing (5.8 s) | 18 / 10 / 5 | 5 / 3 / 1 |
 | Her wait (8.6 s) | 26 / 14 / 7 | 7 / 4 / 2 |
 | The departure (5 s) | 233 / 265 / 305 | 66 / 58 / 87 |
 | His conversation (8.6 s) | 44 / 21 / 7 | 15 / 7 / 2 |
 | 2026 (4.4 s) | 13 / 7 / 3 | 4 / 2 / 1 |
 
-Asked for over 8 s: near about 4 % of the width, people 1.5 %, far 0.5 %. On 1440 that is 58 / 22 / 7. **His conversation has it for people and far, and 3 % for near; her wait has half for near, two thirds for people**, because a bigger drift slid the flower's calm background away from under it. In the departure the far things move most, because the view turns after the tram. Glass and marks never move; in the wait her pointing finger stays still too. Reduced motion: no drift. (The phone's departure was measured before the view was made to follow the conductor.)
+Asked for over 8 s: near about 4 % of the width, people 1.5 %, far 0.5 %. On 1440 that is 58 / 22 / 7. **His conversation has it for people and far, and 3 % for near; her wait has half for near, two thirds for people**, because a bigger drift slid the flower's calm background away from under it. In the departure the far things move most, because the view turns after the tram. Glass and marks never move; in the wait her pointing finger stays still too. Reduced motion: no drift. On a phone the drift in the still shots is only a few pixels.

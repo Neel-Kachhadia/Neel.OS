@@ -1,6 +1,32 @@
 # PROGRESS
 
-## Checkpoint, 25 Dec 2026: "The Third Witness", a new opening to test (branch `film-second`; done, stopped here; not merged)
+## Checkpoint, 25 Dec 2026, evening: petal test, round 2 (branch `film-second`; done, stopped here; not merged)
+`/lab/third-witness/petal`: a flower drawn with a finger, and depth in everything. Story and lines unchanged. **Next step is Neel's: look, then five strangers (art/third-witness/PETAL-TEST.md).** What GPT and Gemini said, word for word, and what changed: PETAL-VIEWERS.md. Every object with its six depth points, and movement in pixels: DEPTH-LIST.md. Pictures: IMAGES.md, 72 to 80 (9 finished of 22 allowed, 13 tries of 39; GPT 9, Gemini 4).
+
+**On this PC only,** `art/third-witness/raw/petal2/`: `rec-draws.mp4` (1280x800, 62 s), `rec-phone.mp4` (390x844), `rec-nothing.mp4` (nobody touches it, 87 s), story time on every frame; `OLD-NEW-desktop.jpg` and `OLD-NEW-phone.jpg` (12 moments, old above new). Watched as stills, 1.2 to 5 a second, not by eye at normal speed.
+
+**Checks:** flower check passed by both viewers on both sizes (round 14; Gemini's phone still is from round 13, with dots). Depth check passed (round 16). 60 frames a second in the measured beats at 1440x900 and 390x844, slowest frame 17 ms, this laptop, no window; not a real phone. "She was real." to the wipe: 11.0 s. The conductor's whole head is clear for about 1 s, 8.5 to 18 % of the height (phone to 11 %).
+**Tests,** production build: build passes; no test failed. `witness-petal` 14 of 14 on the final version; `witness-film` and `witness` passed earlier in this round (37 passed). Site-wide checks: copy, figures, seo, sources, startup-images, no-js, plain, credits 22 of 22 on each size; budget, site and film 22 of 22 on desktop. **The whole suite did not finish:** it was stopped for low memory at about 43 of 301 in each half, none failed (another program was unpacking something large). The specs after `cast-fr` have not run this round, except those named here; this round changes only the petal page's own files. CI is paused: not run.
+
+**Stand-ins and additions, for Neel to approve**
+1. She begins the fifth petal with one short line and dashes the rest of its edge. Without them both viewers tapped the middle.
+2. She presses the ticket on with her fingertip, not her wrist: the wrist hid her face and the visitor's petal.
+3. Our own window is now painted wood with a sill (it was a dark edge): viewers took our glass for the tram's.
+4. The drift in her wait is about half of what was asked (18 / 10 / 5 px while she draws, 26 / 14 / 7 px in the wait, at 1440); more slides the calm dark area away from behind the flower. On a phone it is a few pixels.
+
+**Weak, worst first** (story time)
+1. 24 to 46: both viewers, on stills, take the flower for something laid over the film once the tram has gone. It is on our glass on purpose; five strangers will tell.
+2. 8 to 14, 35 to 46: long held poses; both call it static. If nobody wipes, he stands almost still for up to 30 s (a "Wipe the glass" button comes after 12).
+3. 23.1 to 25: he runs past as one flat painting seen from behind, the only person without a body; the flower lies over him.
+4. Phone, 14 to 23 and 27 to 46: the visitor's petal is mostly plain blue, because the 2026 street has only sky there.
+5. 46 to 54: umbrellas and cars of 2026 are flat cards. 0 to 27: the tram's long side is one plane with painted plaques.
+6. 23 to 24.6, desktop: a straight seam between two right-hand houses. 29 to 46: soft, blurred stones in the middle distance.
+7. 7 to 20: her edge still looks slightly cut out; the red window post tints the edge of the fog. 22.5, phone: the ticket slides across the conductor's raised hand.
+8. Still version on a phone: the text covers her chin (picture 2) and his ticket (picture 7).
+
+**Waiting for Neel:** the four points above; five strangers. (Gemini takes a video only after an agreement about rights that only Neel can accept, so both viewers saw stills.)
+
+## Checkpoint, 25 Dec 2026: "The Third Witness", a new opening to test, round 1 (branch `film-second`; replaced by round 2 above)
 `/lab/third-witness/petal`: a rough, playable first minute. The visitor draws the fifth petal. Not on the main site, not linked, not for search engines. The painted film at `/lab/third-witness/film` plays as before. Story: STORY.md (locked version). Lines: COPY_REVIEW.md, all [DRAFT]. Pictures and choices: art/third-witness/IMAGES.md. **Next step is Neel's: five strangers, with art/third-witness/PETAL-TEST.md.** What GPT and Gemini saw: PETAL-VIEWERS.md.
 
 **Recordings, on this PC only,** `art/third-witness/raw/petal/`: `draws.mp4`, `nothing.mp4`, `phone.mp4` (390x844), story time on every frame. The conductor (Neel, 1958) is there from 22.3 to 24.3 s, rings at 22.4 and 22.7, looks at us 23.05 to 24.3 s.
