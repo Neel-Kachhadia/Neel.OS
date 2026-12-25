@@ -58,3 +58,35 @@ None of them is on the site or in the film yet: rough cut 2 uses only sketches a
 | 38 | knock-a.png | [knock.txt](prompts/knock.txt) | the same two | his knocking hand |
 | 39 | two-hands-a.png | [two-hands.txt](prompts/two-hands.txt) | near-58-flat-a; near-26-worried-a | the two hands on the glass |
 | 40 | place-26-mumbai-a.png | [place-26-mumbai.txt](prompts/place-26-mumbai.txt) | place-26-shock-a; place-58-a | the street, 2026, as Mumbai. The shop boards are blank: invented names come from code |
+
+## Fourth round, 25 Dec 2026: the painted film (24 pictures of the 30 allowed, each the first try)
+`scripts/witness/film-kit.py` cuts them out, presses all of them the same way and packs them into `public/lab/witness/`. The `guide-` pictures are our own: plain figures posed by recorded movement (`scripts/witness/move-ref.mjs`; art/film-second/MOTION.md).
+
+| # | File | Prompt | References, in order | For |
+|---|---|---|---|---|
+| 41 | girl-reach-a.png | [girl-reach.txt](prompts/girl-reach.txt) | near-58-flat-a; girl-sheet-a | the girl, bored, glad, and reaching out of the open window to draw |
+| 42 | tram-bays-a.png | [tram-bays.txt](prompts/tram-bays.txt) | near-58-flat-a; tram-window-a | the side of the tram, window by window |
+| 43 | tram-cut-a.png | [tram-cut.txt](prompts/tram-cut.txt) | near-58-flat-a; tram-side-b; tram-window-a | the tram sliced open by rain |
+| 44 | run-back-a.png | [run-back.txt](prompts/run-back.txt) | guide-run-back; near-58-flat-a | he runs away from us, scene 1 |
+| 45 | passengers-a.png | [passengers.txt](prompts/passengers.txt) | near-58-flat-a; tram-window-a | the sleeping clerk, the woman with vegetables, the man with a newspaper, the student and others |
+| 46 | tram-inside-a.png | [tram-inside.txt](prompts/tram-inside.txt) | near-58-flat-a; tram-window-a | the lit inside: benches, straps, lamps |
+| 47 | tram-end-a.png | [tram-end.txt](prompts/tram-end.txt) | near-58-flat-a; tram-footboard-a; tram-window-a | the end of the tram, with its platform |
+| 48 | turn-a.png | [turn.txt](prompts/turn.txt) | guide-turn; near-58-flat-a; near-26-worried-a | both men turning round |
+| 49 | run-1-a.png | [run-1.txt](prompts/run-1.txt) | guide-run-1; walk-58-big-0-a | the catch: run |
+| 50 | run-2-a.png | [run-2.txt](prompts/run-2.txt) | guide-run-2; walk-58-big-0-a | the catch: slip |
+| 51 | run-3-a.png | [run-3.txt](prompts/run-3.txt) | guide-run-3; walk-58-big-0-a | the catch: up again |
+| 52 | run-4-a.png | [run-4.txt](prompts/run-4.txt) | guide-run-4; walk-58-big-0-a | the catch: jump and pole |
+| 53 | back-58-a.png | [back-58.txt](prompts/back-58.txt) | guide-back; walk-58-big-0-a | the man of 1958 from behind, walking |
+| 54 | back-26-a.png | [back-26.txt](prompts/back-26.txt) | guide-back; near-26-worried-a | the man of 2026 from behind, walking |
+| 55 | men-low-a.png | [men-low.txt](prompts/men-low.txt) | walk-58-big-0-a; near-26-worried-a | the man of 2026 kneeling; the man of 1958 sitting by the rails |
+| 56 | heads-2-a.png | [heads-2.txt](prompts/heads-2.txt) | heads2-ref | six more faces: joy, surprise, a small smile, the real grin |
+| 57 | backs-close-a.png | [backs-close.txt](prompts/backs-close.txt) | walk-58-big-0-a; near-26-worried-a | over his shoulder, for the passing windows |
+| 58 | hands-2-a.png | [hands-2.txt](prompts/hands-2.txt) | walk-58-big-0-a; near-26-worried-a; two-hands-a | hands: slip, glasses, the offered hand |
+| 59 | signalman-b.png | [signalman.txt](prompts/signalman.txt) | walk-58-big-0-a | the signalman, repainted with the proportions of the two men |
+| 60 | officer-b.png | [officer.txt](prompts/officer.txt) | walk-58-big-0-a | the traffic officer, the same; no badge |
+| 61 | signals-a.png | [signals.txt](prompts/signals.txt) | near-58-flat-a | the signals of both years |
+| 62 | side-58-a.png | [side-58.txt](prompts/side-58.txt) | near-58-flat-a; place-58-a | the side street, 1958 |
+| 63 | side-26-a.png | [side-26.txt](prompts/side-26.txt) | side-58-a; place-26-mumbai-a | the same house, 2026 |
+| 64 | footboard-a.png | [footboard.txt](prompts/footboard.txt) | near-58-flat-a | he stands on the footboard, close |
+
+No new picture: `place-26-mumbai-g.png` is number 40 laid exactly over 1958 by code. `door-w.webp` and `door-t.webp`, behind the opening door, are our own site without its words (`scripts/witness/door.mjs`). The drop on the man's cheek was painted out by code (`film-kit.py dry`).

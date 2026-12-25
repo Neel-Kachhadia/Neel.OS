@@ -42,9 +42,9 @@ test('nobody helps: at least eight seconds and one hint, he waits, the half tram
 test('the board: his name whole, then what he does; the ledger is under nothing; at every size', async ({ page }) => {
   await open(page); await page.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<style>.twf *{animation:none!important;transition:none!important}</style>'); }); const sizes = [[320, 568], [360, 640], [390, 844], [430, 932], [600, 960], [768, 1024], [844, 390], [1024, 768], [1280, 600], [1280, 720], [1440, 900], [1920, 1080], [2560, 1080]] as const;
   const look = () => page.evaluate(() => { const r = (q: string) => { const b = document.querySelector(q)!.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; }, inside = (a: ReturnType<typeof r>, o: ReturnType<typeof r>) => a.l >= o.l - 0.5 && a.r <= o.r + 0.5 && a.t >= o.t - 0.5 && a.b <= o.b + 0.5, win = { l: 0, r: innerWidth, t: 0, b: innerHeight }; const range = (q: string) => { const g = document.createRange(); g.selectNodeContents(document.querySelector(q)!); const b = g.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-    const book = document.querySelector('.twf-page') ? r('.twf-page') : null, tools = r('.twf-tools'); return { name: inside(range('.twf-name span'), r('.twf-board')), role: inside(range('.twf-role'), r('.twf-board')), board: inside(r('.twf-board'), win), under: range('.twf-role').t >= range('.twf-name span').b - 12, page: !book || (inside(book, win) && (book.b <= tools.t || book.r <= tools.l)), said: !book || range('.twf-count').r <= r('.twf-page ol').l + 1 }; });
+    const book = document.querySelector('.twf-page') ? r('.twf-page') : null, tools = r('.twf-tools'); return { name: inside(range('.twf-name span'), r('.twf-board')), role: inside(range('.twf-role'), r('.twf-board')), board: inside(r('.twf-board'), win), under: r('.twf-role').t >= r('.twf-name').b - 1, page: !book || (inside(book, win) && (book.b <= tools.t || book.r <= tools.l)), said: !book || range('.twf-count').r <= r('.twf-page ol').l + 1 }; });
   await until(page, 131); for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); await run(page, 0.05); const q = await look(); expect(q.page, `ledger ${width}x${height}`).toBe(true); expect(q.said, `its words ${width}x${height}`).toBe(true); }
-  await until(page, 135); for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); await run(page, 0.02); const q = await look(); expect(q, `board ${width}x${height}`).toMatchObject({ name: true, role: true, board: true, under: true }); }
+  await until(page, 142.2); for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); await run(page, 0.02); const q = await look(); expect(q, `board ${width}x${height}`).toMatchObject({ name: true, role: true, board: true, under: true }); }
 });
 
 test('the message is 68 years old on the phone; sound is off until it is asked for', async ({ page }) => {
@@ -56,7 +56,7 @@ test('Skip opens the site at once, with no tram', async ({ page }) => {
 });
 
 test('reduced motion: the same story in still pictures', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/lab/third-witness/film'); for (const n of ['Go on', 'Tap the glass', 'Wipe the flower away', 'Go on', 'Go on', 'Carry the slip across', 'Press the glass', 'Open the site']) { await expect(page.locator('.twf-still img')).toHaveJSProperty('complete', true); await page.getByRole('button', { name: n, exact: true }).click(); }
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/lab/third-witness/film'); for (const n of ['Go on', 'Tap the glass', 'Wipe the flower away', 'Go on', 'Go on', 'Carry the slip across', 'Press the glass', 'Go on', 'Go on', 'Open the site']) { await expect(page.locator('.twf-still img')).toHaveJSProperty('complete', true); await page.getByRole('button', { name: n, exact: true }).click(); }
   await expect(page.locator('.twf')).toHaveAttribute('data-phase', 'site');
 });
 

@@ -197,7 +197,7 @@ export class Film {
     const z = ph ? 1.95 : 1.15, B = Pt.BAY, shake = 0.004 * Math.sin(t * 41) + 0.006 * Math.sin(t * 6.1), roll = (s - 95.6) * (B / 3.1), side = (A ? 1 : -1) * (ph ? 0.06 : 0.09), sees = dir * (((roll + B * 40) % B)) + side, near = Pt.part(K, 'bc', A ? (up > 0.5 ? 1 : 0) : s > 103.6 && s < 104.05 ? 3 : 2, 690), h = Pt.part(K, 'h2', 1, 1950);
     // his hand comes up to his glasses, beyond the tram's wall
     if (A && too > 0.01) F.mid = undefined;
-    F.front = (to, old) => { if (old === A) return; if (A && too > 0.01) st.lay(to, 'h2', f.x - 0.014 + h.w * 0.33, f.z - 0.08, h.w, h.h, 1, false, 1.632 - h.h - 0.35 * (1 - too), false, 0, h.uv);
+    F.front = (to, old) => { if (old === A) return; if (A && too > 0.01) st.lay(to, 'h2', f.x + 0.026 + h.w * 0.33, f.z - 0.08, h.w, h.h, 1, false, 1.668 - h.h - 0.35 * (1 - too), false, 0, h.uv);
       for (let i = -3; i <= 3; i++) st.lay(to, 'tb', sees + i * B, z, B * 1.004, 2.61, 1, false, 0.02 + shake, false, 0, [(((i % 4) + 4) % 4) / 4, 0, 0.25, 1]);
       st.lay(to, 'bc', (A ? -1 : 1) * (ph ? 0.29 : 0.37) + near.off * 0.4, ph ? 1.27 : 1.0, near.w, near.h, 1, false, (ph ? 1.88 : 1.87) - near.h + 0.004 * Math.sin(t * 1.7), false, A ? (s < 97.15 ? lead : 0) : lead, near.uv); };
   }
@@ -232,7 +232,7 @@ export class Film {
   }
   /** nobody helped: he sits down by the rails with his lantern and waits */
   private sits(F: Frame, alone: number) {
-    const ph = this.phone, t = this.t, q = Pt.part(this.K, 'lo', 2, 590), z = ph ? 6.2 : 5; F.fade = S(5.4, 6.8, alone) * 0.95; F.men = [false, false]; F.glass = 1; F.seam = undefined; F.crack = 0; F.mist = 0;
-    F.mid = (to, old) => { if (old) this.stage.lay(to, 'lo', (ph ? -0.1 : -0.9) + q.off, z, q.w, q.h * (1 + 0.004 * Math.sin(t * 1.5)), 1, false, 0, true, 0, q.uv); };
+    const ph = this.phone, t = this.t, q = Pt.part(this.K, 'lo', 2, 590), z = ph ? 6.2 : 6.6; F.fade = S(5.4, 6.8, alone) * 0.95; F.men = [false, false]; F.glass = 1; F.seam = undefined; F.crack = 0; F.mist = 0;
+    F.mid = (to, old) => { if (old) this.stage.lay(to, 'lo', (ph ? -0.1 : -1.3) + q.off, z, q.w, q.h * (1 + 0.004 * Math.sin(t * 1.5)), 1, false, 0, true, 0, q.uv); };
   }
 }

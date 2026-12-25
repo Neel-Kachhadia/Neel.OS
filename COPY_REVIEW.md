@@ -474,7 +474,7 @@ The six ledger lines are verbatim from content/evidence.json; scripts/film-art.p
 | still picture 2026 | The same street in Mumbai, 2026: a young man in a hoodie with a laptop bag stands on the same spot, with the same face. |
 | no JavaScript | A test for a new story: a wet window with Bombay, 1958, on it, and Mumbai, 2026, where the rain is wiped away. It needs JavaScript. |
 
-## "The Third Witness", the rough cut (/lab/third-witness/film; lib/witness/film/script.ts, components/ThirdWitnessFilm.tsx), all [DRAFT]
+## "The Third Witness", the film (/lab/third-witness/film; lib/witness/film/script.ts, components/ThirdWitnessFilm.tsx), all [DRAFT]
 The lines are Neel's, from his brief, but for the ones marked *.
 | Who | Text |
 |---|---|
@@ -489,6 +489,7 @@ The lines are Neel's, from his brief, but for the ones marked *.
 | traffic officer, 2026 | I can’t clear the line till it comes. |
 | 1958 | You can see them both. |
 | the slip, and the phone | TRAM WAITING. CLEAR THE LINE? |
+| small, under the message on the phone | 68 years ago |
 | 1958 | Take it across. |
 | 1958 | Now. |
 | 1958 | You look familiar. |
@@ -503,5 +504,5 @@ The lines are Neel's, from his brief, but for the ones marked *.
 | ledger | The last tram, 1958 * · Witnesses: 3 · 1958 · 2026 · you * |
 | board and line | Neel Kachhadia · Backend engineer · Two worlds that couldn’t see each other. Someone had to carry the message. |
 | the hanging tram (label) * | Half a tram still hangs over the street, and he is waiting. Go back and help. |
-| buttons * | Pause · Play · Skip · Watch the film; in the still version: Go on · Tap the glass · Wipe the flower away · Carry the slip across · Press the glass · Open the site |
-| still version * | the eight captions and descriptions in `STILLS`, components/ThirdWitnessFilm.tsx |
+| buttons * | Sound: off · Sound: on · Pause · Play · Skip · Watch the film; in the still version: Go on · Tap the glass · Wipe the flower away · Carry the slip across · Press the glass · Open the site |
+| still version * | the ten captions and descriptions in `STILLS`, components/ThirdWitnessFilm.tsx |

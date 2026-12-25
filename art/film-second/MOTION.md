@@ -16,6 +16,11 @@ Nothing from Mixamo, Bandai Namco, LaFAN1, films or videos.
 | A slower, curious walk (packed, not placed yet) | CMU 91_18 | |
 | Run, slip, save, 69.9 to 75 s | CMU 127_03, 127_08 (four strides), 90_17, 104_13 | joined; turned left for right, so he skids in to the cart |
 
+## In "The Third Witness"
+| Where | Clips | Used as |
+|---|---|---|
+| His run, slip and catch | the "slip" above: CMU 127_03, 127_08, 90_17, 104_13, from 2.0 to 4.8 s | guides for the paintings run-1 to run-4 and run-back (12 drawings a second); his arms in the last drawings, on the pole, are posed by hand |
+
 ## The choices for every move (all moving: `mockups/film/moves.html`)
 | Move | Pick | Also shown |
 |---|---|---|
