@@ -1,5 +1,18 @@
 # PROGRESS
 
+## Checkpoint, 25 Dec 2026: "The Third Witness", rough cut 2, and the painted cast (branch `film-second`; STOP for Neel's review; not merged)
+Neel's changes of 25 Dec, both parts. Scenes and lines: STORY.md, COPY_REVIEW.md. Pictures: `art/third-witness/IMAGES.md`, third round.
+
+| | Where | |
+|---|---|---|
+| Part 1, rough cut 2 | `/lab/third-witness/film` | video 2:23, `art/third-witness/raw/rough-cut-2.mp4` (not in git) |
+| Part 2, the cast and the tram | `art/third-witness/raw/cast-sheet.jpg` (not in git) | 14 pictures of 14; not in the film yet |
+
+**Measured on this laptop** (no window, 60 Hz, 390 by 844, processor slowed 4 times; not a real phone; before the last change, which only moves things on a phone): first moving picture 0.81 s (middle of 3, slow 4G; worst 0.85), the painted street 6.95 s, every picture 14.3 s. Frames a second: 60 in scene 5 ("carry", "green") and in all other places but two, 58 (the girl) and 52 (scene 7, one hitch of 0.35 s as the tram stops). `scripts/witness/first.mjs`, `film.mjs rate`.
+**Checks:** build passes; `witness-film.spec.ts` 14 passed (one test had to learn the year over his words; it was run again alone), `witness.spec.ts` 19 passed and 1 skipped by design. CI paused: not run. No fresh viewer this round.
+**Weakest:** the catch (he glides: there are no running drawings), the kneeling man of 2026 (a sketch next to a painting), the tram's passing windows (the two mirrors go by fast).
+**Pictures still to do for the full film: about 20** (an estimate): his run, catch and stand on the footboard 4; the 2026 man kneeling and looking up 2; both men from behind 2; faces of both years 2; he turns round 1; he takes the slip and presses it 1; the offered hand 1; passengers 1; the tram's back and its cut inside 2; the side street in both years 2; road and rails 1; signals 1. Also by code: shop names on the Mumbai street, and laying that street exactly over 1958.
+
 ## Checkpoint, 24 Dec 2026, late: "The Third Witness" is the film; its first test fixed, and a rough cut of the whole film (branch `film-second`; STOP for Neel's review; not merged)
 "10:31" is stopped and kept. The story, the dates of Bombay's trams and which scenes need 3D: STORY.md. Every line: COPY_REVIEW.md. Neither page is linked, in the sitemap or for search engines.
 
