@@ -474,6 +474,28 @@ The six ledger lines are verbatim from content/evidence.json; scripts/film-art.p
 | still picture 2026 | The same street in Mumbai, 2026: a young man in a hoodie with a laptop bag stands on the same spot, with the same face. |
 | no JavaScript | A test for a new story: a wet window with Bombay, 1958, on it, and Mumbai, 2026, where the rain is wiped away. It needs JavaScript. |
 
+## "The Third Witness", the new opening (/lab/third-witness/petal; lib/witness/petal/script.ts, components/ThirdWitnessPetal.tsx), all [DRAFT]
+The spoken lines are Neel's, from his brief; the ones marked * are ours. "The man of 1958" is now "The investigator".
+| Who | Text |
+|---|---|
+| card | Bombay, 1958. The last tram of the night. |
+| The investigator | She was real. |
+| The investigator | You drew that? |
+| The investigator, if she drew it | You saw her draw that? |
+| The investigator | Then you remember her too. |
+| 2026 | I can hear a tram. There are no trams here. |
+| hint * | Wipe the glass / Wipe the glass with your finger / Press Space to wipe the glass |
+| on both tickets * | 19580831 (an invented serial number); on the paper 1 ANNA, on the phone VALID |
+| the end | Again |
+| buttons * | Sound: off / on · Pause / Play · Skip |
+| the glass (label) * | Your window, wet with rain. Press Space to draw on the glass, and to wipe it. |
+| spoken, she waits * | A girl leans out of the tram and has drawn four petals on your glass. There is room for a fifth. She looks at you. Press Space to draw it. |
+| spoken, after * | You drew the fifth petal. Through it you see the same street in 2026. She grins. / She draws the fifth petal herself, and grins. |
+| spoken before a line * | The man at your window: / Mumbai, 2026. A young man kneels and listens to the road: |
+| still version, 11 pictures * | the texts in `STILLS` (components/ThirdWitnessPetal.tsx); buttons Draw the fifth petal · Wait · Wipe the glass · Go on |
+| no WebGL * | This test needs WebGL. The film is told in pictures here. |
+| `?notes` only, for the test of five * | First touch: N seconds after she began to wait. / They did not touch the glass. / First touch: before she had asked. |
+
 ## "The Third Witness", the film (/lab/third-witness/film; lib/witness/film/script.ts, components/ThirdWitnessFilm.tsx), all [DRAFT]
 The lines are Neel's, from his brief, but for the ones marked *.
 | Who | Text |

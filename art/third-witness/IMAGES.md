@@ -90,3 +90,40 @@ None of them is on the site or in the film yet: rough cut 2 uses only sketches a
 | 64 | footboard-a.png | [footboard.txt](prompts/footboard.txt) | near-58-flat-a | he stands on the footboard, close |
 
 No new picture: `place-26-mumbai-g.png` is number 40 laid exactly over 1958 by code. `door-w.webp` and `door-t.webp`, behind the opening door, are our own site without its words (`scripts/witness/door.mjs`). The drop on the man's cheek was painted out by code (`film-kit.py dry`).
+
+## The new opening (`/lab/third-witness/petal`), 25 Dec 2026
+Tools: GPT Images through the Codex CLI (Neel's ChatGPT Plus plan) and the Gemini web app (Neel's own Pro plan, in his browser; Neel allowed it the same day). Nothing bought. Only our own paintings were attached; no photo. Raw pictures: `raw/sheets/` and `raw/film-*.png`, not in git.
+
+**Reference sheets** (not in the film; asked of both tools separately; at most 2 tries a sheet a tool)
+
+| Sheet | GPT | Gemini | Chosen | Why | Rejected, and why |
+|---|---|---|---|---|---|
+| The girl, six feelings ([prompt](prompts/sheet-girl.txt)) | girl-gpt-1 | girl-gemini-1 | **girl-gpt-1** | the same narrow face, ribbons, dress and bangles on the same wrist; true three-quarter turns; right hands | girl-gemini-1: drawings 3 and 6 are flat front views, the face is rounder, the style softer; it carries Gemini's mark, so it is a reference only |
+| The petal, four states ([1](prompts/sheet-petal.txt), [2](prompts/sheet-petal-2.txt)) | petal-gpt-1, petal-gpt-2 | petal-gemini-1 | **petal-gpt-2** | soft beaded edge, no outline, the gap is plain, the 2026 petal is different at a glance. Its one fault: the ticket's change is drawn like a torn edge; the code follows the petal's edge instead | petal-gpt-1: a dark ring reads as an outline. petal-gemini-1: raised heart shapes with outlines, 2026 outside the fifth petal too, a glow, a mark |
+| The investigator's face ([prompt](prompts/sheet-investigator.txt)) | man-gpt-1 | man-gemini-1 | **man-gpt-1** | one face in all eight drawings; light and wet paint match the film | man-gemini-1: a good face, but flatter and plainer painting; a mark |
+
+**Blind cross-check of the two girl sheets.** Both tools called both sheets the same child, read the feelings rightly, and said the flower was drawn with a finger. They disagree about the better one: GPT says the GPT sheet "keeps the child's distinctive face better"; Gemini prefers its own sheet, for the loose end of the ticket ribbon, and says the GPT sheet lacks the bangles in drawing 5 (it does not: they are there). Decision: GPT's sheet; the loose end was added to every film picture.
+**"Which of these are the same person?"** (the investigator, the conductor, the man of 2026, numbered, no story). GPT: "1 and 3 appear to be the same person. I'm fairly sure ... while 2 looks older and has a mustache." Gemini: "1 and 3 are very likely the same person, and I am very sure of this ... 2 is clearly a different person." 1 is the man of 2026, 3 the conductor, 2 the investigator: right, both times.
+
+**Film pictures: 7, each the first try** (all by GPT Images; `scripts/witness/paint.mjs`; cut and packed by `scripts/witness/petal-kit.py` into `public/lab/witness/petal/`, 1.3 MB)
+
+| # | File | Prompt | References | Where |
+|---|---|---|---|---|
+| 65 | film-girl-draw-1.png | [film-girl-draw.txt](prompts/film-girl-draw.txt) | girl-gpt-1 and our paintings of her | she draws; her arm is a separate layer |
+| 66 | film-girl-waits-1.png | [film-girl-waits.txt](prompts/film-girl-waits.txt) | the same | she waits; finger raised |
+| 67 | film-girl-feels-1.png | [film-girl-feels.txt](prompts/film-girl-feels.txt) | the same | unimpressed; the grin |
+| 68 | film-man-asks-1.png | [film-man-asks.txt](prompts/film-man-asks.txt) | man-gpt-1; near-58-flat-a with the face taken out | "You drew that?" |
+| 69 | film-man-ticket-1.png | [film-man-ticket.txt](prompts/film-man-ticket.txt) | the same | with the ticket; looking at the petal |
+| 70 | film-man-soft-1.png | [film-man-soft.txt](prompts/film-man-soft.txt) | the same | "Then you remember her too." |
+| 71 | film-conductor-1.png | [film-conductor.txt](prompts/film-conductor.txt) | our paintings of the man of 2026 | the conductor, 1958 |
+
+His turn and his walk are the old paintings with the new head laid on by code (`petal-kit.py`), no new picture. Running away, from behind, is unchanged. The petals, the fog, both tickets and the ticket in his hand are drawn in code.
+
+**Where only a new painted angle would cure the flatness** (not painted; for Neel to decide)
+1. The investigator turning his head: front, a third, two thirds, side. Now one painting dissolves into the next (40.3, 41.7, 50.2 s).
+2. His hand lowering the ticket. Now it is gone when his head comes up (40.3 s).
+3. The girl between sitting and leaning out, and between drawing and pulling back (6.9, 17.6 s).
+4. Her drawing arm in two more bends of the elbow. Now it is one arm, turned and stretched a little (8 to 14 s).
+5. The conductor turning his head towards us, seen from the angle of the leaving tram (23.0 s).
+6. The investigator bending down, from the front (32.4 s). Now he sinks out of the picture.
+7. The run seen from the side, for the one step he is short (24 to 25 s).

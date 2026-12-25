@@ -48,7 +48,7 @@ export class Marks {
   /** is this place in the gap, or near enough that nobody could mean anything else */
   near(x: number, y: number) { const f = this.flower, g = gapAt(f), d = D(g, [x, y]); if (d > f.len * 1.15) return false; /* nearer to the empty place than to any of the four */ const a = (Math.atan2(y - f.y, x - f.x) * 180) / Math.PI, off = Math.abs(((a - GAP + 540) % 360) - 180), r = Math.hypot(x - f.x, y - f.y); return r < f.len * 0.3 || off < 50 || d < f.len * 0.5; }
   /** a line that goes through the gap, whichever end it began at */
-  fifth(l: Line) { return l.pts.some((p) => this.near(p[0], p[1]) && Math.hypot(p[0] - this.flower.x, p[1] - this.flower.y) > this.flower.len * 0.22); }
+  fifth(l: Line) { const f = this.flower, ok = (x: number, y: number) => this.near(x, y) && Math.hypot(x - f.x, y - f.y) > f.len * 0.22; return l.pts.some((p, i) => { if (ok(p[0], p[1])) return true; if (!i) return false; /* a quick finger: also what lies between two points */ const a = l.pts[i - 1], n = Math.ceil(D(a, p) / (f.len * 0.12)); for (let k = 1; k < n; k++) if (ok(a[0] + ((p[0] - a[0]) * k) / n, a[1] + ((p[1] - a[1]) * k) / n)) return true; return false; }); }
   /** the visitor's lines near the gap */
   get yours() { return this.lines.filter((l) => l.who === 'you' && !l.wide && this.fifth(l)); }
 
@@ -56,7 +56,7 @@ export class Marks {
   closes(l: Line): [number, number][] | null {
     const p = l.pts, n = p.length, len = length(p), xy = (q: P[]) => q.map((v) => [v[0], v[1]] as [number, number]); if (n < 5 || len < l.w * 4) return null;
     // it crosses itself: the loop between the two times it was there
-    for (let i = 0; i < n - 4; i++) for (let j = n - 2; j > i + 3; j--) if (cross(p[i], p[i + 1], p[j], p[j + 1])) { const q = xy(p.slice(i + 1, j + 1)); if (area(q) > l.w * l.w * 1.5) return q; }
+    for (let i = 0; i < n - 4; i++) for (let j = n - 2; j > i + 3; j--) if (cross(p[i], p[i + 1], p[j], p[j + 1])) { const q = xy(p.slice(i + 1, j + 1)); q.unshift(meet(p[i], p[i + 1], p[j], p[j + 1])); if (area(q) > l.w * l.w * 1.5) return q; }
     const gap = D(p[0], p[n - 1]), wide = area(xy(p)) > l.w * l.w * 1.5; if (!wide) return null; if (gap < Math.max(l.w * 2.2, len * 0.2)) return xy(p);
     // both ends rest on the flower, as a petal's do
     const rests = (q: P) => D(q, [this.flower.x, this.flower.y]) < this.flower.len * 0.42 || this.lines.some((o) => o.who === 'she' && o.pts.some((v) => D(v, q) < l.w + o.w + 0.012)); if (gap < len * 0.5 && rests(p[0]) && rests(p[n - 1])) return xy(p);
@@ -68,4 +68,6 @@ export class Marks {
   keep() { const f = this.flower, n = (v: number) => +v.toFixed(4); return { v: 1, petal: { len: n(f.len) }, by: this.lines.some((l) => l.who === 'you' && !l.wide && this.fifth(l)) ? 'you' : 'she', lines: this.lines.filter((l) => l.who === 'you' && !l.wide).map((l) => ({ w: n(l.w / f.len), pts: l.pts.map((p) => [n((p[0] - f.x) / f.len), n((p[1] - f.y) / f.len), +p[2].toFixed(3)]) })) }; }
 }
 const cross = (a: P, b: P, c: P, d: P) => { const o = (p: P, q: P, r: P) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+/** where two crossing strokes cross */
+const meet = (a: P, b: P, c: P, d: P): [number, number] => { const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1], t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / (rx * sy - ry * sx || 1e-9); return [a[0] + rx * t, a[1] + ry * t]; };
 export const area = (p: [number, number][]) => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s / 2); };
