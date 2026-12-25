@@ -20,7 +20,7 @@ const STILLS: { to: number; text: string; does?: 'petal' | 'wipe'; also?: string
   { to: AT.wait, text: 'She has seen you. She leans out and draws four petals on your wet glass. There is room for one more. She looks at it, and then at you.', does: 'petal', also: 'Wait' },
   { to: 15.2, text: 'She grins.' },
   { to: 19.6, text: 'A paper ticket slips off her wrist and slides down your glass, across the fifth petal.' },
-  { to: 22.9, text: 'The tram leaves. A man runs after it and is one step short.' },
+  { to: 24.3, text: 'The tram leaves. A man runs after it and is one step short.' },
   { to: 26.2, text: 'A flash. For a moment half of the tram stands in 2026, cut open. Then the lamps die, the rain closes over it, and the rails are empty.' },
   { to: AT.real + 0.7, text: 'He comes to your window with her wet ticket in his hand. “She was real.”' },
   { to: AT.asks + 0.9, text: '' }, { to: AT.too + 1.2, text: '“Then you remember her too.”' },
@@ -73,7 +73,7 @@ export function ThirdWitnessPetal() {
   }, [mode, run, end]);
 
   // the still version: the story runs on unseen to the next picture, and stops there
-  const go = useCallback((i: number, does: boolean) => { const L = lab.current; if (!L) return; const p = L.petal, st = p.story, q = STILLS[i]; if (!q || (st.hold === 'wipe' && !does)) { end(); return; } L.draws = false; if (does) p.key(); let n = 0; while (st.s < q.to - 1e-3 && !st.over && n++ < 6000) { if (st.hold && q.to <= st.s) break; L.tick(1 / 30); } L.draws = true; L.tick(1e-3); if (st.over) end(); else setStill(i); }, [end]);
+  const go = useCallback((i: number, does: boolean) => { const L = lab.current; if (!L) return; const p = L.petal, st = p.story, q = STILLS[i]; if (!q || (st.hold === 'wipe' && !does)) { end(); return; } L.draws = false; if (does) p.key(); let n = 0; while (st.s < q.to - 1e-3 && !st.over && n++ < 6000) { if (st.hold && q.to <= st.s) break; L.tick(1 / 30); } if (q.does === 'petal') for (let k = 0; k < 108; k++) L.tick(1 / 30); /* on until she has shown the place and looks at us */ L.draws = true; L.tick(1e-3); if (st.over) end(); else setStill(i); }, [end]);
   useEffect(() => { if (mode === 'still' && ready && !over) go(0, false); }, [mode, ready, run, go, over]);
   const again = () => { setOver(false); setLine(null); setTalks(false); setHint(null); setStill(0); setNotes(null); setPaused(false); setReady(false); setBy('she'); setRun((v) => v + 1); requestAnimationFrame(() => pane.current?.focus({ preventScroll: true })); }, q = STILLS[still];
   return (
