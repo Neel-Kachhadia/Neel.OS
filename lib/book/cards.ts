@@ -15,7 +15,7 @@ const windows = (x: number, y: number, nx: number, ny: number, dx: number, dy: n
 
 /** Flora Fountain: basin, two bowls, the goddess on top. A double-decker tram. Two arcades and a clock tower behind. */
 export function city(tall: boolean): Card[] {
-  const f = tall ? 0.62 : 1, fx = tall ? -0.75 : -2.9, tx = tall ? 1.35 : 3.3;
+  const f = tall ? 0.62 : 1, fx = tall ? 0.02 : -4.7 /* never under the telegram: there it looked like the stand it rests on */, tx = tall ? 1.35 : 3.3;
   const fountain = card(fx, -3.2, 2.55 * f, 0.25, [
     [INK.g4, [[[-1.25, 0], [1.25, 0], [1.1, 0.34], [-1.1, 0.34]], [[-0.45, 0.3], [0.45, 0.3], [0.24, 0.95], [-0.24, 0.95]], [[-0.8, 1.02], [0.8, 1.02], [0.4, 0.86], [-0.4, 0.86]], [[-0.18, 1], [0.18, 1], [0.13, 1.5], [-0.13, 1.5]], [[-0.46, 1.58], [0.46, 1.58], [0.22, 1.44], [-0.22, 1.44]], [[-0.17, 1.55], [0.2, 1.55], [0.12, 1.95], [0.17, 2.2], [-0.12, 2.2], [-0.1, 1.95]], disc(0.02, 2.36, 0.13), [[0.12, 2.12], [0.42, 2.38], [0.38, 2.45], [0.08, 2.22]]]],
     [INK.g2, [rect(-1.08, 0.1, 1.5, 0.12), [[-0.3, 0.36], [0.02, 0.36], [0.02, 0.86], [-0.17, 0.86]], rect(-0.66, 0.96, 0.8, 0.05), rect(-0.1, 1.6, 0.1, 0.5)]]]);

@@ -1,5 +1,22 @@
 # PROGRESS
 
+## Checkpoint, 27 Dec 2026: The Book That Wouldn't Shut, first moving test (branch `book-film`, from `film-second`; done, stopped here; not merged)
+`/lab/book`: the shut red ledger opens and a 6-second story plays in live 3D. A test of story and weight, not final art. The Third Witness and Rain Check are dropped as openings. **Next step is Neel's: look, then decide.** Every critic's words, who made which movement, and why: art/book-film/REVIEWS.md.
+
+**Clear-story check: not passed.** ChatGPT named all four points (rounds 1 and 3). Gemini missed "stuck" in all three rounds and called the page a shutter or blinds. The wire was wound differently after round 3; nobody has tested that.
+
+**Checks,** production build, this laptop: `tests/book.spec.ts` 7 of 7 (400 random visits, 42,175 presses, 326 replays: no broken rule, none stuck), its 4 browser tests again at 390x844. 59.9 frames a second at 1440x900 (worst frame 86 ms) and 60.0 at 390x844 (worst 38 ms), no window; no real phone. `/lab/book` downloads 1.09 MB in all. Homepage first load the same before and after: 186,032 bytes of JS at 1440x900, 209,525 at 390x844, CSS 12,672, HTML 32,267 (gzip). The rest of the site's tests were not run (pushed with [skip ci]).
+
+**How it is built.** `lib/book/` has no React in it: timing (every time), rules (the story), score, press (springs), stage (the picture), film. The book: `art/book-film/blender`, made with `scripts/book-model.sh`; pictures and recordings: `scripts/book-shots.mjs`; frame rate: `scripts/book-rate.mjs`. `art/book-film/storyboard.jpg` was never in the repo: built from the words.
+**On this PC only,** `art/book-film/raw/`: `book-1440x900.mp4`, `book-390x844.mp4`, `page-fall-A-B.mp4`.
+
+**Weak, worst first**
+1. "Stuck" does not read for everyone.
+2. The page's edge is dead straight, so it can pass for a shutter: it needs a bow in it.
+3. Why the pole falls is too small to see: the stamp pulls a wedge from its foot in 2 frames.
+4. Phone: the copy has almost no way to travel.
+5. The eye is so strong that it takes attention from the telegrams.
+
 ## Checkpoint, 25 Dec 2026, evening: petal test, round 2 (branch `film-second`; done, stopped here; not merged)
 `/lab/third-witness/petal`: a flower drawn with a finger, and depth in everything. Story and lines unchanged. **Next step is Neel's: look, then five strangers (art/third-witness/PETAL-TEST.md).** What GPT and Gemini said, word for word, and what changed: PETAL-VIEWERS.md. Every object with its six depth points, and movement in pixels: DEPTH-LIST.md. Pictures: IMAGES.md, 72 to 80 (9 finished of 22 allowed, 13 tries of 39; GPT 9, Gemini 4).
 

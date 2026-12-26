@@ -528,3 +528,14 @@ The lines are Neel's, from his brief, but for the ones marked *.
 | the hanging tram (label) * | Half a tram still hangs over the street, and he is waiting. Go back and help. |
 | buttons * | Sound: off · Sound: on · Pause · Play · Skip · Watch the film; in the still version: Go on · Tap the glass · Wipe the flower away · Carry the slip across · Press the glass · Open the site |
 | still version * | the ten captions and descriptions in `STILLS`, components/ThirdWitnessFilm.tsx |
+
+## The Book That Wouldn't Shut, `/lab/book` (27 Dec 2026)
+The cover's words are Neel's. Everything below is [DRAFT]. Nothing is written inside the book.
+
+| Where | Words |
+| --- | --- |
+| cover | NEEL KACHHADIA · Backend and AI Engineer · Bombay |
+| buttons * | Skip · Replay · Press the book (label only) |
+| spoken at the end * | The film has ended. One telegram was stuck, one copy was sent and counted, and the page came down. |
+| still version * | the six descriptions in `STILLS`, components/BookFilm.tsx |
+| tab and share text * | The Book That Wouldn't Shut: a test · Neel Kachhadia, Backend and AI Engineer, Bombay. A six-second test of a new opening. |

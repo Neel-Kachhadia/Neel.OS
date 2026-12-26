@@ -1,5 +1,7 @@
 # Story
 
+> **27 December 2026: the opening is being tried again, as "The Book That Wouldn't Shut" (`/lab/book`, branch `book-film`).** The Third Witness and Rain Check are dropped as openings. One rule: a page can only fall when nothing solid stands under it. A telegram sticks on its wire; one copy goes down the clear one; the first to arrive counts, the late one doesn't; the pole lies down and the page falls. Only this much is built (art/book-film/REVIEWS.md).
+
 The whole site is one movie. **The Investigator** is its hero, and the visitor is his partner. All words here are [DRAFT] (COPY_REVIEW.md).
 
 > **Neel, 24 December 2026 (art/film-second/BRIEF.md, first section) changes four things below, built in Steps 2 to 5 after he has chosen a look:** a new painted look; a morning up to 10 s longer with short subtitles, so that we know who everyone is; **three endings** that depend on whether the visitor holds (everyone saved; saved, but half paid; never held, and he pays with his own last minute and grows old); and he gets heavier with each of his five moves. Until then the table below is what plays.
