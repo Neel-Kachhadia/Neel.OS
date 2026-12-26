@@ -1,0 +1,24 @@
+/* The shut book is --bh tall on every screen; the 3D fits its lens to that same height (lib/book/stage.ts), so the picture, the words
+   and the live book lie exactly on each other. The board is 2 x 2.7 units; the words' box is the board. */
+.bkf { --bh: min(76svh, 108vw); --u: calc(var(--bh) / 2.7); position: fixed; inset: 0; overflow: hidden; background: #16353A; color: #D9C48B; touch-action: manipulation; }
+.bkf canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.bkf[data-live] canvas { opacity: 1; }
+.bkf-first { position: absolute; left: 50%; top: 50%; height: calc(var(--bh) * 1.25); aspect-ratio: 1; transform: translate(-50%, -50%); }
+.bkf[data-live] .bkf-first { visibility: hidden; }
+.bkf-words { position: absolute; left: calc(50% - var(--u)); top: calc(50% - var(--bh) / 2); width: calc(var(--u) * 2.05); height: var(--bh); margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transform-origin: 0 0; pointer-events: none; backface-visibility: hidden; font: 400 calc(var(--u) * .27)/1 var(--display); }
+.bkf-words[hidden] { display: none; }
+.bkf-words b { font-weight: 400; display: block; text-shadow: .025em .035em 0 #13231C; }
+.bkf-words span { font: 600 calc(var(--u) * .118)/1.3 var(--body); margin-top: calc(var(--u) * .2); }
+.bkf-words span + span { margin-top: calc(var(--u) * .04); }
+.bkf-press { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.bkf-press:focus-visible { outline: 3px solid #F4DFA0; outline-offset: -8px; }
+.bkf-bar { position: absolute; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+.bkf-bar button { min-width: 72px; min-height: 44px; padding: 0 16px; border: 2px solid #D9C48B; border-radius: 3px; background: #13231C; color: #D9C48B; font: 600 16px/1 var(--body); cursor: pointer; }
+.bkf-bar button:hover, .bkf-bar button:active { background: #D9C48B; color: #13231C; }
+.bkf-bar button:focus-visible { outline: 3px solid #F4DFA0; outline-offset: 3px; }
+/* the still version: the shut book, then the story in six pictures, scrolled by hand */
+.bkf[data-still] { position: relative; min-height: 100svh; overflow: visible; }
+.bkf[data-still] .bkf-shut { position: relative; height: 100svh; }
+.bkf-stills { list-style: none; margin: 0 auto; padding: 0 16px 64px; display: grid; gap: 20px; max-width: 1080px; }
+.bkf-stills img { display: block; width: 100%; height: auto; }
+.bkf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
