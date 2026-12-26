@@ -1,9 +1,14 @@
 """Cuts the book film's paintings (art/book-film/raw, kept out of git) into art/book-film/tex: eye.png (the white cut out, so the iris
-moves behind the lids), props.png (one sheet: telegram, wad, iris, token, stamp, ruler, and the counted mark, drawn here), cloth.png."""
-import math, numpy as np
+moves behind the lids), props.png (one sheet: telegram, wad, iris, token, stamp, ruler, and the counted mark, drawn here), cloth.png.
+`python scripts/book-art.py webp` instead packs the first picture and the stills that book-shots.mjs art took."""
+import math, sys, glob, os, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+if sys.argv[1:] == ['webp']:
+    for f in glob.glob('art/book-film/raw/still-*.png') + ['art/book-film/raw/first.png']:
+        im = Image.open(f).convert('RGB'); n = os.path.basename(f)[:-4]; im = im.resize((900, 900) if n == 'first' else (1080, 675) if 'wide' in n else (780, 1688), Image.LANCZOS); im.save(f'public/lab/book/{n}.webp', quality=78 if n == 'first' else 72, method=6); print(n, os.path.getsize(f'public/lab/book/{n}.webp')//1024, 'KB')
+    sys.exit()
 R, O = 'art/book-film/raw/', 'art/book-film/tex/'
-import os; os.makedirs(O, exist_ok=True)
+os.makedirs(O, exist_ok=True)
 im = Image.open(R + 'book-eye.png').convert('RGB'); a = np.asarray(im).astype(int)
 pale = (a.min(2) > 150) & (a[..., 1] > a[..., 0] - 8)            # the paper colour (and its thin shadow) and nothing of the skin
 lab = Image.fromarray((pale*255).astype('uint8')).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))

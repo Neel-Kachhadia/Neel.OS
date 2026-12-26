@@ -61,7 +61,7 @@ def box(name, x0, x1, y0, y1, z0, z1, mat, weight=None, nx=1):
 box('front', -W/2, W/2 + .05, -H/2, H/2, D/2, D/2 + .06, 'cloth', lambda t: chain('cover', NC, t), 20)
 box('back', -W/2 - .05, W/2 + .05, -H/2, H/2, -D/2 - .06, -D/2, 'cloth')
 box('spine', -W/2 - .09, -W/2, -H/2, H/2, -D/2 - .06, D/2 + .06, 'cloth')
-box('block', -W/2, W/2 - .04, -H/2 + .06, H/2 - .06, -D/2, D/2 - .012, 'paper')
+box('block', -W/2, W/2 - .04, -H/2 + .06, H/2 - .06, -D/2 + .012, D/2 - .012, 'paper')
 for i in range(6): box(f'tab{i}', W/2 - .2, W/2 + .2, H/2 - .55 - i*.36, H/2 - .27 - i*.36, D/2 - .05 - i*.05, D/2 - .035 - i*.05, f'tab{i}')
 SW, nx, nz = 26, 2, 40
 V, F, U, WT = [], [], [], []

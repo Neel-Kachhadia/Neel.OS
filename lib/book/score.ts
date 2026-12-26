@@ -15,7 +15,7 @@ export class Score {
   constructor() {
     const v = this.v, tl = (this.tl = gsap.timeline({ paused: true })), to = (at: number, d: number, o: Partial<Values>, ease = 'power2.inOut') => tl.to(v, { ...o, duration: d, ease }, at - COVER.start);
     to(COVER.push, -COVER.push, { push: 1 }, 'power2.in');
-    to(0, T.open, { open: 1 }, 'back.out(1.25)'); to(0.1, 0.5, { eye: 1 }, 'back.out(1.1)');
+    to(0, T.open * 0.72, { open: 1.035 }, 'power2.inOut'); to(T.open * 0.72, T.open * 0.28, { open: 1 }, 'sine.inOut'); to(0.02, 0.5, { eye: 1 }, 'back.out(1.1)');
     to(T.run, T.jam - T.run, { first: 1 }, 'power1.in'); to(T.run, T.jam - T.run, { lookX: -0.42, lookY: -0.12 }, 'power1.inOut');
     for (const [at, n] of [[T.strain1, 1], [T.strain2, 1.25]]) { to(at, 0.2, { strain: n }, 'power2.out'); to(at + 0.2, 0.09, { strain: -0.25 }, 'power3.in'); to(at + 0.29, 0.22, { strain: 0 }, 'back.out(2)'); }
     to(1.5, 0.07, { blink: 1 }, 'power1.in'); to(1.6, 0.12, { blink: 0 }, 'power1.out'); to(1.95, 0.35, { brow: 1 });
