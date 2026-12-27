@@ -538,4 +538,4 @@ The cover's words are Neel's. Everything below is [DRAFT]. Nothing is written in
 | buttons * | Skip · Replay · Press the book (label only) |
 | spoken at the end * | The film has ended. One telegram was stuck, one copy was sent and counted, and the page came down. |
 | still version * | the six descriptions in `STILLS`, components/BookFilm.tsx |
-| tab and share text * | The Book That Wouldn't Shut: a test · Neel Kachhadia, Backend and AI Engineer, Bombay. A six-second test of a new opening. |
+| tab and share text * | The Book That Wouldn't Shut: a test · Neel Kachhadia, Backend and AI Engineer, Bombay. A short test of a new opening. |

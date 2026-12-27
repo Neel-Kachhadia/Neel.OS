@@ -16,7 +16,7 @@ function hinge(t: number) {
     return (RAISED + load) * (1 - u * u);
   }
   if (t <= T.stampUp) return 0;
-  // The wax holds for the first part of the lift, then it goes all the way over and has done its work: nothing else moves when the pole lands.
+  // The wax holds for the first part of the lift, then the stamp goes all the way over.
   const peak = T.stampUp + 9 * F, u = phase(t, T.stampUp, peak);
   return 170 * u * u * (3 - 2 * u) - 2 * smooth(phase(t, peak, T.stampedUp));
 }
@@ -51,9 +51,11 @@ function tilt(t: number) {
   }
   if (t < T.poleDown) {
     const u = phase(t, T.tip, T.poleDown);
-    return 0.5 + 89.5 * u * u * (0.14 + 0.86 * u * u);
+    return 0.5 + 89.5 * u * u * (0.8 + 0.2 * u);
   }
-  return 90 - 3.5 * arc(phase(t, T.poleDown, T.poleDown + 3 * F));
+  // One frame flat under the blow before the head kicks back.
+  const flat = T.poleDown + F, land = flat + 2.5 * F;
+  return 90 - 3 * arc(phase(t, flat, land)) - 0.45 * arc(phase(t, land, land + 1.5 * F));
 }
 
 export const drop = (t: number): Drop => {
@@ -63,6 +65,6 @@ export const drop = (t: number): Drop => {
   const jump = 0.12 * flight + 0.007 * skip;
   const rattle = 0.55 * arc(phase(t, T.counted, T.counted + 2 * F))
     + 7 * flight - 1.35 * skip + 0.44 * arc(phase(t, clink, T.wedgeOut));
-  const sink = 0.05 * phase(t, clear, knock) ** 2 - 0.004 * arc(phase(t, knock, knock + 1.5 * F));
+  const sink = 0.06 * phase(t, clear, knock) ** 2 - 0.004 * arc(phase(t, knock, knock + 1.5 * F));
   return { stamp: hinge(t), give, out: draw(t), jump, rattle, lean: tilt(t), sink };
 };

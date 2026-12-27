@@ -15,7 +15,7 @@ export const WIDE = {
 };
 export const TALL: Place = {
   tw: 1.08, hang: 0.14, up: [[-5, 2.75, 1.6], [-0.05, 3.2, -0.98], [5, 3.3, -1.6]], knot: -1.15, start: -4.4, lo: [[-5, 3.1, -2.3], [-1.15, 2.06, 0.22], [0.6, 1.3, 1.25]],
-  pole: -0.05, desk: { at: [0.68, 0.27, 2.15], yaw: 0.24, slope: 16 }, arm: 0.5, slot: [-1.95, 1.2], token: 0.38, ruler: 1.9, eye: [1.7, 3.55, 8.6], lean: -5, iris: 2.05, peek: -0.4,
+  pole: -0.05, desk: { at: [0.68, 0.27, 2.15], yaw: 0.24, slope: 16 }, arm: 0.5, slot: [-1.95, 1.2], token: 0.38, ruler: 1.9, eye: [1.7, 3.55, 8.6], lean: -5, iris: 2.05, peek: -5,
 };
 /** On the paper, in telegram widths from its middle: the seal, where the stamp must land */
 export const SEAL = [0.292, -0.158];
