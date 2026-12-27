@@ -33,7 +33,7 @@ function pull(t: number, hard: boolean): Jam {
   const swing = hard ? 0.65 : 0.48, sail = hard ? 0.93 : 0.69, turn = from.turn - 0.22;
   const r = (t - back) / F;
   if (r < 0) {
-    const f = (t - start) / F, hold = hard ? 4.8 : 4.3, reach = (back - start) / F - hold;
+    const f = (t - start) / F, hold = hard ? 5.5 : 2, reach = (back - start) / F - hold;
     // Rock back under the clip before hauling. Only tremble at full stretch.
     const brace = pulse(f, 0, hard ? 1.15 : 0.85, 2.25);
     const drag = ease(f, 1, reach);
@@ -42,7 +42,7 @@ function pull(t: number, hard: boolean): Jam {
     return {
       x: x * drag - 0.028 * brace + 0.009 * shake,
       y: mix(from.y, y, drag) + 0.018 * brace - 0.012 * shake,
-      swing: mix(from.swing, swing, ease(f, 0.65, reach - 0.45)) - 0.085 * brace + 0.021 * shake,
+      swing: mix(from.swing, swing, ease(f, 1.75, reach + 0.75)) - 0.085 * brace + 0.021 * shake,
       sail: sail * ease(f, 1.25, reach) - 0.13 * brace + 0.045 * shake,
       tight: from.tight,
       turn: mix(from.turn, turn, drag) - 0.026 * shake,
@@ -53,7 +53,7 @@ function pull(t: number, hard: boolean): Jam {
   return {
     x: recoil(r, x, hard ? -0.165 : -0.115, 0, 0, snap, 5.6),
     y: recoil(r, y, hard ? 0.065 : 0.04, to.y, 0, snap, 6.1),
-    swing: recoil(r, swing, hard ? -0.47 : -0.34, to.swing, 0.3, snap + 0.5, 6.65),
+    swing: recoil(r, swing, hard ? -0.47 : -0.34, to.swing, 1, snap + 1.5, 7.2),
     sail: recoil(r, sail, hard ? -0.68 : -0.49, 0, 0.45, 3, 7),
     tight: mix(from.tight, to.tight, ease(r, 0.45, snap)),
     turn: recoil(r, turn, to.turn + 0.1, to.turn, 0.25, snap, 5),

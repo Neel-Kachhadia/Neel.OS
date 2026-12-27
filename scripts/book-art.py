@@ -44,7 +44,7 @@ rng = np.random.default_rng(4)
 pts = lambda r, a: [(c + (r + rng.uniform(-a, a))*math.cos(t), c + (r + rng.uniform(-a, a))*math.sin(t)) for t in np.linspace(0, 2*math.pi, 90, False)]
 d.polygon(pts(600, 7), fill=255); d.polygon(pts(480, 7), fill=0); d.line([(400, 690), (590, 880), (950, 440)], fill=255, width=150, joint='curve')
 for q in ((400, 690), (950, 440)): d.ellipse([q[0] - 75, q[1] - 75, q[0] + 75, q[1] + 75], fill=255)
-m = m.resize((322, 322), Image.LANCZOS); ink = Image.new('RGBA', (322, 322), (19, 35, 28, 0)); ink.putalpha(m); sheet.paste(ink, (694, 314)); out['mark'] = (694, 314, 322, 322)
+m = m.resize((322, 322), Image.LANCZOS); ink = Image.new('RGBA', (322, 322), (240, 236, 210, 0)); ink.putalpha(m); sheet.paste(ink, (694, 314)); out['mark'] = (694, 314, 322, 322)
 # under the soft edges and in the smaller copies of the picture the empty pixels count too: they take the colour of their neighbour
 px = np.asarray(sheet).copy(); known = px[..., 3] > 200; col = np.where(known[..., None], px[..., :3], 0).astype(float)
 for _ in range(14):

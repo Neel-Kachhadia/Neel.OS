@@ -31,7 +31,7 @@ export function BookFilm() {
       await f.ready; if (dead) { f.dispose(); return; } film.current = window.__book = f;
       on(window, 'resize', fit);
       on(cv, 'webglcontextlost', (e: Event) => { e.preventDefault(); if (!dead) { setLive(false); setRun((n) => n + 1); } });
-      f.seek(f.score.t); setLive(true); if (!q.has('hold')) f.play();
+      f.seek(f.score.t); setLive(true); /* the canvas is on screen before the clock starts */ await new Promise((r) => { const id = setTimeout(r, 200); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(id); r(0); })); }); if (!dead && !q.has('hold')) f.play();
     })().catch((e) => { console.warn('book:', e); if (!dead) setStill(true); });
     return () => { dead = true; off.forEach((g) => g()); f?.dispose(); film.current = null; delete window.__book; };
   }, [still, run]);

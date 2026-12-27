@@ -9,19 +9,16 @@ const coast = (u: number) => u * (2 - u);
 const arc = (u: number) => 4 * u * (1 - u);
 
 function hinge(t: number) {
-  const load = 4;
+  const load = 5;
   if (t < T.stampDown) return RAISED + load * smooth(phase(t, T.stampDown - 0.1, T.stampDown));
   if (t < T.counted) {
     const u = phase(t, T.stampDown, T.counted);
     return (RAISED + load) * (1 - u * u);
   }
   if (t <= T.stampUp) return 0;
-  if (t < T.stampedUp) {
-    // The wax holds for the first part of the lift.
-    const peak = T.stampUp + 5 * F, u = phase(t, T.stampUp, peak);
-    return (RAISED + 2) * u * u * u * (4 - 3 * u) - 2 * smooth(phase(t, peak, T.stampedUp));
-  }
-  return RAISED + (168 - RAISED) * coast(phase(t, T.poleDown, T.thud - 0.1));
+  // The wax holds for the first part of the lift, then it goes all the way over and has done its work: nothing else moves when the pole lands.
+  const peak = T.stampUp + 9 * F, u = phase(t, T.stampUp, peak);
+  return 170 * u * u * (3 - 2 * u) - 2 * smooth(phase(t, peak, T.stampedUp));
 }
 
 const clear = T.wedgeOut - 7 * F, knock = clear + F, land = clear + 4 * F;
@@ -31,8 +28,7 @@ function draw(t: number) {
   if (t < clear - F) {
     // The rod takes up strain between slips.
     const f = (t - T.counted) / F;
-    return 0.24 * coast(phase(f, 0, 2)) + 0.07 * coast(phase(f, 4, 6.75))
-      + 0.042 * coast(phase(f, 9.5, 11)) + 0.064 * coast(phase(f, 14, 17.5));
+    return 0.36 * coast(phase(f, 0, 2)) + 0.056 * coast(phase(f, 4, 6.75));
   }
   // Keep the release speed through the flight. Floor friction takes over on landing.
   if (t < clear) {
@@ -55,18 +51,18 @@ function tilt(t: number) {
   }
   if (t < T.poleDown) {
     const u = phase(t, T.tip, T.poleDown);
-    return 0.5 + 89.5 * u * u * (0.25 + 0.75 * u);
+    return 0.5 + 89.5 * u * u * (0.14 + 0.86 * u * u);
   }
-  return 90 - 1.05 * arc(phase(t, T.poleDown, T.poleDown + 2.5 * F));
+  return 90 - 3.5 * arc(phase(t, T.poleDown, T.poleDown + 3 * F));
 }
 
 export const drop = (t: number): Drop => {
   if (Number.isNaN(t)) t = 0;
   const give = 0.05 * (coast(phase(t, T.counted, T.counted + F)) - smooth(phase(t, T.counted + F, T.counted + 0.25)));
   const flight = arc(phase(t, clear, land)), skip = arc(phase(t, land, clink));
-  const jump = 0.065 * flight + 0.007 * skip;
+  const jump = 0.12 * flight + 0.007 * skip;
   const rattle = 0.55 * arc(phase(t, T.counted, T.counted + 2 * F))
-    + 3.2 * flight - 1.35 * skip + 0.44 * arc(phase(t, clink, T.wedgeOut));
+    + 7 * flight - 1.35 * skip + 0.44 * arc(phase(t, clink, T.wedgeOut));
   const sink = 0.05 * phase(t, clear, knock) ** 2 - 0.004 * arc(phase(t, knock, knock + 1.5 * F));
   return { stamp: hinge(t), give, out: draw(t), jump, rattle, lean: tilt(t), sink };
 };
