@@ -54,3 +54,8 @@ public/film/second/made/
 
 # The photos the Investigator is drawn from: private, never in git or on the site
 art/film-second/ref/
+
+# the book film: Neel's reference video and storyboard, and downloads as they came (reference only)
+art/book-film/camera-test.mp4
+art/book-film/storyboard.jpg
+art/book-film/book-*.png

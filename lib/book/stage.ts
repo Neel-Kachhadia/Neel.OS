@@ -1,21 +1,20 @@
-// The picture: takes the score's numbers, the two clips from the book's file and the visitor's press, and puts every card in its place.
-// It decides nothing about the story.
-import { AnimationClip, AnimationMixer, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, CatmullRomCurve3, PerspectiveCamera, PlaneGeometry, TorusGeometry, TubeGeometry, Quaternion, Scene, Shape, ShapeGeometry, Vector3, WebGLRenderer, LinearFilter, type AnimationAction, type Bone, type Object3D, type Texture } from 'three';
+// The picture: takes the score's numbers, the three hard movements (moves/), the clips from the book's file and the visitor's press, and puts
+// every card in its place. It decides nothing about the story.
+import { AnimationClip, AnimationMixer, BufferAttribute, BufferGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, Shape, ShapeGeometry, TorusGeometry, Vector3, WebGLRenderer, LinearFilter, type AnimationAction, type Bone, type Object3D, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { box, city, prop, type Card } from './cards';
+import { box, city, lined, prop, slab, stamp, type Card } from './cards';
 import { INK, LIGHT, dim, ink } from './ink';
+import { moves } from './moves';
+import type { Moves } from './moves/types';
+import { POLE, SEAL, TALL, WIDE, wireAt, type Place, type Vec } from './place';
 import type { Score } from './score';
-import { COVER } from './timing';
+import { Sheet } from './sheet';
+import { CLIP_FRAMES, COVER, F, T } from './timing';
 
 export type Quality = 'high' | 'low';
-const BASE = '/lab/book/', X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), clamp = (x: number, a = 0, b = 1) => Math.min(Math.max(x, a), b), mix = (a: number, b: number, t: number) => a + (b - a) * t, smooth = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
-/** Where things stand, for the wide picture and for the phone's upright one. pole x and the desk are the story's right, the knot its left. */
-const WIDE = { fov: 44, cam: [[0.1, 1.22, 7.6], [0.1, 1.2, 6.7]], aim: [[-0.1, 1.95, -2], [0, 1.85, -2]], follow: 0.3, back: [0.05, 0.98, 7.35], backAim: [0, 1.25, -2], knot: -1.62, start: -6.4, pole: 1.55, up: 2.95, lo: 1.78, tw: 1.5, desk: [2.72, 0.5], dw: 1.5, slot: [-2.75, 1.1], eye: [0.4, 3.8, 14], iris: 3.25, token: 0.62, ruler: 3.2 };
-const TALL: typeof WIDE = { fov: 60, cam: [[0, 1.42, 5.3], [0, 1.4, 4.5]], aim: [[0, 1.95, -2], [0, 1.85, -2]], follow: 0.1, back: [0, 1.02, 5], backAim: [0, 1.15, -2], knot: -0.5, start: -3.1, pole: 0.98, up: 2.95, lo: 1.86, tw: 1.06, desk: [0.62, 0.35], dw: 0.98, slot: [-0.68, 0.9], eye: [0.2, 4.0, 9.8], iris: 2.3, token: 0.46, ruler: 1.9 };
-type Set = typeof WIDE;
-
+const BASE = '/lab/book/', X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), D = Math.PI / 180, clamp = (x: number, a = 0, b = 1) => Math.min(Math.max(x, a), b), mix = (a: number, b: number, t: number) => a + (b - a) * t, smooth = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const curve = (p: number[][]) => { const s = new Shape(); s.moveTo(p[0][0], p[0][1]); s.lineTo(p[1][0], p[1][1]); for (let i = 2; i < p.length - 1; i++) { const a = p[i - 1], b = p[i], my = (a[1] + b[1]) / 2; s.bezierCurveTo(a[0], my, b[0], my, b[0], b[1]); } const l = p[p.length - 1]; s.lineTo(l[0], l[1]); s.closePath(); return s; };
 
 /** A wire: a flat strip through points, always facing us. */
@@ -27,7 +26,7 @@ class Wire extends Mesh<BufferGeometry, MeshBasicMaterial> {
 
 export class Stage {
   readonly camera = new PerspectiveCamera(40, 1, 0.08, 70); private r: WebGLRenderer; private outside = new Scene(); private inside = new Scene(); private mixer!: AnimationMixer; private clips: Record<string, AnimationAction> = {}; private bones: Record<string, Bone> = {}; private rest: Record<string, Quaternion> = {};
-  private set_: Set = WIDE; private tall = false; private world = new Group(); private made: Object3D[] = []; private cards: Card[] = []; private sky!: MeshBasicMaterial; /** the book's own leaves, seen from outside */ private leaf!: MeshBasicMaterial; private tex!: Record<'eye' | 'props' | 'cloth', Texture>; private o!: ReturnType<Stage['build']>; private w = 1; private h = 1; private q = new Quaternion();
+  private set_: Place = WIDE; moves: Moves = moves; private tall = false; private world = new Group(); private made: Object3D[] = []; private cards: Card[] = []; private sky!: MeshBasicMaterial; private sheet!: Sheet; /** the book's own leaves, seen from outside */ private leaf!: MeshBasicMaterial; private tex!: Record<'eye' | 'props' | 'cloth', Texture>; private o!: ReturnType<Stage['build']>; private w = 1; private h = 1; private q = new Quaternion();
   /** the shut book's height on screen, in CSS pixels, as the page's own CSS lays it out */ book = 600; readonly ready: Promise<void>;
   /** the front board's corners on screen, for the lettering that lies on it */ corners: [number, number][] = [];
   constructor(canvas: HTMLCanvasElement, public quality: Quality, file = 'book.glb') {
@@ -37,13 +36,13 @@ export class Stage {
     const ktx = new KTX2Loader().setTranscoderPath(BASE + 'basis/').setWorkerLimit(2).detectSupport(this.r), gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), size = this.quality === 'low' ? '-s' : '';
     const [g, eye, props, cloth] = await Promise.all([gl.loadAsync(BASE + file), ktx.loadAsync(`${BASE}eye${size}.ktx2`), ktx.loadAsync(`${BASE}props${size}.ktx2`), ktx.loadAsync(`${BASE}cloth${size}.ktx2`)]); ktx.dispose();
     for (const t of [eye, props, cloth]) { if (!t.mipmaps || t.mipmaps.length < 2) t.minFilter = LinearFilter; t.anisotropy = 4; } this.tex = { eye, props, cloth };
-    this.sky = ink(INK.paper, { ruled: 26, fixed: true });
+    this.sky = ink(INK.page, { ruled: 26, fixed: true });
     const tabs = [INK.brass, INK.sky, 0x175c39, INK.lit, INK.teal, INK.red], mats: Record<string, MeshBasicMaterial> = { cloth: ink(0xffffff, { map: cloth, fixed: true }), back: ink(INK.ox, { fixed: true }), paper: (this.leaf = ink(INK.cel, { fixed: true })), sheet: this.sky }; tabs.forEach((c, i) => { mats['tab' + i] = ink(c, { fixed: true }); });
-    const rig = g.scene; let sheet: Mesh | null = null;
-    rig.traverse((o) => { if ((o as Bone).isBone) { this.bones[o.name] = o as Bone; /* the loader drops the dot: cover0..4, sheet0..7 */ } const m = o as Mesh; if (!m.isMesh) return; m.frustumCulled = false; m.material = mats[/^(front|spine)$/.test(o.name) ? 'cloth' : o.name] ?? mats.paper; if (o.name === 'sheet') sheet = m; });
+    const rig = g.scene;
+    rig.traverse((o) => { if ((o as Bone).isBone) { this.bones[o.name] = o as Bone; /* the loader drops the dot: cover0..4, sheet0..7 */ } const m = o as Mesh; if (!m.isMesh) return; m.frustumCulled = false; m.material = mats[/^(front|spine)$/.test(o.name) ? 'cloth' : o.name] ?? mats.paper; });
     for (const n in this.bones) this.rest[n] = this.bones[n].quaternion.clone();
     // one file, two places: the board and its book outside; the page (the paper sky) inside. The page's mesh follows its bones wherever it hangs
-    const under = new Mesh(new PlaneGeometry(2.25, 2.78), ink(INK.ink, { fixed: true })); under.position.set(0.12, -0.12, -0.42); this.outside.add(rig, under); const s = sheet as unknown as Mesh; s.removeFromParent(); this.inside.add(s, this.world);
+    const under = new Mesh(new PlaneGeometry(2.25, 2.78), ink(INK.ink, { fixed: true })); under.position.set(0.12, -0.12, -0.42); this.outside.add(rig , under); rig.getObjectByName('sheet')?.removeFromParent(); /* the page's bones stay; its paper is laid over them in code (sheet.ts) */ this.sheet = new Sheet(this.sky); this.inside.add(this.sheet, this.world);
     this.mixer = new AnimationMixer(rig); for (const c of g.animations as AnimationClip[]) { /* each clip moves its own bones only, or the mixer would average the two */ c.tracks = c.tracks.filter((k) => /^cover/.test(k.name) === (c.name === 'Jolt')); const a = (this.clips[c.name] = this.mixer.clipAction(c)); a.play(); a.paused = true; }
     this.o = this.build(); this.resize(this.w, this.h, this.book);
     // both places are drawn once now, so that no shader or picture is made in a moving frame
@@ -51,35 +50,43 @@ export class Stage {
   }
   /** Everything inside the book that isn't the page. Built again when the picture turns from wide to upright. */
   private build() {
-    const s = this.set_, w = this.world, p = this.tex.props, add = <T extends Object3D>(o: T, to: Object3D = w): T => { to.add(o); if (to === w) this.made.push(o); return o; };
-    const plane = (pw: number, ph: number, m: MeshBasicMaterial) => new Mesh(new PlaneGeometry(pw, ph), m);
-    const floor = add(plane(26, 14.6, ink(INK.paper, { ruled: 13, faint: 0.45 }))); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 1.2);
-    // the clerk: skin beyond the gap, the white, the iris behind the lids, a lid that comes down
-    const face = add(new Group()), [ex, ey, ew] = s.eye; face.position.set(ex, ey, -10.6); const skin = ink(INK.skin, { fixed: true }); add(plane(60, 40, skin), face).position.z = -0.5;
-    add(plane(ew * 0.8, ew * 0.27, ink(INK.paper, { fixed: true })), face).position.set(-0.03 * ew, -0.089 * ew, -0.4); const iris = add(prop('iris', p, s.iris, { fixed: true }), face); iris.renderOrder = 1;
-    const lid = add(plane(ew * 0.8, ew * 0.26, ink(INK.skinDark, { fixed: true })), face), lash = add(plane(ew * 0.8, ew * 0.018, ink(INK.ink, { fixed: true })), lid); lash.position.set(0, -ew * 0.13, 0.01); lid.position.z = -0.2;
-    const eye = add(plane(ew, ew * 0.668, ink(0xffffff, { map: this.tex.eye, clear: true, fixed: true })), face); eye.renderOrder = 2;
+    const s = this.set_, w = this.world, p = this.tex.props, tw = s.tw, add = <T extends Object3D>(o: T, to: Object3D = w): T => { to.add(o); if (to === w) this.made.push(o); return o; };
+    const plane = (pw: number, ph: number, m: MeshBasicMaterial) => new Mesh(new PlaneGeometry(pw, ph), m), at = <T extends Object3D>(o: T, x: number, y: number, z: number): T => { o.position.set(x, y, z); return o; };
+    const floor = add(plane(60, 14.6, ink(INK.paper, { ruled: 13, faint: 0.45 }))); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 1.2);
+    // the clerk: skin beyond the gap, the white, the iris behind the lids, a lid that comes down. Kept darker than the telegrams: they are the brightest thing here
+    const face = add(new Group()), [ex, ey, ew] = s.eye; face.position.set(ex, ey, -10.6); add(plane(90, 40, ink(INK.skin, { fixed: true })), face).position.z = -0.5;
+    at(add(plane(ew * 0.84, ew * 0.32, ink(INK.white, { fixed: true })), face), -0.05 * ew, -0.0855 * ew, -0.4); const iris = add(prop('iris', p, s.iris, { fixed: true }), face); iris.material.color.set(0xdcdcdc); iris.renderOrder = 1;
+    const lid = add(plane(ew * 0.84, ew * 0.28, ink(INK.skinDark, { fixed: true })), face); at(add(plane(ew * 0.84, ew * 0.018, ink(INK.ink, { fixed: true })), lid), 0, -ew * 0.14, 0.01); lid.position.z = -0.2;
+    const eye = add(new Mesh(new PlaneGeometry(ew, ew * 0.668, 12, 24), ink(0xc9cedb, { map: this.tex.eye, clear: true, fixed: true })), face); eye.renderOrder = 2; const eyeRest = Float32Array.from(eye.geometry.attributes.position.array);
     // the nose, in shadow, covers the picture's left edge
-    const nose = add(new Mesh(new ShapeGeometry(curve([[-3, 0.5], [-0.455, 0.5], [-0.475, 0.2], [-0.44, 0], [-0.47, -0.2], [-0.44, -0.5], [-3, -0.5]].map(([x, y]) => [x * ew, y * ew]))), ink(INK.skinDark, { fixed: true })), face); nose.position.z = 0.02; nose.renderOrder = 3; nose.material.transparent = true;
+    const nose = add(new Mesh(new ShapeGeometry(curve([[-5, 0.5], [-0.455, 0.5], [-0.475, 0.2], [-0.44, 0], [-0.47, -0.2], [-0.44, -0.5], [-5, -0.5]].map(([x, y]) => [x * ew, y * ew]))), ink(INK.skinDark, { fixed: true })), face); nose.position.z = 0.02; nose.renderOrder = 3; nose.material.transparent = true;
     this.cards = city(this.tall); for (const c of this.cards) add(c.group);
-    // the pole: it holds the page and both wires. Its foot is caught by a brass wedge that the stamp pulls out
-    const pole = add(new Group()); pole.position.set(s.pole, 0, -1.2); const H = 4.02, grey = INK.g3, k = this.tall ? 1.25 : 1;
-    pole.add(box(0.2 * k, H, 0.16, grey, 0, H / 2), box(0.06 * k, H, 0.17, INK.g1, -0.05 * k, H / 2, 0.005), box(0.66 * k, 0.09, 0.3, INK.g4, 0, H + 0.02), box(0.95 * k, 0.1, 0.12, INK.g4, 0, s.up + 0.03, 0.08), box(0.95 * k, 0.1, 0.12, INK.g4, 0, s.lo + 0.03, 0.08), box(0.13, 0.2, 0.13, INK.lit, 0, s.up + 0.02, 0.2), box(0.13, 0.2, 0.13, INK.lit, 0, s.lo + 0.02, 0.2));
-    add(box(0.9 * k, 0.1, 0.6, INK.g4, s.pole, 0.05, -1.2)); const wedge = add(box(0.62 * k, 0.24, 0.3, INK.brass, s.pole, 0.22, -0.98)), rod = add(box(1, 0.05, 0.05, INK.brass, 0, 0.2, 0));
-    const up = add(new Wire(60, 0.026, INK.red)), lo = add(new Wire(60, 0.026, INK.red)), knot = add(new Group()); /* a tangle: loops of the wire thrown round each other and round the telegram's clip */ const kk = this.tall ? 0.85 : 1;
-    for (const [x, y, r, sq, a] of [[0.02, 0.02, 0.2, 0.55, 0.5], [-0.05, -0.02, 0.22, 0.5, -0.6], [0.1, 0.05, 0.16, 0.7, 1.7], [-0.17, -0.02, 0.17, 0.62, 1.25], [0.02, -0.06, 0.12, 0.8, 0]]) for (const [c, tube, z] of [[INK.ink, 0.047, -0.01], [INK.red, 0.031, 0.03]]) { const b = new Mesh(new TorusGeometry(r, tube, 6, 26), ink(c, { takes: 0.7 })); b.scale.set(1.15, sq * 1.15, 0.3); b.rotation.z = a; b.position.set(x, y, z); knot.add(b); }
-    knot.scale.setScalar(kk);
-    const tele = (takes: number) => { const g = new Group(), hang = new Group(), paper = prop('telegram', p, s.tw, { takes }), clip = box(0.1, 0.2, 0.05, INK.brass, 0, -0.03, 0.02); paper.position.y = -0.12 - (s.tw * 292) / 418 / 2; hang.add(paper, clip); g.add(hang); add(g); return { g, hang, paper, clip }; };
-    const copy = tele(0.25), first = tele(1), wad = prop('wad', p, s.tw * 0.62); wad.position.y = -0.12 - s.tw * 0.35; wad.visible = false; first.hang.add(wad); first.paper.renderOrder = 4; copy.paper.renderOrder = 3; wad.renderOrder = 5;
-    // the slack of the snagged wire, wound round the first telegram all one way, like thread on a spool (crossed, it read as a red X: rejected)
-    const wound = add(new Group(), first.hang); wound.position.set(0, first.paper.position.y, 0.03); const round = [[0.3, 0.17], [0.24, 0.0], [0.33, -0.17]].map(([a, y]) => { const g = new Group(); const half = s.tw * (0.5 / Math.cos(a) + 0.01), line = new CatmullRomCurve3([-1, -0.6, 0, 0.6, 1].map((k) => new Vector3(k * half, -0.07 * s.tw * (1 - k * k), 0))); for (const [c, tube, z] of [[INK.ink, 0.04, 0], [INK.red, 0.025, 0.05]]) { const b = new Mesh(new TubeGeometry(line, 16, tube * kk, 6), ink(c, { takes: 0.7 })); b.position.z = z; g.add(b); } g.rotation.z = a; g.position.y = y * s.tw; wound.add(g); return g; });
-    const mark = prop('mark', p, s.tw * 0.5, { takes: 0.25 }); mark.position.set(s.tw * 0.22, -s.tw * 0.12, 0.01); mark.renderOrder = 6; copy.paper.add(mark);
-    // the desk: a low grey block, a sloping tray, the stamp on its hinge
-    const [dx, dz] = s.desk, desk = add(new Group()); desk.position.set(dx, 0, dz); desk.add(box(s.dw * 1.35, 0.3, 0.9, INK.g4, 0, 0.15), box(s.dw * 1.45, 0.06, 1, INK.g2, 0, 0.32), box(s.dw * 1.18, 0.06, 0.1, INK.brass, 0, 0.4, 0.42));
-    const arm = add(new Group()); arm.position.set(dx + s.dw * 0.78, 0.86, dz + 0.25); const stamp = prop('stamp', p, s.dw * 0.95, { flip: true }); stamp.position.set(-s.dw * 0.42, -0.02, 0); stamp.renderOrder = 8; arm.add(stamp); const post = add(box(0.12, 0.62, 0.12, INK.g4, dx + s.dw * 0.78, 0.6, dz + 0.2));
-    const [sx, sz] = s.slot, till = add(new Group()); till.position.set(sx, 0, sz); till.add(box(s.token * 1.7, 0.44, 0.5, INK.g4, 0, 0.22), box(s.token * 1.8, 0.05, 0.56, INK.brass, 0, 0.46), box(s.token * 1.15, 0.02, 0.12, INK.ink, 0, 0.49, 0.1));
+    // the pole: it holds the page and the wires. It turns about the left edge of its foot, and its foot stands on the thin end of a brass wedge
+    const k = this.tall ? 1.1 : 1, foot = 0.33, H = POLE.h - 0.12, pole = add(new Group()), post = add(at(new Group(), foot, 0, 0), pole); const yU = s.up[1][1], yL = this.tall ? 0 : s.lo[1][1];
+    post.add(lined(box(0.2 * k, H, 0.18, INK.g3, 0, H / 2)), box(0.055 * k, H, 0.19, INK.g1, -0.05 * k, H / 2, 0.005), lined(box(0.7 * k, 0.09, 0.32, INK.g4, 0, H + 0.02)), lined(box(foot * 2, 0.12, 0.6, INK.g4, 0, 0.06)), ...[yU, yL].filter(Boolean).flatMap((y) => [box(0.8 * k, 0.09, 0.12, INK.g4, 0, y - 0.09, 0.09), lined(box(0.13, 0.2, 0.13, INK.lit, 0, y - 0.1, 0.21), 0.014)]));
+    // the desk: a sloping grey block, a lip that holds the paper, and the office stamp on its brass hinge. Everything on the slope is laid out in the slope's own frame
+    const desk = add(new Group()); desk.rotation.y = s.desk.yaw; const sl = s.desk.slope * D, half = tw * 0.44, bed = add(at(new Group(), 0, 0, 0), desk); bed.rotation.x = -(Math.PI / 2 - sl);
+    const pin = (SEAL[0] + s.arm) * tw, x0 = -tw * 0.62, x1 = pin + tw * 0.13, dep = half * Math.cos(sl), rise = half * Math.sin(sl), low = -s.desk.at[1];
+    const body = slab([[-dep, low], [dep, low], [dep, rise], [-dep, -rise]].map(([x, y]) => [x, y] as [number, number]), x1 - x0, INK.g3); body.rotation.y = Math.PI / 2; body.position.x = (x0 + x1) / 2; desk.add(lined(body));
+    bed.add(at(plane(tw * 1.1, half * 1.86, ink(INK.g2)), 0, 0, 0.006), lined(box(tw * 1.1, 0.05, 0.07, INK.brass, 0, -half * 0.94, 0.03), 0.012));
+    const rad = tw * 0.212, up = rad * 0.83, swing = add(at(new Group(), pin, SEAL[1] * tw, up + 0.012), bed), st = stamp(p, rad), aw = (s.arm * tw) / 0.843, arm = prop('arm', p, aw); st.rotation.x = Math.PI / 2; st.position.set(-s.arm * tw, 0, -up); arm.rotation.x = Math.PI / 2; arm.position.set(-0.436 * aw, -rad * 0.56, 0); swing.add(st, arm);
+    const barrel = lined(new Mesh(new CylinderGeometry(tw * 0.045, tw * 0.045, tw * 0.3, 14), ink(INK.brass, { solid: true })), 0.012); swing.add(barrel); for (const y of [-0.19, 0.19]) bed.add(lined(box(tw * 0.12, tw * 0.05, up + 0.07, INK.brass, pin, (SEAL[1] + y) * tw, (up + 0.05) / 2), 0.012));
+    // wedge and rod, along the line from the pole's foot to the desk
+    const from = new Vector3(s.pole, 0, POLE.z), to = new Vector3(-tw * 0.6, 0, -dep * 0.35).applyAxisAngle(Y, s.desk.yaw).add(new Vector3(s.desk.at[0], 0, s.desk.at[2])), run = to.clone().sub(from), pull = add(new Group()); pull.position.copy(from); pull.rotation.y = -Math.atan2(run.z, run.x);
+    const wedge = add(lined(slab([[0, 0], [1, 0], [1, 0.44], [0, 0.03]], 0.52, INK.brass), 0.02), pull), rod = add(lined(box(1, 0.07, 0.07, INK.lit, 0, 0.2, 0), 0.012), pull), reach = run.length();
+    const upW = add(new Wire(90, 0.03, INK.red)), loW = add(new Wire(90, 0.03, INK.red));
+    // the knot: loops of the wire's own slack, some behind the clip and some before it. Loose they are one open bow; tight they are a fist
+    const knot = add(new Group()), loops = [[-0.17, 0.16, 0.23, 0.62, 0.75, -0.06, -0.02, 0.06, 0.13, 0.8, 0.5], [0.06, 0.05, 0.17, 0.5, -0.35, -0.05, 0.05, 0.02, 0.125, 0.62, -0.7], [0.0, -0.01, 0.15, 0.42, 0.25, 0.09, 0, 0.005, 0.135, 0.5, 0.3], [-0.05, 0.02, 0.12, 0.75, 1.4, 0.1, -0.05, -0.015, 0.115, 0.7, 1.5], [0.08, 0.05, 0.1, 0.8, 0.9, 0.11, 0.055, 0.03, 0.105, 0.75, 0.95]].map((q) => { const g = new Group(); for (const [c, tube, z] of [[INK.ink, 0.3, -0.012], [INK.red, 0.2, 0.014]]) { const b = new Mesh(new TorusGeometry(1, tube, 6, 26), ink(c, { takes: 0.7 })); b.scale.z = 0.12; b.position.z = z; g.add(b); } knot.add(g); return { g, q }; }); knot.scale.setScalar(tw / 1.08);
+    // short ink strokes by the knot: only while it strains
+    const strain = add(new Group()), stroke = curve([[-0.014, 0], [-0.03, 0.2], [0.03, 0.2], [0.014, 0]]); for (const a of [0.95, 0.45, -0.1, -0.65]) { const m = new Mesh(new ShapeGeometry(stroke), ink(INK.ink, { takes: 0 })); m.rotation.z = a; m.position.set(-Math.sin(a) * 0.32, Math.cos(a) * 0.32, 0); strain.add(m); } strain.scale.setScalar(tw / 1.32);
+    const tele = (takes: number, order: number) => { const g = new Group(), paper = prop('telegram', p, tw, { takes, net: true }), clip = prop('clip', p, tw * 0.27, { takes }), h = tw * 0.27 * 0.968, drop = -s.hang - (tw * 0.6986) / 2; paper.position.y = drop; clip.position.set(0, -0.323 * h, 0.03); paper.renderOrder = order; clip.renderOrder = order + 1; g.add(paper, clip); add(g); return { g, paper, clip, drop, net: Float32Array.from(paper.geometry.attributes.position.array) }; };
+    const first = tele(1, 4), copy = tele(0.25, 7), wad = add(prop('wad', p, tw * 0.62), first.g); wad.position.y = first.drop; wad.visible = false; wad.renderOrder = 6;
+    const left = add(prop('clip', p, tw * 0.27)), mark = prop('mark', p, tw * 0.4, { takes: 0.25 }); left.renderOrder = 6; mark.position.set(SEAL[0] * tw, SEAL[1] * tw, 0.006); mark.renderOrder = 9; copy.paper.add(mark);
+    // the brass stop at the end of the free wire
+    const [qx, qy, qz] = s.lo[2], stop = add(new Group()); stop.position.set(qx + 0.1, 0, qz); /* the post stands back, out of the copy's way, and reaches forward to the wire */ stop.add(lined(box(0.045, qy + 0.05, 0.045, INK.g3, 0, (qy + 0.05) / 2, -0.34), 0.012), lined(box(0.1, 0.07, 0.42, INK.brass, -0.03, qy, -0.16), 0.012));
+    const [sx, sz] = s.slot, till = add(at(new Group(), sx, 0, sz)); till.add(lined(box(s.token * 1.7, 0.44, 0.5, INK.g4, 0, 0.22)), lined(box(s.token * 1.8, 0.05, 0.56, INK.brass, 0, 0.46), 0.012), box(s.token * 1.15, 0.02, 0.12, INK.ink, 0, 0.49, 0.1));
     const token = add(prop('token', p, s.token)); token.renderOrder = 7; const ruler = add(new Group()), rule = prop('ruler', p, s.ruler); rule.position.x = s.ruler / 2; rule.renderOrder = 7; ruler.add(rule);
-    return { face, iris, lid, eye, pole, wedge, rod, up, lo, knot, copy, first, wad, wound, round, mark, desk, arm, stamp, post, till, token, ruler, floor, skin };
+    return { face, iris, lid, eye, eyeRest, pole, post, foot, wedge, rod, reach, desk, bed, swing, upW, loW, knot, loops, strain, first, copy, wad, left, mark, stop, till, token, ruler };
   }
   resize(w: number, h: number, book: number) {
     this.w = w; this.h = h; this.book = book; const max = this.quality === 'high' ? (Math.min(w, h) < 600 ? 2 : 1.5) : 1; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, max)); this.r.setSize(w, h, false);
@@ -107,44 +114,82 @@ export class Stage {
   private rw = new Map<Bone, Quaternion>();
   /** the bone's own direction when the book is shut */
   private restWorld(b: Bone) { let q = this.rw.get(b); if (!q) { const chain: Bone[] = []; for (let n: Object3D | null = b; n && (n as Bone).isBone; n = n.parent) chain.unshift(n as Bone); q = new Quaternion(); chain[0].parent!.getWorldQuaternion(q); for (const n of chain) q.multiply(this.rest[n.name]); this.rw.set(b, q); } return q.clone(); }
-  /** the page's height over depth z, from its bones */
-  private joints: Vector3[] = Array.from({ length: 9 }, () => new Vector3());
-  private pageY(z: number) { const j = this.joints; for (let i = 0; i < 8; i++) if (z <= j[i].z && z >= j[i + 1].z) return mix(j[i].y, j[i + 1].y, (z - j[i].z) / (j[i + 1].z - j[i].z)); return z > j[0].z ? j[0].y : j[8].y; }
+  /** bends a telegram's paper: `sail` blows its foot on ahead, `curl` lifts its top towards us */
+  private bendPaper(o: { paper: Mesh; net: Float32Array }, sail: number, curl: number) {
+    const a = o.paper.geometry.attributes.position as BufferAttribute, tw = this.set_.tw, h = tw * 0.6986; for (let i = 0; i < a.count; i++) { const x = o.net[i * 3], y = o.net[i * 3 + 1], s = 0.5 - y / h, u = x / tw; a.setXYZ(i, x + sail * 0.2 * tw * s * s, y + sail * 0.16 * tw * u * s + Math.abs(sail) * 0.05 * tw * (u * u - 0.25), curl * tw * 0.5 * (1 - s) * (1 - s) - Math.abs(sail) * 0.1 * tw * Math.sin(Math.PI * s)); } a.needsUpdate = true;
+  }
   private drawInside(score: Score, calm: boolean) {
-    const { t, v, story } = score, s = this.set_, o = this.o, c = this.camera, B = this.bones, a = new Vector3(), D = Math.PI / 180;
-    this.outside.updateMatrixWorld(true); for (let i = 0; i < 8; i++) this.joints[i].setFromMatrixPosition(B['sheet' + i].matrixWorld); this.joints[8].set(0, 1.75, 0).applyMatrix4(B.sheet7.matrixWorld);
-    const edge = this.joints[8], ground = this.joints[0].y - 2, fallen = clamp((5.15 - edge.y) / 4.95), pq = B.pole.quaternion.clone(); LIGHT.uEdge.value = edge.y; dim(this.sky, mix(0.94, 0.34, smooth(fallen))); this.world.position.y = ground;
-    // the pole rises with the page at the start, and lies down when the rules let it
-    const lean = 2 * Math.acos(clamp(pq.w, -1, 1)), up = clamp(v.open, 0, 1), P = this.o.pole; P.rotation.z = lean - (1 - up) * 1.5 + (story.pole === 'stands' ? (v.catch * 0.02 * Math.sin((t - 4.29) * 40)) * Math.exp(-6 * Math.max(0, t - 4.29)) : 0); const down = Math.sin(P.rotation.z); P.position.y = Math.abs(down) * 0.09; P.position.z = -1.2;
-    const ins = (y: number, out: Vector3) => out.set(s.pole - Math.sin(P.rotation.z) * y, P.position.y + Math.cos(P.rotation.z) * y, -0.98); const slack = clamp(lean / 1.2);
-    // wires: from off the left edge, over the pole's insulators, the upper one off to the right, the lower one down to the desk
-    const L = this.tall ? -4.2 : -8.5, R = -L, [dx, dz] = s.desk, i1 = ins(s.up, new Vector3()), i2 = ins(s.lo, new Vector3()), pull = (v.first >= 1 ? 0.05 : 0) + v.strain * 0.07 + v.twitch * 0.05, stuckX = s.knot - 0.2 + v.strain * 0.05, caught = v.first >= 1 ? smooth((t - 1) / 0.12) * (1 - v.drop) : 0;
-    const off = calm && t > 0.6 ? 1 : smooth((t - 0.16) / 0.5); const on = (which: 0 | 1, x: number, out: Vector3) => { const top = which ? i2 : i1, left = which ? s.lo + 0.1 : s.up + 0.14, k = clamp((x - L) / (top.x - L)); if (x <= top.x || which === 0) { const kk = x <= top.x ? k : 1 - clamp((x - top.x) / (R - top.x)); let y = mix(left, top.y, kk) - Math.sin(kk * Math.PI) * (0.1 + slack * (which ? 0.7 : 1.1)); /* at the start the wires are the page's own red lines: they come away from it */ if (off < 1) y = mix(this.pageY(-0.8) - ground - 0.03, y, off); out.set(x, Math.max(0.03, y - (which ? 0 : pull * Math.exp(-((x - stuckX) ** 2) / 0.5))), mix(-0.5, top.z, kk)); } else { const q = clamp((x - top.x) / (dx - s.tw * 0.35 - top.x)); out.set(x, Math.max(0.36, mix(off < 1 ? mix(this.pageY(-0.8) - ground - 0.03, top.y, off) : top.y, 1.02, q) - Math.sin(q * Math.PI) * 0.08), mix(top.z, dz, q)); } return out; };
-    o.up.set((k, q) => on(0, mix(L, R, k), q)); o.lo.set((k, q) => on(1, mix(L, Math.max(dx - s.tw * 0.35, i2.x), k), q)); on(0, s.knot + v.strain * 0.05, o.knot.position); o.knot.position.z += 0.16; o.knot.rotation.z = v.strain * 0.25; o.knot.visible = v.open > 0.2;
-    // the first telegram: runs, jams, strains, crumples, drops
-    const x1 = mix(s.start, stuckX, v.first) + (v.first >= 1 ? v.strain * 0.07 : 0), F = o.first; on(0, x1, F.g.position); F.g.position.z += 0.1; F.hang.rotation.z = -Math.min(1, (T_(t, 0.3, 1)) * 1) * 0.16 * (v.first < 1 ? 1 : 0) + swing(t - 1, 0.3) + caught * 0.1 + v.strain * 0.17 + v.twitch * 0.17; F.g.visible = v.open > 0.35;
-    const crush = v.fold; F.paper.visible = crush < 0.62; F.paper.scale.set(1 - crush * 0.75, 1 - crush * 0.55, 1); F.paper.rotation.set(crush * 0.9, crush * 1.1, crush * 0.5); o.wad.visible = !F.paper.visible; const ws = mix(1.25, 0.95, smooth((crush - 0.62) / 0.38)); o.wad.scale.setScalar(ws); o.wad.rotation.z = -crush * 1.4 - v.drop * 1.2; dim(F.paper.material as MeshBasicMaterial, mix(1, 0.8, crush));
-    /* the loops whip round it one after another as it jams, and slip off as it crumples */ o.round.forEach((g, i) => { const k = v.first >= 1 ? smooth((t - 1 - i * 0.07) / 0.09) : 0; g.visible = k > 0.02 && crush < 0.62; g.scale.setScalar(mix(1.5, 1, k)); }); o.wound.scale.set(1 - crush * 0.7, 1 - crush * 0.5, 1);
-    if (v.drop > 0) { const land = 0.12 + s.tw * 0.35 + s.tw * 0.27; F.g.position.y = mix(F.g.position.y, land, v.drop); F.g.position.x += 0.4 * v.drop; F.g.position.z += 0.7 * v.drop; F.clip.visible = false; } else F.clip.visible = true;
-    // the copy: peels out from behind the first, straight down to the clear wire; runs; hops into the tray
-    const C = o.copy, made = story.copies === 1; C.g.visible = made; o.mark.visible = story.copy === 'counted';
-    if (made) { const x0 = stuckX, x = mix(x0, dx - s.tw * 0.42, v.copy), lowY = on(1, x, new Vector3()), high = on(0, x0, new Vector3()); C.g.position.copy(lowY); if (v.copy === 0) { C.g.position.lerpVectors(high, lowY, v.peel); C.g.position.z = mix(high.z + 0.06, lowY.z + 0.12, v.peel); } else C.g.position.z += 0.12; C.hang.rotation.set(0, 0, v.copy > 0 ? 0.3 * Math.sin(Math.min(v.copy, 1) * Math.PI) * (1 - v.hop) : swing(t - 3.36, 0.1)); C.paper.rotation.x = Math.sin(v.peel * Math.PI) * -0.5;
-      if (v.hop > 0) { const e = v.hop; C.g.position.lerp(a.set(dx - s.dw * 0.06, 0.9 + 0.12, dz + 0.1), e); C.g.position.y += Math.sin(e * Math.PI) * 0.2; C.hang.rotation.x = -0.62 * e; C.hang.rotation.z = 0; } C.clip.visible = v.hop < 0.5; if (v.stamp > 0.96) C.g.position.y -= 0.03; }
+    const { t, v, story } = score, s = this.set_, o = this.o, c = this.camera, B = this.bones, tw = s.tw, J = this.sheet.joints, a = new Vector3(), b = new Vector3(), q = new Quaternion(), jam = this.moves.jam(t), shot = this.moves.shot(t, this.tall), drop = this.moves.drop(t), k0 = tw / 1.32;
+    this.outside.updateMatrixWorld(true); for (let i = 0; i < 8; i++) J[i].setFromMatrixPosition(B['sheet' + i].matrixWorld); J[8].set(0, 1.75, 0).applyMatrix4(B.sheet7.matrixWorld);
+    const ground = J[0].y - 2, open = clamp(v.open), fallen = clamp((score.fall / F - CLIP_FRAMES.tip) / CLIP_FRAMES.fall); this.sheet.lay(s.pole, open, fallen, ground); const page = (x: number, z: number) => this.sheet.y(x, z) - ground;
+    LIGHT.uEdge.value = J[8].y; dim(this.sky, mix(0.96, 0.4, smooth(fallen))); this.world.position.y = ground; this.world.updateMatrixWorld(true);
+
+    // the camera: its own movement, and never through the page
+    c.position.set(...shot.at); if (!calm) { c.position.x += Math.sin(t * 1.95) * 0.015; c.position.y += Math.sin(t * 2.9) * 0.006; } c.position.y = Math.min(c.position.y, this.sheet.y(c.position.x, c.position.z) - 0.22) + ground * 0.5;
+    c.up.set(0, 1, 0); c.lookAt(a.set(...shot.to)); c.rotateZ(shot.roll); c.fov = shot.fov; c.aspect = this.w / this.h; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    /** paper on a wire turns a little towards us, as it hangs loose */ const face = (p: Vector3) => clamp(Math.atan2(c.position.x - p.x, c.position.z - p.z) * 0.5, -0.45, 0.45);
+
+    // the pole rises with the page at the start; it leans only as far as the rules allow
+    const P = o.pole, lean = (story.pole === 'stands' ? clamp(drop.lean, -1.5, 1.5) : drop.lean) * D + (1 - open) * -1.45; P.position.set(s.pole - o.foot, 0.09 - drop.sink, POLE.z); P.rotation.z = lean; P.updateMatrixWorld(true);
+    const ins = (y: number, out: Vector3) => out.set(o.foot, y, 0).applyAxisAngle(Z, lean).add(P.position).setZ(-0.98), slack = clamp((lean / D - 2) / 60);
+    // wires. At the start they are the page's own red lines, and come away from it
+    const off = calm && t > 0.6 ? 1 : smooth((t - 0.16) / 0.5), i1 = ins(s.up[1][1] - 0.09, a.clone()).toArray() as Vec, lo1 = this.tall ? s.lo[1] : (ins(s.lo[1][1] - 0.09, a.clone()).toArray() as Vec), U: Vec[] = [s.up[0], i1, s.up[2]], L: Vec[] = [s.lo[0], lo1, s.lo[2]];
+    const stuck = v.first >= 1, kx = s.knot + jam.x, rider = mix(s.start, s.knot, v.first), made = story.copies === 1, x0 = s.knot, cx = mix(x0, s.lo[2][0], v.copy), load = made ? smooth((v.peel - 0.75) / 0.25) * (1 - v.hop) : 0;
+    const on = (which: 0 | 1, x: number, out: Vector3) => {
+      const w = which ? L : U, p = wireAt(w, x), seg = x <= w[1][0] ? clamp((x - w[0][0]) / (w[1][0] - w[0][0])) : clamp((x - w[1][0]) / (w[2][0] - w[1][0])); let y = p[1] - Math.sin(seg * Math.PI) * (0.03 + slack * (which ? 0.5 : 1));
+      if (which) y -= load * 0.07 * clamp(1 - Math.abs(x - cx) / 1.6); else y += (stuck ? jam.y * (x < kx ? clamp(1 - (kx - x) / 3.8) : clamp(1 - (x - kx) / Math.max(1.2, w[1][0] - kx))) : -0.06 * v.first * clamp(1 - Math.abs(x - rider) / 1.5)) * (1 - slack);
+      const roof = page(x, p[2]) - 0.05; if (off < 1) y = mix(roof, y, off); return out.set(x, Math.max(0.04, Math.min(y, roof)), p[2]);
+    };
+    o.upW.set((k, e) => on(0, mix(s.up[0][0], s.up[2][0], k), e)); o.loW.set((k, e) => on(1, mix(s.lo[0][0], s.lo[2][0], k), e)); o.stop.scale.y = clamp(open); if (fallen > 0) o.stop.scale.y = clamp((page(s.lo[2][0], s.lo[2][2]) - 0.05) / (s.lo[2][1] + 0.1));
+    // the knot: before the telegram comes it is one loose bow in the wire
+    on(0, kx, o.knot.position); o.knot.position.z += 0.02; o.knot.rotation.set(0, face(o.knot.position), jam.turn); o.knot.visible = v.open > 0.2; for (const { g, q: [x, y, r, sq, an, z, X_, Y_, R, SQ, AN] } of o.loops) { const e = jam.tight; g.position.set(mix(x, X_, e), mix(y, Y_, e), z); g.scale.set(mix(r, R, e), mix(r * sq, R * SQ, e), Math.min(mix(r, R, e), 0.16)); g.rotation.z = mix(an, AN, e); }
+    const tug = stuck && t < T.still ? smooth((Math.hypot(jam.x, jam.y) - 0.34) / 0.14) : 0; o.strain.visible = tug > 0.02; o.strain.position.copy(o.knot.position); o.strain.position.z += 0.14; o.strain.rotation.y = o.knot.rotation.y; o.strain.scale.setScalar(k0 * (0.7 + 0.35 * tug)); o.strain.children.forEach((m) => { m.scale.y = tug * (1 + 0.12 * Math.sin(t * 75)); });
+
+    // the first telegram: runs, jams, pulls twice, crumples, drops
+    const A = o.first; on(0, stuck ? kx : rider, A.g.position); A.g.position.z += 0.1; A.g.visible = v.open > 0.35; A.g.rotation.set(0, face(A.g.position), stuck ? jam.swing : -0.2 * Math.sin(Math.PI * v.first)); this.bendPaper(A, stuck ? jam.sail : 0, 0);
+    const crush = v.fold; A.paper.visible = crush < 0.62; A.paper.scale.set(1 - crush * 0.75, 1 - crush * 0.55, 1); A.paper.rotation.set(crush * 0.9, crush * 1.1, crush * 0.5); o.wad.visible = !A.paper.visible; o.wad.scale.setScalar(mix(1.6, 1.3, smooth((crush - 0.62) / 0.38))); o.wad.rotation.z = -crush * 1.4 - v.drop * 1.6; dim(A.paper.material as MeshBasicMaterial, mix(1, 0.85, crush));
+    A.clip.visible = true; o.wad.position.set(0, A.drop * 0.8, 0.02); A.clip.position.x = 0; if (v.drop > 0) { b.set(A.g.position.x + 0.15 * v.drop, mix(A.g.position.y + A.drop * 0.8, tw * 0.37, v.drop), A.g.position.z + 0.6 * v.drop); if (v.drop >= 1) b.set(s.knot + 0.15, tw * 0.37, wireAt(s.up, s.knot)[2] + 0.7); q.copy(A.g.quaternion).invert(); o.wad.position.copy(b.sub(A.g.position).applyQuaternion(q)); }
+
+    // the desk and what is on it
+    const K = o.desk; K.position.set(s.desk.at[0], s.desk.at[1] * mix(0.02, 1, open) - drop.give, s.desk.at[2]); K.scale.y = mix(0.03, 1, open); K.updateMatrixWorld(true); o.swing.rotation.y = drop.stamp * D;
+    o.wedge.position.set(drop.out, drop.jump, 0); o.wedge.rotation.z = drop.rattle * D; const rl = Math.max(0.05, o.reach - 1 - drop.out + 0.15); o.rod.scale.x = rl; o.rod.position.x = 1 + drop.out + rl / 2 - 0.03; o.rod.position.y = 0.2 - drop.give * 0.5; o.wedge.visible = o.rod.visible = open > 0.6;
+
+    // the copy: lies on the first one line for line, comes off its front, drops to the free wire, runs, flops onto the slope
+    const C = o.copy; C.g.visible = made; o.mark.visible = story.copy === 'counted' && drop.stamp > 0.5 && t > T.counted; o.left.visible = v.hop > 0; C.clip.visible = v.hop === 0;
+    if (made) {
+      const e = v.peel, away = Math.sin(e * Math.PI); on(1, cx, a); a.z += 0.1; const yaw = face(a); C.g.rotation.set(0, yaw, v.copy > 0 ? -0.34 * Math.sin(2 * Math.PI * Math.min(v.copy, 1)) * (1 - 0.35 * v.copy) : swing(t - T.peeled, 0.12)); let sail = 0;
+      if (e < 1) { C.g.position.lerpVectors(A.g.position, a, e); C.g.position.z += 0.004 + away * 0.4; C.g.quaternion.slerpQuaternions(A.g.quaternion, C.g.quaternion, smooth(e)); C.g.rotateX(away * 0.42); sail = mix(jam.sail, 0, e); this.bendPaper(C, sail, away * 0.55); }
+      else { C.g.position.copy(a); this.bendPaper(C, -0.5 * Math.sin(2 * Math.PI * Math.min(v.copy, 1)) * (v.copy < 0.5 ? 1 : 0.6), 0); }
+      if (v.hop > 0) {
+        // thrown forward off the stop: its foot swings out and it lies down on its back, top edge last
+        const h = v.hop; on(1, s.lo[2][0], a); a.z += 0.1; o.left.position.copy(a).add(b.set(0, -0.323 * tw * 0.27 * 0.968, 0.02)); o.left.rotation.set(0, face(a), 0.3 * Math.sin(h * 9) * (1 - h * 0.6)); const q0 = C.g.quaternion.clone(), m0 = b.set(0, C.drop, 0).applyQuaternion(q0).add(a).clone();
+        const q1 = new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(o.bed.matrixWorld)), m1 = new Vector3(0, 0, 0.02).applyMatrix4(o.bed.matrixWorld); m1.y -= ground; C.g.quaternion.slerpQuaternions(q0, q1, smooth(h * 0.62 + 0.38 * h * h)); m0.lerp(m1, h); m0.y += Math.sin(Math.PI * Math.pow(h, 0.8)) * 0.42 * k0; C.g.position.copy(m0).sub(b.set(0, C.drop, 0).applyQuaternion(C.g.quaternion)); this.bendPaper(C, 0, 0.18 * Math.sin(h * Math.PI));
+      }
+    }
     // what he does: one token down the slot, then the ruler
-    const [sx, sz] = s.slot, K = o.token, drop = v.token; K.visible = v.tokenIn > 0 && drop < 1; K.position.set(mix(sx + 0.9, sx, v.tokenIn), mix(3.6, 1.55, v.tokenIn), mix(-4.8, sz + 0.1, v.tokenIn)); K.position.y = mix(K.position.y, 0.38, drop); K.rotation.y = v.tokenIn * 6.28; K.scale.x = 1; o.till.position.y = -0.03 * v.clink; o.till.scale.y = 1 - 0.08 * v.clink;
-    const ry = on(1, stuckX, new Vector3()).y - 0.12 - s.tw * 0.35, tip = stuckX - s.tw * 0.5, rul = v.ruler; o.ruler.visible = rul > 0.01; o.ruler.position.set(mix(tip - s.ruler - 2.4, tip - s.ruler * 0.99, Math.min(rul, 1)) + Math.max(0, rul - 1) * 1.1, ry - 0.25 + (1 - Math.min(rul, 1)) * 0.4, 0.1); o.ruler.rotation.z = 0.08 + (rul - 1) * 0.35;
-    // the stamp comes down once and pulls the wedge from the pole's foot; at the end the page tips its arm over backwards, away from the paper: it never comes down twice
-    const raised = mix(0.95, 0.02, v.stamp); o.arm.rotation.z = -mix(raised, 2.95, smooth(fallen * 1.6));
-    o.wedge.position.x = s.pole + v.catch * 0.72; const r0 = o.wedge.position, rx = dx - s.dw * 0.2, rl = Math.hypot(rx - r0.x, dz - r0.z); o.rod.position.set((r0.x + rx) / 2, 0.22, (r0.z + dz) / 2); o.rod.scale.x = rl; o.rod.rotation.y = -Math.atan2(dz - r0.z, rx - r0.x);
+    const [sx, sz] = s.slot, N = o.token, dn = v.token; N.visible = v.tokenIn > 0 && dn < 1; N.position.set(mix(sx + 1.4, sx, v.tokenIn), mix(3.2, 1.3, v.tokenIn), mix(-4.8, sz + 0.1, v.tokenIn)); N.position.y = mix(N.position.y, 0.4, dn); N.rotation.y = v.tokenIn * 6.28; o.till.position.y = -0.03 * v.clink; o.till.scale.y = (1 - 0.08 * v.clink) * mix(0.02, 1, open); if (fallen > 0) o.till.scale.y = clamp((page(sx, sz - 0.3) - 0.04) / 0.5);
+    on(1, x0, a); const rul = v.ruler, tip = x0 - tw * 0.52; o.ruler.visible = rul > 0.01; o.ruler.position.set(mix(tip - s.ruler - 2.4, tip - s.ruler * 0.99, Math.min(rul, 1)) + Math.max(0, rul - 1) * 1.1, a.y - s.hang - tw * 0.6 + (1 - Math.min(rul, 1)) * 0.4, a.z + 0.12); o.ruler.rotation.z = 0.08 + (rul - 1) * 0.35;
     // the city: pops up with the page, folds flat under it (paper is not solid: only the pole holds)
-    for (const q of this.cards) { const own = clamp((v.open - q.late * 0.5) / (1 - q.late * 0.5), 0, 1.06), free = clamp((this.pageY(q.z) - ground - 0.04) / q.height), angle = Math.min(own * 90, Math.asin(Math.min(1, free)) / D); q.group.rotation.x = (angle - 90) * D; }
-    // the clerk
-    const F2 = o.face, out = 1 - v.eye; F2.position.set(s.eye[0] + out * 3, s.eye[1] - out * 1.2 + Math.sin(t * 1.7) * 0.03 - ground, -10.6); const ew = s.eye[2], wide = v.brow * 0.012 * ew; o.iris.position.set(-0.03 * ew + v.lookX * ew * 0.2, -0.125 * ew + v.lookY * ew * 0.05, -0.3); const lidY = mix(0.162 + v.brow * 0.004, -0.08, v.blink) * ew; o.lid.position.set(-0.03 * ew, lidY, -0.2); o.eye.position.y = wide * 0.2; 
-    // the camera: a body, a little late; it leans after the copy and settles back to see the page come down
-    const f = calm ? 0.5 : v.dolly, fo = v.follow * (1 - v.back) * s.follow, p0 = s.cam[0], p1 = s.cam[1], q0 = s.aim[0], q1 = s.aim[1]; c.position.set(mix(p0[0], p1[0], f), mix(p0[1], p1[1], f), mix(p0[2], p1[2], f)); a.set(mix(q0[0], q1[0], f) + fo, mix(q0[1], q1[1], f), mix(q0[2], q1[2], f)); c.position.x += fo * 0.8; const bk = v.back; c.position.lerp(new Vector3(...(s.back as [number, number, number])), bk); a.lerp(new Vector3(...(s.backAim as [number, number, number])), bk); if (!calm) { c.position.x += Math.sin(t * 1.95) * 0.02; c.position.y += Math.sin(t * 2.9) * 0.008; }
-    c.position.y = Math.min(c.position.y, this.pageY(c.position.z) - 0.2) + ground * 0.6; c.fov = s.fov; c.aspect = this.w / this.h; c.updateProjectionMatrix(); c.lookAt(a); this.r.render(this.inside, c);
+    for (const g of this.cards) { const own = clamp((v.open - g.late * 0.5) / (1 - g.late * 0.5), 0, 1.06), free = clamp((page(g.group.position.x, g.z) - 0.1) / g.height), angle = Math.min(own * 90, Math.asin(Math.min(1, free)) / D); g.group.rotation.x = (angle - 90) * D; }
+    // the clerk: his gaze, his lids, and a brow that lifts at its inner end
+    const E = o.face, ew = s.eye[2], out = 1 - v.eye; E.position.set(s.eye[0] + out * 3 + v.lean * s.lean, s.eye[1] - out * 1.2 + Math.sin(t * 1.7) * 0.03 - ground, -10.6); o.iris.position.set((-0.04 + v.lookX * 0.2) * ew, (-0.092 + v.lookY * 0.05) * ew, -0.3); o.lid.position.set(-0.05 * ew, mix(0.19 + v.wide * 0.014, -0.066, v.blink) * ew, -0.2);
+    const net = o.eye.geometry.attributes.position as BufferAttribute; for (let i = 0; i < net.count; i++) { const x = o.eyeRest[i * 3] / ew, y = o.eyeRest[i * 3 + 1] / ew, d = y + 0.0855; let up = d > 0 ? v.wide * 0.015 * smooth(d / 0.06) * (1 - smooth((d - 0.16) / 0.1)) : -v.wide * 0.008 * smooth(-d / 0.06) * (1 - smooth((-d - 0.14) / 0.08)); up += v.brow * (0.026 - 0.026 * (x + 0.5)) * smooth((y - 0.12) / 0.08); net.setY(i, (y + up) * ew); } net.needsUpdate = true;
+    this.r.render(this.inside, c);
+  }
+  /** What the every-frame check measures (scripts/book-check.mjs): real places in the picture just drawn, in units. */
+  measure() {
+    const o = this.o, tw = this.set_.tw, g = this.world.position.y, v = (m: Object3D, x: number, y: number, z: number) => m.localToWorld(new Vector3(x, y, z)), seal = v(o.copy.paper, SEAL[0] * tw, SEAL[1] * tw, 0), foot = v(o.swing.children[0], 0, 0, 0), axis = v(o.swing.children[0], 0, 1, 0).sub(foot), normal = v(o.copy.paper, 0, 0, 1).sub(v(o.copy.paper, 0, 0, 0));
+    // the page over the pole: the smallest gap between the paper and any corner of the pole's head, shaft and foot
+    let gap = 9; for (const m of o.post.children) { const geo = (m as Mesh).geometry; geo.computeBoundingBox(); const { min, max } = geo.boundingBox!; for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) { const p = v(m, x, y, z); gap = Math.min(gap, this.sheet.y(p.x, p.z) - p.y); } }
+    let highest = -9, top = 0; for (const m of [o.swing, o.copy.g, o.bed]) m.traverse((c) => { const h = c as Mesh; if (!h.isMesh || !h.visible) return; const a = h.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) { const p = v(h, a.getX(i), a.getY(i), a.getZ(i)), over = p.y - this.sheet.y(p.x, p.z); if (over > highest) { highest = over; top = p.z; } } });
+    // the copy against the desk: how deep any point of the paper is inside the block, or through the lip
+    let deep = 0; if (o.copy.g.visible) { const a = o.copy.paper.geometry.attributes.position, sl = this.set_.desk.slope * D, half = tw * 0.44, dep = half * Math.cos(sl), pin = (SEAL[0] + this.set_.arm) * tw; for (let i = 0; i < a.count; i++) { const p = o.desk.worldToLocal(v(o.copy.paper, a.getX(i), a.getY(i), a.getZ(i))); if (p.x < -tw * 0.62 || p.x > pin + tw * 0.13 || Math.abs(p.z) > dep || p.y < -this.set_.desk.at[1]) continue; deep = Math.max(deep, Math.min(-p.z * Math.tan(sl) - p.y, dep - Math.abs(p.z), p.x + tw * 0.62)); } }
+    // the copy against the raised stamp
+    let near = 9; if (o.copy.g.visible) { const a = o.copy.paper.geometry.attributes.position, R = tw * 0.212; for (let i = 0; i < a.count; i++) { const p = o.swing.children[0].worldToLocal(v(o.copy.paper, a.getX(i), a.getY(i), a.getZ(i))), r = Math.hypot(p.x, p.z), h = R * 2.9; near = Math.min(near, Math.hypot(Math.max(0, r - R), Math.max(0, -p.y, p.y - h))); } }
+    const px = (p: Vector3) => { const n = p.project(this.camera); return [((n.x + 1) / 2) * this.w, ((1 - n.y) / 2) * this.h]; }, wide = (m: Mesh) => { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox!; const l = px(v(m, b.min.x, 0, 0)), r = px(v(m, b.max.x, 0, 0)); return { x: (l[0] + r[0]) / 2, y: (l[1] + r[1]) / 2, w: Math.hypot(r[0] - l[0], r[1] - l[1]) }; };
+    return { seal: seal.distanceTo(foot), sideways: axis.normalize().angleTo(normal.normalize()) / D, stamp: o.swing.rotation.y / D, mark: o.mark.visible, copy: o.copy.g.visible, deep, near, gap, over: highest, overZ: top, lean: o.pole.rotation.z / D, out: o.wedge.position.x, edge: this.sheet.joints[8].y, ground: g, cam: this.camera.position.toArray(), px: { first: wide(o.first.paper.visible ? o.first.paper : o.wad), copy: wide(o.copy.paper), wedge: wide(o.wedge), knot: px(v(o.knot, 0, 0, 0)), poleTop: px(v(o.post, 0, POLE.h - 0.1, 0)), poleFoot: px(v(o.post, 0, 0, 0)), stamp: px(foot.clone()), seal: px(seal.clone()) } };
   }
   dispose() { this.r.dispose(); }
 }
-const T_ = (t: number, a: number, b: number) => clamp((t - a) / (b - a)), swing = (t: number, a: number) => (t > 0 ? a * Math.exp(-5 * t) * Math.sin(t * 15) : 0);
+const swing = (t: number, a: number) => (t > 0 ? a * Math.exp(-5 * t) * Math.sin(t * 15) : 0);
 

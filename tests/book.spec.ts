@@ -1,9 +1,10 @@
 // "The Book That Wouldn't Shut" (/lab/book). The story rules and the visitor's press run without a browser: 400 random visits.
 import { test, expect } from '@playwright/test';
+import { moves } from '../lib/book/moves';
 import { ask, begin, broken, type Ask } from '../lib/book/rules';
 import { Press } from '../lib/book/press';
 import { Score } from '../lib/book/score';
-import { COVER, F, FALL_FRAMES, T } from '../lib/book/timing';
+import { COVER, F, FALL_FRAMES, MOVE, T } from '../lib/book/timing';
 
 /** a small seeded random, so that a failing run can be run again */
 const rnd = (a: number) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -35,9 +36,17 @@ test('the rules refuse anything out of order, 20,000 random asks', ({}, info) =>
   expect(ends).toBeGreaterThan(0); const s = begin(); expect(ask(s, 'fall')).toBe(false); expect(ask(s, 'copy')).toBe(false); expect(s).toEqual(begin());
 });
 
-test('the numbers of the story: 8 frames of jolt, 18 of page fall, a beat before he acts', ({}, info) => {
-  only(info.project.name); expect(COVER.joltFrames).toEqual({ wait: 3, snap: 2, settle: 3 }); expect(FALL_FRAMES).toEqual({ tip: 6, fall: 8, thud: 4 }); expect((T.shut - T.tip) / F).toBeCloseTo(18); expect((T.poleDown - T.tip) / F).toBeCloseTo(6); expect((T.thud - T.poleDown) / F).toBeCloseTo(8);
-  expect(T.token - T.still).toBeGreaterThan(0.3); expect(T.shut).toBeLessThanOrEqual(6); for (const [a, b] of [[T.jam, T.still], [T.land, T.counted], [T.counted, T.folded], [T.folded, T.tip]]) expect(b).toBeGreaterThan(a);
+test('the numbers of the story: 1.4 s still, 8 frames of jolt, pole 10, page 12, thud 3, and each cause before its effect', ({}, info) => {
+  only(info.project.name); expect(COVER.jolt - COVER.start).toBeCloseTo(1.4); expect(COVER.joltFrames).toEqual({ wait: 3, snap: 2, settle: 3 }); expect(FALL_FRAMES).toEqual({ tip: 10, fall: 12, thud: 3 });
+  expect((T.poleDown - T.tip) / F).toBeCloseTo(10); expect((T.thud - T.poleDown) / F).toBeCloseTo(12); expect((T.shut - T.thud) / F).toBeCloseTo(3); expect(T.land - T.flick).toBeCloseTo(0.95); expect(MOVE.to - MOVE.from).toBeCloseTo(1.3);
+  const order = [T.jam, T.pull1, T.back1, T.pull2, T.back2, T.still, T.token, T.peel, T.flick, T.land, T.counted, T.stampUp, T.fold, T.folded, T.wedgeOut, T.tip, T.poleDown, T.thud, T.shut, T.end]; for (let i = 1; i < order.length; i++) expect(order[i], `step ${i}`).toBeGreaterThan(order[i - 1]); expect(T.token - T.still).toBeGreaterThanOrEqual(0.3 - 1e-9);
+});
+
+test('the three hard movements: no jump, no hole, the same whatever the frame rate; the second pull is the harder', ({}, info) => {
+  only(info.project.name); const flat = (o: object): number[] => Object.values(o).flat().map(Number), all = (t: number) => [...flat(moves.jam(t)), ...flat(moves.drop(t)).map((v, i) => (i === 0 || i === 4 || i === 5 ? v / 60 : v)), ...flat(moves.shot(t, false)), ...flat(moves.shot(t, true))];
+  let last = all(0); for (let i = 1; i <= T.end * 240; i++) { const t = i / 240, now = all(t); now.forEach((v, k) => { if (!Number.isFinite(v) || Math.abs(v - last[k]) > 0.12) throw new Error(`value ${k} jumps from ${last[k]} to ${v} at ${t}`); }); last = now; }
+  const low = (a: number, b: number) => { let m = 0; for (let t = a; t < b; t += 1 / 240) m = Math.min(m, moves.jam(t).y); return m; }; expect(low(T.pull2, T.back2)).toBeLessThan(low(T.pull1, T.back1)); expect(moves.jam(T.still).x).toBeCloseTo(0, 2); expect(moves.jam(T.still).tight).toBeGreaterThan(moves.jam(T.back1).tight);
+  expect(moves.drop(T.tip).out, 'the wedge is out before the pole goes').toBeGreaterThan(0.7); expect(Math.abs(moves.drop(T.tip - 0.01).lean)).toBeLessThan(1); expect(moves.drop(T.counted).stamp).toBe(0); expect(moves.drop(T.poleDown).lean).toBeCloseTo(90, 0);
 });
 
 test('the cover reads without JavaScript, and says Bombay', async ({ browser }) => {
