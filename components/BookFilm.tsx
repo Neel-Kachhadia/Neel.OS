@@ -6,7 +6,7 @@ import type { Film } from '@/lib/book/film';
 
 declare global { interface Window { __book?: Film } }
 // [DRAFT] what each still shows, for those who can't see it
-const STILLS = ['Inside the red book, a paper city: a fountain, a double-decker tram, one tall pole holding up the paper sky. A giant eye looks in. A telegram is caught in a knot of its wire and pulls hard; the wire bends and holds it.', 'A brass token has been paid, and one copy of the stuck telegram has come down to a second, clear wire. Both carry the same red seal.', 'A brass ruler flicks the copy along the clear wire. The first telegram is still stuck.', 'The copy lies on a small desk under an office stamp. Its red seal carries a tick: it counts. The first one still hangs in the knot.', 'The stuck telegram crumples up. It is too late and does not count.', 'The pole has fallen and the paper sky has come down, but not all the way: through the gap the giant eye looks in.'];
+const STILLS = ['Inside the red book, a paper city: a fountain, a double-decker tram, one tall pole holding up the paper sky. A giant eye looks in. A telegram is caught in a knot of its wire and pulls hard; the wire bends and holds it.', 'A brass token has been paid, and one copy of the stuck telegram has come down to a second, clear wire. Both carry the same red seal.', 'A brass ruler flicks the copy along the clear wire. The first telegram is still stuck.', 'The copy lies on a small desk and has been stamped. Its red seal carries a tick: it counts. The first one still hangs in the knot.', 'The stuck telegram crumples up. It is too late and does not count.', 'The pole has fallen and the paper sky has come down, but not all the way: through the gap the giant eye looks in.'];
 /** the matrix that lays a w x h box on four points of the screen */
 function lay(w: number, h: number, p: [number, number][]): string {
   const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = p, dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, d = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / d, k = (dx1 * sy - sx * dy1) / d;
@@ -31,7 +31,7 @@ export function BookFilm() {
       await f.ready; if (dead) { f.dispose(); return; } film.current = window.__book = f;
       on(window, 'resize', fit);
       on(cv, 'webglcontextlost', (e: Event) => { e.preventDefault(); if (!dead) { setLive(false); setRun((n) => n + 1); } });
-      f.seek(f.score.t); setLive(true); /* the canvas is on screen before the clock starts */ await new Promise((r) => { const id = setTimeout(r, 200); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(id); r(0); })); }); if (!dead && !q.has('hold')) f.play();
+      f.seek(f.score.t); setLive(true); /* the canvas is on screen and the browser is calm (four even frames, or 0.7 s) before the clock starts */ await new Promise<void>((r) => { let calm = 0, last = performance.now(); const id = setTimeout(() => { calm = 9; r(); }, 700), tick = (now: number) => { calm = now - last < 21 ? calm + 1 : 0; last = now; if (calm < 4) requestAnimationFrame(tick); else { clearTimeout(id); r(); } }; requestAnimationFrame(tick); }); if (!dead && !q.has('hold')) f.play();
     })().catch((e) => { console.warn('book:', e); if (!dead) setStill(true); });
     return () => { dead = true; off.forEach((g) => g()); f?.dispose(); film.current = null; delete window.__book; };
   }, [still, run]);
