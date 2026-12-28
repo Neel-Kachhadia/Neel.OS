@@ -72,6 +72,8 @@ art/book-film/gemini-test.mp4
 !/film/README.md
 !/film/src/
 !/film/scripts/
+!/film/blender/
+/film/blender/__pycache__/
 !/film/package.json
 !/film/package-lock.json
 !/film/tsconfig.json

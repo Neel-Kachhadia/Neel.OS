@@ -15,6 +15,12 @@ def warp(p, moves, pins):
     yy, xx = np.mgrid[0:CH, 0:CW].astype(np.float32); return cv2.remap(p, xx - f[..., 0], yy - f[..., 1], cv2.INTER_CUBIC)
 def save(n, p):
     a = np.clip(p[..., 3:], 0, 255); c = np.where(a > 0, p[..., :3] / np.maximum(a / 255, 1e-3), 0); cv2.imwrite(f'{W}d/{n}.png', np.dstack([np.clip(c, 0, 255), a]).round().astype(np.uint8))
-P = {k: load(k) for k in 'ABCDEFGH' if os.path.exists(W + k + '.png')}
+P = {k: load(k) for k in 'ABCDEFGHIJKL' if os.path.exists(W + k + '.png')}
+# TROUSERS: the painter's brown drifts from picture to picture; bring every pose to the brown of pose D
+def brown(p): a = p[..., 3] > 250; b, g, r = p[..., 0], p[..., 1], p[..., 2]; return a & (r > 78) & (r < 135) & (r > g * 1.55) & (r < g * 2.6) & (np.indices(a.shape)[0] > 600 + OY)
+ref = np.median(P['D'][brown(P['D'])], 0)[:3]
+for k in P:
+    m = np.median(P[k][brown(P[k])], 0)[:3]; q = cv2.GaussianBlur(((P[k][..., 2] > P[k][..., 1] * 1.35) & (P[k][..., 2] < 175) & (P[k][..., 3] > 0) & (np.indices((CH, CW))[0] > 560 + OY)).astype(np.float32), (0, 0), 1)[..., None]
+    P[k][..., :3] *= 1 + (ref / m - 1) * q; print(k, m.round(), end=' ')
 exec(open('D:/Neel.OS/film/src/hardshot/redraw.py', encoding='utf8').read())
 json.dump(ROD, open(W + 'd/rods.json', 'w')); print(len(os.listdir(W + 'd')) - 1, 'drawings')
