@@ -63,3 +63,43 @@ art/book-film/book-*.png
 # Neel's painted 3D test: reference and source layers only; the film uses copies in public/lab/book
 art/book-film/painted-test/
 art/book-film/painted-test.zip
+
+# the anime film: Neel's reference picture and movement guide (the guide has a visible mark: never used, never published)
+art/book-film/anime-look.jpg
+art/book-film/gemini-test.mp4
+# its tools, renders, models and the skills borrowed for it (film/README.md lists them, with versions)
+/film/*
+!/film/README.md
+!/film/src/
+!/film/scripts/
+!/film/package.json
+!/film/package-lock.json
+!/film/tsconfig.json
+/skills-lock.json
+/.agents/
+# borrowed skills (never in git)
+/.claude/skills/anime-25d-character/
+/.claude/skills/anime-sakuga-production/
+/.claude/skills/character-animation/
+/.claude/skills/ffmpeg-skill/
+/.claude/skills/gsap-core/
+/.claude/skills/gsap-performance/
+/.claude/skills/gsap-timeline/
+/.claude/skills/hyperframes/
+/.claude/skills/hyperframes-cli/
+/.claude/skills/rea-video/
+/.claude/skills/remotion-best-practices/
+/.claude/skills/remotion-create/
+/.claude/skills/remotion-markup/
+/.claude/skills/remotion-render/
+/.claude/skills/scriptwriter/
+/.claude/skills/threejs-fundamentals/
+/.claude/skills/threejs-interaction/
+/.claude/skills/threejs-performance/
+/.claude/skills/threejs-shaders/
+/.claude/skills/threejs-textures/
+/.claude/skills/watch/
+/.claude/skills/webapp-testing/
+/.claude/skills/brief2mp4/
+/.claude/skills/shot-director/
+/.claude/skills/still-to-film/

@@ -1,0 +1,6 @@
+// Writes the four pose guides (two poses each) for the picture prompts. node guides.mjs <folder>
+import { createRequire } from 'node:module'; import http from 'node:http'; import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import { extname } from 'node:path';
+const { chromium } = createRequire('D:/Neel.OS/package.json')('@playwright/test'), root = 'D:/Neel.OS', out = process.argv[2], T = { '.js': 'text/javascript', '.html': 'text/html' }; mkdirSync(out, { recursive: true });
+const s = http.createServer((q, r) => { const p = new URL(q.url, 'http://x').pathname; try { if (p.includes('..')) throw 0; r.setHeader('content-type', T[extname(p)] || 'application/octet-stream'); r.end(readFileSync(root + p)); } catch { r.statusCode = 404; r.end(); } }).listen(0, '127.0.0.1');
+await new Promise((r) => s.on('listening', r)); const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto(`http://127.0.0.1:${s.address().port}/film/src/hardshot/guide.html`); await p.waitForFunction('window.ready');
+for (const [i, j] of ['AB', 'CD', 'EF', 'GH']) writeFileSync(`${out}/guide-${i}${j}.png`, Buffer.from((await p.evaluate(([a, c]) => window.pair(a, c), [i, j])).split(',')[1], 'base64')); await b.close(); s.close();

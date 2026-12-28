@@ -1,0 +1,9 @@
+// Exports a rough film at real speed: node rough-video.mjs win|stamp out.mp4 (1280x720, 24 frames a second, 600 frames)
+import { createRequire } from 'node:module'; import http from 'node:http'; import { readFileSync } from 'node:fs'; import { extname } from 'node:path'; import { spawn } from 'node:child_process';
+const { chromium } = createRequire('D:/Neel.OS/package.json')('@playwright/test'), root = 'D:/Neel.OS', [which, out] = process.argv.slice(2), T = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2' };
+const s = http.createServer((q, r) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); try { if (p.includes('..')) throw 0; r.setHeader('content-type', T[extname(p)] || 'application/octet-stream'); r.end(readFileSync(root + p)); } catch { r.statusCode = 404; r.end(); } }).listen(0, '127.0.0.1');
+await new Promise((r) => s.on('listening', r)); const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
+await p.goto(`http://127.0.0.1:${s.address().port}/film/src/rough/sheet.html`); await p.waitForFunction('window.ready');
+const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '24', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+for (let f = 0; f < 600; f += 30) for (const u of await p.evaluate(([w, a]) => Array.from({ length: 30 }, (_, i) => { window.show(w, a + i); return document.getElementById('c').toDataURL('image/jpeg', 0.95).split(',')[1]; }), [which, f])) if (!ff.stdin.write(Buffer.from(u, 'base64'))) await new Promise((r) => ff.stdin.once('drain', r));
+ff.stdin.end(); await new Promise((r) => ff.on('close', r)); await b.close(); s.close();

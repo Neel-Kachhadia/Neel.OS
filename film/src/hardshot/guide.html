@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf8"><canvas id="c" width="1536" height="1024"></canvas><script type="module">
+import { person, poly, path, blob, INK } from '../rough/kit.js'; import { POSES, DESK } from './poses.js';
+const c = document.getElementById('c').getContext('2d');
+window.pair = (a, b) => { c.fillStyle = '#ff00ff'; c.fillRect(0, 0, 1536, 1024); [a, b].forEach((k, i) => { const p = POSES[k], s = 7.6, X = 280 + i * 768, Y = 965, st = (q) => { c.save(); c.translate(X + q.c[0] * s, Y + q.c[1] * s); c.rotate(q.st); path(c, [[0, -60], [0, 60]], INK, 34); path(c, [[0, -60], [0, 60]], '#7a4a26', 26); c.restore(); };
+  st(p); person(c, X, Y, s, { hip: p.hip, chest: p.chest, fn: p.fn, ff: p.ff, hn: [p.c[0] - 1, p.c[1] + 3], hf: [p.c[0] + 1, p.c[1] - 4], bn: 1, bf: 1, f: p.head }, { who: 'clerk', face: 1 }); }); return document.getElementById('c').toDataURL('image/png'); }; window.ready = 1;
+</script>
