@@ -50,15 +50,19 @@ def paper(a, foot):
     """the street goes on under the buildings: above the line of their feet it is the paper just below, turned over"""
     y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; f = np.broadcast_to(foot + 6, a.shape[:2]); up = y < f; yy = np.clip(2 * f - y, 0, a.shape[0] - 1).astype(int); o = a.copy(); o[up] = a[yy[up], x[up]]; return o
 E = paper(E, foot); gy = round((524 + 90) * k); save(Image.fromarray(E[gy:].astype('uint8')), 'ground-w', 78); print('ground-w y', gy / k - 90, '..', E.shape[0] / k - 90)
-bm = Image.open(P + 'sky.webp').convert('RGBA'); c = (1010, 0, 1836, 760); bm = bm.crop(c); ba = arr(bm); warm = np.clip((ba[..., 0] - 14) / 60, 0, 1); yy, xx = np.mgrid[0:ba.shape[0], 0:ba.shape[1]]; edge = np.clip(np.minimum.reduce([yy, xx, ba.shape[0] - 1 - yy, ba.shape[1] - 1 - xx]) / 40, 0, 1)
-save(bleed(ba[..., :3].copy(), nd.gaussian_filter(warm, 2.2) * edge * ba[..., 3]).resize((620, 570), Image.LANCZOS), 'beam-w', 78); print('beam-w x', 206 + c[0] / k, '..', 206 + c[2] / k, 'y', 51 + c[1] / k, '..', 51 + c[3] / k)
-pl = Image.open(P + 'plain.webp').convert('RGB'); save(pl.resize((1400, 874), Image.LANCZOS), 'sky', 88)
+bm = Image.open(P + 'bg.webp').convert('RGB'); c = (1010, 0, 1836, 760); full = arr(bm); solid = nd.gaussian_filter(nd.binary_dilation(skyline(full, np.full(full.shape[1], 860.)) > .02, iterations=14).astype(float), 5)[:760, 1010:]; ba = full[:760, 1010:]; warm = np.clip((ba[..., 0] - 20) / 70, 0, 1) * (1 - solid); yy, xx = np.mgrid[0:ba.shape[0], 0:ba.shape[1]]; edge = np.clip(np.minimum.reduce([yy + 40, xx, ba.shape[0] - 1 - yy, ba.shape[1] - 1 - xx + 40]) / 40, 0, 1)
+save(Image.fromarray(np.dstack([ba, nd.gaussian_filter(warm, 1.6) * edge * 255]).clip(0, 255).astype('uint8'), 'RGBA').resize((620, 570), Image.LANCZOS), 'beam-w', 80); print('beam-w x', 206 + c[0] / k, '..', 206 + c[2] / k, 'y', 51 + c[1] / k, '..', 51 + c[3] / k)
+def strokes(a, seed):
+    """the night sky of the target: short dry strokes, all one way, over a teal a little lighter than the ink"""
+    rng = np.random.default_rng(seed); h, w = a.shape[:2]; pad = max(h, w); q = nd.gaussian_filter(rng.standard_normal((pad * 3 // 2, pad * 3 // 2)), (1.2, 9), mode='wrap'); q = nd.rotate(q / q.std(), 38, reshape=False, order=1, mode='wrap')[:h, :w]; big = nd.gaussian_filter(rng.standard_normal((h, w)), 60, mode='wrap'); big /= big.std()
+    return a + np.array([7, 11, 10]) + (np.clip(q - .35, 0, 2.4) * (1 + .35 * big))[..., None] * np.array([9, 8, 7]) - np.clip(-q - .6, 0, 2)[..., None] * 5
+save(Image.fromarray(strokes(arr(Image.open(P + 'plain.webp').convert('RGB').resize((1400, 874), Image.LANCZOS)), 5).clip(0, 255).astype('uint8')), 'sky', 80)
 
 # ---- the phone's own square
 T = Image.open(R + 'r3-4-tall-bg.png').convert('RGB'); A = arr(T); th, tw = A.shape[:2]; HZ = 1238
 al = skyline(A, np.interp(np.arange(tw), [0, 335, 940], [1266, 1248, 1266])); save(bleed(A.copy(), al * 255, 10).crop((0, 1040, tw, 1270)), 'far-t', 82)
 sk = A[:HZ + 20].copy(); hole = nd.binary_dilation(al[:HZ + 20] > .02, iterations=8); hole[1225:] = True; ys, xs = np.where(hole); tone = nd.gaussian_filter(A[:1040], (24, 24, 0)); grain = A[:1040] - tone; sk[ys, xs] = tone[1000, 700] + grain[1030 - (ys * 7 % 300), xs]; m = nd.gaussian_filter(hole.astype(float), 5)[..., None]
-save(Image.fromarray(sk.clip(0, 255).astype('uint8')), 'sky-t', 80)
+save(Image.fromarray(strokes(sk, 8).clip(0, 255).astype('uint8')), 'sky-t', 78)
 A = paper(A, np.interp(np.arange(tw), [0, 335, 940], [1266, 1248, 1266])); T = Image.fromarray(A.astype('uint8'))
 save(T.crop((0, HZ, tw, th)), 'ground-t', 80); print('tall: horizon', HZ, 'of', th, 'width', tw)
 

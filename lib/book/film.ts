@@ -8,7 +8,7 @@ import { COVER, T } from './timing';
 
 export type Tell = { /** the board's corners on screen while the cover shows, else null */ cover: (corners: [number, number][] | null) => void; over: (yes: boolean) => void };
 const SLOW = 1 / 50, WATCH = 1.2;
-/** between them these moments show everything there is */ const WARM = [-1.5, -0.3, 0.2, 0.5, 1.2, 1.6, 2.45, 2.75, 3.4, 3.9, 4.6, 4.95, 5.2, 5.32, 5.5, 5.8, 5.95, 6.2, 6.7, 6.9, 7.2, 8];
+/** between them these moments show everything there is */ const WARM = [-1.5, -0.3, 0.2, 0.5, 1.2, 1.6, 2.45, 2.75, 3.4, 3.9, 4.6, 4.95, 5.2, 5.32, 5.5, 5.8, 5.95, 6, 6.2, 6.3, 6.5, 6.7, 6.9, 7.2, 7.4, 7.7, 7.9, 8, 8.4, 8.8, 9.5];
 export class Film {
   readonly score = new Score(); readonly press = new Press(); readonly stage: Stage; /** the frame gaps of this run, in ms */ gaps: number[] = []; /** and where in the film each was */ when: number[] = []; private off: (() => void) | null = null; private gone = false; private hold = false; private slow = 0; private seen = 0; private ended = false; private shown = false;
   constructor(canvas: HTMLCanvasElement, private tell: Tell, quality: Quality, file?: string) { this.stage = new Stage(canvas, quality, file); this.stage.again = () => { if (this.shown) this.show(); }; this.ready = this.stage.ready.then(() => this.warm()); }

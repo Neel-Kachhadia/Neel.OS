@@ -1,6 +1,6 @@
 // The stage: the book's file (its shut cover, its bones, its two baked clips) and the graphics card. The shut book is drawn here; the painted
 // square inside it is inside.ts. It decides nothing about the story.
-import { AnimationClip, AnimationMixer, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type AnimationAction, type Bone, type Object3D, type Texture } from 'three';
+import { AnimationClip, AnimationMixer, Mesh, MeshBasicMaterial, MirroredRepeatWrapping, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type AnimationAction, type Bone, type Object3D, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { INK, dim, ink } from './ink';
@@ -21,7 +21,7 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement, public quality: Quality, file = 'book.glb') {
     this.r = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false }); this.r.setClearColor(INK.deep); this.ready = this.load(file);
   }
-  private async picture(n: string): Promise<Texture> { const t = await new TextureLoader().loadAsync(`${BASE}${n}.webp`); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t; }
+  private async picture(n: string): Promise<Texture> { const t = await new TextureLoader().loadAsync(`${BASE}${n}.webp`); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = MirroredRepeatWrapping; /* before it goes to the card, or it smears past its edge */ return t; }
   /** the paintings for this shape of picture, on the graphics card before they are ever shown */
   private paints(tall: boolean): Promise<Paints> { const k = tall ? 'tall' : 'wide'; return (this.own[k] ??= (async () => { const names = OWN[k] as Record<string, string>, got = await Promise.all(Object.entries(names).map(async ([n, f]) => [n, await this.picture(f)] as const)); for (const [, t] of got) this.r.initTexture(t); return { beam: null, ...this.shared, ...Object.fromEntries(got) } as Paints; })()); }
   private async load(file: string) {
