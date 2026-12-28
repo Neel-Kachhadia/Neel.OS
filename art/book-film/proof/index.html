@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>Rough film</title>
+<style>@font-face{font-family:"Rozha One";src:local("Rozha One"),url(RozhaOne.woff2)}body{margin:0;background:#111}canvas{display:block;width:100vw}</style>
+<canvas width="1280" height="720"></canvas><script src="rig.js"></script><script src="y.js"></script><script src="x.js"></script>
+<script>const q=new URLSearchParams(location.search),f=q.get('film')==='x'?FILM_X:FILM_Y;start(f,document.querySelector('canvas'));if(!q.has('hold')){const a=performance.now(),go=()=>{frame(((performance.now()-a)/1000)%f.length,q.has('animatic'));requestAnimationFrame(go)};document.fonts.load('40px "Rozha One"').then(go)}</script>

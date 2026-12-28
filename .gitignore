@@ -58,6 +58,7 @@ art/film-second/ref/
 # the book film: Neel's reference video and storyboard, and downloads as they came (reference only)
 art/book-film/camera-test.mp4
 art/book-film/storyboard.jpg
+art/book-film/storyboard-full.jpg
 art/book-film/book-*.png
 # Neel's painted 3D test: reference and source layers only; the film uses copies in public/lab/book
 art/book-film/painted-test/
