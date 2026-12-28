@@ -1,7 +1,7 @@
 // Flat inks and one light. The light comes in through the gap under the page's free edge, so the page's own shadow is worked out, not
 // painted: a point is lit while its line to the light passes under that edge. As the page falls the shadow runs over the city.
 import { Color, DoubleSide, MeshBasicMaterial, type Side, type Texture } from 'three';
-export const INK = { ink: 0x13231c, deep: 0x16353a, teal: 0x1f4b55, sky: 0x3e7a80, ox: 0x7b1f24, red: 0x9a2a2b, brass: 0xb98f3f, lit: 0xd9c48b, paper: 0xc3cfbd, page: 0xccd6c5, cel: 0xc3d1bc, white: 0xb4bfae, skin: 0x8f5030, skinDark: 0x59301f, g1: 0x9aa79f, g2: 0x76867f, g3: 0x55665f, g4: 0x394a44 };
+export const INK = { ink: 0x13231c, deep: 0x16353a, teal: 0x1f4b55, sky: 0x3e7a80, ox: 0x7b1f24, red: 0x9a2a2b, brass: 0xb98f3f, lit: 0xd9c48b, paper: 0xc3cfbd, page: 0xccd6c5, cel: 0xc3d1bc, leaf: 0xe7c190, white: 0xb4bfae, skin: 0x8f5030, skinDark: 0x59301f, g1: 0x9aa79f, g2: 0x76867f, g3: 0x55665f, g4: 0x394a44 };
 /** the free edge's height, the light's slope, and how dark the shadow is */
 export const LIGHT = { uEdge: { value: 5.15 }, uRise: { value: 0.22 }, uShade: { value: new Color(0x5a7478) } };
 type O = {

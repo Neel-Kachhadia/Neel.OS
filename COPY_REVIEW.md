@@ -529,13 +529,13 @@ The lines are Neel's, from his brief, but for the ones marked *.
 | buttons * | Sound: off · Sound: on · Pause · Play · Skip · Watch the film; in the still version: Go on · Tap the glass · Wipe the flower away · Carry the slip across · Press the glass · Open the site |
 | still version * | the ten captions and descriptions in `STILLS`, components/ThirdWitnessFilm.tsx |
 
-## The Book That Wouldn't Shut, `/lab/book` (27 Dec 2026)
-The cover's words are Neel's. Everything below is [DRAFT]. Nothing is written inside the book.
+## The Book That Wouldn't Shut, `/lab/book` (28 Dec 2026)
+The cover's words are Neel's. Everything below is [DRAFT]. The only word inside the book is BOMBAY, on the postmark (no date).
 
 | Where | Words |
 | --- | --- |
 | cover | NEEL KACHHADIA · Backend and AI Engineer · Bombay |
 | buttons * | Skip · Replay · Press the book (label only) |
-| spoken at the end * | The film has ended. One telegram was stuck, one copy was sent and counted, and the page came down. |
+| spoken at the end * | The film has ended. One telegram was stuck, one blue copy was sent and stamped, and the page came down. The clerk is looking in under it. |
 | still version * | the six descriptions in `STILLS`, components/BookFilm.tsx |
 | tab and share text * | The Book That Wouldn't Shut: a test · Neel Kachhadia, Backend and AI Engineer, Bombay. A short test of a new opening. |

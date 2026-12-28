@@ -27,7 +27,7 @@ export class Stage {
   private async load(file: string) {
     const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), [g, cloth, parts, page, pole, rope] = await Promise.all([gl.loadAsync(BASE + file), ...['cloth', 'parts', 'page', 'pole', 'rope'].map((n) => this.picture(n))] as const) as [Awaited<ReturnType<GLTFLoader['loadAsync']>>, Texture, Texture, Texture, Texture, Texture];
     cloth.flipY = false; cloth.needsUpdate = true; this.shared = { parts, page, pole, rope };
-    const tabs = [INK.brass, INK.sky, 0x175c39, INK.lit, INK.teal, INK.red], mats: Record<string, MeshBasicMaterial> = { cloth: ink(0xffffff, { map: cloth, fixed: true }), back: ink(INK.ox, { fixed: true }), paper: (this.leaf = ink(INK.cel, { fixed: true })) }; tabs.forEach((c, i) => { mats['tab' + i] = ink(c, { fixed: true }); });
+    const tabs = [INK.brass, INK.sky, 0x175c39, INK.lit, INK.teal, INK.red], mats: Record<string, MeshBasicMaterial> = { cloth: ink(0xffffff, { map: cloth, fixed: true }), back: ink(INK.ox, { fixed: true }), paper: (this.leaf = ink(INK.leaf, { fixed: true })) }; tabs.forEach((c, i) => { mats['tab' + i] = ink(c, { fixed: true }); });
     const rig = g.scene;
     rig.traverse((o) => { if ((o as Bone).isBone) { this.bones[o.name] = o as Bone; /* the loader drops the dot: cover0..4, sheet0..7 */ } const m = o as Mesh; if (!m.isMesh) return; m.frustumCulled = false; m.material = mats[/^(front|spine)$/.test(o.name) ? 'cloth' : o.name] ?? mats.paper; });
     for (const n in this.bones) this.rest[n] = this.bones[n].quaternion.clone();

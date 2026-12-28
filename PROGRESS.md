@@ -1,5 +1,26 @@
 # PROGRESS
 
+## Checkpoint, 28 Dec 2026: The Book That Wouldn't Shut, round 3 (branch `book-film`; done, stopped here; not merged)
+`/lab/book`, the inside rebuilt from Neel's painted layers: each layer stands in 3D at its true distance, with one picture for wide screens and another for the phone. Coin, box, clip and ruler are gone; a blue carbon copy peels off, a stamp leaves BOMBAY, the wedge jumps, the telegram crumples, the pole falls, the page falls, and the clerk looks in under it. **Next step is Neel's: look.** Every judge's words, scores, picture log: art/book-film/REVIEWS.md ("Round 3").
+
+**The jury: one round, one fix, one last round.** Lowest score 4 (weight), then 4 (phone), both Gemini. Last round: Astra 6.5 to 8.5 (its art score not counted), the helper 5.5 to 6.5, Gemini 4 to 7. All three can retell the story; all three say it is not yet as good as the painting. They saw stills, not motion.
+**Changed after the last jury, seen by no judge:** sky smeared at its right edge, stray colour in the beam, blue showing through under the wire, his second eye behind the press on the phone, the last camera move.
+
+**Beyond the brief, for Neel to approve:** his eyes come back at the end; strokes and dust carry the blow to the wedge; the telegram passes in front of his eye for about a quarter of a second as it enters (wide). The still version's texts are [DRAFT].
+
+**Checks,** production build, this laptop, no window; **no real phone was tested.** Every one of 577 frames per size measured (`scripts/book-check.mjs`): no fault. `tests/book.spec.ts` on the final build: 8 of 8 at 1440, 4 of 4 at 390 (the other 4 run once only; 400 random visits, 20,000 random asks). 60.0 frames a second at 1440x900 and 390x844 (headless, RTX 4060, screen rate 60; worst frame 23 and 20 ms). The page: 1.93 MB wide, 1.69 MB phone. Homepage not grown: 186 KB JS gzip, or 210 KB when three later files slip into the count, the same two values as before the film.
+**The whole site's tests, run here (CI is paused, not run):** 667 passed, 31 skipped, **2 failed: the same test at both sizes**, doors.spec "nobody drawn under a building door" (the tram conductor's hand is not on the pole at ARTC). It fails with the same numbers on `dea4171`, the commit this branch started from, so it is older than the film; not fixed, because the homepage was out of bounds. One colour (the page block, grey-green to cream) changed after that run; the film's own tests, the frame check and the rates were run again after it.
+
+**How it is built.** `lib/book/`: timing, place (where every layer stands, wide and tall), score, rules, `moves/`, inside, stage, film. Pictures: `scripts/book-cut.py`, `book-face.py`, `book-layers.py`; stills `book-shots.mjs art` then `book-art.py`; every-frame check `book-check.mjs`.
+**On this PC only,** `art/book-film/raw/`: `book-round3-wide.mp4` (1440x900), `book-round3-tall.mp4` (390x844 at 2x), `round3-beside-storyboard.jpg`, the judges' sheets, the five paintings.
+
+**Weak, worst first**
+1. Phone: the street is a narrow strip, the pole stands at the edge and the clear wire is short, so "blocked" and "free" read less well than on a wide screen.
+2. Weight: pole and page land and shake, but the city hardly answers, and the page still reads as light card.
+3. Why the pole falls: the wedge leaves while the eye is on the stamp or the telegram.
+4. The crowd looks up, leans and hops, but stays small and quiet; the painting's people act more.
+5. The clerk is a painted face with moving parts: brows, lids and mouth act, the head only tilts.
+
 ## Checkpoint, 27 Dec 2026: The Book That Wouldn't Shut, round 2 (branch `book-film`, from `film-second`; done, stopped here; not merged)
 `/lab/book`: the shut red ledger opens and a 9-second story plays in live 3D, now seen from the side, with one camera move that goes round with the copy. A test, not final art. **Next step is Neel's, the last judge.** Who made which movement, every judge's words and the score table: art/book-film/REVIEWS.md (second half).
 
