@@ -91,7 +91,7 @@ def frame_from(d, up=V((0, 0, 1))):
     if x.length < 1e-4: x = V((1, 0, 0)).cross(d)
     x.normalize(); return x, d.cross(x), d
 
-def loft(name, rings, mat, seg=20, smooth=True, rest=None, coll=None, power=2.0, bevel=0, up=V((0, 0, 1)), wob=0.0, seed=1):
+def loft(name, rings, mat, seg=20, smooth=True, rest=None, coll=None, power=2.0, bevel=0, up=V((0, 0, 1)), wob=0.0, seed=1, folds=()):
     """rings: list of (centre, radius sideways, radius up/front). A swept solid with a rounded-square option (power > 2)."""
     P = [V(r[0]) for r in rings]; vs, rs, fs = [], [], []; L = 0; rnd = random.Random(seed); prev = None
     for i, r in enumerate(rings):
@@ -100,6 +100,9 @@ def loft(name, rings, mat, seg=20, smooth=True, rest=None, coll=None, power=2.0,
         prev = x; L += (P[i] - P[i - 1]).length if i else 0
         for k in range(seg):
             a = 2 * math.pi * k / seg; c, s = math.cos(a), math.sin(a); q = (abs(c) ** power + abs(s) ** power) ** (-1 / power); w = 1 + wob * (rnd.random() - .5)
+            for at, wide, amp in folds:  # cloth creases, cut as grooves that cross where a joint bends
+                g = math.exp(-((i / (len(rings) - 1) - at) / wide) ** 2)
+                if g > .02: w -= amp * g * (max(0, 1 - abs(math.sin(a + L * 24 + seed)) * 1.7) + .8 * max(0, 1 - abs(math.sin(-a + L * 31 + seed * 2)) * 1.9))
             vs.append(P[i] + x * (r[1] * c * q * w) + y * (r[2] * s * q * w)); rs.append((r[1] * c * q + seed * .37, r[2] * s * q, L))
     n = len(rings)
     for i in range(n - 1):

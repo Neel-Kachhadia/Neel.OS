@@ -1,10 +1,12 @@
-# The style: a Bombay you could pick up (chosen after Neel opened the style on 29 Dec 2026)
+# The style: a Bombay you could pick up
+
+**Status, 29 Dec 2026: NOT approved by Neel.** Neel only opened the choice, in these words: "make a style which will give us a SOTY level intro film be it blender 3d 2d anime normal video etc". Claude picked this one alone and tested it on the hard shot. Neel has not seen it yet and no judge has. Everything below is Claude's proposal.
 
 **In one line.** A handmade table-top Bombay, filmed like a feature: carved painted wood, real cotton, thread, brass and red cloth, moved by hand.
 
 **The one rule.** Everything is made of what the story is made of. The clouds are cotton wool. The rain is cut thread. The city and its people are carved from wood. Only three things are what they are in life: water, brass and the red ledger. So a drop of water is an event before anyone knows why.
 
-**Why this and not the painted anime.** The anime shot is 12 paintings bent into 31 drawings. Bending cannot give a body weight, and two juries said so. Here the body has joints, the light is real light, and the camera can stand anywhere. Twelve poses a second is the honest speed of this craft, not a saving.
+**Why this and not the painted anime.** The anime shot is 12 paintings bent into 31 drawings. Two juries gave that shot 3 or 4 out of 10 for weight, and Claude's reading is that bending a painting cannot give a body weight. Here the body has joints, the light is real light, and the camera can stand anywhere. Twelve poses a second is the honest speed of this craft, not a saving.
 
 | | Do | Never |
 | --- | --- | --- |

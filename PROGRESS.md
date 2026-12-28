@@ -1,5 +1,47 @@
 # PROGRESS
 
+## Checkpoint, 29 Dec 2026: the opening film "The Stamp That Stopped" (branch `anime-film`, from `book-film-free`; saved in the middle of the work; not merged)
+**State.** One shot of ten exists, in two styles. The full film is not started. Last work commit before this save: `7d4b19c`; this checkpoint is the commit after it. Nothing is running.
+**The film in one sentence.** In late 1950s Bombay a young clerk wants the old merchant to be proud of him, but a drop of water tells him the winning cotton only won because it was wet, so he stops his own hand above the page. **It says about Neel:** he does not sign a result he can't trust, and he keeps the bad evidence.
+
+**1. Neel decided:** the world (old Bombay as a whole city, late 1950s, held together by a red cloth ledger); name and "Backend and AI Engineer" readable within 2 seconds; a character who wants, meets a problem, changes something; no spoken or written words; no invented claims; the visitor can touch it at one or two moments, and it plays without them; it leads into the six projects; 25 seconds at most; the jury picks the story ("I have no favourite"). On 29 Dec he opened the style: "make a style which will give us a SOTY level intro film be it blender 3d 2d anime normal video etc".
+**2. The jury decided:** the story, 3 votes to 1 on two rough films, seen blind. Best idea thrown away: The Win She Crossed Out (Gemini's vote). All words: art/book-film/ANIME-DEBATE.md.
+**3. Claude decided alone, NOT approved by Neel:** the miniature style; that clerk's face and body (not the painted character sheet); the slanted camera; the new last third (stamp turned on its head, merchant looks up at the leak, leak shown early); 12 painted key poses where the brief said 6 to 8; keeping the story while changing the style.
+
+**The style now.** A handmade miniature Bombay in Blender: carved painted wood, cotton (also the clouds), thread for rain, brass, one red ledger (STYLE.md). Neel has not seen it. **Why the painted anime was left:** lowest score 2 of 10 in both jury rounds ("belongs beside a real anime film", Gemini), weight 3 to 4, and a big repair between the rounds moved almost nothing (ANIME-JUDGES.md). No judge has seen the last painted version or the miniature.
+
+**Done:** story, debate, plan, two rough films (25 s each), the painted hard shot (wide and phone, 60 frames each, 2.5 s, 1920x1080 and 1080x1920), the miniature hard shot **wide** (all 60 frames, 1920x1080, 44 samples, `film/out/hardshot-miniature-wide.mp4`).
+**Half done:** the miniature **phone** version: 0 of 60 full-size frames, only 6 small test frames of an earlier version (45% size). The blind vote between the styles: question and wide sheets ready in `film/work/judges/judge3/`, not held.
+**Not started:** the other 9 shots, the merchant, the name in the picture, the visitor's moments, the way into the projects, Skip / Replay / keyboard / touch / reduced motion / no JavaScript, web sizes, the local video model (nothing downloaded).
+
+**Measured.** Miniature, 1920x1080, 44 samples, three parts at a time, RTX 4060: 60 frames in 9 min 41 s = **9.7 seconds a frame** (21 to 32 s for each frame inside its part). All 600 frames at that speed: about 1.6 hours wide. Phone at full size was NOT measured; if it is the same, about 3.2 hours for both, for one try. Other shots may be slower or faster. Building the shots is the long part and was not measured.
+**Checked:** all 60 wide miniature frames open, none empty, all looked at only at small size. Not checked on the final frames: five fingers in every frame, flashes, web size. **No real phone was tested.** The brief's `watch` and `ffmpeg-skill` were read but not used.
+
+**Weak, worst first**
+1. The clerk's face and body are plain and a little like a shop doll; the set is much better than he is.
+2. The arms hide his face for a few frames just before the stop, the most important moment (about frames 20 to 26).
+3. After the stop he hardly moves for half a second (frames 34 to 46).
+4. His hands are stacks of round fingers. The falling drop looks like a small glass fir tree (frame 26), and the splash is pale and small, though the story hangs on them.
+5. Nobody has judged whether this style is new or memorable enough. That is a hope, not a result.
+
+**Failed, do not try again:** bending painted poses far (faces squash, limbs tear, no weight); polishing the painted shot for a better score (two rounds, lowest stayed 2); making pictures in ChatGPT's temporary chats (they can't); uploading video to Gemini (it asks to accept terms: use still sheets); more than three full-size renders at once (about 7 of 8 GB graphics memory is used); rendering at full size before looking at one big frame (a render was thrown away for his trousers).
+**Not proved yet:** that damp cotton was a known trick or accident in the Bombay trade; how samples were weighed in the 1950s. Proved: cotton was sold by weight there. Find a source before the full film.
+
+**Waiting for Neel:** (a) the style, yes or no, after seeing the clip; (b) this clerk, or another; (c) the local video model for the anime route, about 11.3 GB, Wan2.2-Fun-5B-InP, Apache-2.0: only useful if he goes back to anime; no download without his yes; (d) yes or no to the full film; (e) removing borrowed skills that were never used.
+
+**Next 3 steps**
+1. Phone version of the miniature shot. Done when `film/out/hardshot-miniature-tall.mp4` has 60 frames and every frame of both sizes has been looked at.
+2. Blind vote, painted against miniature, three new judges. Done when their words and scores are in ANIME-JUDGES.md and the lowest score is reported.
+3. Show Neel both clips, the 5 worst frames of each, the scores, and an honest time for the whole film. Done when he has answered (a) to (d). Then stop until his yes.
+
+**Commands** (Git Bash; no window opens)
+- One test frame, 10 to 25 s: `sh /d/Neel.OS/film/scripts/mini.sh wide test 40 50 28` (format, folder, samples, size %, frames) → `film/work/mini/test/028.png`
+- The hard shot, about 10 min: `bash /d/Neel.OS/film/scripts/make-miniature.sh tall` (or `wide`; it deletes that format's old frames first)
+- The comparison sheets: `cd /d/Neel.OS/film && for v in painted:a miniature:b; do python scripts/judge-sheet.py out/hardshot-${v%:*}-wide.mp4 work/judges/judge3/${v#*:}.jpg 4 640 0,5,8,11,14,18,21,24,26,27,28,30,33,38,45,59; done`
+
+**Neel's rules:** no spending, credits, keys or passwords; never accept terms or sign in for him; never remove or crop a watermark; no private data, real market data or photos; Bombay, never Mumbai, in this film; silent; windows only on Desktop 2, never taking focus; no merge, no force-push; the homepage, the six rooms, main and the older films stay untouched; commits as Neel Kachhadia, no AI line, `[skip ci]`; ask before any download; simple words.
+**Files only on this PC,** and which can't be made again: end of film/README.md.
+
 ## Checkpoint, 28 Dec 2026: The Book That Wouldn't Shut, round 3 (branch `book-film`; done, stopped here; not merged)
 `/lab/book`, the inside rebuilt from Neel's painted layers: each layer stands in 3D at its true distance, with one picture for wide screens and another for the phone. Coin, box, clip and ruler are gone; a blue carbon copy peels off, a stamp leaves BOMBAY, the wedge jumps, the telegram crumples, the pole falls, the page falls, and the clerk looks in under it. **Next step is Neel's: look.** Every judge's words, scores, picture log: art/book-film/REVIEWS.md ("Round 3").
 

@@ -46,7 +46,7 @@ def head(T, e, C):
     w, op = e['wide'], e['open']; z0 = -.079; mx = .121
     if op > .12 or e['teeth']:
         h = .012 + .026 * op; ball('mouth', (.022, .030 * w + .006, h), M['mouth'], T @ Matrix.Translation((mx - .009, 0, z0)), 3, C)
-        if e['teeth']: zt = z0 + (h - .013 if op > .4 else 0); limb('teeth', [W((mx - .012, .033 * w, zt)), W((mx + .010, .014, zt)), W((mx + .010, -.014, zt)), W((mx - .012, -.033 * w, zt))], [(.004, .008 if op > .4 else h * .72)] * 4, M['teeth'], 12, seg=10, coll=C, power=4)
+        if e['teeth']: zt = z0 + (h - .020 if op > .4 else 0); limb('teeth', [W((mx - .012, .033 * w, zt)), W((mx + .010, .014, zt)), W((mx + .010, -.014, zt)), W((mx - .012, -.033 * w, zt))], [(.004, .0065 if op > .4 else h * .72)] * 4, M['teeth'], 12, seg=10, coll=C, power=4)
     k = e['corner'] * .012; hh = .013 + .027 * op if (op > .12 or e['teeth']) else .002
     limb('lipU', [W((mx - .03, .036 * w, z0 + k)), W((mx + .006, .016 * w, z0 + hh)), W((mx + .010, 0, z0 + hh - .001)), W((mx + .006, -.016 * w, z0 + hh)), W((mx - .03, -.036 * w, z0 + k))], [.003, .006, .006, .006, .003], M['lip'], 14, seg=8, coll=C)
     limb('lipL', [W((mx - .03, .034 * w, z0 + k)), W((mx + .004, .017 * w, z0 - hh - .003)), W((mx + .004, -.017 * w, z0 - hh - .003)), W((mx - .03, -.034 * w, z0 + k))], [.003, .007, .007, .003], M['lip'], 12, seg=8, coll=C)
@@ -72,13 +72,13 @@ def clerk(p, C):
     T = stamp(V(p['grip']), V(p['axis']), V(p.get('side', (1, 0, 0))), C)
     limb('trunk', [H + up1 * .11, waist, chest, chest + up2 * .085], [(.12, .09), (.140, .108), (.182, .128), (.12, .09)], M['shirt'], 18, seg=28, coll=C, up=-fx, power=2.4)
     # waistcoat: a shell with a real front edge and tails that swing
-    tail = V(p.get('tail', (0, 0, 0))); g = smooth_path([H - up1 * .035 + tail * .35, H + up1 * .035 + tail * .1, waist, chest, chest + up2 * .06], [(.182, .143), (.170, .134), (.158, .127), (.194, .14), (.142, .108)], 20); e0 = g[-1]; loft('vest', [(g[0][0] + up1 * .05, .150, .118), (g[0][0] + up1 * .004, .168, .130)] + g + [(e0[0] + up2 * .02, .12, .09), (e0[0] + up2 * .035, .08, .06)], M['vest'], seg=28, coll=C, up=-fx, power=2.4)
+    tail = V(p.get('tail', (0, 0, 0))); g = smooth_path([H - up1 * .075 + tail * .35, H + up1 * .035 + tail * .1, waist, chest, chest + up2 * .06], [(.192, .156), (.174, .138), (.158, .127), (.194, .14), (.142, .108)], 30); e0 = g[-1]; loft('vest', [(g[0][0] + up1 * .05, .160, .126), (g[0][0] + up1 * .004, .178, .143)] + g + [(e0[0] + up2 * .02, .12, .09), (e0[0] + up2 * .035, .08, .06)], M['vest'], seg=44, coll=C, up=-fx, power=2.4, seed=5, folds=((.45, .12, .045),))
     for s2 in (1, -1): limb('tailflap', [waist + sy * s2 * .1 - fx * .09, H + sy * s2 * .11 - fx * .115 + tail * .5 - up1 * .03, H + sy * s2 * .11 - fx * .11 + tail * 1.2 - up1 * .11], [(.07, .02), (.082, .018), (.03, .008)], M['vest'], 12, seg=14, coll=C, up=-fx)
     f0 = chest + fx * .122 + up2 * .03; limb('shirtfront', [f0 + up2 * .062, f0, chest + fx * .146 - up2 * .08], [(.058, .03), (.04, .026), (.004, .012)], M['shirt'], 10, seg=12, coll=C, up=-fx)
     for i in range(4): ball('button', (.011, .011, .011), M['brass'], Matrix.Translation(waist.lerp(chest, .58 - i * .3) + fx * (.143 + .004 * i) ), 2, C)
     ch = [waist + fx * .125 + sy * .012, waist + fx * .15 - sy * .05 - up1 * .055 + tail * .3, waist + fx * .125 - sy * .1 + up1 * .01]
     for i in range(18): q = smooth_path(ch, [(1, 1)] * 3, 17)[i][0]; ball('link', (.0075, .0075, .0075), M['brass'], Matrix.Translation(q), 1, C)
-    lathe('belt', [(.15, -.018), (.158, -.012), (.158, .012), (.15, .018)], M['shoe'], basis(-sy, fx, up1, H + up1 * .012) @ Matrix.Diagonal((1.04, .82, 1, 1)), coll=C); box('buckle', (.05, .012, .042), M['brass'], basis(-sy, fx, up1, H + up1 * .012 + fx * .134), .005, C)
+    lathe('belt', [(.15, -.018), (.158, -.012), (.158, .012), (.15, .018)], M['shoe'], basis(-sy, fx, up1, H + up1 * .012) @ Matrix.Diagonal((1.04, .82, 1, 1)), coll=C); box('buckle', (.05, .012, .042), M['brass'], basis(-sy, fx, up1, H + up1 * .012 + fx * .128), .005, C)
     # head
     hy, hp, hr = [r(a) for a in p['head']]; hx = V((math.cos(hp) * math.cos(hy), -math.cos(hp) * math.sin(hy), math.sin(hp))); hz = V((-math.sin(hp) * math.cos(hy), math.sin(hp) * math.sin(hy), math.cos(hp))); hyv = hz.cross(hx); hz = Matrix.Rotation(hr, 3, hx) @ hz; hyv = Matrix.Rotation(hr, 3, hx) @ hyv
     hc = neck + up2 * .045 + hz * .135 + hx * .032; limb('neck', [chest + up2 * .06, neck, hc - hz * .07 - hx * .025], [.068, .058, .06], M['skin'], 8, seg=16, coll=C); head(basis(hx, hyv, hz, hc + hz * .03) @ Matrix.Scale(1.22, 4), {**FACE, **p['face']}, C)
@@ -86,12 +86,12 @@ def clerk(p, C):
     # arms: his left hand (far) above, right hand (near) below
     for s2, h, nm in ((1, .078, 'far'), (-1, -.078, 'near')):
         sh = chest + sy * s2 * .2 + up2 * (.035 + p.get('shrug', 0) * .05) + fx * (.02 + p.get('push', 0) * .06); o = T @ V((0, 0, h)); hint = V(p.get('elbow', (-.2, 0, -1))) + sy * s2 * .75; el, _ = ik(sh, o, .30, .315, hint); wr = hand(T, h, 1 if s2 < 0 else -1, el, C); el, _ = ik(sh, wr, .29, .25, hint)
-        limb('sleeve' + nm, [sh - sy * s2 * .05, sh + (el - sh) * .12 + up2 * .008, sh.lerp(el, .55), el, el.lerp(wr, .26)], [.066, .08, .068, .064, .062], M['shirt'], 18, seg=18, coll=C); a, b = el.lerp(wr, .20), el.lerp(wr, .34); limb('cuff', [a, b], [.071, .069], M['shirt'], 6, seg=18, coll=C)
+        limb('sleeve' + nm, [sh - sy * s2 * .05, sh + (el - sh) * .12 + up2 * .008, sh.lerp(el, .55), el, el.lerp(wr, .26)], [.066, .083, .074, .072, .070], M['shirt'], 40, seg=36, coll=C, seed=8 + s2, folds=((.70, .13, .13), (.14, .08, .09), (.95, .05, .10))); a, b = el.lerp(wr, .20), el.lerp(wr, .34); limb('cuff', [a, b], [.071, .069], M['shirt'], 6, seg=18, coll=C)
         limb('forearm', [el.lerp(wr, .2), el.lerp(wr, .55), wr + (o - wr) * .12], [.05, .05, .036], M['skin'], 12, seg=16, coll=C); M['wrist_' + nm] = (el, wr)
     # legs
     pf = V((math.cos(tw * .4), -math.sin(tw * .4), 0)); py = V((0, 0, 1)).cross(pf)
     for (fx0, fy, fz, fp), s2 in zip(p['feet'], (-1, 1)):
-        yaw = r(-14 * -s2 - 10); d = V((math.cos(yaw), math.sin(yaw), 0)); a = r(fp); toe = V((d.x * math.cos(a), d.y * math.cos(a), -math.sin(a))); nz = V((d.x * math.sin(a), d.y * math.sin(a), math.cos(a))); ball0 = V((fx0, fy, fz)); an = ball0 - toe * .14 + nz * .105; hj = H + py * s2 * .088 - up1 * .035; kn, _ = ik(hj, an, .40, .40, V((1, s2 * .28 - .1, .15)))
-        limb('leg', [hj + up1 * .06, hj.lerp(kn, .4), kn, kn.lerp(an, .5), an - nz * .005], [(.092, .1), (.09, .098), (.070, .074), (.066, .07), (.072, .078)], M['trouser'], 24, seg=20, coll=C, up=-d)
+        yaw = r(-14 * -s2 - 10); d = V((math.cos(yaw), math.sin(yaw), 0)); a = r(fp); toe = V((d.x * math.cos(a), d.y * math.cos(a), -math.sin(a))); nz = V((d.x * math.sin(a), d.y * math.sin(a), math.cos(a))); ball0 = V((fx0, fy, fz)); an = ball0 - toe * .14 + nz * .105; hj = H + py * s2 * .080 - up1 * .035; kn, _ = ik(hj, an, .40, .40, V((1, s2 * .28 - .1, .15)))
+        hem = an - nz * .028; limb('leg', [hj + up1 * .05, hj.lerp(kn, .22), hj.lerp(kn, .6), kn, kn.lerp(an, .5), hem], [(.070, .078), (.098, .108), (.098, .104), (.090, .094), (.088, .096), (.094, .104)], M['trouser'], 46, seg=40, coll=C, up=-d, seed=3 + s2, folds=((.56, .10, .12), (.93, .07, .13), (.14, .08, .09)))
         limb('shoe', [ball0 - toe * .185 + nz * .048, ball0 - toe * .08 + nz * .054, ball0 + toe * .03 + nz * .042, ball0 + toe * .10 + nz * .03], [(.05, .044), (.052, .05), (.058, .038), (.036, .024)], M['shoe'], 16, seg=18, coll=C, up=-nz, power=2.6); box('sole', (.32, .108, .016), M['wood'], basis(toe, nz.cross(toe), nz, ball0 - toe * .04 + nz * .007), .006, C)
     limb('seat', [H - up1 * .09, H, H + up1 * .10], [(.112, .097), (.143, .112), (.138, .106)], M['trouser'], 10, seg=24, coll=C, up=-fx, power=2.3); return T

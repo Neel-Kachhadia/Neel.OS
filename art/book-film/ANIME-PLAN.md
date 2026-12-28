@@ -1,4 +1,9 @@
-# The Stamp That Stopped: the plan (nothing here is painted yet except the hard shot)
+# The Stamp That Stopped: the plan (only shot 4, the hard shot, has been made)
+
+> **Note, 29 Dec 2026. This plan was written for painted anime. The style has since moved to a handmade miniature in Blender (STYLE.md), which Neel has not approved yet.**
+> **Stays true:** the story, what it says about Neel, the ten shots with their frames, their reasons and their one camera move each, the visitor's moments, the 25 seconds, and the list of things not yet proved.
+> **Changes if the miniature is approved:** the last two columns. "New drawings" become poses of one jointed figure, and "Made with" becomes `film/blender/` for every shot, not painted poses, anime-25d or still-to-film. In the test, shot 4 is seen from the desk's far corner at a slant, not from the side, and the camera's lens is 27 mm wide and 32 mm on the phone, not 24.
+> **Not decided:** how the other nine shots look in the miniature, the merchant's figure, and how the live moments run on the page. No new plan has been made. Do not read one into this note.
 
 **In one sentence.** A young clerk badly wants the old merchant to be proud of him, and the approval stamp is already falling when one drop of water tells him the winning cotton only won because it was wet, so he stops his own hand.
 
