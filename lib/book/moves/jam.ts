@@ -67,7 +67,7 @@ export const jam: (t: number) => Jam = (t) => {
   if (t >= T.fold) return { ...spent };
 
   const breath = Math.sin(Math.PI * (t - T.still) / (T.fold - T.still)) ** 2;
-  const f = (t - T.twitch) / F;
+  const f = (t - T.counted) / F;
   const shock = 0.45 * pulse(f, 0.85, 2.2, 4) - pulse(f, 0, 0.85, 2.2);
   return {
     x: 0.022 * shock, y: spent.y + 0.005 * breath - 0.044 * shock,

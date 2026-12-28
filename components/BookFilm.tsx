@@ -6,7 +6,7 @@ import type { Film } from '@/lib/book/film';
 
 declare global { interface Window { __book?: Film } }
 // [DRAFT] what each still shows, for those who can't see it
-const STILLS = ['Inside the red book, a paper city: a fountain, a double-decker tram, one tall pole holding up the paper sky. A giant eye looks in. A telegram is caught in a knot of its wire and pulls hard; the wire bends and holds it.', 'A brass token has been paid, and one copy of the stuck telegram has come down to a second, clear wire. Both carry the same red seal.', 'A brass ruler flicks the copy along the clear wire. The first telegram is still stuck.', 'The copy lies on a small desk and has been stamped. Its red seal carries a tick: it counts. The first one still hangs in the knot.', 'The stuck telegram crumples up. It is too late and does not count.', 'The pole has fallen and the paper sky has come down, but not all the way: through the gap the giant eye looks in.'];
+const STILLS = ['Inside the red book, a paper city at dusk: a fountain, a red double-decker tram, one wooden pole holding up the paper sky. A giant young clerk leans in, teeth set. A telegram is caught in a knot of its wire and pulls hard; the wire holds it.', 'A light blue copy of the stuck telegram slides out from behind it, down to a second, clear wire. Both carry the same red seal. The clerk smiles.', 'The blue copy slides away along the clear wire, past the pole, towards a wooden tray. The clerk follows it with his eyes.', 'The copy lies in the tray and a brass stamp comes down on it. The clerk blinks. In the same blow the wooden wedge jumps out from under the pole.', 'The late telegram lies on the street as a crumpled ball. The copy carries a round Bombay postmark. The pole tips over and the clerk stares, mouth open.', 'The pole lies on the street and the paper sky has come down over it. A thin line of warm light is left under its edge.'];
 /** the matrix that lays a w x h box on four points of the screen */
 function lay(w: number, h: number, p: [number, number][]): string {
   const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = p, dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, d = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / d, k = (dx1 * sy - sx * dy1) / d;
@@ -48,7 +48,7 @@ export function BookFilm() {
       {cover}
       <button type="button" className="bkf-press" aria-label="Press the book" onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* already gone */ } down(e.clientX, e.clientY); }} onPointerUp={() => film.current?.press.up()} onPointerCancel={() => film.current?.press.up()} onLostPointerCapture={() => film.current?.press.up()} />
       {live && <div className="bkf-bar">{over ? <button type="button" onClick={() => film.current?.replay()}>Replay</button> : <button type="button" onClick={() => film.current?.skip()}>Skip</button>}</div>}
-      <p className="bkf-sr" role="status">{over ? 'The film has ended. One telegram was stuck, one copy was sent and counted, and the page came down.' : ''}</p>
+      <p className="bkf-sr" role="status">{over ? 'The film has ended. One telegram was stuck, one blue copy was sent and stamped, and the page came down.' : ''}</p>
     </main>
   );
 }

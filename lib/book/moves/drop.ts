@@ -1,70 +1,37 @@
-// The stamp, the wedge, the pole: one blow and what comes of it. The rod drags the wedge out in slips; the pole rocks back once, then goes.
+// The hit and what comes of it: the stamp, the wedge that jumps out in the same blow, the pole that wobbles and goes. Pure functions of t.
 import { F, T } from '../timing';
-import { RAISED } from '../place';
 import type { Drop } from './types';
 
 const phase = (t: number, a: number, b: number) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const smooth = (u: number) => u * u * (3 - 2 * u);
-const coast = (u: number) => u * (2 - u);
 const arc = (u: number) => 4 * u * (1 - u);
 
-function hinge(t: number) {
-  const load = 5;
-  if (t < T.stampDown) return RAISED + load * smooth(phase(t, T.stampDown - 0.1, T.stampDown));
-  if (t < T.counted) {
-    const u = phase(t, T.stampDown, T.counted);
-    return (RAISED + load) * (1 - u * u);
-  }
-  if (t <= T.stampUp) return 0;
-  // The wax holds for the first part of the lift, then the stamp goes all the way over.
-  const peak = T.stampUp + 9 * F, u = phase(t, T.stampUp, peak);
-  return 170 * u * u * (3 - 2 * u) - 2 * smooth(phase(t, peak, T.stampedUp));
+/** 0 = waiting high, 1 = flat on the paper; a little above 0 it gathers itself before the blow */
+function stamp(t: number) {
+  if (t < T.stampDown) return -0.09 * smooth(phase(t, T.stampDown - 7 * F, T.stampDown - F));
+  if (t < T.counted) { const u = phase(t, T.stampDown, T.counted); return -0.09 + 1.09 * u * u * u; }
+  if (t <= T.stampUp) return 1;
+  // the ink holds for a frame, then it lets go
+  const u = phase(t, T.stampUp, T.stampedUp), k = 1 - Math.pow(1 - u, 2.4); return 1 - k * (1 + 0.07 * Math.sin(Math.PI * u));
 }
+/** the wedge: 0 under the pole's foot, 1 where it comes to rest; out fast, then the floor takes it */
+const out = (t: number) => { const u = phase(t, T.counted, T.wedgeDown); return 1 - Math.pow(1 - u, 1.9); };
+const jump = (t: number) => arc(phase(t, T.counted, T.counted + 8 * F)) + 0.16 * arc(phase(t, T.counted + 8 * F, T.wedgeDown));
+const spin = (t: number) => smooth(phase(t, T.counted, T.counted + 8 * F));
 
-const clear = T.wedgeOut - 7 * F, knock = clear + F, land = clear + 4 * F;
-const clink = land + 1.75 * F;
-
-function draw(t: number) {
-  if (t < clear - F) {
-    // The rod takes up strain between slips.
-    const f = (t - T.counted) / F;
-    return 0.36 * coast(phase(f, 0, 2)) + 0.056 * coast(phase(f, 4, 6.75));
-  }
-  // Keep the release speed through the flight. Floor friction takes over on landing.
-  if (t < clear) {
-    const u = phase(t, clear - F, clear);
-    return 0.416 + 0.034 * u * u;
-  }
-  if (t < land) return 0.45 + 0.272 * phase(t, clear, land);
-  return 0.722 + 0.058 * coast(phase(t, land, T.wedgeOut));
-}
-
-function tilt(t: number) {
-  if (t < knock) {
-    const u = phase(t, T.counted, T.counted + 5 * F);
-    if (u === 0 || u === 1) return 0;
-    return -0.56 * (1 - u) ** 2 * Math.sin(3 * Math.PI * u);
-  }
-  if (t < T.tip) {
-    // It rocks the wrong way first, as if it might stand.
-    return -0.32 * smooth(phase(t, knock, T.wedgeOut)) + 0.82 * smooth(phase(t, T.wedgeOut, T.tip));
-  }
-  if (t < T.poleDown) {
-    const u = phase(t, T.tip, T.poleDown);
-    return 0.5 + 89.5 * u * u * (0.8 + 0.2 * u);
-  }
-  // One frame flat under the blow before the head kicks back.
-  const flat = T.poleDown + F, land = flat + 2.5 * F;
-  return 90 - 3 * arc(phase(t, flat, land)) - 0.45 * arc(phase(t, land, land + 1.5 * F));
+/** degrees; + goes over to the right, where the wedge was */
+function lean(t: number) {
+  if (t < T.counted) return 0;
+  const age = t - T.counted;
+  // it rocks, a little wider each way, as if it might still stand
+  if (t < T.tip) { const u = phase(t, T.counted, T.tip), a = 0.7 + 1.5 * u; return a * Math.sin(age * 13.2) * Math.min(1, age * 14) + 1.6 * u * u; }
+  const u0 = phase(T.tip, T.counted, T.tip), start = (0.7 + 1.5 * u0) * Math.sin((T.tip - T.counted) * 13.2) + 1.6;
+  if (t < T.poleDown) { const u = phase(t, T.tip, T.poleDown); return start + (90 - start) * Math.pow(u, 2.55) * (0.86 + 0.14 * u); }
+  const hit = T.poleDown + F; return 90 - 2.6 * arc(phase(t, hit, hit + 3 * F)) - 0.5 * arc(phase(t, hit + 3 * F, hit + 5 * F));
 }
 
 export const drop = (t: number): Drop => {
   if (Number.isNaN(t)) t = 0;
-  const give = 0.05 * (coast(phase(t, T.counted, T.counted + F)) - smooth(phase(t, T.counted + F, T.counted + 0.25)));
-  const flight = arc(phase(t, clear, land)), skip = arc(phase(t, land, clink));
-  const jump = 0.12 * flight + 0.007 * skip;
-  const rattle = 0.55 * arc(phase(t, T.counted, T.counted + 2 * F))
-    + 7 * flight - 1.35 * skip + 0.44 * arc(phase(t, clink, T.wedgeOut));
-  const sink = 0.06 * phase(t, clear, knock) ** 2 - 0.004 * arc(phase(t, knock, knock + 1.5 * F));
-  return { stamp: hinge(t), give, out: draw(t), jump, rattle, lean: tilt(t), sink };
+  const age = t - T.counted, give = age > 0 ? Math.exp(-11 * age) * Math.cos(age * 34) * Math.min(1, age / F) : 0;
+  return { stamp: stamp(t), give, out: out(t), jump: jump(t), spin: spin(t), lean: lean(t), sink: smooth(phase(t, T.counted, T.wedgeOut)) };
 };

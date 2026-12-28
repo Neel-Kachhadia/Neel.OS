@@ -1,27 +1,28 @@
-// Where things stand inside the book, for the wide picture and for the phone's upright one. Units: the page is 14 long, the pole 4 tall.
-// x right, y up, z towards us; the floor is y 0. The page (the paper sky) is hinged behind the camera at y 2, z 8 and rests on the pole.
+// Where things stand inside the book, for the wide picture and for the phone's tall one. Each has its own painting: F, CX, HY and H are that
+// painter's eye (focal length, middle and horizon in pixels of the picture, and the eye's height in units). A thing is given by its pixels in
+// the painting; its foot on the street tells how far away it stands, so the first view matches the painting and the camera can still move.
+// x right, y up, z towards us; the street is y 0.
 export type Vec = [number, number, number];
-export type Place = typeof WIDE;
-export const POLE = { h: 4.02, z: -1.2 };
-export const WIDE = {
-  /** telegram: its width; height is 0.7 of it. It hangs from the wire by a clip, `hang` below it */ tw: 1.32, hang: 0.17,
-  /** the snagged wire: from the left edge, over the pole, off to the right. The knot is at x `knot` */ up: [[-8.5, 2.5, 3.6], [0.65, 3.2, -0.98], [9, 3.35, -1.6]] as Vec[], knot: -1.55, start: -7.4,
-  /** the free wire, straight under the knot; its last point is the brass stop behind the desk */ lo: [[-8.5, 1.3, 3.6], [0.65, 1.74, -0.98], [3.05, 1.64, -0.1]] as Vec[],
-  /** the page's one pole */ pole: 0.65,
-  /** the sloping desk: the middle of the paper on it, its turn towards us, and its slope */ desk: { at: [3.3, 0.38, 0.86] as Vec, yaw: 0.22, slope: 24 },
-  /** the stamp's arm, from the middle of the stamp to the hinge's pin, in telegram widths */ arm: 0.6,
-  /** the slot for the token */ slot: [-3, 1.5], token: 0.6, ruler: 3.2,
-  /** the clerk's eye: x, y, width; how far he leans over (x) to follow the copy; and his iris */ eye: [0.6, 2.95, 12.2], lean: -2.4, iris: 2.85, /** where he bends down to look through the gap at the end (x) */ peek: 0.2,
+export type Place = {
+  F: number; CX: number; HY: number; H: number; /** the picture's size */ w: number; h: number;
+  /** left, right, foot */ tram: Vec; fountain: Vec; man: Vec; lady: Vec; /** x, y, z of her waist and her width */ woman: [number, number, number, number]; /** more people, far off: who, left, right, foot */ far: ['man' | 'lady', number, number, number][];
+  /** the clerk: middle of his head's picture, pixels of the painting per pixel of his picture, distance */ face: [number, number, number, number];
+  /** pole: middle (px), distance, height, half width */ pole: [number, number, number, number]; /** the page's far edge falls by this much per unit to the right; the hinge's height */ slope: number; hinge: number;
+  /** the wires: left end [px, py, d], the height of the bolts, right end; how far along the knot sits */ upL: Vec; upR: Vec | null; bolt: number; knot: number; loL: Vec; /** null: the free wire goes straight to the tray */ boltLo: number | null;
+  /** telegram's width */ tw: number; /** tray: middle of its front edge (px), distance, units per pixel of its picture; the press's foot at its right (-1) or left (1) */ tray: [number, number, number]; hand: 1 | -1;
+  /** where the wedge comes to rest */ wedgeTo: Vec; /** the paper ball's, too */ ballTo: Vec;
+};
+export const WIDE: Place = {
+  F: 900, CX: 728, HY: 524, H: 1.6, w: 1044, h: 652,
+  tram: [890, 1158, 604], fountain: [338, 494, 606], man: [527, 569, 628], lady: [593, 626, 600], woman: [-4.35, -0.72, -7, 2.15], far: [['man', 636, 648, 556], ['lady', 652, 662, 553], ['man', 700, 716, 562], ['lady', 741, 752, 556], ['man', 868, 884, 566], ['lady', 852, 865, 563]],
+  face: [390, 254, 0.46, 40], pole: [815, 13.4, 6.72, 0.36], slope: 0.172, hinge: 9.6,
+  upL: [-260, 72, 10.5], upR: [1420, 322, 15.5], bolt: 5.14, knot: 0.865, loL: [-260, 398, 10.5], boltLo: 3.3,
+  tw: 2.6, tray: [1094, 8, 0.0046], hand: -1, wedgeTo: [2.5, 0, -10.6], ballTo: [-0.7, 0, -11.2],
 };
 export const TALL: Place = {
-  tw: 1.08, hang: 0.14, up: [[-5, 2.75, 1.6], [-0.05, 3.2, -0.98], [5, 3.3, -1.6]], knot: -1.15, start: -4.4, lo: [[-5, 3.1, -2.3], [-1.15, 2.06, 0.22], [0.6, 1.3, 1.25]],
-  pole: -0.05, desk: { at: [0.68, 0.27, 2.15], yaw: 0.24, slope: 16 }, arm: 0.5, slot: [-1.95, 1.2], token: 0.38, ruler: 1.9, eye: [1.7, 3.55, 8.6], lean: -5, iris: 2.05, peek: -5,
+  F: 1600, CX: 431, HY: 1320, H: 1.6, w: 842, h: 1823,
+  tram: [418, 633, 1392], fountain: [42, 305, 1410], man: [297, 355, 1513], lady: [370, 420, 1498], woman: [-1.12, -0.62, -5.9, 1.3], far: [['man', 330, 341, 1352], ['lady', 352, 361, 1350], ['man', 396, 408, 1354], ['lady', 640, 650, 1352], ['man', 664, 678, 1358]],
+  face: [323, 586, 0.77, 40], pole: [768, 11.9, 8.82, 0.27], slope: 0.175, hinge: 13,
+  upL: [-150, 838, 9.6], upR: null, bolt: 4.65, knot: 0.66, loL: [-160, 1108, 11.4], boltLo: 2.72,
+  tw: 2.6, tray: [540, 6.17, 0.00312], hand: -1, wedgeTo: [2.05, 0, -8.9], ballTo: [-0.75, 0, -9.2],
 };
-/** On the paper, in telegram widths from its middle: the seal, where the stamp must land */
-export const SEAL = [0.292, -0.158];
-/** how far the hinge is open when the stamp waits, in degrees */
-export const RAISED = 62;
-/** a point of a wire at x */
-export function wireAt(w: Vec[], x: number): Vec {
-  const [a, b, c] = w, [p, q] = x <= b[0] ? [a, b] : [b, c], k = Math.min(1, Math.max(0, (x - p[0]) / (q[0] - p[0]))); return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k];
-}
