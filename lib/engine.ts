@@ -250,6 +250,7 @@ class Engine {
       let top = Infinity; for (const q of signs) { const sx = q.map((p) => (p[0] - ox) * k); if (Math.max(...sx) > x0 && Math.min(...sx) < x1) top = Math.min(top, ...q.map((p) => p[1])); }
       if (top < Infinity && (top - oy) * k < safe) oy = Math.max(cy, top - safe / k);
     }
+    if (L && s.panel) oy = Math.max(oy, Math.min(cy + ch, L[1] + L[3] + 10) - r.height / k); // (the event's own ground comes before any sign)
     s.map = { p: (pt) => [(pt[0] - ox) * k, (pt[1] - oy) * k], k, w: r.width, h: r.height };
     s.uMap = [ox / W, oy / H, r.width / k / W, r.height / k / H];
     s.el.style.setProperty('--k', String(k));
@@ -426,11 +427,13 @@ class Engine {
     const W = s.map.w, H = s.map.h; if (!ph) { const u = Math.max(0, Math.min(1, (innerHeight - s.panel!.getBoundingClientRect().top) / (innerHeight * 0.7))); s.up = u * u * (3 - 2 * u); }
     const ax = ph ? 0 : s.panel!.offsetWidth, aw = W - ax, ah = ph ? Math.round(innerHeight * 0.4) : H, [x0, y0] = s.map.p([l.x.x, l.y.x]), w = l.w.x * s.map.k, h = l.h.x * s.map.k, t = s.up;
     const iz = 1 / Math.max(1, Math.min(2.6, aw / w, ah / h)), g = iz / 2, cl = (v: number) => Math.max(g, Math.min(1 - g, v)), to = [cl((x0 + w / 2) / W - iz * ((ax + aw / 2) / W - 0.5)), Math.max(g, Math.min(ph ? 1 - iz * (ah / H - 0.5) : 1 - g, (y0 + h / 2) / H - iz * (ah / 2 / H - 0.5))), iz]; // (phone: what lies below the band is behind the panel)
-    // desktop: the camera tips up until no painted sign it frames sits under the menu, as far as the painting goes
-    const bar = ph ? null : navBox(); if (bar) for (const q of (s.vr.anchors.signs as number[][][] | undefined) ?? []) {
-      const at = q.map((p) => s.map.p(p)), sx = at.map((p) => ((p[0] / W - to[0]) / iz + 0.5) * W), y = Math.min(...at.map((p) => p[1])) / H, b = Math.max(...at.map((p) => p[1])) / H;
-      if (Math.max(...sx) < bar.left || Math.min(...sx) > bar.right || ((b - to[1]) / iz + 0.5) * H < 0) continue;
-      to[1] = Math.max(g, Math.min(to[1], y - iz * ((bar.height + SAFE_GAP) / H - 0.5)));
+    // desktop: no painted sign half under the menu: the camera tips up (the sign below it) or down (the sign off the top), whichever is
+    // nearer, but only as far as the room's own part stays whole
+    const bar = ph ? null : navBox(); if (bar) {
+      const lo = Math.max(g, (y0 + h) / H - iz / 2), hi = Math.min(1 - g, y0 / H + iz / 2), up = iz * ((bar.height + SAFE_GAP) / H - 0.5), over = ((s.vr.anchors.signs as number[][][] | undefined) ?? []).map((q) => q.map((p) => s.map.p(p)))
+        .filter((at) => { const sx = at.map((p) => ((p[0] / W - to[0]) / iz + 0.5) * W); return Math.max(...sx) > bar.left && Math.min(...sx) < bar.right; }).map((at) => [Math.min(...at.map((p) => p[1])) / H, Math.max(...at.map((p) => p[1])) / H]);
+      const ok = (cy: number) => over.every(([a, b]) => cy <= a - up + 1e-6 || cy >= b + iz / 2 - 1e-6);
+      if (!ok(to[1])) to[1] = over.flatMap(([a, b]) => [a - up, b + iz / 2]).filter((cy) => cy >= lo && cy <= hi && ok(cy)).sort((a, b) => Math.abs(a - to[1]) - Math.abs(b - to[1]))[0] ?? to[1];
     }
     for (const k of ['far', 'mid', 'front', 'fore'] as const) s.cam.c[k] = s.cam.c[k].map((v, i) => v + (to[i] - v) * t);
   }

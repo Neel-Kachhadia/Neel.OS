@@ -24,8 +24,8 @@ main { position: relative; z-index: 1; }
 .painting { container-type: size; --W: var(--dW); --H: var(--dH); --cx: var(--dcx); --cy: var(--dcy); --cw: var(--dcw); --ch: var(--dch); }
 @media (max-aspect-ratio: 1/1) { .painting { --W: var(--pW); --H: var(--pH); --cx: var(--pcx); --cy: var(--pcy); --cw: var(--pcw); --ch: var(--pch); } }
 .painting img { display: block; }
-.painting img, .painting .crop { position: absolute; --ik: max(100cqw / var(--cw), 100cqh / var(--ch)); width: calc(var(--W) * var(--ik)); height: calc(var(--H) * var(--ik)); left: calc(50cqw - (var(--cx) + var(--cw) / 2) * var(--ik) - var(--sx, 0px)); top: calc(50cqh - (var(--cy) + var(--ch) / 2) * var(--ik)); }
-.painting .crop img { left: 0; top: 0; width: 100%; height: 100%; }
+.painting img, .painting .crop { position: absolute; --ik: max(100cqw / var(--cw), 100cqh / var(--ch)); width: calc(var(--W) * var(--ik)); height: calc(var(--H) * var(--ik)); left: calc(50cqw - (var(--cx) + var(--cw) / 2) * var(--ik)); translate: calc(-1 * var(--sx, 0px)) 0; top: calc(50cqh - (var(--cy) + var(--ch) / 2) * var(--ik)); }
+.painting .crop img { left: 0; top: 0; translate: none; width: 100%; height: 100%; }
 /* WebGL is drawing the same layers in this box: the painting dissolves into it (its sampling, the far layer's overscan and the live
    cast differ by a few pixels), and comes back at once when WebGL stops, so the scene is never blank */
 .stage[data-gl=on] > .painting { opacity: 0; visibility: hidden; transition: opacity .5s ease-in-out, visibility 0s .5s; }
@@ -156,12 +156,14 @@ html[data-power=off] canvas.gl { display: none !important; } html[data-power=off
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
     repeating-linear-gradient(transparent 0 25px, var(--rule) 25px 26px) 0 58px / 100% calc(100% - 58px) no-repeat, var(--sheet);
   box-shadow: 1px 1px 0 #B9C2B0, 4px 5px 0 rgb(19 35 28 / .35); transform: rotate(-.6deg); animation: cast-in .25s var(--ink-in) both; }
+body > .cast-slip { position: fixed; z-index: 40; inset: auto 0 calc(60px + env(safe-area-inset-bottom, 0px)) !important; width: auto; max-height: calc(100svh - 60px); overflow: auto; padding: 0 20px 14px; transform: none; box-shadow: none; border-top: 2px solid var(--ink); }
+body > .cast-slip .cast-slip-h { margin: 0 -20px 8px; padding: 10px 20px 5px; }
 /* the printed head: SAUDA in the display face between double rules, the serial number in red */
 .cast-slip-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0 -14px 8px; padding: 10px 14px 5px; border-bottom: 3px double var(--ink); font: 400 22px/1 var(--display); letter-spacing: .14em; }
-.cast-slip-no { font: 600 13px/1 var(--body); letter-spacing: .06em; color: var(--oxblood); }
+.cast-slip-no { font: 600 15px/1 var(--body); letter-spacing: .06em; color: var(--oxblood); }
 /* field labels in small print */
 .cast-field { display: block; margin: 0 0 6px; padding: 0; border: 0; }
-.cast-field, .cast-field legend { font: 600 12px/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; }
+.cast-field, .cast-field legend { font: 600 15px/1.2 var(--body); letter-spacing: .04em; text-transform: uppercase; }
 .cast-field legend { padding: 0; margin-bottom: 2px; }
 /* the scrip pencilled on its line */
 .cast-field select { display: block; width: 100%; min-height: 44px; margin-top: 2px; padding: 4px 28px 0 2px; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; appearance: none; cursor: pointer;
@@ -180,7 +182,7 @@ html[data-power=off] canvas.gl { display: none !important; } html[data-power=off
 /* the order as pencilled across the foot, a tick before it */
 .cast-slip-pencil { margin: 2px 0 2px; min-height: 26px; color: var(--lead); font: 700 18px/26px 'SlipPencil', var(--body); transform: rotate(-1.5deg); white-space: pre; }
 .cast-slip-pencil::before { content: ''; display: inline-block; width: 12px; height: 7px; margin: 0 8px 4px 2px; border: solid var(--lead); border-width: 0 0 2.4px 2.4px; transform: rotate(-48deg); }
-.cast-slip-note { margin: 2px 0 10px; font: 600 14px/1.35 var(--body); color: var(--ink); }
+.cast-slip-note { margin: 2px 0 10px; font: 600 15px/1.35 var(--body); color: var(--ink); }
 .cast-slip-go { display: flex; gap: 8px; align-items: center; }
 /* the stamp: an oxblood rubber stamp's double frame, inked solid as it is pressed */
 .cast-stamp { flex: 1; min-height: 46px; padding: 6px 10px; border: 2.5px double var(--oxblood); outline: 1.5px solid var(--oxblood); outline-offset: -7px; background: transparent; color: var(--oxblood);

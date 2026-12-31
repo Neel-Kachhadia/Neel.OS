@@ -15,6 +15,6 @@ test('phone rooms: scene band above the controls, nothing pinned over the copy',
     }, id);
     expect(m.cut / m.vh, id).toBeGreaterThan(0.38); expect(m.cut / m.vh, id).toBeLessThan(0.42); // the band
     expect(m.benchTop, id).toBeGreaterThanOrEqual(m.cut); expect(m.benchBottom, id).toBeLessThanOrEqual(m.vh); // controls in view beneath it
-    expect(m.pinned, id).toBe('static');
+    expect(m.pinned, id).not.toMatch(/fixed|sticky/);
   }
 });

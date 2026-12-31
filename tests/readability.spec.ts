@@ -40,7 +40,7 @@ const collect = (p: Page) => p.evaluate(() => {
       letter = [v('--face'), v('--face2'), v('--o')]; }
     // effective background: composite backgrounds up the tree until opaque; stop at the painting
     // a cut board paints its own shape (::before): its words are read against the picture's own pixels
-    let cut = false; for (let a: Element | null = el; a && !a.matches('.stage, .panel, main, body'); a = a.parentElement) if (['::before', '::after'].some((q) => { const b = getComputedStyle(a!, q); return b.content !== 'none' && b.clipPath !== 'none'; })) cut = true;
+    let cut = false; for (let a: Element | null = el; a && !a.matches('.stage, .panel, main, body'); a = a.parentElement) if (['::before', '::after'].some((q) => { const b = getComputedStyle(a!, q); return b.content !== 'none' && (b.clipPath !== 'none' || a!.matches('.topnav')); })) cut = true;
     let bg: number[] | null = null, layers: number[][] = [];
     for (let a: Element | null = el; a; a = a.parentElement) { if (a.matches('.stage, .scene-intro')) break; const c = rgb(getComputedStyle(a).backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] >= 1) { bg = [0, 0, 0]; break; } if (a === document.documentElement) { bg = [0, 0, 0]; } }
     if (cut) bg = null; if (bg) { bg = [255, 255, 255]; for (const c of layers.reverse()) bg = bg.map((v, i) => v * (1 - c[3]) + c[i] * c[3]); }

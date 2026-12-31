@@ -71,9 +71,9 @@ test('a wheel tick glides: three ticks move the Investigator and the street with
   const vp = page.viewportSize()!; await page.mouse.move(vp.width / 2, vp.height / 2);
   for (const [from, label] of [[0.5, 'walking to the door'], [0.02, 'on the way in']] as const) {
     await at(page, 'artc', 0.2 + 0.7 * from); await expect.poll(() => arrival(page, 'artc')).toBeCloseTo(from, 2); await page.waitForTimeout(300);
-    await record(page, 'artc');
+    const y0 = await page.evaluate(() => scrollY); await record(page, 'artc');
     for (let i = 0; i < 3; i++) await page.mouse.wheel(0, 100); // three ticks at once: the scroll jumps; what is drawn must not
-    await page.waitForTimeout(900);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(y0 + 300, -1); await page.waitForTimeout(900); // (a slow machine delivers its ticks late)
     const frames = await stopRec(page);
     // (frame to frame as the same figure: in the saloon's window, or out; between 0.2 and 0.24 he is behind the bulkhead, unseen)
     const pos = frames.map((f) => f.log.find((e) => e.k === 'investigator' || e.k === 'investigator-saloon')).map((e) => e && { k: e.k, x: (e.b[0] + e.b[2]) / 2 });

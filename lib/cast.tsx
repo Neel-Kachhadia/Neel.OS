@@ -329,6 +329,6 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
         <p className="cast-slip-note">{copy.slip.note}</p>
         <div className="cast-slip-go"><button type="submit" className="cast-stamp">{copy.slip.give}</button><button type="button" className="cast-x" aria-label={copy.slip.close} onClick={() => close(true)}>×</button></div>
       </form>}
-    </>, host.parentElement)}
+    </>, innerWidth < innerHeight ? document.body /* (a phone: a sheet over the panel, under the painting) */ : host.parentElement)}
   </div>, host);
 }

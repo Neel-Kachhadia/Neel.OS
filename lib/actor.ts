@@ -16,11 +16,22 @@ export const mix = (p: Pose, q: Pose, t: number): Pose => {
   return { lean: L(A.lean, B.lean), hip: M(A.hip, B.hip), near: M(A.near, B.near), far: M(A.far, B.far), footN: M(A.footN, B.footN), footF: M(A.footF, B.footF), head: L(A.head, B.head), gripN: L(A.gripN, B.gripN), gripF: L(A.gripF, B.gripF) };
 };
 export const REST: Required<Pose> = { lean: 0, hip: [0, 0.505], near: [0.03, 0.47], far: [0.1, 0.48], footN: [-0.045, 0], footF: [0.07, 0], head: 0, gripN: 0.4, gripF: 0.4 };
+// How a body really steps, measured on a CC0 figure in Blender and written down as our own few numbers (SOURCES.md): the hips drop as
+// the front heel lands and ride highest over the standing leg; the back heel lifts before the foot leaves; the foot is highest just
+// after it has pushed off; the arms swing against the legs, higher in front than behind.
+const step = (p: number) => ((p % 1) + 1) % 1, ez = (t: number) => t * t * (3 - 2 * t);
 /** A walk by distance: `d` body heights walked; the planted foot sweeps back exactly as far as the body moves. */
 export const walk = (d: number, o: Pose = {}): Pose => {
-  const S = 0.62, f = (p: number): XY => { const q = ((p % 1) + 1) % 1; if (q < 0.5) return [S / 4 * (1 - 4 * q), 0]; const r = (q - 0.5) * 2, e = r * r * (3 - 2 * r); return [S / 4 * (-1 + 2 * e), 0.07 * Math.sin(Math.PI * r)]; };
-  const n = f(d / S), b = f(d / S + 0.5), up = 0.012 * (1 - Math.min(1, Math.abs(n[0] - b[0]) / 0.31));
-  return { lean: 0.07, hip: [0, 0.497 + up], footN: n, footF: b, near: [-n[0] * 0.95 + 0.04, 0.5 + Math.abs(n[0]) * 0.12], far: [-b[0] * 0.95 + 0.06, 0.5 + Math.abs(b[0]) * 0.12], ...o };
+  const S = 0.68, f = (p: number): XY => { const q = step(p); if (q < 0.5) return [0.17 * (1 - 4 * q), q > 0.34 ? 0.052 * ((q - 0.34) / 0.16) ** 2 : 0]; const r = (q - 0.5) * 2; return [-0.17 + 0.34 * ez(r), 0.105 * Math.sin(Math.PI * r ** 0.75) + 0.052 * (1 - r) ** 2]; };
+  const n = f(d / S), b = f(d / S + 0.5), hand = (u: number): XY => [0.045 - u * 0.95, 0.47 + (u < 0 ? -u * 0.42 : u * 0.12)], hip = 0.508 - 0.034 * Math.min(1, Math.abs(n[0] - b[0]) / 0.33) ** 2;
+  return { lean: 0.075, hip: [0, hip], footN: n, footF: b, near: hand(n[0]), far: hand(b[0]), ...o };
+};
+/** A run by distance: a shorter time on the ground, the heel kicked up behind, both feet off it between steps, the elbows bent. */
+const KICK: [number, number, number][] = [[0, -0.17, 0.05], [0.16, -0.235, 0.17], [0.36, -0.12, 0.25], [0.56, 0.05, 0.19], [0.76, 0.19, 0.1], [0.9, 0.18, 0.04], [1, 0.12, 0]];
+export const run = (d: number, o: Pose = {}): Pose => {
+  const S = 0.84, f = (p: number): XY => { const q = step(p); if (q < 0.345) return [0.12 - 0.29 * (q / 0.345), q > 0.2 ? 0.05 * ((q - 0.2) / 0.145) ** 2 : 0]; const r = (q - 0.345) / 0.655, k = Math.max(1, KICK.findIndex((a) => a[0] >= r)), [a, b] = [KICK[k - 1], KICK[k]], t = ez((r - a[0]) / (b[0] - a[0])); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+  const q = d / S, n = f(q), b = f(q + 0.5), hand = (p: number): XY => { const w = Math.cos((step(p) - 0.08) * 6.283); return [0.06 - 0.17 * w, 0.57 - 0.05 * w]; };
+  return { lean: 0.17, hip: [0, 0.482 + 0.022 * Math.cos((step(q * 2) - 0.85) * 6.283)], footN: n, footF: b, near: hand(q), far: hand(q + 0.5), gripN: 0.9, gripF: 0.9, ...o };
 };
 
 let grain: CanvasPattern | null | undefined;

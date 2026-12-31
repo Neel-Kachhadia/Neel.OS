@@ -9,10 +9,11 @@ import { test, expect, type Page } from '@playwright/test';
 const geometry = (p: Page) => p.evaluate(() => {
   const stages = [...document.querySelectorAll<HTMLElement>('.scene-room > .stage')], saved = stages.map((s) => s.style.transform);
   stages.forEach((s) => { s.style.transform = 'none'; });
+  const slide = document.createElement('style'); slide.textContent = '.painting img, .painting .crop { translate: none !important }'; document.head.append(slide); // (the picture slides to its room's part once it is near: a transform, not layout)
   const out = [...document.querySelectorAll('body *')]
     .filter((e) => !e.closest('.ticker, .states, .lite-reveal') && (!e.closest('.scene-room > .stage') || e.matches('.scene-room > .stage')))
     .map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName}#${e.id} ${r.x.toFixed(2)},${(r.y + scrollY).toFixed(2)},${r.width.toFixed(2)},${r.height.toFixed(2)}`; });
-  stages.forEach((s, i) => { s.style.transform = saved[i]; });
+  slide.remove(); stages.forEach((s, i) => { s.style.transform = saved[i]; });
   return out;
 });
 const OFF = '.scene-room > .stage { content-visibility: visible !important }';

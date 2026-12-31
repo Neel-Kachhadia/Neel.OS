@@ -42,7 +42,7 @@ export const bharatterminal = {
   },
   controls: { mode: 'When a price runs out', cut: 'Cut the feed', restore: 'Restore the feed', limit: 'Exchange rate-limits' },
   live: {
-    live: ['The feed is live. The top row is chalked up by hand from the ticks, and the other rows are fetched again before their time runs out. Every price here is invented.'] as Seg[],
+    live: ['The feed is live. The top row is chalked up by hand. Every price is invented.'] as Seg[],
     'live-guess': ['Guessing is on, but nothing has run out yet: every price on the board still came from a source.'] as Seg[],
     'cut-wait': ['The feed is cut. The top row’s last prices stay up only until their time runs out; then the clerk wipes them off.'] as Seg[],
     'cut-blank': ['The feed is cut and its last prices have run out, so the clerk wiped them off the top row. Nothing is guessed in their place.'] as Seg[],

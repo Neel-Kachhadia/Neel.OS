@@ -142,7 +142,7 @@ test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ pag
     const two = (f: () => void) => requestAnimationFrame(() => requestAnimationFrame(f));
     two(() => {
       const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!, x = c.getContext('2d')!, d = c.width / P.W, A = x.getImageData(0, 0, c.width, c.height).data;
-      P.readyAt = performance.now() - 200;
+      Object.defineProperty(P, 'readyAt', { configurable: true, get: () => performance.now() - 200, set: () => {} }); // (held at its midpoint, however slowly this machine draws)
       two(() => {
         const B = x.getImageData(0, 0, c.width, c.height).data, fade = P.log.find((e: any) => e.k === 'fade').b[0];
         const body = P.log.find((e: any) => e.k === 'tram').b, wheels = P.log.filter((e: any) => e.k === 'wheel').map((e: any) => e.b);
@@ -157,8 +157,7 @@ test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ pag
       });
     });
   }), id);
-  // (CI's software GL draws its two frames later: caught a little further on there)
-  expect(r.fade, 'caught near the midpoint').toBeGreaterThan(0.3); expect(r.fade).toBeLessThan(process.env.CI ? 0.92 : 0.8);
+  expect(r.fade, 'caught near the midpoint').toBeGreaterThan(0.3); expect(r.fade).toBeLessThan(0.8);
   expect(r.street, 'the street is mid-fade').toBeGreaterThan(0.05);
   expect(r.tram, 'the tram unchanged (opaque) mid-fade').toBeLessThan(0.002);
 });

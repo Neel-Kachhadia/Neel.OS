@@ -21,7 +21,7 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const mandate = () => { const r = !revoked; live.current = { revoked: r, fate: r ? fate : null }; beat(at, r ? 'revoke' : 'restore'); setRevoked(r); if (!r) setFate(null); engine.poke('kavachpay'); };
   useEffect(() => {
     const ndl = spring(1, 90, 0.4);
-    engine.look('kavachpay', [0, 206, 300, 270], [446, 262, 640, 590]);
+    engine.look('kavachpay', [0, 206, 300, 270], [440, 240, 650, 588]);
     engine.setPainter('kavachpay', (x, map: Mapper, dt, A, now) => {
       const { revoked: off, fate: F } = live.current, k = map.k, P = (p: Pt) => map.p(p) as XY, G = map.w < map.h ? AT.phone : AT.desktop, s = G.s * k, T = F ? at.send : undefined, ph = (a: number, b: number) => part(now, T, a, b), aim = (n: string, p: XY) => engine.aims.set(`kavachpay:${n}`, p);
       if (A.fan) { const [fx, fy, fr] = A.fan as Pt, [FX, FY] = P([fx, fy]); fan(x, FX, FY, fr * k, now); }
