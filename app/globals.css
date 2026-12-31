@@ -1,6 +1,5 @@
 /* The Dalal Street Ledger. Palette and contrast: PALETTE.md. Type: TYPE.md. */
 /* The film's own sheet; the shared one (fonts, palette, text levels, boards, menu, ledger) is app/ui.css, loaded first. */
-@font-face { font-family: Rozha; src: url(/fonts/rozha-deva.woff2) format('woff2'); font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D, U+25CC, U+A8E0-A8FF; }
 :root { --xray: #0B1521; --line: #D6F1F4; --mid: #7FB3C2; --uv: #C8EE3F; }
 .cast-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -14,17 +13,9 @@ main { position: relative; z-index: 1; }
 .letter > span { grid-area: 1 / 1; white-space: nowrap; }
 /* decorative copies of the text (Letter): drawn, never read; the second declaration's empty alt text keeps them out of the a11y tree */
 [data-t]::before { content: attr(data-t); content: attr(data-t) / ''; }
-.case-q .letter { max-width: 100%; } .case-q .letter > span { white-space: normal; overflow-wrap: break-word; }
 .l-ext { color: var(--ext); -webkit-text-stroke: var(--stroke) var(--ext); text-shadow: .01em .01em 0 var(--ext), .02em .02em 0 var(--ext), .03em .03em 0 var(--ext), .04em .04em 0 var(--ext), .05em .05em 0 var(--ext), .06em .06em 0 var(--ext), .07em .07em 0 var(--ext), .08em .08em 0 var(--ext), .09em .09em 0 var(--ext), .11em .11em 0 var(--shadow); }
 .l-out { color: var(--o); -webkit-text-stroke: var(--stroke) var(--o); }
 .l-face { color: transparent; background: linear-gradient(var(--face) 58%, var(--face2) 0); -webkit-background-clip: text; background-clip: text; }
-.letter-name { --ext: var(--ink); --face2: var(--paper); }
-.letter-name .l-ext { text-shadow: .01em .01em 0 var(--ext), .02em .02em 0 var(--ext), .03em .03em 0 var(--ext), .04em .04em 0 var(--ext), .055em .055em 0 var(--shadow); }
-.letter-deva { --ext: var(--ink); --face: #C9B78A; --face2: var(--brass); }
-.letter-deva .l-ext { text-shadow: .02em .02em 0 var(--ext), .04em .04em 0 var(--ext), .06em .06em 0 var(--ext), .08em .08em 0 var(--shadow); }
-.letter-case { --face: var(--ink); --face2: var(--ink); --ext: var(--oxblood); --shadow: var(--oxblood); --stroke: .01em; }
-.letter-case .l-ext { text-shadow: .015em .015em 0 var(--ext), .03em .03em 0 var(--ext), .045em .045em 0 var(--ext), .06em .06em 0 var(--ext); }
-.letter-card { --face: var(--paper); --face2: #C9B78A; --ext: var(--oxblood); --shadow: #000; }
 /* ---------- scenes ---------- */
 .scene { position: relative; }
 .stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
@@ -38,6 +29,7 @@ main { position: relative; z-index: 1; }
 /* WebGL is drawing the same layers in this box: the painting dissolves into it (its sampling, the far layer's overscan and the live
    cast differ by a few pixels), and comes back at once when WebGL stops, so the scene is never blank */
 .stage[data-gl=on] > .painting { opacity: 0; visibility: hidden; transition: opacity .5s ease-in-out, visibility 0s .5s; }
+.cam { position: absolute; inset: 0; transform-origin: 0 0; z-index: 2; pointer-events: none; } /* engine: camera */
 .cam-ui { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 /* Still pictures and reduced motion: the room as its last press left it (engine: stillOf); its living layer's baked picture gives way */
 .still { position: absolute; inset: 0; width: 100%; height: 100%; } .stage[data-still=on] [data-l=cast] { visibility: hidden; }

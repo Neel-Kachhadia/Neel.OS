@@ -23,8 +23,8 @@ test('every string within its limit (COPY_REVIEW.md)', () => {
   for (const [id, c] of Object.entries(rooms)) {
     const nf = id === 'neurofin';
     c.question.forEach((q: string, i: number) => at(`${id}.question.${i + 1}`, q, 16));
-    at(`${id}.headline`, c.headline, 36); at(`${id}.sentence`, c.sentence, 130); at(`${id}.caption`, txt(c.caption), 280);
-    for (const [k, v] of Object.entries(c.live as Record<string, Seg[]>)) at(`${id}.live.${k}`, txt(v).replace('{festival}', LONGEST_FEST), nf ? 130 : 180);
+    at(`${id}.sentence`, c.sentence, 130); at(`${id}.caption`, txt(c.caption), 280);
+    for (const [k, v] of Object.entries((c.live ?? {}) as Record<string, Seg[]>)) at(`${id}.live.${k}`, txt(v).replace('{festival}', LONGEST_FEST), nf ? 130 : 180);
     c.verdict.forEach((v: string, i: number) => at(`${id}.verdict.${i + 1}`, v, nf ? 70 : 90));
   }
   expect(over, over.join('\n')).toEqual([]);

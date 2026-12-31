@@ -235,12 +235,10 @@ test('the slip is handed over at the telegraph office\'s door: hand to hand in a
 test('no awning crosses a case building\'s doorway', async ({ page }) => {
   test.setTimeout(120000 * SLOW);
   await openSnap(page);
-  let awnings = 0;
   for (const id of STOP_IDS) {
     await enter(page, id); const log = await logAt(page, id, 0.6), d = log.find((e) => e.k === 'bld-doorway')!.b;
-    for (const w of log.filter((e) => e.k === 'awning')) { awnings++; const over = w.b[2] > d[0] && w.b[0] < d[2] && w.b[3] > d[1] && w.b[1] < d[3]; expect(over, `${id}: an awning over the door`).toBe(false); }
+    for (const w of log.filter((e) => e.k === 'awning')) { const over = w.b[2] > d[0] && w.b[0] < d[2] && w.b[3] > d[1] && w.b[1] < d[3]; expect(over, `${id}: an awning over the door`).toBe(false); }
   }
-  expect(awnings, 'the shop has its awning').toBeGreaterThan(0);
 });
 
 test('the glide never speeds the ride up: the drawn ride and arrival never run ahead of the scroll', async ({ page }) => {

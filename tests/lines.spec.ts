@@ -22,7 +22,8 @@ test('touch: the line shows with the press and is gone after a second; reduced m
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }); await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' });
   await expect(page.locator('[data-stage=intro]')).toHaveAttribute('data-loaded', 'on', { timeout: 20000 });
   await page.evaluate(() => document.querySelector('.first .board')!.addEventListener('click', (e) => e.preventDefault()));
-  await page.locator('.first .board').first().tap(); await expect(page.locator('.lines')).toHaveCount(1); await expect(page.locator('.lines')).toHaveCount(0, { timeout: 2500 }); await page.close();
+  await page.evaluate(() => new MutationObserver(() => { if (document.querySelector('.lines')) (window as unknown as { __line: boolean }).__line = true; }).observe(document.body, { childList: true, subtree: true })); // (it may be gone again before a slow runner looks)
+  await page.locator('.first .board').first().tap(); await expect.poll(() => page.evaluate(() => (window as unknown as { __line?: boolean }).__line)).toBe(true); await expect(page.locator('.lines')).toHaveCount(0, { timeout: 2500 }); await page.close();
 });
 
 // every room and the last screen: each board's line, at each size, as the visitor finds the room and after scrolling on

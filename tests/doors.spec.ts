@@ -270,7 +270,7 @@ test('Ride the tram lands with the Investigator in the saloon, the conductor on 
   for (const id of STOPS) {
     await page.goto(`/${id}`); await room(id);
     await page.goto('/'); await page.waitForTimeout(300);
-    await page.locator('.topnav .menu summary').click(); await page.locator(`.topnav .menu a[href="/#${id}"]`).click(); await room(id);
+    await page.locator('.nav-cases > summary').click(); await page.locator(`.route a[href="/#${id}"]`).click(); await room(id);
   }
 });
 
