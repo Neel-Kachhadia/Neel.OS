@@ -78,12 +78,14 @@ class Stage {
   map: Mapper = { p: () => [0, 0], k: 1, w: 1, h: 1 }; uMap = [0, 0, 1, 1];
   spr?: { s: HTMLCanvasElement; sx: CanvasRenderingContext2D; dpr: number };
   rect = new DOMRect(); panel: HTMLElement | null; band = '';
+  /** a room that fills the screen: its words stand on the painting (globals.css .whole repeats this cover-fit), so its front layer never moves */
+  whole = false;
   /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
   iris = -1; arrive = -1; streetKey = '';
   /** the ride and the arrival as drawn: they glide toward where the scroll puts them (follow), never jump; when last drawn (s) */
   rideS = { x: 0, v: 0 }; arrS = { x: 0, v: 0 }; drawn = -1;
   /** the manifest comes with the page for the intro; a room's is fetched before its scene first loads (its stop needs none) */
-  constructor(el: HTMLElement, manifest?: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = el.dataset.stage!; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
+  constructor(el: HTMLElement, manifest?: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = el.dataset.stage!; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.whole = this.section.classList.contains('whole'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
 }
 
 class Engine {
@@ -245,7 +247,7 @@ class Engine {
     // the top safe area: no painted sign or heading under the navbar. A cover-fit that crops the top (a window wider than the painting)
     // slides down just enough to keep every sign the bar spans below it, never past the painting's top
     const signs = s.vr.anchors.signs as number[][][] | undefined, bar = navBox();
-    if (signs?.length && bar) {
+    if (signs?.length && bar && !s.whole) {
       const x0 = bar.left - r.left, x1 = bar.right - r.left, safe = bar.height + SAFE_GAP;
       let top = Infinity; for (const q of signs) { const sx = q.map((p) => (p[0] - ox) * k); if (Math.max(...sx) > x0 && Math.min(...sx) < x1) top = Math.min(top, ...q.map((p) => p[1])); }
       if (top < Infinity && (top - oy) * k < safe) oy = Math.max(cy, top - safe / k);
@@ -400,7 +402,7 @@ class Engine {
   camera(s: Stage, dt: number, gpu: boolean) {
     const c = s.cam, sec = s.section.getBoundingClientRect(), prog = Math.max(0, Math.min(1, -sec.top / Math.max(innerHeight * 0.5, sec.height - innerHeight)));
     if (c.push.target > 0 && performance.now() > c.until) Object.assign(c.push, { target: 0, k: 22, c: 2 * Math.sqrt(22) }); // drift back, slower than the push
-    c.dolly.target = 0.04 * prog; c.orbit.target = prog * 2 - 1;
+    c.dolly.target = s.whole ? 0 : 0.04 * prog; c.orbit.target = prog * 2 - 1;
     if (this.rm || !gpu) { c.dolly.x = c.orbit.x = c.push.x = c.shot.x = 0; c.push.target = 0; c.shot.target = 0; } else { step(c.dolly, dt); step(c.orbit, dt); step(c.push, dt); step(c.shot, dt); }
     const push = Math.max(0, c.push.x), w = Math.min(1.2, push / 0.15) * 0.5, sh = Math.max(0, Math.min(1, c.shot.x)), shZ = 1 + (c.shotZ - 1) * sh;
     const cx = 0.5 + (c.ev[0] - 0.5) * w + (c.shotAt[0] - 0.5) * sh, cy = 0.5 + (c.ev[1] - 0.5) * w + (c.shotAt[1] - 0.5) * sh;
@@ -457,7 +459,7 @@ class Engine {
     // A jump that lands in the room (raw >= 1) skips the arrival as before: the room at once, its figures as its code arrives.
     const t0 = rooms.open[s.scene], waiting = raw < 1 && !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
     const iris = waiting ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
-    if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
+    if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); if (s.whole) s.section.toggleAttribute('data-open', iris > 0.5); }
        // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
     // up finds it ready); drawn only while the ride is on screen
     if (top >= vh * 2.5 || sec.bottom < 0 || (iris >= 1 && !s.loaded)) return; // in the room, its own loading comes first
@@ -465,7 +467,7 @@ class Engine {
     const iEl = s.el.querySelector<HTMLElement>('.iris > .street'), board = s.el.querySelector<HTMLElement>('.iris .tc-board'); if (!iEl || !board) return;
     // size and signboard rounded once: the cache is keyed by the stop and its rounded size, so sub-pixel drift (the panel sliding
     // over the open room, the board's own transform) never repaints a stop; the board is measured only when a stop is first prepared
-    const W = Math.round(s.rect.width || innerWidth), H = Math.round(s.rect.height || vh), pk = `${s.scene}|${W}|${H}`, busy = St.BUSY[s.scene] ?? true;
+    const W = Math.round(s.rect.width || innerWidth), H = Math.round(s.whole ? Math.min(s.rect.height || vh, vh) : s.rect.height || vh), pk = `${s.scene}|${W}|${H}`, busy = St.BUSY[s.scene] ?? true;
     let P = this.painted.get(pk);
     if (!P) {
       const sr = s.el.getBoundingClientRect(), b = board.getBoundingClientRect(), tx = parseFloat(s.section.style.getPropertyValue('--tx')) || 0;

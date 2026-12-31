@@ -19,11 +19,13 @@ export function target(b: HTMLElement): T | null {
 function route(b: HTMLElement, [tx, ty, lane = ty]: T): P[] {
   const t: P = [tx, ty], end: P[] = lane === ty ? [t] : [[tx, lane], t]; // (a lane keeps the long run clear of lettering and faces)
   const r = (b.closest('.choice') ?? b).getBoundingClientRect(), own = b.getBoundingClientRect();
+  // (in a room that fills the screen a board stands under the thing it moves: straight up from its roof)
+  if (WIDE() && b.closest('.whole')) { const X = own.left + own.width / 2; return Math.abs(t[0] - X) < 3 ? [[t[0], own.top + 2], t] : [[X, own.top + 2], [X, lane], ...end]; }
   if (WIDE()) {
     const x = r.right, y = r.top + r.height / 2, g = x + Number(b.dataset.via ?? 16);
     return Math.abs(t[1] - y) < 2 && lane === ty ? [[x, y], [t[0], y]] : [[x, y], [g, y], [g, lane], ...end];
   }
-  const x = own.left + own.width / 2, y = own.top, m = 8;
+  const x = own.left + own.width / 2, y = own.top, m = b.dataset.via ? t[0] : 8;
   return [[x, y], [x, y - 7], [m, y - 7], [m, lane], ...end];
 }
 
@@ -68,17 +70,18 @@ export function start() {
   // touch has no hover: the line shows with the press and stays one second
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; const b = board(e); if (b) { show(b); off = window.setTimeout(hide, 1000); } }, o);
   addEventListener('click', (e) => {
-    const b = board(e); if (b) { if (on !== b) { show(b); if (!b.matches(':hover, :focus-visible')) off = window.setTimeout(hide, 1000); } run(b); }
+    const b = board(e); if (b) { if (on !== b) { show(b); if (!b.matches(':hover, :focus-visible')) off = window.setTimeout(hide, 1000); } run(b); words?.disconnect(); say(b, null); } // (pressed: the result's own sentence stands from now on)
     // to the ledger: one glide down from the street to the desk (650 ms, stopped by the reader's own wheel, touch or key)
     if (b?.matches('a[href="/#open-ledger"]') && !e.metaKey && !e.ctrlKey && !e.shiftKey) { const d = document.getElementById('open-ledger'); if (d) { e.preventDefault(); glide(d); } }
-    const t = e.target as Element, a = t.closest('.topnav a'); document.querySelectorAll<HTMLDetailsElement>('.topnav details[open]').forEach((d) => { if (a || !d.contains(t)) d.open = false; });
+    const t = e.target as Element, how = t.closest<HTMLAnchorElement>('a[data-how]'); if (how) document.querySelector<HTMLDetailsElement>(how.hash)!.open = true; // (the browser then goes there)
     if (t.closest('[data-copy]')) copy(t.closest<HTMLElement>('[data-copy]')!);
   }, { signal: ac.signal });
-  addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const d = document.querySelector<HTMLDetailsElement>('.topnav details[open]'); if (d) { d.open = false; d.querySelector('summary')?.focus(); } }, o);
   document.querySelectorAll<HTMLElement>('[data-copy-row]').forEach((r) => { r.hidden = !navigator.clipboard; });
-  // the case on screen, marked on the route (the current room is green)
-  const as = [...document.querySelectorAll<HTMLAnchorElement>('.route a')], secs = as.map((a) => document.getElementById(a.hash.slice(1))); let q = 0, was = -2;
-  const place = () => { q = 0; const m = innerHeight / 2, i = secs.findLastIndex((s) => { const r = s?.getBoundingClientRect(); return !!r && r.top <= m && r.bottom > 0; }); if (i === was) return; was = i; as.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'))); };
+  // the menu's blind: the stop on screen, and the next one
+  const here = document.querySelector('[data-here]'), next = document.querySelector<HTMLAnchorElement>('[data-next]'), list = [...document.querySelectorAll<HTMLAnchorElement>('#cases a')].map((a) => [a.hash.slice(1), a.textContent!]);
+  const stops = [['intro', 'Dalal Street'], ['open-ledger', 'Ledger'], ...list, ['contact', 'Contact']], secs = stops.map(([id]) => document.getElementById(id)); let q = 0, was = -2;
+  const place = () => { q = 0; if (!here || !next || !list.length) return; const m = innerHeight / 2, i = Math.max(0, secs.findLastIndex((s) => { const r = s?.getBoundingClientRect(); return !!r && r.top <= m; })); if (i === was) return; was = i;
+    const to = stops[i < 2 ? 2 : i + 1] ?? stops[0]; here.textContent = stops[i][1]; next.textContent = to[1]; next.href = `/#${to[0]}`; };
   addEventListener('scroll', () => { q ||= requestAnimationFrame(place); }, o); place();
   return () => { hide(); ac.abort(); };
 }

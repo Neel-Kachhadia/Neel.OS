@@ -11,7 +11,7 @@ const TOGETHER = 'Built together by Neel Kachhadia, Arnav Bhandari, Kalp Rambhia
 
 export const kavachpay = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
-  alt: 'Painted banking hall at closing time: a framed mandate on an easel, a teller\'s cage with a brass grille and a limit dial on its crest, a receipt desk with a seal press and a spike, the round door of the strong room with a peon on his stool, customers by the waiting bench, the agent and its two runners queuing at the cage with their chits, a hanging sign reading “Kavach Bank · Banking hours 10.30 to 3.30”, and in the foreground a writing desk with an inkwell, a passbook and deposit slips.',
+  alt: 'Painted banking hall at closing time, seen from the customer\'s side of the counter: a green fascia with the banking hours, a framed mandate with a wax seal, a teller behind a brass grille under a large limit dial, two runners with payment slips, the round door of the strong room with a peon on his stool, and on the near counter a passbook, an inkwell, a stamp and a long receipt.',
   caseNo: 'Case No. 4',
   question: ['The overspending', 'agent'],
   sentence: 'KavachPay lets AI agents spend only inside signed limits, and every decision comes with a signed receipt.',
@@ -26,7 +26,7 @@ export const kavachpay = {
     { say: 'A person confirms large payments', big: STEP_UP, label: ['over the automatic cap, a person confirms before the payment is decided'] as Seg[], cls: 'Design statement' },
   ],
   how: [
-    { term: 'Mandate', plain: 'A signed grant of spending authority: how much an agent may spend, over which window. Here, the letter on the easel.', f: fig('kp.velocity') },
+    { term: 'Mandate', plain: 'A signed grant of spending authority: how much an agent may spend, over which window. Here, the framed letter on the wall.', f: fig('kp.velocity') },
     { term: 'Atomic limit wall', plain: 'Each payment first reserves its amount against the limit, in one indivisible step, and only then pays; requests that arrive together are reserved one at a time, so together they can never pass the limit.', f: fig('kp.twophase') },
     { term: 'Double spend', plain: 'Without reserving first, agents working in parallel can each check the same balance and all pay. The README says KavachPay solves this.', f: fig('kp.doublespend') },
     { term: 'Step-up', plain: 'Under the automatic cap a payment is approved on its own; over it, a person confirms first.', f: fig('kp.stepup') },

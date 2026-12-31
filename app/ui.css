@@ -69,46 +69,30 @@ a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thicknes
 .lines .l-run { fill: var(--brass); stroke: var(--ink); stroke-width: 1.5; }
 @media (prefers-reduced-motion: reduce) { .lines path, .lines .l-dot { animation: none; } .lines .l-run { display: none; } }
 
-/* ---------- the menu: a flat ink board; Cases opens as the tram's route ---------- */
-.topnav { position: fixed; top: 24px; right: 24px; z-index: 30; display: flex; align-items: stretch; height: 48px; color: var(--paper); font: 400 18px/1 var(--display); }
-@media (min-aspect-ratio: 1/1) and (max-height: 700px) { .topnav { top: 10px; } }
-.topnav::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--grain), var(--ink); clip-path: polygon(1px 0, 100% 1px, calc(100% - 1px) 100%, 0 calc(100% - 1px)); }
-.topnav > a, .topnav summary { display: flex; align-items: center; justify-content: center; min-width: 44px; padding: 2px 16px 0; color: var(--paper); text-decoration: none; cursor: pointer; list-style: none; height: 100%; }
-.topnav summary::-webkit-details-marker { display: none; }
-.topnav > a:hover, .topnav summary:hover, .topnav details[open] > summary { text-decoration: underline; text-decoration-color: var(--brass); text-decoration-thickness: 2px; text-underline-offset: .35em; }
-.topnav > a[aria-current] { color: var(--rise); text-decoration: underline; text-underline-offset: .35em; text-decoration-thickness: 2px; }
-.topnav :focus-visible { outline-offset: -4px; box-shadow: none; }
-.nav-more { display: none; }
-.sheet-menu { position: absolute; right: 0; top: calc(100% + 6px); width: 420px; max-width: calc(100vw - 24px); max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); overflow-y: auto; padding: 14px 16px 12px 12px; background: var(--grain), var(--ink); animation: unroll .16s linear both; }
-@keyframes unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-.route { position: relative; list-style: none; padding: 0; }
-.route::before { content: ''; position: absolute; left: 21px; top: 30px; bottom: 30px; width: 3px; background: var(--brass); }
-.route li { position: relative; padding-left: 52px; height: 66px; display: flex; align-items: center; }
-.route li::before { content: ''; position: absolute; left: 14px; top: 25px; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); border: 3px solid var(--brass); }
-.route a { --pt: 12px; position: relative; isolation: isolate; flex: 1; height: 58px; display: flex; flex-direction: column; justify-content: center; padding: 3px 12px 0 26px; color: var(--ink); text-decoration: none; }
-.route a::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--grain), var(--paper); clip-path: polygon(var(--pt) 0, 100% 1px, calc(100% - 1px) 100%, calc(var(--pt) + 1px) calc(100% - 1px), 0 50%); }
-.route .sign { position: absolute; right: 10px; top: 50%; width: 46px; height: 46px; margin-top: -23px; } .route a { padding-right: 66px; }
-.route b { font: 400 18px/1.15 var(--display); } .route span { font: 400 var(--t4)/1.25 var(--body); }
-.route a:hover b, .route a:focus-visible b { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
-.route a[aria-current] { color: var(--paper); } .route a[aria-current]::after { background: var(--grain), var(--ticker); }
-.route :focus-visible { outline-color: var(--rise); outline-offset: 1px; }
-.route-tram { position: absolute; left: 4px; top: 16px; width: 38px; height: 34px; transform: translateY(calc(var(--stop, 0) * 66px)); transition: transform .24s var(--ink-in); pointer-events: none; }
-.route:has(li:nth-child(2) [aria-current]) { --stop: 1; } .route:has(li:nth-child(3) [aria-current]) { --stop: 2; } .route:has(li:nth-child(4) [aria-current]) { --stop: 3; } .route:has(li:nth-child(5) [aria-current]) { --stop: 4; } .route:has(li:nth-child(6) [aria-current]) { --stop: 5; }
-.route.route:has(li:nth-child(1) :is(a:hover, a:focus-visible)) { --stop: 0; } .route.route:has(li:nth-child(2) :is(a:hover, a:focus-visible)) { --stop: 1; } .route.route:has(li:nth-child(3) :is(a:hover, a:focus-visible)) { --stop: 2; } .route.route:has(li:nth-child(4) :is(a:hover, a:focus-visible)) { --stop: 3; } .route.route:has(li:nth-child(5) :is(a:hover, a:focus-visible)) { --stop: 4; } .route.route:has(li:nth-child(6) :is(a:hover, a:focus-visible)) { --stop: 5; }
-.sheet-menu .setting { --thumb: var(--brass); margin: 10px 4px 0 52px; padding-top: 10px; border-top: 2px solid var(--brass); color: var(--paper); }
+/* ---------- the menu: the tram's destination sign, hung from its overhead wire (components/Nav.tsx) ---------- */
+.topnav { --n: clamp(1px, 100vw / 1440, 1.7px); position: fixed; top: calc(16 * var(--n)); right: 5vw; z-index: 30; display: flex; align-items: stretch; height: calc(48 * var(--n)); padding: 0 8px 0 5px; color: var(--paper); font: 400 calc(18 * var(--n))/1 var(--display); }
+.topnav::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--grain), linear-gradient(var(--oxblood), var(--oxblood)) content-box, var(--brass); padding: 2px; clip-path: polygon(0 1px, 100% 0, calc(100% - 1px) 100%, 1px calc(100% - 1px)); }
+/* the wire, and the two hooks the sign hangs by */
+.topnav::after { content: ''; position: absolute; z-index: -2; top: calc(-9 * var(--n)); right: -5vw; width: 100vw; height: calc(10 * var(--n)); pointer-events: none; background: linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 3px no-repeat, linear-gradient(var(--ink), var(--ink)) calc(100% - 5vw - 28px) 0 / 4px 100% no-repeat, linear-gradient(var(--ink), var(--ink)) calc(100% - 5vw - 540 * var(--n)) 0 / 4px 100% no-repeat; }
+.topnav > a { display: flex; align-items: center; justify-content: center; min-width: 44px; padding: 3px calc(13 * var(--n)) 0; color: var(--paper); text-decoration: none; }
+.topnav a:hover, .topnav > a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.topnav :focus-visible { outline: 3px solid var(--paper); outline-offset: -5px; box-shadow: none; } .blind :focus-visible { outline-color: var(--ink); }
+.blind { position: relative; isolation: isolate; display: flex; align-items: center; margin: 0 8px 0 0; padding: 2px 4px 0 14px; color: var(--ink); white-space: nowrap; } .blind b { font-weight: 400; }
+.blind::before { content: ''; position: absolute; inset: 5px 0; z-index: -1; background: var(--grain), var(--paper); }
+.blind .to { width: 16px; height: 12px; margin: -2px 0 0 10px; background: var(--oxblood); clip-path: polygon(0 40%, 50% 40%, 50% 0, 100% 50%, 50% 100%, 50% 60%, 0 60%); }
+.blind a { display: flex; align-items: center; height: 100%; padding: 0 10px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .25em; }
 @media (max-aspect-ratio: 1/1) {
-  body { padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
-  .topnav { top: auto; left: 0; right: 0; bottom: 0; height: calc(60px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
-  @media (min-aspect-ratio: 1/1) and (max-height: 700px) { .topnav { top: 10px; } }
-.topnav::before { clip-path: none; border-top: 2px solid var(--brass); }
-  .topnav > a, .topnav > details { flex: 1 1 0; } .nav-wide { display: none !important; } .nav-more { display: block; }
-  .sheet-menu { left: 0; right: 0; width: auto; max-width: none; top: auto; bottom: calc(100% - 2px); border-top: 2px solid var(--brass); animation-duration: .18s; animation-name: unroll-up; max-height: calc(100dvh - 80px); }
-  @keyframes unroll-up { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
-  .nav-cases .setting { display: none; }
-  .more-list { list-style: none; padding: 0 4px; } .more-list a { display: flex; align-items: center; min-height: 56px; color: var(--paper); font: 400 20px/1 var(--display); text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: .3em; }
-  .nav-more .setting { margin-left: 4px; }
+  :root { --foot: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  body { padding-bottom: var(--foot); }
+  .topnav { inset: auto 0 0; height: var(--foot); padding: 0 0 env(safe-area-inset-bottom, 0px); display: grid; grid-template: 44px 44px / 1fr 1fr 1fr 1fr; }
+  .topnav::before { clip-path: none; padding: 3px 0 0; } .topnav::after { display: none; }
+  .topnav > a { padding: 1px 4px 0; } .blind { grid-column: 1 / -1; margin: 0; padding: 4px 14px 0; justify-content: center; } .blind::before { inset: 3px 0 0; }
 }
-@media (prefers-reduced-motion: reduce) { .sheet-menu { animation: none; } .route-tram { transition: none; } }
+/* (rough test B, ?nav=sill: the wooden sill of the tram you ride in, along the foot of the screen) */
+[data-nav=sill] .topnav::before { background: var(--grain), linear-gradient(var(--brass), var(--brass)) 0 5px / 100% 3px no-repeat, repeating-linear-gradient(0deg, #33241B 0 17px, #2B1E17 17px 19px), #2B1E17; clip-path: none; padding: 0; box-shadow: 0 -2px var(--ink); } [data-nav=sill] .topnav::after { display: none; }
+@media (min-aspect-ratio: 1/1) { [data-nav=sill] .topnav { inset: auto 0 0; height: calc(56 * var(--n)); padding: 8px 5vw 0; } [data-nav=sill] .blind { order: 9; margin-left: auto; margin-right: 0; } [data-nav=sill] .blind::before { inset: 4px 0 5px; } [data-nav=sill] .topnav > a { padding-inline: 18px; } [data-nav=sill] .topnav > a:first-of-type { padding-left: 0; } }
+/* the painting's quality, set by the reader: the last line of the page */
+.effects { position: relative; z-index: 3; padding: 14px 5vw 18px; background: var(--ink); color: var(--paper); } .effects .setting { --thumb: var(--brass); max-width: 340px; } html:not(.js) .effects { display: none; }
 
 /* ---------- the open ledger: one working book on a painted timber desk ---------- */
 .desk:focus { outline: none; box-shadow: none; }
@@ -128,7 +112,7 @@ a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thicknes
 .entry b { font-weight: 600; font-size: 20px; line-height: 1.3; } .entry .when { font-size: var(--t4); } .entry .where { grid-column: 1 / -1; font-size: 18px; line-height: 1.4; }
 .sums { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; } .sum { display: flex; flex-direction: column; padding: 4px 0 6px; } .sum p:first-child { flex: 1; line-height: 1.4; }
 .sum .big { font: 400 44px/1.1 var(--display); font-variant-numeric: lining-nums; border-bottom: 5px double var(--ink); padding: 6px 0 4px; margin-bottom: 8px; white-space: nowrap; } .sum .big small { font-size: 20px; }
-.lines-list { list-style: none; padding: 0; } .lines-list li { max-width: none; border-bottom: 1px solid var(--rule); padding: 5px 0 6px; line-height: 1.4; }
+.lines-list { list-style: none; padding: 0; scroll-margin-top: 150px; } .lines-list li { max-width: none; border-bottom: 1px solid var(--rule); padding: 5px 0 6px; line-height: 1.4; }
 .lines-list a { font-weight: 600; display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin: -10px 10px -10px 0; } .lines-list small { display: block; font-size: var(--t4); color: var(--teal); }
 .src { font-size: var(--t4); font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; white-space: nowrap; }
 .contact-row { display: flex; flex-wrap: wrap; gap: 0 22px; padding: 0; list-style: none; } .contact-row a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }

@@ -17,6 +17,8 @@ const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, h
 // phone crops: keep the case's key object in the band above the copy (A2 for ARTC; its pile is the star)
 // (ARTC's phone camera now frames A2 and A3 itself; no crop)
 // the first screen's phone painting is the top 42% of the screen (the words stand on their own panel below it)
+// rooms that fill the screen are one tall painting on a phone, scrolled through (globals.css .whole)
+const SIZE = { kavachpay: { phone: { height: 900 } } };
 const CROP = { intro: { phone: () => [0, 170, 390, 380] } };
 // encode quality per scene and layer (default .78 at 1x, .82 at 2x): BharatTerminal's cast carries the board's chalked prices and its
 // scene the painted headings, which compress poorly; both are encoded a little harder to keep the scene in its Still budget (KavachPay's too, since its hanging sign was lettered; `fore` likewise for the foreground layer)
@@ -26,7 +28,7 @@ const browser = await launch(['--allow-file-access-from-files']);
 for (const scene of scenes) {
   const manifest = { scene, placeholder: true, variants: {} };
   for (const [variant, viewport] of Object.entries(VARIANTS)) {
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
+    const ctx = await browser.newContext({ viewport: { ...viewport, ...SIZE[scene]?.[variant] }, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     await page.addInitScript(RINGLIB);
     page.on('pageerror', (e) => { throw e; });

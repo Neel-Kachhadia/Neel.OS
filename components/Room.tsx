@@ -32,16 +32,7 @@ export function Room({ id, m, alt, c, state, result, controls, children }: { id:
         {/* what the page lays over the painting rides with the camera's front layer (engine: camera); a leaf React never compares */}
         <div className="cam" suppressHydrationWarning dangerouslySetInnerHTML={NONE} />
         {children && <div className="cam-ui">{children}</div>}
-        {/* the tram's stop: the street (engine: street canvas), the case's building with the title card on its signboard; the iris opens on its doorway */}
-        <div className="iris" aria-hidden="true">
-          <div className="street" suppressHydrationWarning dangerouslySetInnerHTML={NONE} />
-          <div className="titlecard">
-            <div className="tc-board">
-              <span className="tc-no">{c.caseNo}</span>
-              {c.question.map((q) => <Letter key={q} text={q} tone="card" className="tc-q" />)}
-            </div>
-          </div>
-        </div>
+        <Stop c={c} />
         {/* the tram's advertising board at this stop, painted on the street canvas (aria-hidden), read here */}
         {ADS[id] && <p className="sr">The tram at this stop carries an advertisement: {ADS[id][0]} · {ADS[id][1]}</p>}
       </div>
@@ -57,6 +48,15 @@ export function Room({ id, m, alt, c, state, result, controls, children }: { id:
           <Says />
           <p className="result" role="status" aria-live="polite">{result}</p>
         </div>
+        <How id={id} c={c} />
+      </div>
+    </section>
+  );
+}
+
+/** What the project is made of and its real results, behind "How it works". */
+function How({ id, c }: { id: string; c: RoomContent }) {
+  return (
         <details className="how" id={`${id}-how`}>
           <summary>How it works</summary>
           {c.together && <p>{c.together}</p>}
@@ -73,7 +73,38 @@ export function Room({ id, m, alt, c, state, result, controls, children }: { id:
           <dl>{c.how.map((h) => <div key={h.term}><dt>{h.term}</dt><dd><Segs s={typeof h.plain === 'string' ? [h.plain] : h.plain} /> {h.f && <Source f={h.f} />}{h.link && <span className="source"><a href={h.link.href} target="_blank" rel="noopener noreferrer">{h.link.text}<span aria-hidden="true"> &#8599;</span><span className="sr"> (opens a video in a new tab)</span></a></span>}</dd></div>)}</dl>
           <p className="verdict">{c.verdict.join(' ')}</p>
         </details>
+  );
+}
+
+/** A room that fills the screen: no panel. Its words and boards (children) stand on the painted things that would carry them, each at
+ *  the image px its painting gives it (globals.css .whole), so they fit at every size; the counter's front, below, holds How it works. */
+export function Whole({ id, m, alt, c, children }: { id: string; m: Manifest; alt: string; c: RoomContent; children: ReactNode }) {
+  const focusRoom = () => { const r = document.getElementById(id)!.getBoundingClientRect(); if (-r.top < innerHeight * 1.5) scrollTo({ top: scrollY + r.top + innerHeight * 1.5 + 1, behavior: 'instant' as ScrollBehavior }); };
+  return (
+    <section id={id} className="scene scene-room whole" data-iris="" aria-labelledby={`${id}-h`} onFocus={focusRoom}>
+      <div className="hold">
+        <div className="stage" data-stage={id} data-boards="">
+          <Painting m={m} alt={alt} />
+          <div className="cam" suppressHydrationWarning dangerouslySetInnerHTML={NONE} />
+          <div className="words">{children}</div>
+          <Stop c={c} />
+          {ADS[id] && <p className="sr">The tram at this stop carries an advertisement: {ADS[id][0]} · {ADS[id][1]}</p>}
+        </div>
       </div>
+      <div className="after"><How id={id} c={c} /></div>
     </section>
   );
 }
+
+/** The tram's stop: the street (engine: street canvas), the case's building with the title card on its signboard; the iris opens on its doorway. */
+const Stop = ({ c }: { c: RoomContent }) => (
+  <div className="iris" aria-hidden="true">
+    <div className="street" suppressHydrationWarning dangerouslySetInnerHTML={NONE} />
+    <div className="titlecard">
+      <div className="tc-board">
+        <span className="tc-no">{c.caseNo}</span>
+        {c.question.map((q) => <Letter key={q} text={q} tone="card" className="tc-q" />)}
+      </div>
+    </div>
+  </div>
+);

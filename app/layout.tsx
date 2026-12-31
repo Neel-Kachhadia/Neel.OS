@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* and holds a "Ride the tram" click that comes before the ride is wired (components/IntroLife): it rides once it is */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('.ticket-ride');if(a&&!a.hasAttribute('data-glide')&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();window.__ride=1}},true)" }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');if(/[?&]nav=sill/.test(location.search))document.documentElement.dataset.nav='sill';document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('.ticket-ride');if(a&&!a.hasAttribute('data-glide')&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();window.__ride=1}},true)" }} />
         {FONTS.map((f) => <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="" />)}
       </head>
       <body>{children}</body>

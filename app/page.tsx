@@ -4,7 +4,7 @@ import { Engine } from '@/components/Engine';
 import { Intro } from '@/components/Intro';
 import { RoomIsland } from '@/components/RoomIsland';
 import { OpenLedger } from '@/components/OpenLedger';
-import { Nav } from '@/components/Site';
+import { Effects, Nav } from '@/components/Site';
 
 const intro = introM as unknown as Manifest;
 
@@ -26,6 +26,7 @@ export default function Home() {
         <RoomIsland id="bharatterminal" />
         <RoomIsland id="neurofin" />
         <RoomIsland id="contact" />
+        <Effects />
       </main>
     </>
   );

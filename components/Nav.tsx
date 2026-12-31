@@ -1,37 +1,22 @@
-// The menu on every page: a flat ink board, top right (Cases, Ledger, Résumé, Contact); on a phone three targets along the bottom
-// (Cases, Ledger, More). Cases opens as the tram's route: a brass line, six stops, six boards, the tram moving to the one pointed at.
-// Native disclosures: works without JS. No client code of its own; the film passes in its Effects setting.
-import type { ReactNode } from 'react';
+// The menu on every page: the tram's destination sign. A cream blind says where you are and what comes next (the next stop is a link);
+// beside it the four plain words. Cases goes to the six projects in the ledger, so nothing ever opens over the painting.
+// On a phone it stands along the foot of the screen, two rows. Plain links: works without JS (lib/ui.ts keeps the blind right).
 import { PROJECT_LINES } from '@/content/facts';
 import { links } from '@/content/site';
-import { RouteSign } from './RouteSign';
 
 export type NavAt = 'film' | 'ledger' | 'resume';
 const cur = (on: boolean) => (on ? { 'aria-current': 'page' as const } : {});
+const HERE: Record<NavAt, string> = { film: 'Dalal Street', ledger: 'Ledger', resume: 'Résumé' };
+const FIRST = PROJECT_LINES[0];
 
-export function NavBar({ at = 'film', tier }: { at?: NavAt; tier?: [ReactNode, ReactNode] }) {
+export function NavBar({ at = 'film' }: { at?: NavAt }) {
   return (
     <nav className="topnav" aria-label="Site">
-      <details className="nav-cases">
-        <summary>Cases</summary>
-        <div className="sheet-menu">
-          <ol className="route">
-            {PROJECT_LINES.map((p) => <li key={p.slug}><a href={p.href}><b>{p.name}</b><span>{p.short}</span><RouteSign slug={p.slug} /></a></li>)}
-            <svg className="route-tram" viewBox="0 0 38 34" aria-hidden="true"><path d="M3 4 6 1h26l3 3v24H3z" fill="#7B1F24" stroke="#13231C" strokeWidth="1.5" /><path d="M5 6h28v6H5zM5 17h28v5H5z" fill="#E2CD8E" /><path d="M12 6v6M19 6v6M26 6v6M12 17v5M19 17v5M26 17v5" stroke="#4F171B" strokeWidth="2" /><path d="M3 24h32" stroke="#D5DFCE" strokeWidth="1.6" /><path d="M8 28h22l-2 4H10z" fill="#0D1914" /></svg>
-          </ol>
-          {tier?.[0]}
-        </div>
-      </details>
+      <p className="blind"><span className="sr">You are at </span><b data-here="">{HERE[at]}</b><span className="sr">. Next stop: </span><span aria-hidden="true" className="to" /><a data-next="" href={FIRST.href}>{FIRST.name}</a></p>
+      <a href="/#cases">Cases</a>
       <a href="/ledger" {...cur(at === 'ledger')}>Ledger</a>
-      <a href={links.resume} className="nav-wide" {...cur(at === 'resume')}>Résumé</a>
-      <a href="/#contact" className="nav-wide">Contact</a>
-      <details className="nav-more">
-        <summary>More</summary>
-        <div className="sheet-menu">
-          <ul className="more-list"><li><a href={links.resume} {...cur(at === 'resume')}>Résumé</a></li><li><a href="/#contact">Contact</a></li></ul>
-          {tier?.[1]}
-        </div>
-      </details>
+      <a href={links.resume} {...cur(at === 'resume')}>Résumé</a>
+      <a href="/#contact">Contact</a>
     </nav>
   );
 }
