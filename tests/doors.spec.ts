@@ -148,10 +148,12 @@ test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ pag
         const body = P.log.find((e: any) => e.k === 'tram').b, wheels = P.log.filter((e: any) => e.k === 'wheel').map((e: any) => e.b);
         const inTram = (px: number, py: number) => (px >= body[0] + 2 && px <= body[2] - 2 && py >= body[1] + 2 && py <= body[3] - 2)
           || wheels.some((w: number[]) => Math.hypot(px - (w[0] + w[2]) / 2, py - (w[1] + w[3]) / 2) < ((w[2] - w[0]) / 2) * 0.6); // inside the rim: a wheel's anti-aliased edge blends with the rail painted under it
+        // (the passengers live: now and then one stirs at the window, fade or no fade, so they are left out)
+        const boxes = (k: string) => P.log.filter((e: any) => e.k === k).map((e: any) => e.b), riders = boxes('passenger'), panes = boxes('window'), within = (B: number[][], px: number, py: number) => B.some((b: number[]) => px >= b[0] - 6 && px <= b[2] + 6 && py >= b[1] - 6 && py <= b[3] + 6), stirs = (px: number, py: number) => within(riders, px, py) && within(panes, px, py);
         let tn = 0, td = 0, sn = 0, sd = 0;
         for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) {
           const k = (j * c.width + i) * 4, diff = Math.max(Math.abs(A[k] - B[k]), Math.abs(A[k + 1] - B[k + 1]), Math.abs(A[k + 2] - B[k + 2])) > 3;
-          if (inTram(i / d, j / d)) { tn++; if (diff) td++; } else { sn++; if (diff) sd++; }
+          if (inTram(i / d, j / d)) { if (stirs(i / d, j / d)) continue; tn++; if (diff) td++; } else { sn++; if (diff) sd++; }
         }
         ok({ fade, tram: td / tn, street: sd / sn });
       });
