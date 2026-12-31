@@ -785,7 +785,6 @@ function fleetright() {
       const B = box(HX + dx, HX + dx + w, y, y + h, HZ2 + .15, HZ2 + .7); ['front', 'left', 'right'].forEach((k) => seen(B[k]) && face(x, B[k], mix(c, K.ink, .35), mix(c, K.paper, .2), { ax: 'u', k: 1.3 }));
       paint(x, wp([[HX + dx, y + h, HZ2 + .15], [HX + dx + w, y + h, HZ2 + .15], [HX + dx + w, y + h, HZ2 + .7], [HX + dx, y + h, HZ2 + .7]]), flat(mix(c, K.paper, .3)), { dens: 6, cell: 2 });
       [.2, .8].forEach((u) => edge(x, fs(B.front, u, 0), fs(B.front, u, 1), mix(K.brass, K.ink, .3), 1.6, .9)); }); }
-  lampPost(x, PORT ? 14.8 : 19.4, PORT ? 11.4 : 12.2, -1);
 
   // ---------------------------------------------------------------- reveal: the lodge as a blueprint cutaway
   const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);
@@ -870,8 +869,8 @@ function kavachpay() {
     const dr = hex(mix(K.oxblood, K.ink, .25)), lines = [[.12, .58, 'KAVACH BANK · कवच बैंक', K.paper, .72], [.6, .88, 'BANKING HOURS 10.30 TO 3.30', hex(mix(K.brass, K.paper, .35)), .72]];
     for (const [v0, v1, str, col, k] of lines) { faceText(x, BF, .085, v0 + .025, .935, v1 + .025, str, dr, DISP, k); faceText(x, BF, .08, v0, .93, v1, str, col, DISP, k); } }
   // the mandate: a letter of authority on an easel by the cage
-  const MZ = 9.5, MD = { c: [[3.1, 3.15, MZ], [4.4, 3.15, MZ], [4.4, 1.15, MZ], [3.1, 1.15, MZ]], n: [0, 0, -1], w: 1.3, h: 2.0 };
-  [[3.25, 1.2], [4.25, 1.2]].forEach(([X, Y]) => edge(x, cam.P([X, Y, MZ - .02]), cam.P([X - .12 + (X > 3.75 ? .24 : 0), 0, MZ - .25]), wood, 4)); edge(x, cam.P([3.75, 2.0, MZ + .05]), cam.P([3.75, 0, MZ + .6]), mix(wood, K.ink, .3), 3);
+  const MZ = 9.5, MX = PORT ? .78 : 0, MD = { c: [[3.1 + MX, 3.15, MZ], [4.4 + MX, 3.15, MZ], [4.4 + MX, 1.15, MZ], [3.1 + MX, 1.15, MZ]], n: [0, 0, -1], w: 1.3, h: 2.0 };
+  [[3.25, 1.2], [4.25, 1.2]].forEach(([X, Y]) => edge(x, cam.P([X + MX, Y, MZ - .02]), cam.P([X + MX - .12 + (X > 3.75 ? .24 : 0), 0, MZ - .25]), wood, 4)); edge(x, cam.P([3.75 + MX, 2.0, MZ + .05]), cam.P([3.75 + MX, 0, MZ + .6]), mix(wood, K.ink, .3), 3);
   fq(MD).forEach((p, i, q) => edge(x, p, q[(i + 1) % 4], wood, 6));
   paint(x, fq(MD), flat(mix(K.paper, K.celadon, .12)), { dens: 8, cell: 2 });
   faceText(x, MD, .1, .05, .9, .15, 'MANDATE', K.ink, DISP, .8); faceText(x, MD, .15, .15, .85, .23, 'अधिकार पत्र', K.oxblood, DISP, .8);
@@ -1566,7 +1565,6 @@ function artc() {
   x = nextLayer();
   newsStand(x, NS_[0], NS_[1]);
   lampPost(x, LP[0], LP[1], -1);
-  { const [bx, by] = cam.P([LP[0] - .9, 0, LP[1] + .15]), bh = by - cam.P([LP[0] - .9, 1.7, LP[1] + .15])[1]; bicycle(x, bx, by, bh, 1, mix(K.ink, K.teal, .2)); }
 
   // ---------------------------------------------------------------- reveal: the same building, X-rayed
   const r = rev.x; r.fillStyle = K.xray; r.fillRect(0, 0, W, H);

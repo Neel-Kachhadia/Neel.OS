@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { createSim, createBoard, type Mode } from '@/lib/bharatterminal-sim';
 import type { bharatterminal as Content, BtState } from '@/content/bharatterminal';
-import { C, along, hash, crowd, fan, springEase, figure, STRIDE, type Pt, type Anchor, type Figs } from '@/lib/sprites';
+import { C, along, crowd, fan, springEase, figure, STRIDE, type Pt, type Anchor, type Figs } from '@/lib/sprites';
 import type { CastBT } from '@/lib/cast-bt';
 import { spring, step } from '@/lib/spring';
-import { Room, Segmented } from './Room';
+import { Board, Choice } from './Board';
+import { Segs } from './Segs';
+import { Room } from './Room';
 import { loadChalk, chalkSprite, chalkBudget, smudgeSprite, drawSprite, drawChalking, aspectOf } from '@/lib/chalk';
 
 const BRASS = '#A9853F', RISE = '#6FC58C', FALL = '#E27A78', CHALK = '#E3EADC';
@@ -76,7 +78,8 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
     // the board's chalk font is fetched only when the board is drawn live (idle time on a WebGL tier, or here on a switch from Still;
     // the Still views have their prices baked)
     let chalk = false;
-    engine.setPainter('bharatterminal', (sx, rx, map: Mapper, dt, A) => {
+    engine.look('bharatterminal', [40, 214, 335, 290]);
+    engine.setPainter('bharatterminal', (sx, map: Mapper, dt, A) => {
       if (!chalk) { chalk = true; loadChalk(); }
       const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
       if (v.feed === 'cut' && !ev.wasCut) ev.cutAt = now; ev.wasCut = v.feed === 'cut';
@@ -142,46 +145,24 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
         sx.fillStyle = v.feed === 'live' ? RISE : C.ink; sx.beginPath(); sx.arc(X - R * 0.55, Y - R * 0.55, R * 0.16, 0, 7); sx.fill(); }
       const live = v.feed === 'live'; if (live) { ev.wheel += dt * 9; ev.tape += dt * 0.08; }
       const [tx, ty, tr] = A.ticker as number[], [TX, TY] = P([tx, ty]), TR = tr * k;
-      for (const [x, col] of [[sx, BRASS], [rx, C.line]] as const) { x.strokeStyle = col; x.lineWidth = Math.max(1, TR * 0.06); for (let i = 0; i < 6; i++) { const a = ev.wheel + (i * Math.PI) / 3; x.beginPath(); x.moveTo(TX, TY); x.lineTo(TX + Math.cos(a) * TR * 0.36, TY + Math.sin(a) * TR * 0.24); x.stroke(); } }
+      { const x = sx; x.strokeStyle = BRASS; x.lineWidth = Math.max(1, TR * 0.06); for (let i = 0; i < 6; i++) { const a = ev.wheel + (i * Math.PI) / 3; x.beginPath(); x.moveTo(TX, TY); x.lineTo(TX + Math.cos(a) * TR * 0.36, TY + Math.sin(a) * TR * 0.24); x.stroke(); } }
       // the tape: a slip per tick still kept, walking down the paper path; in the reveal each carries how much of its time is left
       const tape = A.tape as Pt[], tp = tape.map((p) => P(p));
       v.tape.forEach((tk, i) => { const u = Math.min(0.98, ((v.tape.length - 1 - i) / 14) + (ev.tape % (1 / 14)) * (live ? 1 : 0)), [X, Y] = along(tp, u);
-        if (tk.left > 0) { sx.fillStyle = C.paper; sx.fillRect(X - 3 * k, Y - 1.5 * k, 6 * k, 3 * k); sx.fillStyle = C.ink; sx.fillRect(X - 2 * k, Y - 0.4 * k, 4 * k, 0.8 * k); }
-        rx.globalAlpha = tk.left > 0 ? 1 : 0.25; rx.fillStyle = C.line; rx.fillRect(X - 4 * k, Y - 2 * k, 8 * k, 4 * k); if (tk.left > 0) { rx.fillStyle = C.uv; rx.fillRect(X - 4 * k, Y + 2.2 * k, 8 * k * tk.left, 1.6 * k); } rx.globalAlpha = 1; });
+        if (tk.left > 0) { sx.fillStyle = C.paper; sx.fillRect(X - 3 * k, Y - 1.5 * k, 6 * k, 3 * k); sx.fillStyle = C.ink; sx.fillRect(X - 2 * k, Y - 0.4 * k, 4 * k, 0.8 * k); } });
 
-      // reveals are drawn only while their object shows them (lamp, focus, tap or Reveal all): the board's back office is most of the frame's text
-      const shown = (id: string) => { const o = engine.obj(id); return !!o && (o.on || o.pinned || o.e.x > 0.003); };
-      // reveal, the back office: one slot per price. A slip with how much time it has left; empty when it ran out; a guessed slip in UV, labelled
-      // the slips stand on each pigeonhole's floor (its bottom edge), a small contact shadow under them: nothing floats
-      const slips: number[][] = [];
-      if (shown('quotes')) v.tiles.forEach((t) => { const win = quad(tiles[t.row * cols + t.col], map), [x0, y0] = bil(win, 0.06, 0.15), [x1] = bil(win, 0.94, 0.85), fl = bil(win, 0.5, 1)[1], y1 = fl;
-        if (t.text === null) { text(rx, win, 'NO DATA', C.uv, 0.5); return; }
-        const sw = (x1 - x0) * (t.guessed ? 1 : 0.7), sh = y1 - y0;
-        rx.fillStyle = 'rgba(0,0,0,0.45)'; rx.beginPath(); rx.ellipse(x0 + sw / 2, fl, sw * 0.55, Math.max(1, sh * 0.06), 0, 0, 7); rx.fill(); // its shadow on the floor
-        if (t.guessed) { rx.fillStyle = C.uv; rx.fillRect(x0, y0, sw, sh); text(rx, [[x0, y0], [x0 + sw, y0], [x0 + sw, y1], [x0, y1]], `GUESSED ${t.text}`, C.xray, 0.6); slips.push([y1, fl]); return; }
-        rx.fillStyle = C.line; rx.fillRect(x0, y0, sw, sh); text(rx, [[x0, y0], [x0 + sw, y0], [x0 + sw, y1], [x0, y1]], t.text, C.xray, 0.7); slips.push([y1, fl]);
-        if (t.source !== 'label') { rx.fillStyle = C.uv; rx.fillRect(x0 + (x1 - x0) * 0.74, y1 - sh * t.left, (x1 - x0) * 0.2, sh * t.left); } });
-      (window as unknown as { __btSlips?: number[][] }).__btSlips = slips; // (tests: each slip's foot and its pigeonhole's floor)
-      // reveal, the clock: the fetch wheel's time left, and a cross for each refused fetch
-      if (shown('wallclock')) { const [cx, cy, cr] = A.clock as number[], [X, Y] = P([cx, cy]), R = cr * k * 0.85, left = Math.max(0, 1 - v.chainAge);
-        if (left > 0) { rx.fillStyle = C.uv; rx.beginPath(); rx.moveTo(X, Y); rx.arc(X, Y, R * 0.7, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); rx.closePath(); rx.fill(); }
-        v.polls.forEach((p, i) => { if (p.ok) return; const a = -Math.PI / 2 + (i / 6) * Math.PI * 2, px = X + Math.cos(a) * R * 1.15, py = Y + Math.sin(a) * R * 1.15, d = R * 0.1; rx.strokeStyle = C.line; rx.lineWidth = 2 * k; rx.beginPath(); rx.moveTo(px - d, py - d); rx.lineTo(px + d, py + d); rx.moveTo(px + d, py - d); rx.lineTo(px - d, py + d); rx.stroke(); }); }
-      // reveal, the cupboard: the live drawer holds the ticks still kept, the history drawer fills a line at a time
-      if (shown('almirah')) { const [live0, hist] = (A.drawers as number[][]).map((d) => quad(d, map));
-        for (let i = 0; i < Math.min(v.kept, 24); i++) { const [X, Y] = bil(live0, 0.1 + (i % 12) * 0.07, i < 12 ? 0.55 : 0.8); rx.fillStyle = C.line; rx.fillRect(X, Y - 2 * k, 4 * k, 3 * k); }
-        const lines = Math.min(6, 1 + (v.history % 7)); for (let i = 0; i < lines; i++) { const [a, b] = bil(hist, 0.12, 0.45 + i * 0.08), [c2, d] = bil(hist, 0.6 + hash(i, 3) * 0.3, 0.45 + i * 0.08); rx.strokeStyle = C.mid; rx.lineWidth = 1.2 * k; rx.beginPath(); rx.moveTo(a, b); rx.lineTo(c2, d); rx.stroke(); } }
+      // what the boards point at: the row that lives on the feed, the feed's lever, the clock the fetches go by
+      const aim = (n: string, p: Pt) => engine.aims.set(`bharatterminal:${n}`, p as [number, number]), w0 = winOf(3); aim('price', bil(w0, 0.5, 0.5)); aim('clock', P((A.clock as number[]).slice(0, 2))); aim('lever', P((A.plate as number[]).slice(0, 2)));
     });
     return () => engine.setPainter('bharatterminal', null);
   }, []);
 
-  const shows = (show: string) => show === 'any' || show === view.board || show === view.feed || show === view.chain;
+  useEffect(() => { engine.poke('bharatterminal'); }, [view, mode, cut]); // (its still picture, where nothing moves)
   return (
-    <Room id="bharatterminal" m={m} alt={c.alt} c={c} live={c.live[view.state]} shows={shows} states={[['Feed', cut ? 'cut' : 'live'], ['Option chain', view.limited ? 'refused' : 'fetched']]} controls={<>
-      {cast && <cast.UI />}{/* (portaled into the scene, over the broker) */}
-      <Segmented label={c.controls.mode} value={mode} onChange={setMode} options={c.modes} />
-      <button className="plate" onClick={() => setCut(!cut)}>{cut ? c.controls.restore : c.controls.cut}</button>
-      {/* fires once: stamped while the exchange refuses */}
-      <button className="plate once" aria-disabled={view.limited} data-stamped={view.limited} onClick={() => { if (view.limited) return; sim.current.rateLimit(); engine.push('bharatterminal', 'clock'); setView((o) => ({ ...o, limited: true })); }}>{c.controls.limit}</button>
-    </>} />
+    <Room id="bharatterminal" m={m} alt={c.alt} c={c as never} result={<Segs s={c.live[view.state]} />} state={[['Feed', cut ? 'cut' : 'live'], ['Other prices', view.limited ? 'refused' : 'fetched']]} controls={<>
+      <Choice label={c.controls.mode} value={mode} onChange={(v) => { setMode(v); engine.poke('bharatterminal'); }} options={[{ v: 'blank', name: 'Leave it blank', to: 'bharatterminal:price', says: 'A price that runs out is wiped off. This is what BharatTerminal does.' }, { v: 'guess', name: 'Guess a price', to: 'bharatterminal:price', says: 'A price that runs out is replaced by a guess, stamped so.' }]} />
+      <Board to="bharatterminal:lever" stop={!cut} says={cut ? 'The ticks come back and real prices fill the row.' : 'No new ticks: the top row’s prices run out.'} onClick={() => setCut(!cut)}>{cut ? c.controls.restore : c.controls.cut}</Board>
+      <Board to="bharatterminal:clock" says="The exchange refuses the next fetches: the other rows run out." off={view.limited ? 'The exchange is refusing already.' : undefined} onClick={() => { sim.current.rateLimit(); engine.push('bharatterminal', 'clock'); setView((o) => ({ ...o, limited: true })); }}>Refuse the next fetch</Board>
+    </>}>{cast && <cast.UI />}{/* (portaled into the scene, over the broker) */}</Room>
   );
 }

@@ -10,7 +10,7 @@ import { start } from '@/lib/ui';
 export function IntroLife() {
   useEffect(() => {
     const stop = start(); let t0 = -1;
-    engine.setPainter('intro', (sx, _rx, map: Mapper, _dt, A) => {
+    engine.setPainter('intro', (sx, map: Mapper, _dt, A) => {
       if (t0 < 0) t0 = performance.now() / 1000;
       const now = performance.now() / 1000 - t0, P = (p: number[]) => map.p(p) as number[];
       birds(sx, now, map.w, map.h * 0.05, map.h * 0.3, map.k, 11, C.ink);

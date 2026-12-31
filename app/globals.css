@@ -38,23 +38,10 @@ main { position: relative; z-index: 1; }
 /* WebGL is drawing the same layers in this box: the painting dissolves into it (its sampling, the far layer's overscan and the live
    cast differ by a few pixels), and comes back at once when WebGL stops, so the scene is never blank */
 .stage[data-gl=on] > .painting { opacity: 0; visibility: hidden; transition: opacity .5s ease-in-out, visibility 0s .5s; }
-.lite-reveal { display: none; }
-/* the Still reveal also serves a WebGL tier until its scene is on the GPU (before the first interaction, while textures upload) */
-html[data-tier=lite] .lite-reveal, html:not([data-tier=lite]) .stage:not([data-gl=on]) .lite-reveal { display: block; position: absolute; inset: 0; opacity: 0; transition: opacity .35s var(--ink-in); }
-html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([data-gl=on]) .lite-reveal.on { opacity: 1; }
-.lite-reveal > div { mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; }
-.v-phone { display: none; }
-@media (max-aspect-ratio: 1/1) { .v-desktop { display: none; } .v-phone { display: block; } }
-.cam { position: absolute; inset: 0; transform-origin: 0 0; z-index: 2; pointer-events: none; } /* engine: camera */
-.obj { position: absolute; background: none; border: 0; padding: 0; cursor: inherit; z-index: 2; pointer-events: auto; }
-.obj:focus-visible { outline: none; box-shadow: none; }
-/* the focus ring traces the painted object, not the (possibly larger) tap target around it */
-.obj:focus-visible::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--ow, 100%); height: var(--oh, 100%); transform: translate(-50%, -50%); outline: 3px solid var(--uv); pointer-events: none; }
-.rm-pair { display: none; }
-.rm .rm-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0; }
-.rm-pair figure { margin: 0; } .rm-pair .painting { position: relative; aspect-ratio: 16 / 10; }
-.rm-pair figcaption { font: 600 15px/1.3 var(--body); color: var(--teal); margin-top: 6px; }
-@media (max-aspect-ratio: 1/1) { .rm-pair .painting { aspect-ratio: 390 / 844; } }
+.cam-ui { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+/* Still pictures and reduced motion: the room as its last press left it (engine: stillOf); its living layer's baked picture gives way */
+.still { position: absolute; inset: 0; width: 100%; height: 100%; } .stage[data-still=on] [data-l=cast] { visibility: hidden; }
+.painting { transform-origin: 0 0; }
 
 /* the first screen: the words on the painting's calm wall, the open ledger's top edge already showing under it */
 .scene-intro > .stage { height: calc(100vh - 68px); height: calc(100svh - 68px); min-height: 560px; }
@@ -75,7 +62,7 @@ html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([dat
    grid's width) and already clips (overflow: hidden), so containment changes no geometry anywhere (tests/containment.spec.ts).
    Panels, the Stock Register and the credits are sized by their text, so no intrinsic size would be exact for them: not contained. */
 .scene-room > .stage { content-visibility: auto; }
-.scene-room > .panel { grid-area: 1 / 1; position: relative; z-index: 3; margin-top: 100vh; margin-top: 100svh; padding: 36px 32px 12vh 4vw; width: 40vw; background: var(--celadon); border-top: 3px solid var(--ink); }
+.scene-room > .panel { grid-area: 1 / 1; position: relative; z-index: 3; margin-top: 100vh; margin-top: 100svh; padding: 88px 24px 8vh 5vw; width: 40vw; min-height: 100vh; background: var(--grain), var(--celadon); border-right: 3px solid var(--ink); }
 .js .scene-room > .panel { margin-top: 250vh; margin-top: 250svh; } /* the end of the tram ride (20% of a screen), the arrival (70%), then the iris (60%) */
 /* the Cases menu, section URLs and hash links land in the opened room, never on the ride (engine: RIDE + ARRIVE + IRIS screens) */
 .js .scene-room { scroll-margin-top: calc(-150vh - 2px); scroll-margin-top: calc(-150svh - 2px); }
@@ -92,67 +79,21 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .tc-board { display: flex; flex-direction: column; align-items: center; gap: .9vw; max-width: 84vw; padding: 2.2vw 3vw 2.6vw; background: var(--ink); border: 3px solid var(--brass); outline: 2px solid var(--ink); text-align: center; }
 .tc-no { color: var(--paper); font: 600 15px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; margin-bottom: 1vw; }
 .tc-q { font-size: 4.6vw; }
-.caseno { font: 600 15px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--oxblood); display: flex; gap: .8em; align-items: center; }
-.caseno::after { content: ''; height: 2px; width: 44px; background: var(--oxblood); }
-.case-q { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: clamp(36px, 3.8vw, 56px) /* a 16-character line holds on one line in the panel */; font-weight: 400; margin: 16px 0 8px; }
-.h3 { font: 600 26px/1.15 var(--body); margin: 36px 0 8px; }
-.lede { font-size: 18px; max-width: 26em; }
-.controls { display: flex; gap: 10px; margin: 10px 0 10px; flex-wrap: wrap; }
-.states { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; font-size: 15px; } .states b { color: var(--oxblood); }
-.plate { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; font: 600 15px/1.1 var(--body); padding: 11px 15px 10px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 2px; cursor: pointer; transition: transform .3s var(--stamp), background-color .3s var(--ink-in), color .3s var(--ink-in); }
-.plate[aria-pressed=true] { background: var(--oxblood); border-color: var(--oxblood); color: var(--paper); }
-.plate:active { transform: translateY(1px) scale(.98); } /* stamped in */
-.sim { font-size: 15px; color: var(--teal); }
-.live-box { display: grid; } .live-box > .live { grid-area: 1 / 1; } .live-size { visibility: hidden; }
-.live { margin-top: 10px; font-size: 15px; border-left: 3px solid var(--oxblood); padding: 2px 0 2px 12px; max-width: 30em; }
-.caption { margin-top: 8px; font-size: 15px; color: var(--teal); max-width: 32em; }
-.lampnote, .how { margin-top: 12px; font-size: 15px; max-width: 32em; }
-.lampnote summary, .how summary { font-weight: 600; cursor: pointer; padding: 11px 0; }
-.how dl { margin-top: 8px; } .how dt { font-weight: 600; margin-top: 8px; } .how dd { margin: 0; }
-.results { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
-.card { background: var(--paper); padding: 14px 16px 12px; border-top: 3px solid var(--ink); }
-.plate.once[data-stamped=true] { background: var(--oxblood); border-color: var(--oxblood); color: var(--paper); cursor: default; animation: press .55s both; }
-@keyframes press { from { transform: rotate(-3deg) scale(1.18); animation-timing-function: var(--stamp); } to { transform: none; } }
-.card .big { font: 600 34px/1.05 var(--body); font-variant-numeric: tabular-nums; } .card .big.long { font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
-.card:has(.tally) { grid-column: 1 / -1; } .card .tally { display: flex; font-size: 30px; line-height: 1.1; } .tally span { flex: 1; padding-right: 12px; white-space: nowrap; } .tally span + span { padding-left: 10px; border-left: 2px solid var(--ink); }
-.card .pair { display: flex; gap: 1.1em; font: 600 15px/1 var(--body); color: var(--teal); margin-bottom: 6px; } .card .pair span + span { color: var(--oxblood); }
-.card .big [data-fig] + span + span + [data-fig] { color: var(--oxblood); }
-.card .big:has(.sr) { font-size: 26px; line-height: 1.1; } /* a pair: in order -> chat first */
-.note { font-size: 15px; max-width: 30em; margin-top: 6px; }
-.seg { display: inline-flex; align-items: stretch; border: 2px solid var(--ink); background: var(--ink); gap: 2px; }
-.seg-l { align-self: center; font: 600 15px/1 var(--body); color: var(--paper); padding: 0 10px 0 8px; }
-.seg .plate { border: 0; }
-.range { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; font: 600 15px/1 var(--body); padding: 0 12px; border: 2px solid var(--ink); background: var(--paper); }
-.range input { width: 150px; height: 44px; margin: 0; accent-color: var(--oxblood); }
-.card .label { font-size: 15px; line-height: 1.35; margin-top: 6px; }
-.card .cls { font: 600 15px/1.3 var(--body); color: var(--teal); margin-top: 8px; }
-.source { display: inline-block; margin-top: 2px; font-size: 15px; font-weight: 600; }
-.source a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } .lede > a { display: flex; align-items: center; width: fit-content; min-height: 44px; }
-.card, .how dd, .later article { position: relative; } /* the source line opens across its own card, never past the page */
-.srcline { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); padding: 8px 10px; background: var(--ink); color: var(--paper); font: 400 15px/1.4 var(--body); clip-path: inset(0 100% 0 0); transition: clip-path .45s var(--ink-in); z-index: 5; pointer-events: none; }
-.srcline b { display: block; font-weight: 600; color: var(--rise); margin-bottom: 2px; }
-.srcline i { display: block; font-style: normal; color: var(--mid); }
-.source:hover .srcline, .source:focus-within .srcline { clip-path: inset(0 0 0 0); }
+/* a room's panel: name, who, a sentence, the simulation's state and boards, one result; the rest behind How it works */
+.room-name { font: 400 clamp(44px, 4.2vw, 60px)/1 var(--display); }
+.room-who { font: 600 var(--t4)/1.4 var(--body); color: var(--oxblood); margin: 6px 0 10px; }
+.lede { max-width: 30em; line-height: 1.45; }
+.sim { font: 600 var(--t4)/1.3 var(--body); color: var(--teal); }
+.bench { margin-top: 18px; padding-top: 10px; border-top: 2px solid var(--ink); }
+.states { display: flex; flex-wrap: wrap; gap: 2px 26px; margin: 6px 0 16px; } .states dt { font: 400 var(--t4)/1.3 var(--body); } .states dd { margin: 0; font: 400 22px/1.25 var(--display); font-variant-numeric: lining-nums; }
+.bench .boards { flex-direction: column; } .bench .board, .bench .choice { width: 100%; } .bench .half { flex: 1; text-align: left; }
+.bench .says { max-width: none; min-height: 23px; }
+.result { min-height: 5.4em; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 18px; line-height: 1.45; max-width: 30em; }
+.how summary { font: 600 18px/1.2 var(--body); color: var(--ticker); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1.5px; cursor: pointer; min-height: 44px; display: flex; align-items: center; width: fit-content; list-style: none; } .how summary::-webkit-details-marker { display: none; }
+.how > p { margin-bottom: 12px; max-width: 34em; } .how dl { margin-top: 16px; } .how dt { font-weight: 600; margin-top: 12px; } .how dd { margin: 0; max-width: 34em; } .how .verdict { margin-top: 18px; font-weight: 600; }
+.results { list-style: none; padding: 0; } .results li { padding: 10px 0; border-top: 1px solid var(--rule); } .results .big { font: 400 22px/1.25 var(--display); font-variant-numeric: lining-nums; overflow-wrap: anywhere; } .cls { font-size: var(--t4); color: var(--teal); }
+.source { font-size: var(--t4); font-weight: 600; } .source a { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; }
 
-/* tags and stamps in the X-ray, hand-lettered, at the painting's attachment points */
-.tag { position: absolute; z-index: 2; transform: translate(-50%, -50%) rotate(-3deg); pointer-events: none; opacity: 0; display: flex; flex-direction: column; font: 600 15px/1.25 var(--body); white-space: nowrap; width: max-content; }
-.tag.on[data-active=true] { opacity: 1; animation: stamp .55s var(--stamp) both; }
-.tag-tag { background: var(--uv); color: var(--ink); padding: 6px 10px 6px 18px; clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); }
-.tag-tag::before { content: ''; position: absolute; left: 6px; top: calc(50% - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--xray); }
-.tag-stamp { color: var(--line); background: var(--xray); border: 2px solid var(--line); outline: 1px solid var(--line); outline-offset: -6px; padding: 8px 12px; text-align: center; transform: translate(-50%, -50%) rotate(4deg); }
-.tag .big { font: 600 20px/1.05 var(--body); font-variant-numeric: tabular-nums; }
-@keyframes stamp { from { transform: translate(-50%, -50%) rotate(-3deg) scale(1.25); animation-timing-function: var(--stamp); } }
-
-/* verdict: the case, closed */
-.verdict { margin-top: 28px; padding: 16px 18px; background: var(--ink); color: var(--paper); border-left: 6px solid var(--oxblood); }
-.v-label { font: 600 15px/1 var(--body); color: var(--rise); margin-bottom: 8px; }
-.v-line { font: 600 22px/1.3 var(--body); }
-
-a.plate { text-decoration: none; }
-
-.room-role { margin-top: 12px; } .room-role .case-role { margin-left: 0; }
-.case-role { display: inline-block; vertical-align: .35em; margin-left: 14px; padding: 5px 7px 3px; border: 2px solid currentColor; border-radius: 2px; font: 600 15px/1 var(--body); color: var(--teal); transform: rotate(-2deg); }
-.credits { margin-top: 10px; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; } .credits div { display: contents; } .credits dt { font-weight: 600; } .credits dd { margin: 0; }
 /* the end card, in film style */
 .endcard { position: relative; z-index: 1; background: var(--ink); color: var(--paper); display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 88px 20px 56px; text-align: center; }
 .end-title { font-size: clamp(44px, 9vw, 140px); font-weight: 400; }
@@ -195,34 +136,19 @@ a.plate { text-decoration: none; }
   .first::before, .first::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--brass); clip-path: polygon(0 16px, 50% 0, 100% 15px, 100% 100%, 0 100%); } .first::after { z-index: -1; background: var(--grain), var(--celadon); clip-path: polygon(0 19px, 50% 3px, 100% 18px, 100% 100%, 0 100%); }
   .first-title { font-size: 15px; color: var(--oxblood); } .first-name { font-size: clamp(40px, 11.6vw, 72px); margin: 4px 0 6px; text-shadow: none; } .first-role { font-size: 20px; } .first-promise { font-size: 18px; line-height: 1.4; margin: 2px 0 8px; } .first-facts { margin-bottom: 18px; line-height: 1.4; }
   .first .boards { flex-direction: row; flex-wrap: nowrap; gap: 10px; } .first .board { width: auto; flex: 1 1 0; }
-  .scene-room > .panel { width: auto; padding: 22px 20px 10vh; }
-  /* the scene keeps the top 40% (engine: bandOf) and the panel scrolls beneath it; nothing is pinned over the copy */
+  .scene-room > .panel { width: auto; min-height: 92vh; /* (the painting stays pinned while the boards are in reach) */ padding: 16px 20px 40px; border-right: 0; }
+  /* the room's own camera frames the top 40% (engine: bandOf, lookAt) and the panel scrolls beneath it */
   .stage.banded::after { content: ''; position: absolute; left: 0; right: 0; top: 0; transform: translateY(calc(var(--cut) - 3px)); height: 3px; background: var(--ink); z-index: 5; }
-  .scene-room .bench { margin: 10px 0 8px; }
-  .scene-room .bench .controls { margin: 4px 0 6px; gap: 8px; } .scene-room .bench .plate { padding: 10px 11px 9px; }
-  .scene-room .bench .live { margin-top: 4px; font-size: 15px; }
-  .credits { grid-template-columns: 1fr; gap: 0; } .credits dd { margin-bottom: 8px; }
+  .room-name { font-size: 40px; } .room-who { margin: 2px 0 4px; } .lede { line-height: 1.38; }
+  .bench { margin-top: 10px; padding-top: 6px; } .states { gap: 0 18px; margin: 2px 0 10px; } .states dd { font-size: 20px; line-height: 1.15; }
+  .bench .boards { flex-flow: row wrap; gap: 8px; } .bench .board { flex: 1 1 calc(50% - 4px); width: auto; } .bench .half { text-align: center; }
+  .result { margin-top: 2px; padding-top: 6px; min-height: 4.4em; line-height: 1.4; }
   .tc-q { font-size: 8.6vw; } .tc-no { margin-bottom: 3vw; } .tc-board { padding: 18px 16px 20px; gap: 6px; }
-  /* phone tags: the figure, its first label line and its class or source; the cards carry the full labels */
-  .tag > span:nth-child(n+3):not(:last-child) { display: none; } .tag .big { font-size: 18px; } .tag { max-width: calc(100vw - 20px); } .tag-stamp { padding: 6px 9px; } .tag-tag { padding: 5px 9px 5px 16px; }
-  .case-q { font-size: 40px; } .h3 { font-size: 25px; margin-top: 24px; } .lede { font-size: 16px; }
-  .results { grid-template-columns: 1fr; } .card .tally { font-size: 21px; } .tally span { padding-right: 8px; } .tally span + span { padding-left: 8px; }
-  .seg { display: flex; width: 100%; } .seg-l { display: none; } .seg .plate { flex: 1; }
-  .range { flex: 1 1 100%; } .range input { flex: 1; width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-.rm .tag { display: none; }
-/* engine.declutter: a phone band too small for every tag at full length keeps each tag's big line and its last line */
-.tags-compact .tag > span:not(:first-child):not(:last-child) { display: none; }
-
-/* layer 1 speaks plainly; the technical name rides on a smaller line */
-.tech { display: block; font: 400 15px/1.3 var(--body); color: var(--teal); margin-top: 4px; }
-.plate .two { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-.plate .two .tech { margin-top: 2px; color: inherit; }
-
 /* the Stock Register (after Case No. 6): the clerk's page of every tool the cases used, in Kalam, each ruled row with its case and
    the line that proves it. Laid out only as it nears the screen (content-visibility), so its hand (13 KB) loads then. */
 @font-face { font-family: 'Kalam Ledger'; src: url(/fonts/kalam-ledger.woff2) format('woff2'); font-weight: 700; font-display: swap; }

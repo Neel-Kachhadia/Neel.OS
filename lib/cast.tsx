@@ -141,26 +141,24 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
   const anchor = open >= 0 ? open : who;
   useEffect(() => {
     if (!host) return; let raf = 0;
-    let over = false;
     /** A person always comes before the object behind him: while the lamp is on anyone (who walks in under it, or it on him), it
      *  reveals nothing. Checked each frame, as people move under a still pointer: by geometry, against each person's button box
      *  (as `put` lays it), not by a hit test, which would cost a full layout and hit test of the page every frame. */
     let hit = -1, at0 = [0, 0];
-    const lamp = (A: Actor[]) => { const r = engine.stages.find((x) => x.scene === id)?.rect, L = engine.lamp; let on = false;
+    const lamp = (A: Actor[]) => { const r = engine.stages.find((x) => x.scene === id)?.rect, L = engine.lamp;
       if (L.on && A.length && r && L.y >= r.top && L.y <= r.bottom && L.x >= r.left && L.x <= r.right) {
         const H0 = host.getBoundingClientRect(), Z = H0.width / Math.max(1, host.offsetWidth) || 1, x = (L.x - H0.left) / Z, y = (L.y - H0.top) / Z;
         const inside = (a: Actor) => { const w = wide(a) / 2, h = Math.max(44, a.h); return x >= a.x - w && x <= a.x + w && y >= a.y - h && y <= a.y; };
-        on = A.some(inside);
         // a walker under a resting pointer (not a touch) stops; the one already stopped keeps it while the pointer stays on him
         // (until the pointer moves: a slow frame can draw him a step past where the pointer caught him)
-        if (!L.touch) { const cur = A.find((a) => a.id === stopped.current), still = !!cur && Math.hypot(L.x - at0[0], L.y - at0[1]) < 6;
+        { const cur = A.find((a) => a.id === stopped.current), still = !!cur && Math.hypot(L.x - at0[0], L.y - at0[1]) < 6;
           // (not the man just pressed, until the pointer has left him; nobody while a scene plays)
           if (pressed.current >= 0 && !A.some((a) => a.id === pressed.current && inside(a))) pressed.current = -1;
           hit = run.busy || playing.current ? -1 : cur && (still || inside(cur)) ? cur.id : (A.find((a) => a.id === hovered.current && a.walking && a.id !== pressed.current && inside(a))?.id ?? -1); // (only the man whose own button the pointer is on: never one passing near a man standing under it)
           if (hit >= 0 && hit !== stopped.current) at0 = [L.x, L.y]; } }
       // (the keyboard's focus on a walker stops him too, and comes first)
       want(run.busy || playing.current ? -1 : focused.current >= 0 ? focused.current : hit); hit = -1;
-      if (on) engine.quiet = true; else if (over) engine.quiet = false; over = on; };
+    };
     const place = () => { raf = requestAnimationFrame(place);
       const A = cast.actors(), b = box.current; if (!b) return lamp([]); seen.current = new Map(A.map((a) => [a.id, a]));
       b.hidden = !A.length; if (!A.length) return lamp(A);
@@ -269,9 +267,8 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     scene.current = s; setSay(fill(copy.start, s.vars));
     // nothing draws over the scene: the room's reveals wait until it is over
     // (the stage says so too: the room's own controls in the scene step aside until the camera is back)
-    engine.setRevealAll(id, false); engine.hush.add(id); clearTimeout(outT.current); const st = host?.parentElement; st?.setAttribute('data-cast', 'play');
+    clearTimeout(outT.current); const st = host?.parentElement; st?.setAttribute('data-cast', 'play');
     const end = () => { setBusy(false); setFr(-1); const c = fill(copy.captions[s.caption() ?? s.fallback()], s.vars); setCap(c); setSay(c);
-      engine.hush.delete(id); engine.calm = { x: engine.lamp.x, y: engine.lamp.y };
       clearTimeout(outT.current); outT.current = window.setTimeout(() => { engine.release(id); st?.removeAttribute('data-cast'); }, HOLD);
       clearTimeout(capT.current); capT.current = window.setTimeout(() => setCap(null), 12000); btns.current.get(b)?.focus({ preventScroll: true }); };
     if (live()) { const f = cast.shot?.(); if (f) frame(f.box, f.min ?? 1, f.max ?? 2); run.play(s, end); return; }
@@ -288,7 +285,7 @@ export function CastUI({ id, copy, cast, run, live }: { id: string; copy: CastCo
     const z = Math.max(min, Math.min(max, (W * 0.85) / Math.max(1, x1 - x0), (H * 0.8) / Math.max(1, y1 - y0)));
     engine.shoot(id, [(bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2], z); };
   // leaving the room (or the page): the camera comes back and the reveals with it
-  useEffect(() => () => { clearTimeout(outT.current); engine.hush.delete(id); engine.release(id); document.querySelector(`[data-stage="${id}"]`)?.removeAttribute('data-cast'); }, [id]);
+  useEffect(() => () => { clearTimeout(outT.current); engine.release(id); document.querySelector(`[data-stage="${id}"]`)?.removeAttribute('data-cast'); }, [id]);
   // draw the current still frame (its words go to the live region), at the card's size
   useEffect(() => { const c = still.current, s = scene.current; if (fr < 0 || !c || !s) return; const w = c.clientWidth || 240, h = c.clientHeight || 160, d = devicePixelRatio || 1; c.width = w * d; c.height = h * d; const x = c.getContext('2d')!; x.scale(d, d); cast.frame(x, fr, w, h); setSay(fill(copy.frames[fr] ?? '', s.vars)); }, [fr, cast, copy]);
   // a scene its painter stopped moving (the room scrolled away, the tab hidden) is finished, so nobody stays busy

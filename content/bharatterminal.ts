@@ -5,7 +5,7 @@ import type { Seg } from './artc';
 import { seconds, SPEED } from '@/lib/bharatterminal-sim';
 
 const TICK = part('bt.tick.ttl', '15–60 s'), CHAIN = part('bt.chain.ttl', '15 s'), RULE = part('bt.failclosed', 'must not become plausible-looking values');
-const DPAPI = part('bt.dpapi', 'Windows Credential Manager / DPAPI'), LIMIT = part('bt.ratelimit', 'may rate-limit');
+const DPAPI = part('bt.dpapi', 'Windows Credential Manager / DPAPI');
 const TTL = 'Design statement · a typical cache time, not a measurement';
 
 export type BtState = 'live' | 'live-guess' | 'cut-wait' | 'cut-blank' | 'cut-guess' | 'limited-blank' | 'limited-guess' | 'back' | 'back-guess';
@@ -15,11 +15,7 @@ export const bharatterminal = {
   alt: 'Painted trading hall of a Bombay share bazaar by day, seen from a gallery: tall windows letting in shafts of daylight, slow ceiling fans, dust in the light. On the far wall a slate quote board in three panels lists six Bombay scrips by their old short names (TISCO, Bom. Dyeing, A.C.C., Tata Power, Bom. Burmah, Mahindra) with columns Prev, Last, Change and At, the prices chalked by hand; a hanging sign reads Bhav, Quotations, in rupees, and a brass plate under the middle panel says the prices are invented and not market data. One clerk on a ladder chalks a figure now and then. Below the board, inside a wooden rail, a crowd of brokers in white shirts, dhotis and Gandhi caps, a few in dark coats and caps, each with a small exchange badge, gather around three jobbers with their arms raised, signalling with their palms and fingers and calling out bids; after a deal they scribble on small pads, and torn slips litter the floor. Two clerks on a bench at the edge copy deals into small red books. Three traders talk quietly by the door. A brass-rimmed wall clock, a steel cupboard marked Records with a printed Bhav Copy pinned beside it (its prices invented and labelled so), and the feed\'s ticker machine under a glass dome on a pedestal. In the foreground, the gallery\'s desk with a folded paper and a coil of ticker tape.',
   caseNo: 'Case No. 5',
   question: ['The vanishing', 'data'],
-  headline: 'Missing data stays missing',
   sentence: 'BharatTerminal is a desktop research terminal for Indian markets that keeps your data and keys on your own machine.',
-  // no measured results exist: the house line says the prices are invented and what is below
-  sim: 'A simulation of how BharatTerminal works. Every price is invented, not market data; what the README states is below.',
-  role: 'Solo project',
   // the sim reads both times from the README cells: a tick is kept for the shortest of its range, the chain for its 15 s
   simInput: { tickTtl: seconds(fig('bt.tick.ttl').quote)[0], chainTtl: seconds(fig('bt.chain.ttl').quote)[0] },
   caption: [`Time runs ${SPEED} times faster and every price is invented. The README keeps the latest NIFTY tick for `, TICK, ' (here, the shortest) and an option chain for ', CHAIN, '. ', part('bt.scope', 'BharatTerminal does not place live broker orders and is not financial advice.')] as Seg[],
@@ -45,7 +41,6 @@ export const bharatterminal = {
     link: { href: '#bharatterminal-how', text: 'How it works ↓' },
   },
   controls: { mode: 'When a price runs out', cut: 'Cut the feed', restore: 'Restore the feed', limit: 'Exchange rate-limits' },
-  modes: { blank: 'Leave it blank (BharatTerminal)', guess: 'Guess a price' },
   live: {
     live: ['The feed is live. The top row is chalked up by hand from the ticks, and the other rows are fetched again before their time runs out. Every price here is invented.'] as Seg[],
     'live-guess': ['Guessing is on, but nothing has run out yet: every price on the board still came from a source.'] as Seg[],
@@ -58,17 +53,6 @@ export const bharatterminal = {
     'back-guess': ['The feed is back. Real prices replace the guesses, which had drifted from them.'] as Seg[],
   } satisfies Record<BtState, Seg[]>,
   verdict: ['When the feed went quiet, the board went blank: no price was guessed.', 'Missing data stayed missing, and the keys never left the machine.'],
-
-  tags: {
-    rule: { anchor: 'tag.board', for: 'quotes', kind: 'tag' as const, show: 'calm', lines: [RULE, 'a price that has run out', 'is left blank'] as Seg[] },
-    blank: { anchor: 'tag.board', for: 'quotes', kind: 'stamp' as const, show: 'blank', lines: ['Left blank', 'the price ran out', 'not guessed'] as Seg[] },
-    guessed: { anchor: 'tag.board', for: 'quotes', kind: 'stamp' as const, show: 'guessed', lines: ['Guessed', 'plausible-looking values', 'what the rule forbids'] as Seg[] },
-    tick: { anchor: 'tag.ticker', for: 'ticker', kind: 'tag' as const, show: 'feed-live', lines: [TICK, 'each NIFTY tick is kept,', 'then dropped, not reprinted'] as Seg[] },
-    cut: { anchor: 'tag.ticker', for: 'ticker', kind: 'stamp' as const, show: 'feed-cut', lines: ['Feed cut', 'no new ticks', [TICK, ', then gone']] as (Seg | Seg[])[] },
-    chain: { anchor: 'tag.clock', for: 'wallclock', kind: 'tag' as const, show: 'chain-ok', lines: [CHAIN, 'the option chain is kept,', 'then fetched again'] as Seg[] },
-    limited: { anchor: 'tag.clock', for: 'wallclock', kind: 'stamp' as const, show: 'chain-limited', lines: ['Refused', ['the exchange ', LIMIT], 'rows run out'] as (Seg | Seg[])[] },
-    keys: { anchor: 'tag.almirah', for: 'almirah', kind: 'tag' as const, show: 'any', lines: [part('bt.localfirst', 'remain on the user\'s machine'), 'keys locked in', DPAPI] as Seg[] },
-  },
   // design statements only, each labelled so
   cards: [
     { say: 'Left blank, not guessed', big: RULE, label: ['when a price runs out and no new one comes, the board shows nothing rather than a price that looks right'] as Seg[], cls: 'Design rule · no measured figures' },
@@ -88,10 +72,4 @@ export const bharatterminal = {
     { term: 'History and alerts', plain: 'A history database keeps past prices; a small local store keeps alerts.', f: fig('bt.duckdb') },
     { term: 'Scope', plain: 'A research terminal: it does not place orders and is not financial advice.', f: fig('bt.scope') },
   ],
-  objects: {
-    quotes: { label: 'Quote board', text: 'The quote board, X-rayed: the back office behind it. One slot per price, each slip marked with how long it may be kept. When a slip runs out and no new one comes, its slot stays empty and the board shows nothing. Under "Guess a price", empty slots get a made-up slip, stamped GUESSED.' },
-    ticker: { label: 'Ticker machine', text: 'The ticker machine, opened: its type wheel prints each NIFTY tick onto the tape, and each tick is marked with how long it may be kept. A tick past its time is torn off, never printed again.' },
-    wallclock: { label: 'Exchange clock', text: 'The clock\'s movement: a wheel that turns once for each option-chain fetch. When the exchange refuses a fetch, the wheel runs down and the option rows go blank.' },
-    almirah: { label: 'Steel cupboard', text: 'The steel cupboard, X-rayed: three drawers for the three local stores (live prices, history, alerts) and a locked box for the broker keys. Nothing in it leaves the room.' },
-  },
 };

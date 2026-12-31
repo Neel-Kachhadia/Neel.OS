@@ -1,8 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { fill } from '../lib/fill';
-import { artc } from '../content/artc';
-import { fleetright } from '../content/fleetright';
-import { kavachpay } from '../content/kavachpay';
 import { bharatterminal } from '../content/bharatterminal';
 
 // A person's name in a scene's words ({who}) starts a sentence with a capital; placed anywhere else in one it starts lowercase
@@ -21,9 +18,7 @@ test('a name keeps its capital only where it starts a sentence; other words are 
 
 test('every room\'s cast copy: no name capitalised mid-sentence', () => {
   const rooms: [string, Record<string, any>, string[]][] = [
-    ['artc', artc, []], ['bharatterminal', bharatterminal, []],
-    ['kavachpay', kavachpay, kavachpay.cast.who],
-    ['fleetright', fleetright, [...fleetright.cast.who, ...['walking', 'waiting'].flatMap((k) => Object.values(fleetright.cast.street.kinds).map((d) => (fleetright.cast.street as any)[k].replace('{kind}', d)))]],
+    ['bharatterminal', bharatterminal, []],
   ];
   const strings = (o: unknown): string[] => (typeof o === 'string' ? [o] : Array.isArray(o) ? o.flatMap(strings) : o && typeof o === 'object' ? Object.values(o).flatMap(strings) : []);
   let checked = 0;

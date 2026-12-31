@@ -1,67 +1,73 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
-import { createSim, type Policy } from '@/lib/inferscale-sim';
+import { ARRIVED, CAME, firstChat, printed, served, turned, type Order } from '@/lib/inferscale-queue';
 import type { inferscale as IS, isSimInput as ISInput } from '@/content/inferscale';
-import { C, along, hash, slip, crowd, dust, fan, flutter, type Pt, type Anchor, type Figs } from '@/lib/sprites';
-import { spring, step, type Spring } from '@/lib/spring';
-import { Room, Segmented } from './Room';
+import { C, crowd, dust, fan, hash, SKIN, type Pt, type Anchor, type Figs } from '@/lib/sprites';
+import { actor, cut, ease, land, letter, part, walk, type Dress, type Pose, type XY } from '@/lib/actor';
+import { spring, step } from '@/lib/spring';
+import { Board, Choice } from './Board';
+import { beat, Room, useBeats } from './Room';
 
+const PAPER = '#E9ECE0', GREEN = '#175C39', OX = '#7B1F24', ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+const WEAR: Dress[] = [
+  { skin: SKIN[0], coat: '#5E4B2A', legs: '#13231C', hem: 0.44, hat: 'felt', hatCol: '#3A2A1F', tash: true }, { skin: SKIN[2], coat: '#1F4B55', legs: '#D5DFCE', hem: 0.3, hat: 'topi' },
+  { skin: SKIN[1], coat: '#D5DFCE', legs: '#D5DFCE', hem: 0.24, hat: 'cap', hatCol: '#E9ECE0' }, { skin: SKIN[3], coat: '#8A5A2C', legs: '#24352D', hem: 0.43, tie: '#13231C' },
+  { skin: SKIN[0], coat: '#B8C9B0', legs: '#1F4B55', hem: 0.49, sleeve: 0.5 }, { skin: SKIN[2], coat: '#7B1F24', legs: '#24352D', hem: 0.43, hat: 'felt', hatCol: '#5E4B2A' },
+];
+const OPERATOR: Dress = { skin: SKIN[3], coat: '#E9ECE0', legs: '#24352D', hem: 0.46, sleeve: 0.5, belt: '#5A2A1C', specs: true, tash: true, tie: '#175C39' };
+// (image px) the queue's head, its spacing, feet and height; the operator; the first word's ticket; the roll along the counter: x0, y, full length, height
+const AT = { desktop: { head: 900, gap: 57, y: 748, h: 246, op: 1016, ticket: [1130, 392], roll: [640, 822, 650, 38], s: 1 }, phone: { head: 150, gap: 25, y: 494, h: 122, op: 206, ticket: [262, 336], roll: [22, 548, 320, 22], s: 0.47 } };
+const HOLD: Pose = { near: [0.19, 0.62], far: [0.21, 0.58], gripN: 1, gripF: 1 };
 
-export function InferScaleRoom({ m, c: inferscale, input: isSimInput }: { m: Manifest; c: typeof IS; input: typeof ISInput }) {
-  const [policy, setPolicy] = useState<Policy>('fifo');
-  // warmed up before it is seen, so the room is already at work when the iris opens
-  const sim = useRef((() => { const x = createSim(isSimInput); x.advance(20); return x; })());
-  const pol = useRef(policy);
-  // a policy change is an event: the rack re-sorts on springs, the scale tips past and settles, the camera leans in
-  useEffect(() => { sim.current.set({ policy }); if (pol.current !== policy) engine.push('inferscale', 'scale'); pol.current = policy; }, [policy]);
+export function InferScaleRoom({ m, c, input }: { m: Manifest; c: typeof IS; input: typeof ISInput }) {
+  const [order, setOrder] = useState<Order>('fifo'), [ran, setRan] = useState(false), at = useBeats(), live = useRef({ order, ran });
+  const choose = (o: Order) => { live.current = { order: o, ran: false }; setOrder(o); setRan(false); engine.poke('inferscale'); };
+  const run = () => { live.current = { order, ran: true }; beat(at, 'run'); setRan(true); engine.poke('inferscale'); };
   useEffect(() => {
-    const slots = new Map<number, { x: Spring; y: Spring }>(), tip = spring(0.5, 140, 0.35);
-    engine.setPainter('inferscale', (sx, rx, map: Mapper, dt, A) => {
-      const s = sim.current; s.advance(s.t + dt); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
-      // the room alive: the fan turning, dust in the lamplight, a sheet lifting under the fan, people breathing, the copy boy crossing
-      { const [fx, fy, fr] = A.fan as Pt, [FX, FY] = P([fx, fy]); fan(sx, FX, FY, fr * k, now); }
-      (A.dust as Pt[]).forEach(([x, y, rx0, ry0], i) => { const [X, Y] = P([x, y]); dust(sx, X, Y, rx0 * k, ry0 * k, now + i * 7, 12, '#E8E2C4', 1.6 * k); });
-      { const d = (A.chute as Pt[]).at(-1)!, [X, Y] = P([d[0] + 26, d[1] + 22]); flutter(sx, X, Y, 16 * k, 11 * k, now, 1); }
-      crowd(sx, A.people as Anchor[], P, k, now, (a) => { if (a.role === 'boy') { const u = (now * 0.05) % 1, dx = -260 + u * 620; return { dx, phase: now * 1.3, alpha: Math.min(1, Math.min(u, 1 - u) * 12) }; } }, A.figures as Figs);
-      const at = (path: Pt[], p: number) => { const [x, y, a] = along(path, p); const [X, Y] = P([x, y]); return [X, Y, a] as const; };
-      const mark = (kind: string) => (kind === 'chat' ? C.ox : C.ink);
-      const chute = A.chute as Pt[], drop = chute[chute.length - 1], [tx, ty] = A.tray as Pt;
-      // requests drop down the chute onto the desk
-      v.chute.forEach((r) => { const [X, Y] = at(chute, r.p); slip(sx, X, Y, hash(r.id) - 0.5, 5 * k, C.paper, mark(r.kind)); slip(rx, X, Y, hash(r.id) - 0.5, 5 * k, r.kind === 'chat' ? C.uv : C.line, C.xray); });
-      // turned away: an arc from the desk into the held-over basket, then the pile there
-      v.toTray.forEach((r) => { const p = r.p, X0 = drop[0], Y0 = drop[1], x = X0 + (tx - X0) * p, y = Y0 + (ty - Y0) * p - Math.sin(p * Math.PI) * 60, [X, Y] = P([x, y]); slip(sx, X, Y, p * 4, 5 * k, C.paper, mark(r.kind)); });
-      for (let i = 0; i < Math.min(v.held, 24); i++) { const [X, Y] = P([tx + (hash(i, 4) - 0.5) * 40, ty - 4 - hash(i, 6) * 8 - i * 0.4]); slip(sx, X, Y, (hash(i, 8) - 0.5) * 2, 4.4 * k, C.paper, C.ox, 0.95); slip(rx, X, Y, (hash(i, 8) - 0.5) * 2, 4.4 * k, C.line, C.xray, 0.9); }
-      // the queue in the rack: chat on the top row, batch below, in the order the desk will serve them
-      const seen = new Set<number>();
-      (['chat', 'batch'] as const).forEach((kind) => { const [x0, y0, x1, y1] = A[`rack.${kind}`] as Pt, q = v.queue.filter((r) => r.kind === kind);
-        q.forEach((r, i) => { const c = Math.min(i, 5), st = Math.floor(i / 6), tx = x0 + (x1 - x0) * (c + 0.5) / 6, ty = y0 + (y1 - y0) * (c + 0.5) / 6 - st * 4; seen.add(r.id);
-          let o = slots.get(r.id); if (!o) { const d = chute.at(-1)!; o = { x: spring(d[0], 260, 0.45), y: spring(d[1], 260, 0.45) }; slots.set(r.id, o); }
-          o.x.target = tx; o.y.target = ty; step(o.x, dt); step(o.y, dt); const [X, Y] = P([o.x.x, o.y.x]);
-          slip(sx, X, Y + 4 * k, (hash(r.id) - 0.5) * 0.3 + o.x.v * 0.0008, 6 * k, C.paper, mark(kind)); slip(rx, X, Y + 4 * k, (hash(r.id) - 0.5) * 0.3, 6 * k, kind === 'chat' ? C.uv : C.line, C.xray); }); });
-      for (const id of slots.keys()) if (!seen.has(id)) slots.delete(id);
-      // the scale beside the rack: whose turn weighs more under this policy
-      { tip.target = pol.current === 'sawds' ? 0.78 : 0.5; step(tip, dt); const [sx0, sy0, , sy1] = A.scale as Pt, w = [tip.x, 1 - tip.x]; [0, 1].forEach((i) => { const [X, Y0] = P([sx0 + i * 9, sy1]), [, Y1] = P([sx0, sy1 - (sy1 - sy0) * w[i]]); rx.fillStyle = i ? C.line : C.uv; rx.fillRect(X, Y1, 6 * k, Y0 - Y1); }); }
-      // the teleprinter: copy rolls out of each busy line; one print head moves between them
-      v.lanes.forEach((l, i) => {
-        const path = A[`lane.${i}`] as Pt[]; if (!l) return; const w = path[0][2] * 0.7 * k, f = Math.min(1, (l.lines / l.total) * 0.95 + 0.05 * l.pre);
-        const steps = 14; sx.fillStyle = C.paper; rx.fillStyle = l.kind === 'chat' ? C.uv : C.line;
-        for (let j = 0; j < steps; j++) { const p0 = (j / steps) * f, p1 = ((j + 1) / steps) * f, [X0, Y0] = at(path, p0), [X1, Y1] = at(path, p1);
-          sx.fillRect(Math.min(X0, X1) - w / 2, Math.min(Y0, Y1), w, Math.abs(Y1 - Y0) + 1);
-          rx.globalAlpha = 0.85; rx.fillRect(Math.min(X0, X1) - w / 2, Math.min(Y0, Y1), w, Math.abs(Y1 - Y0) + 1); rx.globalAlpha = 1; }
-        // printed lines on the strip
-        sx.fillStyle = C.ink; for (let n = 0; n < Math.floor(l.lines); n++) { const [X, Y] = at(path, f * (1 - (n + 0.5) / Math.max(l.total, 1))); sx.fillRect(X - w * 0.35, Y, w * (0.4 + 0.3 * hash(n, l.id)), Math.max(1, k)); }
-        // the first word: a small ring where a chat answer's first line comes out
-        if (l.kind === 'chat' && l.firstAge >= 0 && l.firstAge < 0.9) { const [X, Y] = P([path[1][0], path[1][1]]); for (const c of [sx, rx]) { c.strokeStyle = c === sx ? C.ox : C.uv; c.globalAlpha = 1 - l.firstAge / 0.9; c.lineWidth = 2 * k; c.beginPath(); c.arc(X, Y, (6 + l.firstAge * 26) * k, 0, 7); c.stroke(); c.globalAlpha = 1; } }
+    const place = CAME.map((_, i) => spring(i, 60, 0.9)); let head = 0;
+    engine.look('inferscale', [0, 238, 390, 336]);
+    engine.setPainter('inferscale', (x, map: Mapper, dt, A, now) => {
+      const { order: O, ran: R } = live.current, k = map.k, P = (p: Pt) => map.p(p) as XY, port = map.w < map.h, G = port ? AT.phone : AT.desktop, s = G.s * k, T = R ? at.run : undefined, ph = (a: number, b: number) => part(now, T, a, b), aim = (n: string, p: XY) => engine.aims.set(`inferscale:${n}`, p);
+      { const [fx, fy, fr] = A.fan as Pt, [FX, FY] = P([fx, fy]); fan(x, FX, FY, fr * k, now); }
+      (A.dust as Pt[]).forEach(([a, b, rx0, ry0], i) => { const [X, Y] = P([a, b]); dust(x, X, Y, rx0 * k, ry0 * k, now + i * 7, 12, '#E8E2C4', 1.6 * k); });
+      crowd(x, A.people as Anchor[], P, k, now, (a) => (a.role === 'boy' ? { hide: true } : undefined), A.figures as Figs);
+      const H = G.h * k, [, FY] = P([0, G.y]), px = (a: number) => P([a, 0])[0], rank = served(O), out = turned(O, input), fc = firstChat(O);
+      // the machine's own paper, creeping out of its four lines while it works
+      for (let i = 0; i < 4; i++) { const L = A[`lane.${i}`] as Pt[], [a, b] = P(L[1]), w = L[0][2] * 0.6 * k, busy = R && ph(700, 1900) < 1 ? 1 : 0.35, h = w * (0.5 + 0.28 * ((now * 0.12 * busy * 3 + hash(i)) % 1)); cut(x, [[a - w / 2, b], [a + w / 2, b], [a + w / 2, b + h], [a - w / 2, b + h]], PAPER); for (let j = 1; j * 6 * s < h; j++) cut(x, [[a - w * 0.36, b + j * 6 * s], [a + w * (0.05 + 0.3 * hash(j, i)), b + j * 6 * s], [a + w * (0.05 + 0.3 * hash(j, i)), b + j * 6 * s + 1.4 * s], [a - w * 0.36, b + j * 6 * s + 1.4 * s]], C.ink, false); }
+      // the queue: each stands where the chosen order puts them (they walk there); at the run the first steps up, the turned-away leave
+      const come = ph(220, 600), leave = ph(1850, 2600), stand = rank.map((id, r) => ({ id, r }));
+      stand.forEach(({ id, r }) => {
+        const sp = place[id], gone = R && r >= rank.length - out; sp.target = r; if (now > 1e6 && dt === 9) { sp.x = r; sp.v = 0; } else step(sp, dt);
+        const off = gone ? ease(leave) * (port ? 7 : 6.5) : 0, X = px(G.head - (sp.x + off) * G.gap) + (r === 0 && R ? ease(come) * G.gap * 0.55 * k : 0), mv = Math.abs(sp.v) > 0.15 || (gone && leave > 0 && leave < 1), back = (gone && leave > 0) || sp.v > 0.15; if (gone && leave >= 1) return;
+        const lift = mv && Math.abs(sp.v) > 0.15 ? H * 0.02 : 0, chat = CAME[id] === 'chat', hh = H * (0.94 + hash(id, 5) * 0.1), p: Pose = mv ? { ...walk(((sp.x + off) * G.gap * k) / hh * (back ? 1 : -1)), near: HOLD.near, far: HOLD.far, gripN: 1, gripF: 1 } : R && r === 0 && come > 0 ? { ...HOLD, near: [0.3, 0.68], far: [0.24, 0.6] } : HOLD;
+        const hd = actor(x, X, FY + lift, hh, WEAR[id], p, { face: back ? -1 : 1, t: now + id * 3 }), [a, b] = hd.near, f = back ? -1 : 1, w = (chat ? 48 : 54) * s, h = (chat ? 26 : 42) * s, no = gone && leave > 0;
+        if (chat) cut(x, [[a - w * 0.5, b - h * 0.8], [a + w * 0.5, b - h * 0.86], [a + w * 0.5, b + h * 0.2], [a - w * 0.5, b + h * 0.24]], no ? OX : GREEN); else { for (let j = 3; j >= 0; j--) cut(x, [[a - w * 0.5 + j * 2 * s * f, b - h * 0.8 - j * 2 * s], [a + w * 0.5 + j * 2 * s * f, b - h * 0.84 - j * 2 * s], [a + w * 0.5 + j * 2 * s * f, b + h * 0.24 - j * 2 * s], [a - w * 0.5 + j * 2 * s * f, b + h * 0.28 - j * 2 * s]], j % 2 ? '#C9B78A' : no ? OX : '#D9C48F'); }
+        letter(x, chat ? 'CHAT' : 'BATCH', a, b - h * 0.28, 16 * s * (port ? 1.12 : 1), chat || no ? PAPER : C.ink, w * 0.9);
       });
-      { const [r0, ry, r1] = A.rail as Pt, busy = v.lanes.map((l, i) => (l ? i : -1)).filter((i) => i >= 0); if (busy.length) { const lane = busy[v.head % busy.length], lx = (A[`lane.${lane}`] as Pt[])[1][0], [X, Y] = P([Math.max(r0, Math.min(r1, lx)), ry]); rx.fillStyle = C.uv; rx.fillRect(X - 9 * k, Y - 5 * k, 18 * k, 10 * k); } }
+      // the operator: takes the next one's paper, feeds the machine
+      const take = R ? ease(come) * (1 - ease(ph(650, 850))) : 0, feed = R ? ease(ph(650, 850)) * (1 - ease(ph(1900, 2100))) : 0, op = px(G.op);
+      const o = actor(x, op, FY, H * 1.04, OPERATOR, { near: feed ? [0.2, 0.7 + Math.sin(now * 17) * 0.012] : [0.25 + take * 0.1, 0.66], far: [0.14, 0.56], lean: take * 0.12 + feed * 0.05, gripN: take > 0.7 ? 1 : 0.2 }, { face: feed > 0.5 ? 1 : -1, t: now });
+      aim('hand', o.near); { const [a, b] = P((A['lane.0'] as Pt[])[1]); aim('carriage', [a + 30 * s, b + 4 * s]); }
+      // the first word of the first chat: a green ticket out of the top of the machine, sooner or later by its place in the queue
+      { const due = 600 + (fc - 1) * 520, u = R ? land(ph(due, due + 350)) : 0, [tx, ty] = P(G.ticket), w = 124 * s, h = 58 * s; if (u > 0) { x.save(); x.beginPath(); x.rect(tx - w, ty - h * 2.2, w * 2, h * 2.2); x.clip(); const y = ty - h * 1.05 * u; cut(x, [[tx - w / 2, y], [tx + w / 2, y - 3 * s], [tx + w / 2, y + h * 1.2], [tx - w / 2, y + h * 1.2]], GREEN); letter(x, 'First word', tx, y + h * 0.3, 21 * s, PAPER, w * 0.88); letter(x, `served ${ORD[fc - 1]}`, tx, y + h * 0.68, 17 * s, '#CDE3C4', w * 0.88); x.restore(); } }
+      // the day's roll along the counter, and the brass peg that marks how far "In order" gets
+      { const [rx, ry, rl, rh] = G.roll, [X, Y] = P([rx, ry]), h = rh * k, full = rl * k, L = R ? full * printed(O, input) * ease(ph(950, 1850)) : 0, e = X + L, r = h * 0.72; head += dt;
+        if (L > 1) { cut(x, [[X, Y - h / 2], [e, Y - h / 2 - 1 * s], [e, Y + h / 2 - 1 * s], [X, Y + h / 2]], PAPER); for (let i = 0; i * 26 * s < L - 14 * s; i++) for (let j = 0; j < 3; j++) { const a = X + 8 * s + i * 26 * s, w = (9 + 11 * hash(i, j)) * s; cut(x, [[a, Y - h * 0.26 + j * h * 0.22], [a + w, Y - h * 0.26 + j * h * 0.22], [a + w, Y - h * 0.2 + j * h * 0.22], [a, Y - h * 0.2 + j * h * 0.22]], C.ink, false); } }
+        cut(x, Array.from({ length: 16 }, (_, i): XY => [e + Math.cos(i / 16 * 6.283) * r, Y - r * 0.2 + Math.sin(i / 16 * 6.283) * r]), '#D5DFCE'); cut(x, Array.from({ length: 12 }, (_, i): XY => [e + Math.cos(i / 12 * 6.283) * r * 0.42, Y - r * 0.2 + Math.sin(i / 12 * 6.283) * r * 0.42]), '#8A8F78'); cut(x, Array.from({ length: 10 }, (_, i): XY => [e + Math.cos(i / 10 * 6.283) * r * 0.16, Y - r * 0.2 + Math.sin(i / 10 * 6.283) * r * 0.16]), C.ink, false);
+        const M = X + full; cut(x, [[M - 3 * s, Y - h * 1.15], [M + 3 * s, Y - h * 1.15], [M + 3 * s, Y + h * 0.62], [M - 3 * s, Y + h * 0.62]], '#A9853F'); cut(x, [[M - 48 * s, Y - h * 1.75], [M + 48 * s, Y - h * 1.78], [M + 48 * s, Y - h * 1.12], [M - 48 * s, Y - h * 1.1]], '#13231C'); letter(x, 'IN ORDER', M, Y - h * 1.43, 17 * s, '#CDAE62', 88 * s); }
     });
+    engine.poke('inferscale'); // (its still picture, where nothing moves)
     return () => engine.setPainter('inferscale', null);
-  }, []);
+  }, [at, input]);
 
+  const n = turned(order, input);
+  const result = !ran ? (order === 'fifo' ? 'Whoever came first is served first. The first short question is third in the queue.' : 'People with a short question have moved ahead of the long jobs.')
+    : order === 'sawds' ? 'Chat started sooner. The machine printed less overall and turned away a few more requests.' : 'The chat request waited behind two long jobs. The machine printed the full roll.';
   return (
-    <Room id="inferscale" m={m} alt={inferscale.alt} c={inferscale} live={inferscale.live[policy]} shows={(show) => show === policy || show === 'any'} controls={
-      <Segmented label="Queue order" value={policy} onChange={setPolicy} options={inferscale.policies} />
-    } />
+    <Room id="inferscale" m={m} alt={c.alt} c={c as never} result={result} state={[['First chat served', ORD[firstChat(order) - 1]], ['Turned away', ran ? `${n} of ${ARRIVED}` : 'nobody yet']]} controls={<>
+      <Choice label="Who is served next" value={order} onChange={choose} options={[{ v: 'fifo', name: 'In order', to: 'inferscale:hand', says: 'The operator takes whoever came first.' }, { v: 'sawds', name: 'Chat first', to: 'inferscale:hand', says: 'The operator takes short chat questions before long jobs.' }]} />
+      <Board to="inferscale:carriage" says="The machine starts printing for the queue." onClick={run}>Run the queue</Board>
+    </>} />
   );
 }

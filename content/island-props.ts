@@ -13,17 +13,18 @@ import { inferscale, isSimInput } from './inferscale';
 import { fleetright } from './fleetright';
 import { kavachpay } from './kavachpay';
 import { bharatterminal } from './bharatterminal';
-import { neurofin, KINDS } from './neurofin';
-import { fig } from './index';
+import { neurofin } from './neurofin';
+import { PROJECT_LINES } from './facts';
 import { ending, links } from './site';
 
 const M = (m: unknown) => m as Manifest;
+const of = <T extends object>(slug: string, c: T) => { const p = PROJECT_LINES.find((x) => x.slug === slug)!; return { ...c, name: p.name, who: p.who }; };
 export const PROPS: Record<string, () => Record<string, unknown>> = {
-  artc: () => ({ m: M(artcM), c: artc, input: artcSimInput }),
-  inferscale: () => ({ m: M(isM), c: inferscale, input: isSimInput }),
-  fleetright: () => ({ m: M(frM), c: fleetright }),
-  kavachpay: () => ({ m: M(kpM), c: kavachpay }),
-  bharatterminal: () => ({ m: M(btM), c: bharatterminal }),
-  neurofin: () => ({ m: M(nfM), c: neurofin, kinds: KINDS, tax: fig('nf.tax') }),
+  artc: () => ({ m: M(artcM), c: of('artc', artc), input: artcSimInput }),
+  inferscale: () => ({ m: M(isM), c: of('inferscale', inferscale), input: isSimInput }),
+  fleetright: () => ({ m: M(frM), c: of('fleetright', fleetright) }),
+  kavachpay: () => ({ m: M(kpM), c: of('kavachpay', kavachpay) }),
+  bharatterminal: () => ({ m: M(btM), c: of('bharatterminal', bharatterminal) }),
+  neurofin: () => ({ m: M(nfM), c: of('neurofin', neurofin) }),
   contact: () => ({ ending, links }),
 };
