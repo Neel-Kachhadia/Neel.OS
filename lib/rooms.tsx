@@ -1,5 +1,5 @@
 // Per-room code: each case room's component, simulation and painter (and room-only helpers such as the chalk lettering) load as its
-// section comes within 1.3 screens (2.5 when it lies above), at once on a jump to it (a hash link, a section URL, the Cases menu, a tap or focus inside it),
+// section comes within a screen (2.5 when it lies above), at once on a jump to it (a hash link, a section URL, the Cases menu, a tap or focus inside it),
 // whenever any part of it is on screen once scrolling stops (a fling can carry a room through the approach zone between two checks),
 // and the next room's code is fetched in idle time once a room opens; rooms flung past load in idle time after, nearest first. The engine, the street and the sprites stay in the main bundle.
 // Until its code arrives a room is its server HTML (readable, links and the lamp's object buttons working); then it hydrates in place
@@ -108,7 +108,7 @@ function watch() {
   watching = true;
   (window as unknown as { __rooms: typeof log }).__rooms = log;
   // the island's wrapper takes no box (display: contents), so its section is watched
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { open(roomOf(e.target)!); io.unobserve(e.target); } }), { rootMargin: '250% 0px 130% 0px' });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { open(roomOf(e.target)!); io.unobserve(e.target); } }), { rootMargin: '250% 0px 90% 0px' });
   document.querySelectorAll('[data-island] > section').forEach((el) => io.observe(el));
   jump(location.hash); jump(location.pathname.slice(1));
   addEventListener('hashchange', () => jump(location.hash));

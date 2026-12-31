@@ -46,10 +46,9 @@ test('JS per visit: at most 275 KB gzip (interim); LCP reported against its ceil
 
 test('JS at first load: at most 190 KB gzip (the rooms load as they approach)', async ({ page }) => {
   await page.goto('/?tier=high', { waitUntil: 'load' });
-  // the first idle prefetch of a room's code marks the end of the first load
-  await page.waitForFunction(() => Object.keys((window as unknown as { __rooms?: { fetch: object } }).__rooms?.fetch ?? {}).length > 0, null, { timeout: 15000 });
-  const urls = await page.evaluate(() => { const at = Math.min(...Object.values((window as unknown as { __rooms: { fetch: Record<string, number> } }).__rooms.fetch));
-    return [...new Set(performance.getEntriesByType('resource').filter((e) => e.startTime < at).map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]; });
+  // everything the first screen brings by itself, before any scrolling (the open ledger lies between it and the first room)
+  await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500);
+  const urls = await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]);
   let js = 0; for (const u of urls) js += gzipSync(await (await page.request.get(u)).body()).length;
   console.log(`js first load: ${urls.length} files, ${(js / 1024).toFixed(1)} KB gzip`);
   expect(js / 1024).toBeLessThanOrEqual(190);
@@ -61,9 +60,8 @@ test('the cast (crowds and micro-interactions) is not in the first load, and loa
   test.setTimeout(90000);
   const MARKS = ['cast-who', 'scribbleUntil'];
   await page.goto('/?tier=high', { waitUntil: 'load' });
-  await page.waitForFunction(() => Object.keys((window as unknown as { __rooms?: { fetch: object } }).__rooms?.fetch ?? {}).length > 0, null, { timeout: 15000 });
-  const first = await page.evaluate(() => { const at = Math.min(...Object.values((window as unknown as { __rooms: { fetch: Record<string, number> } }).__rooms.fetch));
-    return [...new Set(performance.getEntriesByType('resource').filter((e) => e.startTime < at).map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]; });
+  await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500);
+  const first = await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]);
   for (const u of first) { const body = (await (await page.request.get(u)).body()).toString(); for (const m of MARKS) expect(body.includes(m), `${m} in first-load ${u}`).toBe(false); }
   await page.goto('/bharatterminal?tier=high');
   await expect.poll(() => page.evaluate(() => !!(window as unknown as { __cast?: unknown }).__cast), { timeout: 20000 }).toBe(true);
