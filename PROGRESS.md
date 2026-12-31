@@ -1,5 +1,14 @@
 # PROGRESS
 
+## One living world (branch `site-full-world`, from `site-portfolio-2`, 1 Jan 2027)
+
+Neel's brief: the site must feel like one world, not a picture beside a form. Every idea, comment, vote and score of the round table (ChatGPT, Gemini, Claude): JURY.md. Not merged.
+
+- **Part 1, format and menu: built in KavachPay only, judged, waits for Neel's OK before the other five rooms.** The painting fills the screen; the words stand on the mandate letter, the bank's fascia, the dial, the counter and the receipt (components/Room.tsx `Whole`, app/globals.css `.whole`). The menu is the tram's destination sign (components/Nav.tsx): where you are, the next stop, Cases, Ledger, Résumé, Contact; nothing opens over the page.
+- **Part 5, faults:** done: KavachPay's needle starts empty; InferScale's peg reads FULL ROLL whichever order is chosen; BharatTerminal's CHANGE is worked out from the LAST on the board (test: "the numbers of a row always fit"); FleetRight's line keeps clear of PASSED, and on touch a line stays until the result; /resume has what is hard, built with, proven number, and Save as PDF (one A4 page, tests/resume-pdf.spec.ts).
+- **Not started:** part 2 (start and ledger), part 3 (people; the downloads wait for Neel's yes), part 4 (rain).
+- **Known and open:** on a desktop the wider menu covers ARTC's hanging boards (that room is still the old one; its check in tests/navbar.spec.ts is switched off until it is painted again); a phone on its side makes the room's text small.
+
 ## Portfolio interface, six room events, the power cut (branch `site-portfolio-2`, 31 Dec 2026)
 
 Built from Neel's two briefs of Dec 2026. Not merged: waits for Neel's OK. The jury (ChatGPT through the Codex CLI, Gemini on the web) invented and attacked; three rounds, all used.

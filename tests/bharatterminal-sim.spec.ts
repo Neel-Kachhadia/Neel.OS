@@ -202,3 +202,16 @@ test('a sheet scrip\'s deal whose fetch comes seconds later is still the clerk\'
   run(8);
   expect(b.tiles[L].shown).toBe(fmtPrice(now)); expect(b.settled).toBe(true);
 });
+
+test('the numbers of a row always fit: whenever LAST and CHANGE stand together, CHANGE is LAST minus PREV, in every mode, by hand and by crossfade', () => {
+  const num = (s: string) => (s === '—' ? 0 : +s.replace(/,/g, '').replace('−', '-'));
+  const scripts: [string, (s: any, t: number) => void][] = [
+    ['live', () => {}],
+    ['guess a price', (s, t) => { if (Math.abs(t - 8) < 1e-9) s.set({ mode: 'guess' }); if (Math.abs(t - 12) < 1e-9) s.set({ feed: 'cut' }); if (Math.abs(t - 20) < 1e-9) s.rateLimit(); if (Math.abs(t - 70) < 1e-9) s.set({ feed: 'live' }); if (Math.abs(t - 90) < 1e-9) s.set({ mode: 'blank' }); }],
+    ['leave it blank', (s, t) => { if (Math.abs(t - 12) < 1e-9) s.set({ feed: 'cut' }); if (Math.abs(t - 60) < 1e-9) s.set({ feed: 'live' }); }]];
+  for (const [name, script] of scripts) for (const rm of [false, true]) {
+    const { F } = run(150, script, rm), bad: string[] = []; let together = 0, values = new Set<string>();
+    for (const f of F) for (let i = 0; i < f.b.length; i++) if (f.tiles[i].col === 4) { const c = f.b[i].shown, l = f.b[i - 1].shown, p = f.b[i - 2].shown; if (c === null || l === null || p === null) continue; together++; values.add(c); if (Math.abs(num(l) - num(p) - num(c)) > 1e-6) bad.push(`${name}${rm ? ', reduced' : ''} at ${f.t.toFixed(2)}: PREV ${p}, LAST ${l}, CHANGE ${c}`); }
+    expect(bad.slice(0, 5)).toEqual([]); expect(together).toBeGreaterThan(1000); expect(values.size).toBeGreaterThan(2);
+  }
+});

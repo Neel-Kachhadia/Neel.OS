@@ -8,6 +8,8 @@ test('the menu and the last screen reach résumé and contact; every section has
   for (const name of [/Email/, /Résumé/, /GitHub/, /LinkedIn/]) await expect(page.locator('#contact').getByRole('link', { name })).toBeVisible();
   expect((await request.get('/resume.pdf')).status()).toBe(404); // the PDF is withheld until there is one without the phone number
   await page.goto('/resume'); await expect(page.getByRole('link', { name: 'Download PDF' })).toHaveCount(0);
+  // every project: what is hard, what it is built with, and a measured number where its README has one
+  await expect(page.locator('.job')).toHaveCount(6); await expect(page.locator('.job dt', { hasText: 'What is hard' })).toHaveCount(6); await expect(page.locator('.job dt', { hasText: 'Built with' })).toHaveCount(6); await expect(page.locator('.job [data-fig]')).toHaveText([/^900,000 of 900,000/, /^2,462 requests/, /^360 of 360/]);
   expect(await page.locator('main').textContent()).not.toMatch(/\+?91[\s-]?\d{5}|(?<!\d)\d{10}(?!\d)/); await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/resume$/);
   await page.goto('/'); await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /^https?:\/\/[^/]+\/?$/);
   for (const s of ['', ...CASES.map((c) => c.slug), 'contact', 'ledger']) {

@@ -179,6 +179,8 @@ export type Clerk = { pos: number; up: number; tile: number; at: number; walked:
  * up until the clerk wipes it. While its source still vouches for the tile it may lag the latest price (as hand-kept boards did);
  * once its time has run out (or it is a guess and guessing is off) it is his first job, wiped by hand and left blank, never chalked
  * again from a stale source. Price changes are brought up one every 20-40 s; run-out figures and blanks come first.
+ * The figures of a row always fit: CHANGE is worked out from the LAST that is up on the board (never from a newer price), and it is
+ * wiped before LAST is touched, so PREV, LAST and CHANGE never stand together and disagree.
  */
 export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7], seed = 3) {
   // it starts as the sim stands: the board painted up before the visitor arrives
@@ -186,9 +188,13 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
   const clerk: Clerk = { pos: LADDERS[0].slot, up: 0, tile: -1, at: 0, walked: 0, rest: 0, routine: false };
   let s0 = seed >>> 0; const rnd = () => { s0 = (Math.imul(s0, 1664525) + 1013904223) >>> 0; return s0 / 4294967296; };
   const log: { t: number; tile: number; kind: 'wipe' | 'chalk' | 'fade'; routine: boolean }[] = [];
-  let last = -1, nextFade = 0, aim = -1; const rush = new Map<number, { at: number; was: string | null }>(); // rushed tile -> when (board time), and what was up then
+  const at = (row: number, col: number) => tiles.findIndex((x) => x.row === row && x.col === col), mate = tiles.map((x) => (x.col === 3 ? at(x.row, 4) : -1)), lastOf = tiles.map((x) => (x.col === 4 ? at(x.row, 3) : -1)), prevOf = tiles.map((x) => (x.col === 4 ? at(x.row, 2) : -1));
+  let last = -1, nextFade = 0, aim = -1, then = -1 /* the LAST to change once its old CHANGE is off the board */; const rush = new Map<number, { at: number; was: string | null }>(); // rushed tile -> when (board time), and what was up then
   const slotOf = (col: number) => LADDERS.find((l) => (l.cols as readonly number[]).includes(col))?.slot ?? LADDERS[0].slot;
-  function step(view: Tile[], t: number, reduced = rm) {
+  function step(sim: Tile[], t: number, reduced = rm) {
+    const view = sim.map((v, i): Tile => { const l = lastOf[i]; if (l < 0) return v; const b = B[l]; if (b.shown === null || b.job) return { ...v, text: null, guessed: false, until: Infinity, up: undefined };
+      const num = (x: string | null) => Number((x ?? '').replace(/,/g, '')), p = num(b.shown), prev = num(sim[prevOf[i]].text); return { ...v, text: signed(p - prev), guessed: b.guessed, until: b.until, up: dir(p, prev) }; });
+    const old = (i: number) => mate[i] >= 0 && B[mate[i]].shown !== null; // (its CHANGE still stands beside it)
     const dt = last < 0 ? 0 : Math.max(0, Math.min(0.25, t - last)); last = t;
     if (!clerk.rest) clerk.rest = t + PACE[0] * rnd();
     view.forEach((v, i) => {
@@ -205,7 +211,8 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
     const wants = (i: number) => expired(i) || blank(i) || stale(i);
     // reduced motion: a quick crossfade in place, one figure at a time, at the same pace
     if (reduced) {
-      if (!B.some((b) => b.job)) { const pick = view.findIndex((_, i) => urgent(i)), i = pick >= 0 ? pick : t >= nextFade ? view.findIndex((_, k) => wants(k)) : -1;
+      if (!B.some((b) => b.job)) { const pick = then >= 0 ? then : view.findIndex((_, i) => urgent(i)); let i = pick >= 0 ? pick : t >= nextFade ? view.findIndex((_, k) => wants(k)) : -1;
+        if (i >= 0 && old(i)) { const m = mate[i], b = B[m]; then = i; b.job = { kind: 'fade', p: 0, was: b.shown, to: null, guessed: b.guessed, up: b.up, dur: FADE }; log.push({ t, tile: m, kind: 'fade', routine: pick < 0 }); if (pick < 0) nextFade = t + PACE[0] + (PACE[1] - PACE[0]) * rnd(); i = -1; } else then = -1;
         if (i >= 0) { const v = view[i], b = B[i]; b.job = { kind: 'fade', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: FADE }; log.push({ t, tile: i, kind: 'fade', routine: pick < 0 }); if (pick < 0) nextFade = t + PACE[0] + (PACE[1] - PACE[0]) * rnd(); } }
     } else {
       const c = clerk;
@@ -229,6 +236,7 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
         // down the ladder, along the floor to the other ladder, up to the row
         if (Math.abs(c.pos - slot) > 1e-3) { if (c.up > 1e-3) c.up = Math.max(0, c.up - CLIMB * dt); else { const m = Math.min(Math.abs(slot - c.pos), WALK * dt); c.pos += Math.sign(slot - c.pos) * m; c.walked += m; } }
         else if (Math.abs(c.up - foot) > 1e-3) { c.pos = slot; const m = Math.min(Math.abs(foot - c.up), CLIMB * dt); c.up += Math.sign(foot - c.up) * m; }
+        else if (c.tile >= 0 && !b.job && old(i)) { const m = mate[i], q = B[m]; then = i; c.tile = m; q.job = { kind: 'wipe', p: 0, was: q.shown, to: null, guessed: q.guessed, up: q.up, dur: WIPE }; log.push({ t, tile: m, kind: 'wipe', routine: c.routine }); } // (the old CHANGE comes off first)
         else if (c.tile >= 0 && !b.job && (v.text !== null || b.shown !== null)) {
           b.job = b.shown !== null ? { kind: 'wipe', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: WIPE } : { kind: 'chalk', p: 0, was: null, to: v.text, guessed: v.guessed, up: v.up, dur: chalkTime(v.text ?? '') };
           log.push({ t, tile: i, kind: b.job.kind, routine: c.routine });
@@ -237,14 +245,15 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
     }
     // a rushed figure is done once its new price has come (a sheet row's comes with the next fetch, seconds later) and is up, his hand
     // off it; a blank stays blank (done), and a price that never comes is let go after a while
-    rush.forEach((r, i) => { if (!B[i].job && !stale(i) && (((view[i].text !== r.was || view[i].text === null) && t - r.at > 0.5) || t - r.at > 12)) rush.delete(i); });
+    rush.forEach((r, i) => { if (!B[i].job && !stale(i) && !blank(i) && !(lastOf[i] >= 0 && rush.has(lastOf[i]) && t - r.at <= 12) && (((view[i].text !== r.was || view[i].text === null) && t - r.at > 0.5) || t - r.at > 12)) rush.delete(i); });
     B.forEach((b, i) => {
       const j = b.job; if (!j) return;
       if (j.kind !== 'fade' && clerk.tile !== i) { b.job = null; return; }
       j.p = Math.min(1, j.p + dt / j.dur);
       if (j.p < 1) return;
-      if (j.kind === 'wipe') { b.shown = null; b.wiped = t; b.job = null; return; } // dusted: he chalks it at once (it is a blank now, and he is there)
+      if (j.kind === 'wipe') { b.shown = null; b.wiped = t; b.job = null; if (then >= 0 && mate[then] === i) { clerk.tile = then; then = -1; } return; } // dusted: he chalks it at once (it is a blank now, and he is there)
       b.job = null; if (clerk.tile === i) { clerk.tile = -1; if (clerk.routine) clerk.rest = t + PACE[0] + (PACE[1] - PACE[0]) * rnd(); }
+      if (j.to === null) { b.shown = null; b.wiped = t; return; }
       const v = view[i]; if (v.text === j.to && v.guessed === j.guessed) { b.shown = j.to; b.guessed = j.guessed; b.up = j.up; b.until = v.until; }
     });
   }
