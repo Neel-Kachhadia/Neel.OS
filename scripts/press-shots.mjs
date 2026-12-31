@@ -11,7 +11,7 @@ async function run([step, z]) {
   try {
     await p.goto(`${base}/?tier=${tier}#${room}`, { waitUntil: 'load' }); if (z === 'desktop') await p.mouse.move(1100, 80);
     await p.waitForSelector(`#${room} .bench .board`, { timeout: 15000 }); await p.waitForTimeout(3500);
-    if (z === 'phone') { await p.evaluate((id) => { const q = document.querySelector(`#${id} .bench`).getBoundingClientRect(); scrollTo({ top: scrollY + q.top - innerHeight * 0.44, behavior: 'instant' }); }, room); await p.waitForTimeout(1500); }
+    if (z === 'phone') { await p.evaluate((id) => { const q = document.querySelector(`#${id} > .panel`).getBoundingClientRect(); scrollTo({ top: scrollY + q.top - innerHeight * 0.4, behavior: 'instant' }); }, room); await p.waitForTimeout(1500); }
     const snap = (n) => p.screenshot({ path: `${out}/${room}-${z}-${n}.jpg`, type: 'jpeg', quality: 84, scale: z === 'phone' ? 'device' : 'css' }); await snap(0); let n = 1;
     for (const s of list.split(',').filter(Boolean)) {
       const [what, ...ms] = s.split('@'), [name, times = '1'] = what.split('*'), el = p.locator(`#${room} .bench button`, { hasText: name });

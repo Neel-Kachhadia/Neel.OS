@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { PROJECT_LINES } from '@/content/facts';
 import { links } from '@/content/site';
+import { RouteSign } from './RouteSign';
 
 export type NavAt = 'film' | 'ledger' | 'resume';
 const cur = (on: boolean) => (on ? { 'aria-current': 'page' as const } : {});
@@ -15,7 +16,7 @@ export function NavBar({ at = 'film', tier }: { at?: NavAt; tier?: [ReactNode, R
         <summary>Cases</summary>
         <div className="sheet-menu">
           <ol className="route">
-            {PROJECT_LINES.map((p) => <li key={p.slug}><a href={p.href}><b>{p.name}</b><span>{p.short}</span></a></li>)}
+            {PROJECT_LINES.map((p) => <li key={p.slug}><a href={p.href}><b>{p.name}</b><span>{p.short}</span><RouteSign slug={p.slug} /></a></li>)}
             <svg className="route-tram" viewBox="0 0 38 34" aria-hidden="true"><path d="M3 4 6 1h26l3 3v24H3z" fill="#7B1F24" stroke="#13231C" strokeWidth="1.5" /><path d="M5 6h28v6H5zM5 17h28v5H5z" fill="#E2CD8E" /><path d="M12 6v6M19 6v6M26 6v6M12 17v5M19 17v5M26 17v5" stroke="#4F171B" strokeWidth="2" /><path d="M3 24h32" stroke="#D5DFCE" strokeWidth="1.6" /><path d="M8 28h22l-2 4H10z" fill="#0D1914" /></svg>
           </ol>
           {tier?.[0]}

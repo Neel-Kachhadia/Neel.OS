@@ -16,8 +16,8 @@ export const ACHIEVEMENTS = [
 const ok = part('artc.soak.ok', '900,000 of 900,000'), p99 = part('artc.soak.p99', '1.732 ms'), refused = part('fr.mutations', '360/360');
 /** The two proven numbers: the figure in words, what it says, and the README line it comes from. */
 export const PROOF = [
-  { big: ok.text, f: ok, also: p99, project: 'ARTC', slug: 'artc', say: 'requests answered in a one-hour run. Slowest 1 in 100: 1.732 ms.' },
-  { big: '360 of 360', f: refused, also: null, project: 'FleetRight', slug: 'fleetright', say: 'corrupted plans refused by FleetRight’s own checker.' },
+  { big: ok.text, f: ok, also: p99, project: 'ARTC', slug: 'artc', over: 'Requests ARTC answered in a one-hour run. Slowest 1 in 100: 1.732 ms.', say: 'requests answered in a one-hour run. Slowest 1 in 100: 1.732 ms.' },
+  { big: '360 of 360', f: refused, also: null, project: 'FleetRight', slug: 'fleetright', over: 'Corrupted plans that FleetRight’s own checker refused.', say: 'corrupted plans refused by FleetRight’s own checker.' },
 ];
 
 /** What each project does, in plain words (the menu's boards and the ledger's lines). */
@@ -31,7 +31,7 @@ const DOES: Record<string, string> = {
 };
 /** The same in a few words, for the menu's narrow boards. */
 const SHORT: Record<string, string> = {
-  artc: 'routes around a slow server', inferscale: 'decides which AI request goes next', fleetright: 'plans just enough servers',
+  artc: 'routes around a slow server', inferscale: 'picks the next AI request', fleetright: 'plans just enough servers',
   kavachpay: 'keeps AI payments inside a limit', bharatterminal: 'shows missing data as missing', neurofin: 'sorts money and plans ahead',
 };
 /** Solo, or whose work it is: said the same way everywhere. */

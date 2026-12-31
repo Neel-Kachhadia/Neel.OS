@@ -49,7 +49,7 @@ main { position: relative; z-index: 1; }
 .first-title { font: 400 18px/1.3 var(--display); color: #D9C48F; }
 .first-name { font: 400 var(--t1)/1.02 var(--display); margin: 10px 0 14px; white-space: nowrap; text-shadow: .012em .012em 0 var(--ink), .024em .024em 0 var(--ink), .036em .036em 0 var(--ink), .05em .05em 0 var(--ink); }
 .first-role { font: 600 24px/1.3 var(--body); } .first-promise { font: 400 20px/1.5 var(--body); margin: 10px 0 14px; }
-.first-facts { font: 400 15px/1.5 var(--body); margin-bottom: 26px; padding-left: 12px; border-left: 2px solid var(--brass); } .first-facts span { display: block; }
+.first-facts { font: 400 18px/1.45 var(--body); margin-bottom: 26px; padding-left: 14px; border-left: 3px solid var(--brass); } .first-facts span { display: block; }
 .first .boards { flex-direction: column; } .first .board { width: 252px; }
 /* the painted tram rolls the last yard to its stop as the page opens (the still only; the live tram is already there) */
 @media (prefers-reduced-motion: no-preference) { .scene-intro [data-l=cast] img { transform-origin: 52% 69%; animation: roll-in 1.2s .3s cubic-bezier(.2, .7, .2, 1) backwards; } }
@@ -140,9 +140,13 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
   /* the room's own camera frames the top 40% (engine: bandOf, lookAt) and the panel scrolls beneath it */
   .stage.banded::after { content: ''; position: absolute; left: 0; right: 0; top: 0; transform: translateY(calc(var(--cut) - 3px)); height: 3px; background: var(--ink); z-index: 5; }
   .room-name { font-size: 40px; } .room-who { margin: 2px 0 4px; } .lede { line-height: 1.38; }
-  .bench { margin-top: 10px; padding-top: 6px; } .states { gap: 0 18px; margin: 2px 0 10px; } .states dd { font-size: 20px; line-height: 1.15; }
+  /* everything a press needs fits between the painting and the menu: the label shares the states' row, and while a board's line
+     shows, its sentence stands where the result will be */
+  .bench { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 10px; padding-top: 8px; } .sim { position: absolute; right: 0; top: 8px; }
+  .bench .says, .result { grid-column: 1; grid-row: 3; } .bench .says { z-index: 1; margin: 0; padding-top: 8px; font-size: 18px; line-height: 1.4; background: var(--grain), var(--celadon); } .bench .says:empty { display: none; }
+  .states { gap: 0 18px; margin: 2px 0 10px; } .states dd { font-size: 20px; line-height: 1.15; }
   .bench .boards { flex-flow: row wrap; gap: 8px; } .bench .board { flex: 1 1 calc(50% - 4px); width: auto; } .bench .half { text-align: center; }
-  .result { margin-top: 2px; padding-top: 6px; min-height: 4.4em; line-height: 1.4; }
+  .result { margin-top: 8px; padding-top: 6px; min-height: 4.4em; line-height: 1.4; }
   .tc-q { font-size: 8.6vw; } .tc-no { margin-bottom: 3vw; } .tc-board { padding: 18px 16px 20px; gap: 6px; }
 }
 

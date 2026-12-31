@@ -17,7 +17,7 @@ const WEAR: Dress[] = [
 ];
 const OPERATOR: Dress = { skin: SKIN[3], coat: '#E9ECE0', legs: '#24352D', hem: 0.46, sleeve: 0.5, belt: '#5A2A1C', specs: true, tash: true, tie: '#175C39' };
 // (image px) the queue's head, its spacing, feet and height; the operator; the first word's ticket; the roll along the counter: x0, y, full length, height
-const AT = { desktop: { head: 900, gap: 57, y: 748, h: 246, op: 1016, ticket: [1130, 392], roll: [640, 822, 650, 38], s: 1 }, phone: { head: 150, gap: 25, y: 494, h: 122, op: 206, ticket: [262, 336], roll: [22, 548, 320, 22], s: 0.47 } };
+const AT = { desktop: { head: 900, gap: 57, y: 748, h: 246, op: 1016, ticket: [1130, 392], roll: [640, 808, 650, 38], s: 1, away: [600, 612, 1176, 82] }, phone: { head: 150, gap: 25, y: 494, h: 122, op: 206, ticket: [262, 336], roll: [22, 548, 320, 22], s: 0.47, away: [-20, 432, 290, 38] } };
 const HOLD: Pose = { near: [0.19, 0.62], far: [0.21, 0.58], gripN: 1, gripF: 1 };
 
 export function InferScaleRoom({ m, c, input }: { m: Manifest; c: typeof IS; input: typeof ISInput }) {
@@ -37,13 +37,15 @@ export function InferScaleRoom({ m, c, input }: { m: Manifest; c: typeof IS; inp
       for (let i = 0; i < 4; i++) { const L = A[`lane.${i}`] as Pt[], [a, b] = P(L[1]), w = L[0][2] * 0.6 * k, busy = R && ph(700, 1900) < 1 ? 1 : 0.35, h = w * (0.5 + 0.28 * ((now * 0.12 * busy * 3 + hash(i)) % 1)); cut(x, [[a - w / 2, b], [a + w / 2, b], [a + w / 2, b + h], [a - w / 2, b + h]], PAPER); for (let j = 1; j * 6 * s < h; j++) cut(x, [[a - w * 0.36, b + j * 6 * s], [a + w * (0.05 + 0.3 * hash(j, i)), b + j * 6 * s], [a + w * (0.05 + 0.3 * hash(j, i)), b + j * 6 * s + 1.4 * s], [a - w * 0.36, b + j * 6 * s + 1.4 * s]], C.ink, false); }
       // the queue: each stands where the chosen order puts them (they walk there); at the run the first steps up, the turned-away leave
       const come = ph(220, 600), leave = ph(1850, 2600), stand = rank.map((id, r) => ({ id, r }));
+      // the cost: those the machine has no time for come along the back and stay standing by the HELD OVER crate
+      if (R) for (let i = 0; i < out; i++) { const [x0, y0, x1, gap] = G.away, u = ph(1500 + i * 320, 4100 + i * 320), h2 = H * 0.84, X0 = px(x0), X1 = px(x1 + i * gap), X = X0 + (X1 - X0) * u, Y = P([0, y0])[1]; if (u <= 0) continue; const id = rank[rank.length - 1 - i], hd = actor(x, X, Y, h2, WEAR[id], u < 1 ? { ...walk((X - X0) / h2), near: HOLD.near, far: HOLD.far, gripN: 1, gripF: 1, head: 0.1 } : { ...HOLD, head: 0.14 }, { face: 1, t: now + i }), w = 78 * s * (port ? 1.15 : 1), h = 38 * s * (port ? 1.15 : 1), [a, b] = hd.near; cut(x, [[a - w * 0.55, b - h * 0.85], [a + w * 0.45, b - h * 0.9], [a + w * 0.45, b + h * 0.14], [a - w * 0.55, b + h * 0.18]], OX); letter(x, 'TURNED', a - w * 0.05, b - h * 0.58, 15 * s * (port ? 1.2 : 1), PAPER, w * 0.86); letter(x, 'AWAY', a - w * 0.05, b - h * 0.16, 15 * s * (port ? 1.2 : 1), PAPER, w * 0.86); }
       stand.forEach(({ id, r }) => {
         const sp = place[id], gone = R && r >= rank.length - out; sp.target = r; if (now > 1e6 && dt === 9) { sp.x = r; sp.v = 0; } else step(sp, dt);
-        const off = gone ? ease(leave) * (port ? 7 : 6.5) : 0, X = px(G.head - (sp.x + off) * G.gap) + (r === 0 && R ? ease(come) * G.gap * 0.55 * k : 0), mv = Math.abs(sp.v) > 0.15 || (gone && leave > 0 && leave < 1), back = (gone && leave > 0) || sp.v > 0.15; if (gone && leave >= 1) return;
+        if (gone && ph(1500, 1510) > 0) return; const off = 0, X = px(G.head - (sp.x + off) * G.gap) + (r === 0 && R ? ease(come) * G.gap * 0.55 * k : 0), mv = Math.abs(sp.v) > 0.15 || (gone && leave > 0 && leave < 1), back = (gone && leave > 0) || sp.v > 0.15; if (gone && leave >= 1) return;
         const lift = mv && Math.abs(sp.v) > 0.15 ? H * 0.02 : 0, chat = CAME[id] === 'chat', hh = H * (0.94 + hash(id, 5) * 0.1), p: Pose = mv ? { ...walk(((sp.x + off) * G.gap * k) / hh * (back ? 1 : -1)), near: HOLD.near, far: HOLD.far, gripN: 1, gripF: 1 } : R && r === 0 && come > 0 ? { ...HOLD, near: [0.3, 0.68], far: [0.24, 0.6] } : HOLD;
-        const hd = actor(x, X, FY + lift, hh, WEAR[id], p, { face: back ? -1 : 1, t: now + id * 3 }), [a, b] = hd.near, f = back ? -1 : 1, w = (chat ? 48 : 54) * s, h = (chat ? 26 : 42) * s, no = gone && leave > 0;
+        const hd = actor(x, X, FY + lift, hh, WEAR[id], p, { face: back ? -1 : 1, t: now + id * 3 }), [a, b] = hd.near, f = back ? -1 : 1, w = (chat ? 60 : 50) * s, h = (chat ? 38 : 36) * s, no = gone && leave > 0;
         if (chat) cut(x, [[a - w * 0.5, b - h * 0.8], [a + w * 0.5, b - h * 0.86], [a + w * 0.5, b + h * 0.2], [a - w * 0.5, b + h * 0.24]], no ? OX : GREEN); else { for (let j = 3; j >= 0; j--) cut(x, [[a - w * 0.5 + j * 2 * s * f, b - h * 0.8 - j * 2 * s], [a + w * 0.5 + j * 2 * s * f, b - h * 0.84 - j * 2 * s], [a + w * 0.5 + j * 2 * s * f, b + h * 0.24 - j * 2 * s], [a - w * 0.5 + j * 2 * s * f, b + h * 0.28 - j * 2 * s]], j % 2 ? '#C9B78A' : no ? OX : '#D9C48F'); }
-        letter(x, chat ? 'CHAT' : 'BATCH', a, b - h * 0.28, 16 * s * (port ? 1.12 : 1), chat || no ? PAPER : C.ink, w * 0.9);
+        letter(x, chat ? 'CHAT' : 'BATCH', a, b - h * 0.3, (chat ? 21 : 15) * s * (port ? 1.12 : 1), chat || no ? PAPER : C.ink, w * 0.9);
       });
       // the operator: takes the next one's paper, feeds the machine
       const take = R ? ease(come) * (1 - ease(ph(650, 850))) : 0, feed = R ? ease(ph(650, 850)) * (1 - ease(ph(1900, 2100))) : 0, op = px(G.op);

@@ -11,9 +11,9 @@ import { beat, Room, useBeats } from './Room';
 
 const LIT = '#CDAE62', DRILL: Dress = { skin: SKIN[1], coat: '#D8CBA0', legs: '#D8CBA0', shoe: '#13231C', hat: 'peaked', hatCol: '#1F4B55', belt: '#5A2A1C', tash: true, buttons: '#A9853F', hem: 0.43, girth: 1, epaulette: '#1F4B55' };
 // where the event stands in each picture (image px): the inspector's feet and height, his switch post, the verdict's board
-const AT = { desktop: { man: [1372, 846, 404], post: [1296, 846], ps: 1, sign: [622, 650, 606, 128] }, phone: { man: [350, 607, 150], post: [309, 607], ps: 0.36, sign: [16, 470, 266, 64] } };
+const AT = { desktop: { man: [1372, 846, 404], post: [1296, 846], ps: 1, sign: [622, 650, 606, 128] }, phone: { man: [350, 607, 150], post: [309, 607], ps: 0.36, sign: [16, 474, 250, 60] } };
 const STAND: Pose = { near: [0.2, 0.62], far: [0.2, 0.66], gripF: 1, gripN: 1, footN: [-0.06, 0], footF: [0.09, 0] };
-const THROW: Pose = { ...STAND, lean: 0.2, hip: [0.03, 0.49], footF: [0.16, 0], head: 0.08 }, WRITE: Pose = { ...STAND, lean: 0.06, head: 0.2, near: [0.18, 0.68], far: [0.17, 0.63] };
+const THROW: Pose = { ...STAND, lean: 0.17, hip: [-0.012, 0.487], footF: [0.125, 0], footN: [-0.085, 0], head: 0.06, far: [0.1, 0.5] }, WRITE: Pose = { ...STAND, lean: 0.06, head: 0.2, near: [0.18, 0.68], far: [0.17, 0.63] };
 
 export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const [lodge, setLodge] = useState<Lodge>(opening), [verdict, setVerdict] = useState<Verdict | null>(null), at = useBeats(), live = useRef({ lodge, was: lodge, verdict });
