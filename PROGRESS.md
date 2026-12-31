@@ -1,5 +1,42 @@
 # PROGRESS
 
+## Portfolio interface, six room events, the power cut (branch `site-portfolio-2`, 31 Dec 2026)
+
+Built from Neel's two briefs of Dec 2026. Not merged: waits for Neel's OK. The jury (ChatGPT through the Codex CLI, Gemini on the web) invented and attacked; three rounds, all used.
+
+**What it is now**
+- Every board points at what it moves (lib/ui.ts, components/Board.tsx). Menu: Cases as the tram's route, Ledger, Résumé, Contact; on a phone Cases, Ledger, More at the bottom. The Effects setting sits in the Cases menu.
+- First screen with name, role, promise, internship and degree; then the ledger lies open (components/OpenLedger.tsx, facts in content/facts.ts). /ledger and /resume carry the same facts.
+- One event per room: FleetRight, the inspector darkens a floor; InferScale, short questions walk past long jobs; ARTC, a stuck shutter and a boy with a copy; KavachPay, two runners and one limit; BharatTerminal, the clerk wipes stale prices; NeuroFin, the goals jar and the festival day.
+- Six tram arrivals with their own hour, weather and skyline. Last screen: "Cut the power" really loses the WebGL context (tests/power.spec.ts).
+- Gone from the page: the Stock Register, the credits roll, the visit poster, the old buttons, segments, sliders and cards with their CSS.
+- People: drawn by lib/actor.ts after grey Blender guides (never shipped, never committed). Ten checked sources and what each changed: SOURCES.md.
+
+**Last jury scores, desktop/phone (round 3; given before the last fixes below)**
+
+| Part | ChatGPT | Gemini |
+|---|---|---|
+| First screen, menu, ledger | 8.4 / 8.6 | 7.5 / 7 |
+| FleetRight | 8.8 / 8.2 | 8 / 7.5 |
+| InferScale | 7.6 / 7.2 | 6.5 / 6 |
+| ARTC | 8.1 / 7.3 | 8.5 / 8 |
+| KavachPay | 9.1 / 8.6 | 8.5 / 8 |
+| NeuroFin | 7.5 / 7.0 | 6 / 5.5 |
+| BharatTerminal | 8.8 / 7.8 | 7.5 / 6.5 |
+| Tram arrivals | 8.3 | 7.5 |
+| Last screen | 8.9 / 8.4 | 7 / 6.5 |
+| People | 7.4 | 7 |
+
+Both would interview Neel after 15 seconds; both see six different places and no 3D-looking figure. The aim (both 8 or more) was reached only by KavachPay, and on desktop by FleetRight and ARTC.
+
+**Fixed after round 3 (not scored again):** contact links above the switch; NeuroFin's pop-up sheet replaced by bunting, a sweets box and a sum painted on the counter; InferScale's long jobs trail a long sheet and short questions step out to pass; the second PAID strip gone; the quotation board's header in the phone frame; proven numbers before achievements in the ledger; darker contact shadows; wider boards.
+**Refused:** removing About me, moving or hiding the power cut (Neel asked for both); REFUSED inside the dark floor (it would hide the guests); a new BharatTerminal skyline (its clock starts the brokers' event); the shop's big balance moved indoors (it is that stop's landmark).
+**Still weak:** ARTC on a phone shows only the edge of counter A3 (the painting ends there); InferScale needs its labels to be understood; hands are simple.
+
+**Facts with no source in content/evidence.json** (they stand on Neel's word): the internship, degree, both achievements and their numbers; languages and skills: Java, SQL, ClickHouse, CI/CD, Bedrock, fuzz, fault-injection.
+
+**Waits for Neel:** the merge; whether walking data from Zenodo 4454570 may be used.
+
 ## Checkpoint — 14 Dec 2026
 
 Tag `checkpoint-2026-12-14` on main. Nothing is running locally (no servers, test runs or CI watchers); CI runs on GitHub were left to finish.

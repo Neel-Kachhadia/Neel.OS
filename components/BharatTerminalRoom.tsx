@@ -80,7 +80,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
     // the board's chalk font is fetched only when the board is drawn live (idle time on a WebGL tier, or here on a switch from Still;
     // the Still views have their prices baked)
     let chalk = false;
-    engine.look('bharatterminal', [84, 221, 256, 222]);
+    engine.look('bharatterminal', [84, 203, 256, 222]);
     engine.setPainter('bharatterminal', (sx, map: Mapper, dt, A) => {
       if (!chalk) { chalk = true; loadChalk(); }
       const s = sim.current; tick(); clock.current.drawn = performance.now(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;

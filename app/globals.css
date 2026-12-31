@@ -42,7 +42,7 @@ main { position: relative; z-index: 1; }
 .first-name { font: 400 var(--t1)/1.02 var(--display); margin: 10px 0 14px; white-space: nowrap; text-shadow: .012em .012em 0 var(--ink), .024em .024em 0 var(--ink), .036em .036em 0 var(--ink), .05em .05em 0 var(--ink); }
 .first-role { font: 600 24px/1.3 var(--body); } .first-promise { font: 400 20px/1.5 var(--body); margin: 10px 0 14px; }
 .first-facts { font: 400 18px/1.45 var(--body); margin-bottom: 26px; padding-left: 14px; border-left: 3px solid var(--brass); } .first-facts span { display: block; }
-.first .boards { flex-direction: column; } .first .board { width: 252px; }
+.first .boards { flex-direction: column; } .first .board { width: 280px; min-height: 56px; }
 /* the painted tram rolls the last yard to its stop as the page opens (the still only; the live tram is already there) */
 @media (prefers-reduced-motion: no-preference) { .scene-intro [data-l=cast] img { transform-origin: 52% 69%; animation: roll-in 1.2s .3s cubic-bezier(.2, .7, .2, 1) backwards; } }
 @keyframes roll-in { from { transform: scale(.955); } }
@@ -117,21 +117,21 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .end { position: relative; display: grid; grid-template-columns: 40% 60%; height: 100vh; height: 100svh; min-height: 640px; color: var(--paper); }
 .end > .stage { grid-area: 1 / 2; height: 100%; } .end > .end-words { grid-area: 1 / 1; }
 .end-words { position: relative; z-index: 3; display: flex; flex-direction: column; background: var(--grain), var(--ink); border-right: 2px solid var(--brass); padding: 88px 36px 28px 5vw; --gap: var(--ink); --ring: var(--paper); }
-.end-name { font: 400 clamp(44px, 4.4vw, 60px)/1.02 var(--display); } .end-role { font: 600 20px/1.4 var(--body); margin: 8px 0 26px; }
+.end-name { font: 400 clamp(44px, 4.4vw, 60px)/1.02 var(--display); } .end-role { font: 600 20px/1.4 var(--body); margin: 8px 0 14px; }
 .end-switch { display: flex; align-items: center; gap: 18px; } .end-switch .boards { flex: 1; } .end-switch .board { width: 100%; }
 .knife { width: 44px; height: 76px; flex: none; } .knife-arm { transform-origin: 22px 58px; transition: transform .18s cubic-bezier(.5, 0, .9, .4); }
 .end:is([data-power=cutting], [data-power=off], [data-power=back], [data-power=fail]) .knife-arm { transform: rotate(68deg); }
 .end .says { max-width: none; min-height: 23px; } .end-state { font: 400 22px/1.3 var(--display); margin: 12px 0 6px; min-height: 29px; } .end-try { font: 400 18px/1.45 var(--body); max-width: 25em; min-height: 78px; }
-.end-links { list-style: none; margin: auto 0 0; padding: 14px 0 0; border-top: 1px solid var(--brass); display: flex; flex-wrap: wrap; gap: 0 24px; }
+.end-links { list-style: none; margin: 0 0 32px; padding: 0 0 18px; border-bottom: 1px solid var(--brass); display: flex; flex-wrap: wrap; gap: 0 24px; }
 .end-links a { display: inline-flex; align-items: center; min-height: 44px; font: 600 18px/1.2 var(--body); color: #D9C48F; text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1.5px; } .end-links li:first-child { flex-basis: 100%; } .end-links li:first-child a { font-size: 24px; }
 .end-links a:hover { color: var(--paper); text-decoration-thickness: 3px; } .end-links a:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
-.end-credit { font: 400 var(--t4)/1.4 var(--body); margin-top: 8px; }
+.end-credit { font: 400 var(--t4)/1.4 var(--body); margin-top: auto; padding-top: 12px; }
 /* the closing line, between two brass rules where the tram's rails ran: there from the start, seen once the street is gone */
 .end-closing { position: absolute; z-index: 4; left: 0; right: 0; top: 50%; transform: translateY(-50%); padding: 26px 8%; border: solid var(--brass); border-width: 2px 0; font: 400 clamp(26px, 3.1vw, 44px)/1.15 var(--display); text-align: center; text-wrap: balance; visibility: hidden; }
 [data-power=off] .end-closing, html:not(.js) .end-closing { visibility: visible; } html:not(.js) .end-closing { position: static; transform: none; background: var(--ink); } html:not(.js) :is(.end-switch, .end-state, .end-try) { display: none; }
 @media (max-aspect-ratio: 1/1) {
   .end { display: block; height: auto; min-height: 0; } .end > .stage { height: 38vh; height: 38svh; } .end-words { border: 0; border-top: 3px solid var(--ink); padding: 14px 20px 84px; min-height: 62vh; min-height: 62svh; box-shadow: inset 0 2px var(--brass); }
-  .end-name { font-size: 40px; } .end-role { font-size: 18px; margin: 2px 0 14px; } .knife { width: 36px; height: 62px; } .end-state { margin-top: 6px; } .end-try { min-height: 52px; } .end-links { margin-top: 6px; padding-top: 4px; gap: 0 20px; } .end-links li:first-child { flex-basis: auto; } .end-links li:first-child a { font-size: 18px; } .end-state { font-size: 18px; } .end-closing { padding: 18px 20px; }
+  .end-name { font-size: 40px; } .end-role { font-size: 18px; margin: 2px 0 4px; } .knife { width: 36px; height: 62px; } .end-state { margin-top: 6px; } .end-try { min-height: 52px; } .end-links { margin-bottom: 16px; padding-bottom: 6px; gap: 0 20px; } .end-links li:first-child { flex-basis: auto; } .end-links li:first-child a { font-size: 18px; } .end-state { font-size: 18px; } .end-closing { padding: 18px 20px; }
 }
 /* power off: nothing is drawn anywhere; every room keeps its words and its boards */
 html[data-power=off] canvas.gl { display: none !important; } html[data-power=off] .stage { background: var(--ink); transform: none !important; } html[data-power=off] :is(.painting, .cam, .cam-ui, .iris) { display: none; } html[data-power=off] .panel { clip-path: none !important; }

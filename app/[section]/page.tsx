@@ -6,7 +6,7 @@ import { CASES } from '@/content/site';
 
 const DESC = `${NAME}. ${ROLE}. ${PROMISE}`;
 
-const SECTIONS = [...CASES.map((c) => ({ slug: c.slug, name: `${c.caseNo}: ${c.project.repo}`, alt: `${c.caseNo}: ${c.question.join(' ')}` })), { slug: 'contact', name: 'Contact', alt: 'Case closed: contact Neel Kachhadia' }];
+const SECTIONS = [...CASES.map((c) => ({ slug: c.slug, name: `${c.caseNo}: ${c.project.repo}`, alt: `${c.caseNo}: ${c.question.join(' ')}` })), { slug: 'contact', name: 'Contact', alt: 'Contact Neel Kachhadia, backend and AI engineer, Mumbai' }];
 type P = { params: Promise<{ section: string }> };
 
 export const dynamicParams = false;

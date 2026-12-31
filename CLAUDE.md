@@ -26,7 +26,9 @@ One scroll, eight scenes (case questions are [DRAFT] for Neel to rewrite):
 5. KavachPay, "The overspending agent": bank vault; a fraud attempt meets a hard limit; a signed receipt is issued.
 6. BharatTerminal, "The vanishing data": exchange ticker board; when the feed disappears the gap stays empty, never guessed. Price path is simulated and labelled so.
 7. NeuroFin, "Follow the money": merchant's ledger and cash register sorting rupees into savings, spending, goals.
-8. Contact, "Case closed": end credits, then "the poster your visit made", generated in the browser from the visit (download/share; nothing uploaded).
+8. Contact: Dalal Street in the evening and a brass switch, "Cut the power": the lights go out, then the WebGL context is really lost while the page and its links keep working; "Restore the power" brings the street back. Email, résumé, LinkedIn and GitHub come first. (Neel, Dec 2026; replaces the credits roll and the visit poster.)
+
+**Interface (Neel, Dec 2026).** Every board points at what it moves: flat hand-painted boards with one pointed end; a 2 px right-angled line runs to the exact target on hover or focus. Choice = two joined halves, the chosen one green and underlined; action = ink board, brass edge; stopping action = paper board, oxblood edge; link = green underlined words; setting = ruled line with a pointer; a state or number has no edge and never animates. No clear target: no board. After the first screen the ledger lies open as real text. Four text sizes only: 44–72, 20–24, 18, 15 px.
 
 **Two layers.** Every scene has a painted surface and a truth underneath, revealed by a forensic technique that suits each object (never a generic line/dot pattern): buildings → X-ray cutaway or blueprint with the real mechanism working; banknotes → UV marks (mandate, limit, signature; UV is a forensic device, never claim period notes had UV features); paintings/posters → X-ray underdrawing; safes, clocks, machines → inner mechanism; ticker boards → back office with order flow and data gaps; newspapers → the actual README source line for a figure.
 **Forensic lamp.** Cursor = lamp. Objects under it switch to their reveal, snapped to the object's silhouette; empty areas only warm slightly. Touch: tap an object, plus a visible "Reveal all" toggle. Keyboard: every revealable object is focusable and reveals on focus/Enter. Reduced motion: surface and reveal side by side. Everything revealed also exists as readable text.
@@ -42,12 +44,14 @@ One scroll, eight scenes (case questions are [DRAFT] for Neel to rewrite):
 - Evidence links open in a new tab and deep-link `README.md?plain=1#L<n>` at the pinned sha.
 - Evidence cards: one figure, its plain label, its class in the README's words (e.g. "one exploratory trial") and "Source ↗". Never show raw README table rows.
 - Reveals: painted scenes in the forensic palette, figures as hand-lettered tags or stamps in the scene; never UI boxes or connector lines.
-- Every interaction carries "A simulation of how <project> works. Real results below."
+- Every interaction carries "A simulation"; what is simulated and the real results sit behind "How it works".
 - Layer 1 per project: 3–5 word headline, one plain sentence, one link. Technical terms live in layer 2.
 - Neel writes his own positioning, role, bio and case questions. Drafts are marked [DRAFT]; never ship a draft or placeholder.
 - Scenery boards may show real period company names (companies that traded in Bombay in the 1950s–60s and are still listed, each sourced in COPY_REVIEW.md), chalked or lettered by hand. Never real brands' logos or trademarks, and never real prices: prices stay invented and say so (the "PRICES INVENTED · NOT MARKET DATA" plate).
 - Period-correct throughout: nothing in a scene later than the 1950s–60s (no ₹ sign, which dates from 2010: write "Rs." or nothing; no index or options terms on period boards; times like "10.45").
-- Credit collaborators (verified with git shortlog). KavachPay is a team project: Neel = interface and experience layer (+ voice-to-mandate extraction); Arnav Bhandari = authorization core, Attack Lab scenario isolation, child mandates; NASHG80 = Razorpay payments layer; Kalp Rambhia = dashboard, Mandate Studio, Attack Lab page.
+- KavachPay always says "Built by a team of four"; under How it works: "Built together by Neel Kachhadia, Arnav Bhandari, Kalp Rambhia and NASHG80." No list of who built which part (Neel, Dec 2026). NeuroFin says "Team entry, Amazon 10,000 AI Ideas Challenge".
+- Facts about Neel come only from content/facts.ts. No phone number, no word on availability.
+- Outside sources (photos, 3D guides, methods) are looked at, never shipped, committed or traced; each one used is in SOURCES.md.
 - Represent results as the READMEs do: InferScale = trade-off, development evidence; FleetRight costs = simulated, synthetic; ARTC headline = one-hour soak, hedging = one exploratory trial; BharatTerminal price path = simulated. Projects without measured figures show mechanisms only.
 
 ## Imagery and technical rules

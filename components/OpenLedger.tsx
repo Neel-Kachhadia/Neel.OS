@@ -31,16 +31,16 @@ export function OpenLedger({ page = false }: { page?: boolean }) {
           {page && <H className="ledger-name">{NAME}</H>}
           <section aria-labelledby="l-exp"><h2 id="l-exp">Experience</h2><Entry {...EXPERIENCE} /></section>
           <section aria-labelledby="l-edu"><h2 id="l-edu">Education</h2><Entry {...EDUCATION} /></section>
-          <section aria-labelledby="l-ach"><h2 id="l-ach">Achievements</h2>{ACHIEVEMENTS.map((a) => <Entry key={a.what} {...a} />)}</section>
-          <section aria-labelledby="l-about"><h2 id="l-about">About me</h2><p>{ABOUT}</p></section>
-          <section aria-labelledby="l-lang"><h2 id="l-lang">Languages{page && ' and skills'}</h2><p>{LANGUAGES.join(', ')}</p>{page && <p>{SKILLS.join(', ')}</p>}</section>
-        </div>
-        <div className="leaf">
           <section aria-labelledby="l-proof"><h2 id="l-proof">Two proven numbers</h2>
             <div className="sums">{PROOF.map((p) => { const [n, of] = p.big.split(' of '); return (
               <div key={p.slug} className="sum"><p>{p.over}</p><p className="big" data-fig={p.f.id}>{n} <small>of {of}</small></p><a className="src" href={p.f.href} {...ext}>{p.project}, README line {p.f.line}<Out /></a></div>
             ); })}</div>
           </section>
+          <section aria-labelledby="l-about"><h2 id="l-about">About me</h2><p>{ABOUT}</p></section>
+          <section aria-labelledby="l-lang"><h2 id="l-lang">Languages{page && ' and skills'}</h2><p>{LANGUAGES.join(', ')}</p>{page && <p>{SKILLS.join(', ')}</p>}</section>
+        </div>
+        <div className="leaf">
+          <section aria-labelledby="l-ach"><h2 id="l-ach">Achievements</h2>{ACHIEVEMENTS.map((a) => <Entry key={a.what} {...a} />)}</section>
           <section aria-labelledby="l-proj"><h2 id="l-proj">Six projects</h2>
             <ul className="lines-list">{PROJECT_LINES.map((p) => <li key={p.slug}><a href={p.href}>{p.name}</a>{p.does}<small>{p.who}</small></li>)}</ul>
           </section>
