@@ -1,59 +1,33 @@
+// The first screen: who Neel is, on the calm wall of the painting; two boards, one to the ledger lying open below, one to the tram.
 import type { Manifest } from '@/lib/engine';
-import { intro } from '@/content/artc';
-import { Letter } from './Letter';
-import { Painting, RmPair } from './Painting';
-import { Segs } from './Segs';
+import { EDUCATION, EXPERIENCE, NAME, PROMISE, ROLE } from '@/content/facts';
+import { Board, Says } from './Board';
+import { Painting } from './Painting';
 import { IntroLife } from './IntroLife';
-import { HeroTickets } from './Site';
 
-const ALT = 'Painted film poster: Dalal Street at dusk, an Art Deco exchange tower with a clock, a tram and people heading home.';
-
-/** The poster's full credit block. Rendered in two places, only one ever displayed (display: none keeps the other out of the
- *  accessibility tree): in the title column below the tickets (desktop), after the stage (phone). */
-function Billing({ where }: { where: 'col' | 'after' }) {
-  const b = intro.billing;
-  return (
-    <div className={`billing billing-${where}`}>
-      <p className="by">{b.by}<b>{b.name}</b></p>
-      <p className="billing-cases">{b.cast.map((c, i) => <span key={c}>{i ? <i aria-hidden="true"> · </i> : null}{c}</span>)}</p>
-      <p className="with">{b.with}</p>
-      <p className="tagline">{b.tag}</p>
-    </div>
-  );
-}
+const ALT = 'Painted street scene: Dalal Street at dusk in the 1950s, a red double-deck tram at its stop with the conductor on the platform, an Art Deco exchange tower with a clock behind it.';
 
 export function Intro({ m }: { m: Manifest }) {
   return (
-    <section id="intro" className="scene scene-intro" aria-labelledby="intro-h">
+    <section id="intro" className="scene scene-intro" aria-labelledby="intro-h" data-share="intro">
       <div className="stage" data-stage="intro">
         <Painting m={m} alt={ALT} eager />
-        <IntroLife />
-        <div className="cam">
-        <div className="ticker" data-anchor-quad="ticker" aria-hidden="true" hidden>
-          <span className="ticker-run">{[0, 1].map((k) => <span key={k}>ARTC &#9650; <Segs s={[intro.ticker[0]]} /> SUCCEEDED &middot; SLOWEST 1 IN 100 <Segs s={[intro.ticker[1]]} /> &middot; <Segs s={[intro.ticker[2]]} /> &middot;&nbsp;</span>)}</span>
-        </div>
-        {/* a subtle hint that the clock hides something: a ring of brass ticks, gone once it is revealed */}
-        <span className="clock-hint" data-anchor="clock" data-for="clock" aria-hidden="true" hidden />
-        <button className="obj" data-object="clock" aria-pressed="false" aria-describedby="clock-text"><span className="sr">{intro.objects.clock.label}: reveal</span></button>
-        </div>
-        <div className="intro-title">
-          <h1 id="intro-h">
-            <Letter text="NEEL KACHHADIA" tone="name" className="t-name" paint={[0, 0.7]} />
-            <span className="t-in">in</span>
-            <Letter text="THE DALAL" className="t-big t-1" paint={[0.8, 1.4]} />
-            <Letter text="STREET LEDGER" className="t-big t-2" paint={[1.3, 2.0]} />
-          </h1>
-          <Letter text={'दलाल स्ट्रीट का बही-खाता'} tone="deva" className="t-deva" lang="hi" paint={[2.15, 2.75]} by="word" />
-          {/* the two tickets stand on their own over the painting (the one-line summary is the page's meta description and opens /ledger) */}
-          <div className="hero-tickets"><HeroTickets /></div>
-          {/* the full credit block, in the same column directly below the tickets: it can never sit beside or on top of them (app/globals.css) */}
-          <Billing where="col" />
+        <div className="cam" /><IntroLife />
+      </div>
+      <div className="first">
+        <p className="first-title">The Dalal Street Ledger</p>
+        <h1 id="intro-h" className="first-name">{NAME}</h1>
+        <p className="first-role">{ROLE}</p>
+        <p className="first-promise">{PROMISE}</p>
+        <p className="first-facts"><span>{EXPERIENCE.what}, {EXPERIENCE.where}, {EXPERIENCE.when}</span> <span>{EDUCATION.what}, {EDUCATION.when}</span></p>
+        <div data-boards="">
+          <div className="boards">
+            <Board href="/#open-ledger" to="#clip" says="Opens the ledger: experience, education, proof." via={18}>Open the ledger</Board>
+            <Board href="/#artc" to="intro:tram" says="Takes the tram to six working simulations." className="ticket-ride">Ride the tram</Board>
+          </div>
+          <Says />
         </div>
       </div>
-      {/* on a phone the stage is one screen and the title and tickets fill it: the same block follows it, the column's copy hidden */}
-      <Billing where="after" />
-      <p id="clock-text" className="sr">{intro.objects.clock.text}</p>
-      <RmPair m={m} alt={ALT} revealAlt={`Under the lamp: ${intro.objects.clock.text}`} />
     </section>
   );
 }

@@ -10,13 +10,14 @@ import { stripTypeScriptTypes } from 'node:module';
 // the site's own sprite code (lib/sprites.ts, lib/ring.ts), types stripped, for the scenes whose Still views bake what the site
 // animates with it (BharatTerminal's trading ring): window.RINGLIB in the mockup
 const strip = (f) => stripTypeScriptTypes(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).replace(/^import [^;]*;$/gm, '').replace(/^export (?=const|function|let)/gm, '');
-const RINGLIB = `(() => {\n${strip('lib/sprites.ts')}\n${strip('lib/ring.ts')}\nwindow.RINGLIB = { createRing, fan, beam, project };\n})();`;
+const RINGLIB = `(() => {\n${strip('lib/sprites.ts')}\n${strip('lib/ring.ts')}\n${strip('lib/tram.ts')}\nwindow.RINGLIB = { tramCar, createRing, fan, beam, project };\n})();`;
 
 const scenes = process.argv.slice(2).length ? process.argv.slice(2) : ['intro', 'artc', 'inferscale'];
 const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 // phone crops: keep the case's key object in the band above the copy (A2 for ARTC; its pile is the star)
 // (ARTC's phone camera now frames A2 and A3 itself; no crop)
-const CROP = {};
+// the first screen's phone painting is the top 42% of the screen (the words stand on their own panel below it)
+const CROP = { intro: { phone: () => [0, 170, 390, 380] } };
 // encode quality per scene and layer (default .78 at 1x, .82 at 2x): BharatTerminal's cast carries the board's chalked prices and its
 // scene the painted headings, which compress poorly; both are encoded a little harder to keep the scene in its Still budget (KavachPay's too, since its hanging sign was lettered; `fore` likewise for the foreground layer)
 const QUALITY = { bharatterminal: { cast: [.45, .6], sky: [.5, .6], scene: [.74, .8] }, kavachpay: { cast: [.5, .6], sky: [.55, .65], scene: [.64, .68] }, artc: { sky: [.6, .68], scene: [.72, .74] } };

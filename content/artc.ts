@@ -9,17 +9,6 @@ export const artcSimInput = {
   stallMs: num('artc.trial.unhedged', '154.111'), hedgeMs: num('artc.trial.hedge.delay', '5 ms'),
 };
 
-export const intro = {
-  ticker: [part('artc.soak.ok', '900,000 of 900,000'), part('artc.soak.p99', '1.732 ms'), part('artc.soak.zero', 'zero rejections')],
-  billing: {
-    by: 'Written, directed and built by', name: 'Neel Kachhadia',
-    cast: ['ARTC', 'InferScale', 'FleetRight', 'KavachPay', 'BharatTerminal', 'NeuroFin'],
-    with: 'KavachPay with Arnav Bhandari, NASHG80 and Kalp Rambhia',
-    tag: 'Six cases where milliseconds and money matter',
-  },
-  objects: { clock: { label: 'Exchange clock', text: 'Inside the clock: a gear train turns the hands, regulated by a pendulum.' } },
-};
-
 const unhedged = part('artc.trial.unhedged', '154.111 ms'), hedged = part('artc.trial.hedged', '9.063 ms'), p99 = part('artc.soak.p99', '1.732 ms'), hedgeDelay = part('artc.trial.hedge.delay', '5 ms');
 
 const attempts = part('artc.attempts', 'at most two active attempts and three total attempts');

@@ -13,7 +13,7 @@ function Layered({ m, which, alt, eager }: { m: Manifest; which: 'surface' | 're
   return (
     <>
       {d.map((l, i) => (
-        <picture key={l.id}>
+        <picture key={l.id} data-l={l.id}>
           <source media={PHONE} srcSet={set(m, p[i].src)} />
           <img src={`/scenes/${m.scene}/${l.src['1']}`} srcSet={set(m, l.src)} alt={i === d.length - 1 ? alt ?? '' : ''} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />
         </picture>

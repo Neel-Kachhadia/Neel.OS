@@ -2,8 +2,7 @@
 // The limits are checked on the copy itself (every live state, not only the one on screen) and on the rendered page at both widths:
 // the case question lines hold on their sign without shrinking, and no limited line overflows its box.
 import { test, expect } from '@playwright/test';
-import { hero } from '../content/site';
-import { intro, artc } from '../content/artc';
+import { artc } from '../content/artc';
 import { inferscale } from '../content/inferscale';
 import { fleetright } from '../content/fleetright';
 import { kavachpay } from '../content/kavachpay';
@@ -19,7 +18,7 @@ const LONGEST_FEST = FESTIVALS.map(([, n]) => n).sort((a, b) => b.length - a.len
 test('every string within its limit (COPY_REVIEW.md)', () => {
   const over: string[] = [];
   const at = (id: string, s: string, max: number) => { if ([...s].length > max) over.push(`${id}: ${[...s].length} > ${max}: "${s}"`); };
-  at('hero.summary', hero.summary, 180); at('hero.tagline', intro.billing.tag, 48); at('ending.note', ending.note, 40);
+  at('ending.note', ending.note, 40);
   const rooms = { artc, inferscale, fleetright, kavachpay, bharatterminal, neurofin } as Record<string, any>;
   for (const [id, c] of Object.entries(rooms)) {
     const nf = id === 'neurofin';
@@ -61,14 +60,4 @@ test('limited lines fit their boxes at this width; case questions hold on their 
     return out;
   });
   expect(bad, bad.join('\n')).toEqual([]);
-});
-
-test('the résumé page leaves out the lines without a source (no CHECK mark shown)', async ({ page }) => {
-  const { resume } = await import('../content/resume');
-  const flagged = resume.projects.flatMap((p) => p.items.filter((i) => i.flag).map((i) => i.text));
-  await page.goto('/resume');
-  const text = await page.locator('main').innerText();
-  expect(text).not.toMatch(/CHECK/);
-  for (const t of flagged) expect(text).not.toContain(t.slice(0, 60));
-  await expect(page.locator('.resume article li').first()).toBeVisible();
 });

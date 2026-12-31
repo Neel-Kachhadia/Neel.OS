@@ -1,17 +1,7 @@
-// The Ledger (/ledger, the quick read) and the Stock Register (the film, after Case No. 6): one source for both.
-// Tools: only what the six repos prove at their pinned commits (content/evidence.json, class "stack": a README line or a
-// dependency manifest). Neel's tiers (2026-12-06): Core first, then Also used; FAISS, Weaviate, TensorFlow and MongoDB left out
-// (dependency files only). KavachPay is a team project: its tools here are Neel's layer; the team's own are listed apart.
-import evidence from './evidence.json';
+// The Stock Register: every tool the cases used, each with the line that proves it (content/evidence.json, class "stack"). KavachPay's
+// tools are the whole team's.
 import { fig, PROJECTS, type Figure } from './index';
 import { CASES } from './site';
-import { resume } from './resume';
-import { artc } from './artc';
-import { inferscale } from './inferscale';
-import { fleetright } from './fleetright';
-import { kavachpay } from './kavachpay';
-import { bharatterminal } from './bharatterminal';
-import { neurofin } from './neurofin';
 
 export type Tool = { name: string; ids: string[] };
 export type Group = { name: string; core: Tool[]; also: Tool[] };
@@ -50,23 +40,3 @@ export function proofs(tool: Tool): (Figure & { slug: string })[] {
 const fname = (f: Figure) => ('file' in f && f.file ? String(f.file).split('/').pop()! : 'README');
 export const where = (f: Figure) => `${fname(f)} line ${f.line}`;
 export const short = (f: Figure) => `${fname(f)} L${f.line}`;
-
-const ROOMS = { artc, inferscale, fleetright, kavachpay, bharatterminal, neurofin } as Record<string, { headline: string; sentence: string }>;
-/** One card per case: the room's plain line and its strongest sourced figure, labelled with its class (CONTENT_SOURCES.md). */
-const CARD: Record<string, { f: Figure; label: string; cls: string }> = {
-  artc: { f: fig('artc.soak.ok'), label: 'in the one-hour healthy soak', cls: 'Measured · one-hour soak' },
-  inferscale: { f: fig('is.ttft'), label: 'wait for the first word, slowest 1 in 100 chat requests, chat first versus in order', cls: 'Development · small sample · a trade-off: fewer finished, in order stays the default' },
-  fleetright: { f: fig('fr.planner.p95'), label: 'planner response time, slowest 1 in 20, for 1,000 workloads on 500 nodes', cls: 'Measured · the plans\' costs are simulated' },
-  kavachpay: { f: fig('kp.bounded'), label: 'a runner can never hold more than its parent agent', cls: 'Design guarantee · the README gives no load-test figure' },
-  bharatterminal: { f: fig('bt.failclosed'), label: 'when the feed is missing, the gap stays empty', cls: 'Design rule · no measured figures' },
-  neurofin: { f: fig('nf.tax'), label: 'every expense sorted into its kind', cls: 'Feature, as the README lists it' },
-};
-export const PROJECT_CARDS = CASES.map((c) => ({
-  slug: c.slug, repo: c.project.repo, caseNo: c.caseNo, headline: ROOMS[c.slug].headline, sentence: ROOMS[c.slug].sentence,
-  credits: c.project.credits, repoHref: `https://github.com/${evidence.owner}/${c.project.repo}`, ...CARD[c.slug],
-}));
-
-/** Achievements, quoted from the résumé. Add an entry here to list another (Neel chose only the Amazon line, 2026-12-06). */
-export const ACHIEVEMENTS: string[] = [resume.achievements.find((a) => a.startsWith('Amazon 10,000 AI Ideas Challenge'))!];
-export const EDUCATION = resume.education;
-export const PLACE = resume.place;

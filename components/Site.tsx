@@ -1,61 +1,21 @@
 // Site furniture: persistent nav, case files for cases not yet painted, the Stock Register and the credits. Server-rendered
 // (the end card is components/EndCard.tsx).
-import { CASES, tickets, roll } from '@/content/site';
+import { CASES, roll } from '@/content/site';
 import { NavBar } from './Nav';
-import { plain } from '@/content/index';
-import { TierControl, NavNow } from './Engine';
+import { TierControl } from './Engine';
 import { Letter } from './Letter';
-import { Source } from './Segs';
 import { TOOLKIT, TEAM, proofs, short, type Tool } from '@/content/ledger';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
-/** The film's navbar: the case on screen beside Cases, and Effects. */
+/** The film's menu: the shared one, with the Effects setting. */
 export function Nav() {
-  // with JS off there are no effects to choose: the reserved Effects control takes no space
-  return <><NavBar now={<NavNow names={NAV_NOW} />} tier={[<TierControl key="w" />, <TierControl key="m" />]} /><noscript><style>{'.nav-tier, .more-tier { display: none; }'}</style></noscript></>;
-}
-
-/** The poster's two tickets: ride the tram through the cases, or open the ledger for the quick read. */
-export function HeroTickets() {
-  return (
-    <p className="tickets">
-      {[tickets.ride, tickets.ledger].map((k, i) => (
-        <a key={k.href} className={`ticket ${i ? 'ticket-ledger' : 'ticket-ride'}`} href={k.href}><b>{k.big}</b>{' '}<span>{k.small}</span></a>
-      ))}
-    </p>
-  );
-}
-
-/** A case not yet painted: its title card, question, one sentence, credits for a team project, and its closing line with its source. */
-export function CaseFile({ slug }: { slug: string }) {
-  const c = CASES.find((x) => x.slug === slug)!, p = c.project;
-  return (
-    <section id={slug} className="case-file" aria-labelledby={`${slug}-h`}>
-      <div className="case-card" data-share={slug}>
-        <span className="tc-no">{c.caseNo}</span>
-        <h2 id={`${slug}-h`} className="case-card-q">{c.question.map((q) => <Letter key={q} text={q} tone="card" />)}</h2>
-      </div>
-      <div className="case-body">
-        <div>
-          <p className="case-repo">{p.repo}{c.role && <span className="case-role">{c.role}</span>}</p>
-          <p className="lede">{c.sentence}</p>
-          {p.credits.length > 0 && (
-            <dl className="credits">{p.credits.map((k) => <div key={k.name}><dt>{k.name}</dt><dd>{k.part}</dd></div>)}</dl>
-          )}
-        </div>
-        {c.closed && (
-          <div className="case-closed"><b>Case closed</b> <q data-fig={c.closed.f.id}>{plain(c.closed.f.quote)}</q>{c.closed.say && <p className="say">{c.closed.say}</p>}<i>{c.closed.cls}</i> <Source f={c.closed.f} /></div>
-        )}
-      </div>
-    </section>
-  );
+  // with JS off there are no effects to choose
+  return <><NavBar tier={[<TierControl key="c" />, <TierControl key="m" />]} /><noscript><style>{'.topnav .setting { display: none; }'}</style></noscript></>;
 }
 
 /** The Stock Register: after Case No. 6, the clerk's handwritten page of every tool the cases used, each with its case and the line
  * that proves it (a README line or a dependency manifest at the pinned commit). Core first, then Also used, then the KavachPay team's. */
-// the Cases label names the place reached: a case, then the Stock Register after Case No. 6 (it stays lit through the credits)
-const NAV_NOW = { ...Object.fromEntries(CASES.map((c) => [c.slug, c.project.repo])), register: 'Stock Register' };
 
 export function StockRegister() {
   const pairs = (tool: Tool) => proofs(tool).map((p) => (

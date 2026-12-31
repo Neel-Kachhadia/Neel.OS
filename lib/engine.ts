@@ -184,6 +184,9 @@ class Engine {
     this.apply(); this.listeners.forEach((cb) => cb(t)); this.flushGpu();
   }
 
+  /** Back to the automatic choice, from what the device's hints say. */
+  auto() { this.setTier(fromHints(hints()), false); }
+
   apply() { this.rm = this.osRm && !this.manual; document.documentElement.classList.toggle('rm', this.rm); this.flushGpu(); }
   gpu() { return this.tier !== 'lite' && !this.rm && !!this.gl; }
 
@@ -211,7 +214,7 @@ class Engine {
   async load(s: Stage) {
     if (s.loaded || s.loading) return; s.loading = true; const gen = s.gen, live = () => gen === s.gen;
     if (!s.manifest) { try { s.manifest = await manifest(s.scene); } catch (e) { console.error('[engine]', e); s.loading = false; return; } if (!live()) return; }
-    const r = s.el.getBoundingClientRect(); s.v = r.width < r.height ? 'phone' : 'desktop'; s.vr = s.manifest.variants[s.v];
+    s.v = this.phone?.matches ? 'phone' : 'desktop'; s.vr = s.manifest.variants[s.v];
     const scale = s.v === 'phone' || this.tier === 'high' ? '2' : '1', url = (src: Src) => `/scenes/${s.scene}/${src[scale] ?? Object.values(src)[0]}`;
     const vr = s.vr, [W, H] = vr.size, gpu = this.gpu();
     if (vr.figures && !vr.anchors.figures) vr.anchors.figures = Object.fromEntries(Object.entries(vr.figures).map(([k, f]) => [k, { ...f, src: `/scenes/${s.scene}/${f.src}` }]));
@@ -306,7 +309,7 @@ class Engine {
       g.w = Math.max(g.w, a.offsetWidth + a.offsetHeight * T); g.h = Math.max(g.h, a.offsetHeight + a.offsetWidth * T); g.els.push(a); groups.set(id, g);
     }
     const G = [...groups.values()]; if (!G.length) return;
-    const nav = document.querySelector('.topnav')?.getBoundingClientRect(), navH = nav ? nav.height : 0;
+    const nav = navBox(), navH = nav ? nav.height : 0;
     // the part of the stage that is seen: all of it on a desktop (the nav over its top right), the band on a phone (the nav over its top)
     let top = 0, bottom = r.height, nx0 = nav ? nav.left - r.left : 0, nx1 = nav ? nav.right - r.left : 0;
     if (this.phone?.matches && s.panel && s.vr.objects.length) {
@@ -450,6 +453,16 @@ class Engine {
     const s = this.stages.find((x) => x.scene === scene); if (!s || !s.loaded) return;
     const [X, Y] = s.map.p(at), c = s.cam; c.shotAt = [X / s.rect.width || 0.5, Y / s.rect.height || 0.5]; c.shotZ = zoom; Object.assign(c.shot, { target: 1, k: 9, c: 2 * Math.sqrt(9) });
   }
+  /** Where a painted thing is on the screen now (client px): a painter's live point (stage px), else the manifest's anchor or object
+   *  of that name, through the camera. The lines from the boards end here (lib/ui.ts). Null while its scene isn't laid out or seen. */
+  aims = new Map<string, [number, number]>();
+  aim(scene: string, name: string): [number, number] | null {
+    const s = this.stages.find((x) => x.scene === scene); if (!s?.loaded) return null;
+    const o = s.vr.objects.find((x) => x.id === name)?.box, a = s.vr.anchors[`aim.${name}`] ?? s.vr.anchors[name] ?? (o && [o[0] + o[2] / 2, o[1] + o[3] / 2]);
+    const p = this.aims.get(`${scene}:${name}`) ?? (Array.isArray(a) && typeof a[0] === 'number' ? s.map.p(a as number[]) : null); if (!p) return null;
+    const r = s.el.getBoundingClientRect(), [fx, fy, iz] = s.cam.c.front, x = r.left + r.width * 0.5 + (p[0] - fx * r.width) / iz, y = r.top + r.height * 0.5 + (p[1] - fy * r.height) / iz;
+    return y < r.top || y > Math.min(r.bottom, innerHeight) || r.bottom < 0 || x < r.left || x > r.right ? null : [x, y];
+  }
   release(scene: string) { const s = this.stages.find((x) => x.scene === scene); if (s) Object.assign(s.cam.shot, { target: 0, k: 5, c: 2 * Math.sqrt(5) }); }
 
   /**
@@ -551,7 +564,8 @@ class Engine {
 /** Map an element (its own box) onto a screen quad with a homography, so it sits on a painted face in perspective. */
 /** The navbar's box as it stands when shown (it may be slid up out of view while scrolling down; it comes back on scroll up or focus). */
 const SAFE_GAP = 8;
-function navBox() { const n = document.querySelector<HTMLElement>('.topnav'); if (!n) return null; const b = n.getBoundingClientRect(); return { left: b.left, right: b.right, height: n.offsetHeight }; }
+// on a phone the menu is along the bottom: nothing at the top to keep clear of
+function navBox() { const n = document.querySelector<HTMLElement>('.topnav'); if (!n) return null; const b = n.getBoundingClientRect(); return b.top > innerHeight / 2 ? null : { left: b.left, right: b.right, height: b.bottom }; }
 
 function quad(el: HTMLElement, q: [number, number][]) {
   el.hidden = false; // measure visible

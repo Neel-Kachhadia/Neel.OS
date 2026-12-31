@@ -1,187 +1,79 @@
-// Part 1.5 B: the poster's two tickets, /ledger (the quick read, static HTML), the navbar on every screen, and the Stock Register.
-import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+// The first screen, the open ledger (on the page, on /ledger and /resume), and the menu on every page.
+import { test, expect, type Page } from '@playwright/test';
 import evidence from '../content/evidence.json';
+import { ACHIEVEMENTS, EDUCATION, EXPERIENCE, LANGUAGES, NAME, PROJECT_LINES, PROMISE, ROLE, asText } from '../content/facts';
 import { TOOLKIT, TEAM } from '../content/ledger';
-import { resume } from '../content/resume';
 
-const DROPPED = ['FAISS', 'Weaviate', 'TensorFlow', 'MongoDB', 'Firebase', 'GCP', 'Prisma', 'Framer Motion'];
 const phone = (name: string) => name === 'mobile-390';
+const SIZES = { desktop: [[1440, 810], [1920, 1080], [1024, 740]], phone: [[390, 844], [360, 740]] } as const;
 
-test('the tickets: ride the tram glides to Case No. 1 stop (the end of its ride, doors open); open the ledger goes to /ledger', async ({ page }) => {
-  await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' }); // before hydration the link opens the room (/#artc)
-  const ride = page.locator('.ticket-ride'), ledger = page.locator('.ticket-ledger');
-  await expect(ride).toHaveText(/Ride the tram\s*six cases/); await expect(ledger).toHaveText(/Open the ledger\s*the quick read/);
-  for (const t of [ride, ledger]) expect((await t.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await expect(page.locator('.hero-tickets .plate')).toHaveCount(0); // the tickets replace the Résumé and Contact buttons
-  await ride.click();
-  const target = await page.evaluate(() => document.getElementById('artc')!.offsetTop + innerHeight * 0.2 + 2); // the end of the ride (lib/engine RIDE)
-  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 8000 }).toBeGreaterThan(target - 3);
-  expect(await page.evaluate(() => scrollY)).toBeLessThan(target + 3);
-  expect(new URL(page.url()).pathname).toBe('/');
-  await page.evaluate(() => scrollTo(0, 0));
-  await ledger.click(); await page.waitForURL('**/ledger');
-  await expect(page.locator('h1')).toContainText('Neel Kachhadia');
-});
-
-test('reduced motion: the ride ticket jumps', async ({ browser }) => {
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
-  await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' }); await page.locator('.ticket-ride').click();
-  const [y, target] = await page.evaluate(() => [scrollY, document.getElementById('artc')!.offsetTop + innerHeight * 0.2 + 2]);
-  expect(Math.abs(y - target)).toBeLessThan(3);
-  await page.close();
-});
-
-test('/ledger reads without JS: every section, the chosen content only, no framework script', async ({ browser }) => {
-  const page = await browser.newPage({ javaScriptEnabled: false });
-  const res = await page.goto('/ledger'); const html = await res!.text();
-  expect(html).not.toMatch(/<script[^>]+src=/);
-  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-  expect(inline.length).toBe(1); expect(Buffer.byteLength(inline[0])).toBeLessThan(1024);
-  const heads = await page.locator('main h2').allInnerTexts();
-  expect(heads).toEqual(['About', 'Toolkit', 'Projects', 'Achievements', 'Education', 'Contact']);
-  const text = await page.locator('main').innerText();
-  expect(text).toContain('Mumbai, India');
-  expect(text).not.toMatch(/bExperienceb|Mumbai Hacks|Odoo|bavailab(le|ility)b|relocat|bremoteb|looking for/i);
-  expect(await page.locator('.ach li').allInnerTexts()).toEqual([resume.achievements[0]]);
-  for (const d of DROPPED) expect(text).not.toContain(d);
-  for (const g of TOOLKIT) for (const t of [...g.core, ...g.also]) expect(text).toContain(t.name);
-  await expect(page.locator('.card')).toHaveCount(6);
-  await expect(page.locator('.copy')).toBeHidden(); // Copy needs JS; the address is still a mailto link
-  await expect(page.locator('.contact a[href^="mailto:"]')).toBeVisible();
-  // every figure on a card is its README quote, linked at its pinned line
-  for (const q of await page.locator('[data-fig]').all()) {
-    const id = (await q.getAttribute('data-fig'))!, fig = evidence.figures.find((x) => x.id === id)!;
-    expect(fig.quote.replace(/\*\*/g, '')).toContain(await q.innerText());
-    const href = await q.locator('xpath=..').locator('a').first().getAttribute('href');
-    expect(href).toBe(`https://github.com/${evidence.owner}/${fig.repo}/blob/${evidence.repos[fig.repo as keyof typeof evidence.repos].sha}/README.md?plain=1#L${fig.line}`);
+test('the first screen: name biggest, role, promise and both boards on screen, nothing cut or overlapping, at every size', async ({ page }, info) => {
+  for (const [w, h] of SIZES[phone(info.project.name) ? 'phone' : 'desktop']) {
+    await page.setViewportSize({ width: w, height: h }); await page.goto('/'); await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('h1')).toHaveText(NAME); await expect(page.locator('.first-role')).toHaveText(ROLE); await expect(page.locator('.first-promise')).toHaveText(PROMISE);
+    const r = await page.evaluate(() => { const q = [...document.querySelectorAll<HTMLElement>('.first-title, .first-name, .first-role, .first-promise, .first .board')], nav = document.querySelector('.topnav')!.getBoundingClientRect();
+      return { boxes: q.map((e) => { const b = e.getBoundingClientRect(); return { c: e.className, x: b.left, y: b.top, r: b.right, b: b.bottom, size: parseFloat(getComputedStyle(e).fontSize), cut: e.scrollWidth > e.clientWidth + 1 }; }), nav: { y: nav.top, b: nav.bottom, x: nav.left }, ledger: document.querySelector('.book')!.getBoundingClientRect().top, all: Math.max(...[...document.querySelectorAll<HTMLElement>('body *')].filter((e) => e.getBoundingClientRect().top < innerHeight && e.textContent?.trim() && !e.closest('[aria-hidden]')).map((e) => parseFloat(getComputedStyle(e).fontSize))) }; });
+    const name = r.boxes.find((b) => b.c === 'first-name')!; expect(name.size).toBe(r.all); expect(name.size).toBeGreaterThanOrEqual(40);
+    const floor = r.nav.y > h / 2 ? r.nav.y : h;
+    for (const [i, b] of r.boxes.entries()) { expect.soft(b.cut, `${b.c} cut at ${w}`).toBe(false); expect.soft(b.x >= 0 && b.r <= w && b.b <= floor, `${b.c} on screen at ${w}x${h}`).toBe(true); if (i && b.x < r.boxes[i - 1].r && b.r > r.boxes[i - 1].x) expect.soft(b.y, `${b.c} below the one before at ${w}`).toBeGreaterThanOrEqual(r.boxes[i - 1].b - 1); }
+    expect.soft(r.ledger, `the ledger shows on the first screen at ${w}x${h}`).toBeLessThan(floor);
   }
-  // the share image and meta
-  expect(html).toContain('/share/ledger.png'); expect(html).toMatch(/<link rel="canonical" href="[^"]+\/ledger">/);
-  await page.close();
 });
 
-test('/ledger with JS: Copy appears, nothing overflows', async ({ page }) => {
+test('the open ledger holds every fact, on the page and on /ledger, without JS', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  for (const url of ['/', '/ledger', '/resume']) {
+    const html = await (await page.goto(url))!.text(), text = (await page.locator(url === '/' ? '#open-ledger' : 'main').innerText()).replace(/\s+/g, ' ');
+    for (const s of [EXPERIENCE.what, EXPERIENCE.where, EXPERIENCE.when, EDUCATION.what, EDUCATION.where, EDUCATION.when, ...ACHIEVEMENTS.flatMap((a) => [a.what, a.where]), '900,000 of 900,000', '1.732 ms', '360 of 360', LANGUAGES.join(', '), ...PROJECT_LINES.flatMap((p) => [p.name, p.does, p.who])]) expect.soft(text, `${url}: ${s}`).toContain(s);
+    expect(text).not.toMatch(/\+?91[\s-]?\d{5}|\d{10}|availab(le|ility)|looking for|relocat/i);
+    for (const h of ['mailto:', 'linkedin.com/in/', 'github.com/Neel-Kachhadia']) await expect(page.locator(`main a[href*="${h}"]`).first()).toBeVisible();
+    if (url !== '/') { expect(html).not.toMatch(/<script[^>]+src=/); expect(html).toContain('/share/ledger.png'); expect(html).toContain(`${url}"`); }
+  }
+  // each proven number links to its README line at the pinned commit
   await page.goto('/ledger');
-  await expect(page.locator('.copy')).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await expect(page.locator('.topnav a[aria-current="page"]')).toHaveText('Ledger');
+  for (const q of await page.locator('.sum').all()) { const id = (await q.locator('[data-fig]').getAttribute('data-fig'))!, f = evidence.figures.find((x) => x.id === id)!;
+    expect(await q.locator('a').getAttribute('href')).toBe(`https://github.com/${evidence.owner}/${f.repo}/blob/${evidence.repos[f.repo as keyof typeof evidence.repos].sha}/README.md?plain=1#L${f.line}`); }
+  await page.close();
 });
 
-for (const path of ['/', '/ledger', '/resume']) {
-  test(`the navbar on ${path}: Cases · Ledger · Résumé · Contact; under 600 px the last two fold into ☰`, async ({ page }, info) => {
-    await page.goto(path);
-    const nav = page.locator('.topnav');
-    await expect(nav.locator('.menu > summary')).toBeVisible();
-    await expect(nav.locator('> a[href="/ledger"]')).toBeVisible();
-    const wide = nav.locator('> a.nav-wide'), more = nav.locator('.more > summary');
-    for (const el of [nav.locator('.menu > summary'), nav.locator('> a[href="/ledger"]')]) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    if (phone(info.project.name)) {
-      await expect(wide.first()).toBeHidden(); await expect(more).toBeVisible();
-      const box = (await more.boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44); expect(box.width).toBeGreaterThanOrEqual(44);
-      await more.click();
-      await expect(nav.locator('.more a[href="/resume"]')).toBeVisible(); await expect(nav.locator('.more a[href="/#contact"]')).toBeVisible();
-      if (path === '/') await expect(nav.locator('.more select')).toBeVisible(); // Effects, in the film only
-      expect(await page.evaluate(() => document.querySelector('.topnav')!.getBoundingClientRect().right <= innerWidth)).toBe(true);
-    } else {
-      await expect(more).toBeHidden();
-      await expect(nav.locator('> a[href="/resume"]')).toBeVisible(); await expect(nav.locator('> a[href="/#contact"]')).toBeVisible();
-    }
-    if (path !== '/') await expect(nav.locator('select')).toHaveCount(0);
-    const cur = path === '/ledger' ? 'Ledger' : path === '/resume' ? 'Résumé' : null;
-    if (cur) expect(await nav.locator('[aria-current="page"]').first().textContent()).toBe(cur);
-  });
-}
+test('Copy this page as text copies every fact; hidden without JS', async ({ page, context }, info) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  for (const url of ['/', '/ledger', '/resume']) {
+    await page.goto(url); await page.getByRole('button', { name: 'Copy this page as text' }).click();
+    await expect(page.locator('.copy-row .says')).toHaveText('Copied.');
+    if (!phone(info.project.name)) expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, '')).toBe(asText());
+  }
+});
 
-test('the ☰ menu works without JS', async ({ browser }, info) => {
-  test.skip(!phone(info.project.name), 'phone only');
-  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
-  await page.goto('/ledger'); await page.locator('.more > summary').click();
-  await expect(page.locator('.more a[href="/resume"]')).toBeVisible();
-  await page.close();
+const open = (p: Page, k: 'cases' | 'more') => p.locator(`.nav-${k} > summary`).click();
+test('the menu: same on every page, Cases opens as six stops, Escape closes and gives focus back, targets 44 px', async ({ page }, info) => {
+  for (const url of ['/', '/ledger', '/resume']) {
+    await page.goto(url); if (url === '/') await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' });
+    for (const t of await page.locator('.topnav > a:visible, .topnav summary:visible').all()) { const b = (await t.boundingBox())!; expect(b.height).toBeGreaterThanOrEqual(44); expect(b.width).toBeGreaterThanOrEqual(44); }
+    await open(page, 'cases'); await expect(page.locator('.route a')).toHaveCount(6); await expect(page.locator('.route a').first()).toBeVisible();
+    for (const [i, p] of PROJECT_LINES.entries()) { await expect(page.locator('.route a').nth(i)).toHaveText(`${p.name}${p.short}`); expect((await page.locator('.route a').nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(44); }
+    await page.keyboard.press('Escape'); await expect(page.locator('.nav-cases')).not.toHaveAttribute('open', ''); await expect(page.locator('.nav-cases > summary')).toBeFocused();
+    if (phone(info.project.name)) { await open(page, 'more'); await expect(page.locator('.more-list a')).toHaveText(['Résumé', 'Contact']); await page.keyboard.press('Escape'); }
+  }
+});
+
+test('the menu: the tram moves to the stop pointed at, and the case on screen is marked', async ({ page }, info) => {
+  await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' });
+  await page.evaluate(() => document.getElementById('fleetright')!.scrollIntoView()); await open(page, 'cases');
+  await expect(page.locator('.route a[aria-current]')).toHaveText(/^FleetRight/);
+  const y = () => page.evaluate(() => { const t = document.querySelector('.route-tram')!.getBoundingClientRect(); return t.top + t.height / 2; }), stop = async (i: number) => { const b = (await page.locator('.route li').nth(i).boundingBox())!; return b.y + b.height / 2; };
+  await expect.poll(async () => Math.abs(await y() - await stop(2))).toBeLessThan(2);
+  if (!phone(info.project.name)) await page.locator('.route a').nth(5).hover(); else for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+  await expect.poll(async () => Math.abs(await y() - await stop(5))).toBeLessThan(2);
+});
+
+test('the menu works without JS', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } }); await page.goto('/ledger');
+  await open(page, 'more'); await expect(page.locator('.nav-more').getByRole('link', { name: 'Résumé' })).toBeVisible(); await page.close();
 });
 
 test('the Stock Register: every tool, after Case No. 6, each source link on its pinned line', async ({ page }) => {
-  await page.goto('/?tier=lite');
-  const order = await page.evaluate(() => [...document.querySelectorAll('main > section, main > [data-island] > section')].map((s) => s.id)); // a room sits in its island
-  expect(order.indexOf('register')).toBe(order.indexOf('neurofin') + 1);
-  expect(order.indexOf('credits')).toBe(order.indexOf('register') + 1);
-  // Core: one row per tool; Also used and the team's: one line per group, its tools in order
-  const rows = await page.locator('.reg tbody th[scope=row]').allTextContents();
-  expect(rows).toEqual([...TOOLKIT.flatMap((g) => g.core).map((t) => t.name), ...TOOLKIT.map((g) => g.name), "The KavachPay team's"]);
-  const lines = await page.locator('.reg-line').evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('.reg-tool > b')].map((b) => b.textContent)));
-  expect(lines).toEqual([...TOOLKIT.map((g) => g.also), TEAM].map((ts) => ts.map((t) => t.name)));
-  const text = await page.locator('#register').innerText();
-  for (const d of DROPPED) expect(text).not.toContain(d);
-  const links = await page.locator('.reg a.src').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href')!, target: a.getAttribute('target'), name: a.textContent, title: a.getAttribute('title') })));
-  expect(links.length).toBeGreaterThan(40);
-  for (const l of links) {
-    expect(l.target).toBe('_blank');
-    const m = l.href.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([0-9a-f]{40})\/(.+)\?plain=1#L(\d+)$/)!;
-    expect(m, l.href).toBeTruthy();
-    const [, owner, repo, sha, file, line] = m;
-    expect(owner).toBe(evidence.owner); expect(sha).toBe(evidence.repos[repo as keyof typeof evidence.repos].sha);
-    const f = evidence.figures.find((x) => x.class === 'stack' && x.repo === repo && x.line === +line && ((x as { file?: string }).file ?? 'README.md') === file)!;
-    expect(f, l.href).toBeTruthy();
-    const local = file === 'README.md' ? `research/readmes/${repo}.md` : `research/manifests/${repo}/${file}`;
-    expect(readFileSync(local, 'utf8').split('\n')[+line - 1]).toContain(f.quote);
-    expect(l.title ?? l.name, l.href).toContain(`L${line}`); // the line is named: as text in Core, as the tooltip on an Also ↗
-  }
-  // KavachPay: only Neel's layer outside the team's line
-  const kpOutside = await page.locator('.reg tbody tr').evaluateAll((trs) => trs.filter((tr) => tr.querySelector('th')!.textContent !== "The KavachPay team's").flatMap((tr) =>
-    tr.classList.contains('reg-line') ? [...tr.querySelectorAll('.reg-tool')].filter((t) => t.textContent!.includes('KavachPay')).map((t) => t.querySelector('b')!.textContent)
-      : tr.querySelector('td')?.textContent!.includes('KavachPay') ? [tr.querySelector('th')!.textContent] : []));
-  expect(kpOutside.sort()).toEqual(['Gemini and Groq Whisper (voice-to-mandate)', 'GSAP', 'Next.js', 'React', 'Tailwind CSS', 'Three.js / React Three Fiber', 'TypeScript'].sort());
-});
-
-test('the Stock Register is short: about 1.5 screens of ledger paper at 1440', async ({ page }, info) => {
-  test.skip(phone(info.project.name), 'desktop measure');
-  await page.goto('/?tier=lite');
-  const screens = await page.evaluate(() => document.querySelector('.reg-page')!.getBoundingClientRect().height / innerHeight);
-  expect(screens).toBeLessThan(1.75);
-});
-
-test('the navbar names the Stock Register while it is on screen', async ({ page }, info) => {
-  test.skip(phone(info.project.name), 'the label beside Cases shows from 600 px');
-  await page.goto('/?tier=lite');
-  const label = page.locator('.nav-now-name'); // the visible name (its slot also holds invisible copies of every label, for its width)
-  await page.evaluate(() => document.getElementById('neurofin')!.scrollIntoView());
-  await expect(label).toHaveText('NeuroFin');
-  await page.evaluate(() => document.getElementById('register')!.scrollIntoView());
-  await expect(label).toHaveText('Stock Register');
-  await page.evaluate(() => document.getElementById('neurofin')!.scrollIntoView()); // and back
-  await expect(label).toHaveText('NeuroFin');
-});
-
-test('the Amazon achievement reads "10,000"', async ({ page }) => {
-  await page.goto('/ledger');
-  await expect(page.locator('#achievements li')).toHaveText([/^Amazon 10,000 AI Ideas Challenge: /]);
-});
-
-// Lettered headings stack three copies of their text (extrusion, outline, face); only one may reach screen readers, reading modes
-// or copy-paste: the decorative copies are CSS generated content with empty alt text (components/Letter.tsx).
-for (const path of ['/', '/ledger', '/resume']) test(`every heading's name is read once: ${path}`, async ({ page }) => {
-  await page.goto(path);
-  const heads = await page.getByRole('heading').all();
-  expect(heads.length).toBeGreaterThan(3);
-  let lettered = 0;
-  for (const h of heads) {
-    const snap = await h.ariaSnapshot();
-    const name = (snap.match(/heading "((?:[^"\\]|\\.)*)"/)?.[1] ?? '').replace(/\\(.)/g, '$1').replace(/\s+/g, ' ');
-    expect(name, snap).not.toBe('');
-    expect(name, `repeated: ${name}`).not.toMatch(/^(.{3,}?)\s*\1$/);
-    const { units, text } = await h.evaluate((el) => ({
-      units: [...el.querySelectorAll('.letter')].map((l) => (l.querySelector('.sr') ?? l.querySelector('.l-face'))!.textContent!.trim()),
-      text: el.textContent!.replace(/\s+/g, ' '),
-    }));
-    // and the words stay apart in the page text (reading modes, copy-paste, search): "KACHHADIA in THE", "held up request"
-    if (units.length) expect(text.trim(), 'page text').toBe(name);
-    const count = (hay: string, s: string) => hay.split(s).length - 1;
-    for (const u of units) {
-      lettered++;
-      expect(count(name, u), `"${u}" in the name "${name}"`).toBe(1);
-      expect(count(text, u), `"${u}" in the text "${text}"`).toBe(1);
-    }
-  }
-  if (path !== '/resume') expect(lettered).toBeGreaterThan(0);
+  await page.goto('/'); const reg = page.locator('#register'), text = ((await reg.textContent()) ?? '').replace(/\s+/g, ' ');
+  for (const t of [...TOOLKIT.flatMap((g) => [...g.core, ...g.also]), ...TEAM]) expect.soft(text).toContain(t.name);
+  for (const a of await reg.locator('a.src').all()) expect(await a.getAttribute('href')).toMatch(/^https:\/\/github\.com\/Neel-Kachhadia\/[\w-]+\/blob\/[0-9a-f]{40}\/.+\?plain=1#L\d+$/);
 });

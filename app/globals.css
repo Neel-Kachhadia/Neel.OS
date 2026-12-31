@@ -1,35 +1,13 @@
 /* The Dalal Street Ledger. Palette and contrast: PALETTE.md. Type: TYPE.md. */
-/* fonts (OFL, public/fonts): fixed paths shared with /ledger (lib/ledgerPage.ts). Rozha: Latin file + Devanagari file by unicode-range.
-   Fallback metrics are next/font's for Arial, so the swap doesn't shift layout. */
-@font-face { font-family: Rozha; src: url(/fonts/rozha-latin.woff2) format('woff2'); font-display: swap; }
+/* The film's own sheet; the shared one (fonts, palette, text levels, boards, menu, ledger) is app/ui.css, loaded first. */
 @font-face { font-family: Rozha; src: url(/fonts/rozha-deva.woff2) format('woff2'); font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D, U+25CC, U+A8E0-A8FF; }
-@font-face { font-family: Mukta; src: url(/fonts/mukta-regular-latin.woff2) format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: Mukta; src: url(/fonts/mukta-semibold-latin.woff2) format('woff2'); font-weight: 600; font-display: swap; }
-@font-face { font-family: 'Rozha Fallback'; src: local(Arial); ascent-override: 93.39%; descent-override: 39.49%; line-gap-override: 0%; size-adjust: 106.86%; }
-@font-face { font-family: 'Mukta Fallback'; src: local(Arial); ascent-override: 119.61%; descent-override: 56.31%; line-gap-override: 0%; size-adjust: 94.47%; }
-:root {
-  --celadon: #C3D1BC; --paper: #D5DFCE; --ink: #13231C; --oxblood: #7B1F24; --ticker: #175C39; --brass: #A9853F; --teal: #1F4B55; --rise: #6FC58C;
-  --xray: #0B1521; --line: #D6F1F4; --mid: #7FB3C2; --uv: #C8EE3F;
-  --f-display: Rozha, 'Rozha Fallback'; --f-body: Mukta, 'Mukta Fallback'; --display: var(--f-display), serif; --body: var(--f-body), sans-serif;
-  /* springs sampled from lib/spring.ts (scratch script springcss.mjs, kept in this comment's numbers): ink = k 170, critical, .67 s;
-     stamp = k 400, damping .62, .55 s, 8% overshoot. No linear or bezier easing on the page. */
-  --ink-in: linear(0, 0.058, 0.175, 0.303, 0.433, 0.548, 0.646, 0.726, 0.788, 0.839, 0.878, 0.908, 0.932, 0.949, 0.962, 0.972, 0.979, 0.985, 0.989, 0.992, 0.994, 0.996, 0.997, 0.998, 1);
-  --stamp: linear(0, 0.078, 0.231, 0.424, 0.605, 0.769, 0.893, 0.985, 1.041, 1.072, 1.081, 1.077, 1.066, 1.051, 1.036, 1.022, 1.011, 1.003, 0.998, 0.995, 0.993, 0.994, 0.994, 0.996, 0.997, 0.998, 0.999, 1);
-}
-* { box-sizing: border-box; margin: 0; }
-html { background: var(--celadon); color: var(--ink); font: 400 17px/1.5 var(--body); -webkit-text-size-adjust: 100%; }
-body { overflow-x: clip; }
-a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
-:focus-visible { outline: 3px solid var(--uv); outline-offset: 3px; box-shadow: 0 0 0 6px var(--ink); }
-.sr, .cast-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:root { --xray: #0B1521; --line: #D6F1F4; --mid: #7FB3C2; --uv: #C8EE3F; }
+.cast-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* WebGL draws behind the page; everything readable is DOM above it */
 canvas.gl { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; display: none; }
 html[data-tier=high]:not(.rm) canvas.gl, html[data-tier=mid]:not(.rm) canvas.gl { display: block; }
-main, .foot { position: relative; z-index: 1; }
-.lamp-ring { position: fixed; left: -14px; top: -14px; width: 28px; height: 28px; border: 1.5px solid var(--brass); border-radius: 50%; pointer-events: none; z-index: 5; }
-.lamp-ring::after { content: ''; position: absolute; left: 11px; top: 11px; width: 4px; height: 4px; border-radius: 50%; background: var(--brass); }
-@media (pointer: coarse) { .lamp-ring { display: none; } }
+main { position: relative; z-index: 1; }
 
 /* ---------- lettering ---------- */
 .letter { display: inline-grid; font-family: var(--display); font-weight: 400; line-height: .95; --face: var(--paper); --face2: var(--celadon); --ext: var(--oxblood); --shadow: var(--ink); --stroke: .045em; --o: var(--ink); }
@@ -47,27 +25,6 @@ main, .foot { position: relative; z-index: 1; }
 .letter-case { --face: var(--ink); --face2: var(--ink); --ext: var(--oxblood); --shadow: var(--oxblood); --stroke: .01em; }
 .letter-case .l-ext { text-shadow: .015em .015em 0 var(--ext), .03em .03em 0 var(--ext), .045em .045em 0 var(--ext), .06em .06em 0 var(--ext); }
 .letter-card { --face: var(--paper); --face2: #C9B78A; --ext: var(--oxblood); --shadow: #000; }
-/* the poster title, painted letter by letter like a sign painter (Letter paint): outline, a brush-edged sweep of the face, then the drop
-   shadow slides into place. Only with JS on; reduced motion turns every animation off, so the finished poster shows at once. */
-.painted .pt { display: inline-block; }
-.painted .l-face .pt { background: linear-gradient(var(--face) 58%, var(--face2) 0); -webkit-background-clip: text; background-clip: text; }
-.painted .l-face { background: none; }
-.js .painted .l-out .pt { animation: pt-out .16s var(--d) linear both; }
-.js .painted .l-face .pt { animation: pt-face .22s calc(var(--d) + .08s) var(--ink-in) both; }
-.js .painted .l-ext .pt { animation: pt-ext .18s calc(var(--d) + .2s) var(--ink-in) both; }
-@keyframes pt-out { from { clip-path: inset(-20% 100% -20% -20%); } to { clip-path: inset(-20% -20% -20% -20%); } }
-/* the brush's leading edge is ragged; same vertex count both ends so it sweeps rather than morphs */
-@keyframes pt-face { from { clip-path: polygon(-30% -20%, -20% -20%, -25% 12%, -18% 34%, -24% 58%, -17% 82%, -22% 120%, -30% 120%); } to { clip-path: polygon(-30% -20%, 135% -20%, 130% 12%, 137% 34%, 131% 58%, 138% 82%, 133% 120%, -30% 120%); } }
-@keyframes pt-ext { from { opacity: 0; transform: translate(-.09em, -.09em); } to { opacity: 1; transform: none; } }
-.js .intro-title .t-in { animation: ink .3s .75s var(--ink-in) both; }
-@keyframes ink { from { clip-path: inset(-20% 100% -20% -5%); animation-timing-function: var(--ink-in); } to { clip-path: inset(-20% -12% -20% -5%); } }
-/* billing block: printed line by line, like letterpress (each line lands at once with the plate's small give, no fade) */
-.js .billing { animation: press-line .2s 2.72s steps(1, jump-start) both; } /* the plate goes down just before its first line */
-.js .billing > p { animation: press-line .24s steps(1, jump-start) both, press-give .24s var(--stamp) both; }
-.js .billing > .by { animation-delay: 2.8s; } .js .billing > .billing-cases { animation-delay: 2.95s; } .js .billing > .with { animation-delay: 3.1s; } .js .billing > .tagline { animation-delay: 3.25s; }
-@keyframes press-line { from { visibility: hidden; } to { visibility: visible; } }
-@keyframes press-give { from { transform: translateY(1.5px) scale(.992); } to { transform: none; } }
-
 /* ---------- scenes ---------- */
 .scene { position: relative; }
 .stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
@@ -99,37 +56,17 @@ html[data-tier=lite] .lite-reveal.on, html:not([data-tier=lite]) .stage:not([dat
 .rm-pair figcaption { font: 600 15px/1.3 var(--body); color: var(--teal); margin-top: 6px; }
 @media (max-aspect-ratio: 1/1) { .rm-pair .painting { aspect-ratio: 390 / 844; } }
 
-/* intro: a painted poster; title lettered on, billing block like a one-sheet's credits */
-/* Title, tickets and the full credit block are one column from 7.5vh to 30px off the foot (70px on a tall window, --e), in that order, the block pushed to the foot,
-   so they never overlap. Both scale with the window's height, together: the title is set in --u (1vw at full size, ~25.8u tall plus
-   1.8u above the tickets), the block in --b (1px at full size: it is ~BH px tall), and the tickets (~74px + 12px, --tk) do not scale. On a
-   short window the title gives up to 10% first, then both shrink together: the block to 75% (--b .75px), the title to 60% (.6vw). */
-.intro-title { --bh: 196; --tk: 86px; --e: clamp(0px, calc(100vh - 760px), 40px); position: absolute; left: 4.5vw; top: 7.5vh; bottom: calc(30px + var(--e)); z-index: 2; display: flex; flex-direction: column; align-items: flex-start;
-  --b: clamp(.75px, calc((92.5vh - 30px - var(--e) - var(--tk) - 24.84vw) / var(--bh)), 1px);
-  --u: clamp(.6vw, calc((92.5vh - 30px - var(--e) - var(--tk) - var(--bh) * var(--b)) / 27.6), 1vw); }
-.intro-title > * { flex-shrink: 0; }
-.intro-title h1 { display: flex; flex-direction: column; align-items: flex-start; font-weight: 400; }
-.t-name { font-size: calc(3.6 * var(--u)); }
-.t-in { color: var(--paper); font: 600 calc(1.5 * var(--u))/1 var(--body); margin: calc(.7 * var(--u)) 0 var(--u) calc(.3 * var(--u)); }
-.t-big { font-size: calc(7.5 * var(--u)); margin-top: calc(.4 * var(--u)); }
-/* the two title lines set to one width, as a poster's billing is (THE DALAL larger, STREET LEDGER smaller), clear of the clock tower */
-.t-big.t-1 { font-size: calc(8.7 * var(--u)); } .t-big.t-2 { font-size: calc(6.05 * var(--u)); }
-.t-deva { font-size: calc(3.2 * var(--u)); margin-top: calc(1.4 * var(--u)); }
-/* a one-sheet's credit block, on its own ink, at the column's foot (1vw left of the title, as the poster sets it), set in --b */
-.billing { --b: 1px; position: relative; color: var(--paper); text-align: center; background: var(--ink); padding: calc(14 * var(--b)) calc(18 * var(--b)) calc(16 * var(--b)); }
-.billing-col { --b: inherit; margin: auto 0 0 -1vw; width: 52vw; }
-.billing .by { font: 400 calc(15 * var(--b))/1.2 var(--body); }
-.billing .by b { display: block; font: 600 calc(30 * var(--b))/1.05 var(--body); margin: calc(4 * var(--b)) 0 calc(10 * var(--b)); }
-.billing .billing-cases { font: 600 calc(19 * var(--b))/1.3 var(--body); color: #D9C9A0; }
-.billing .billing-cases i { font-style: normal; color: var(--paper); }
-.billing .with { font: 400 calc(15 * var(--b))/1.5 var(--body); margin-top: calc(8 * var(--b)); }
-.billing .tagline { display: inline-block; font: 600 calc(15 * var(--b))/1.5 var(--body); margin-top: calc(10 * var(--b)); padding-top: calc(8 * var(--b)); border-top: 1.5px solid currentColor; }
-.billing p { text-wrap: balance; }
-.billing-after { display: none; }
-.ticker { position: absolute; left: 0; top: 0; width: 360px; height: 22px; overflow: hidden; transform-origin: 0 0; background: var(--ink); color: var(--rise); font: 600 15px/22px var(--body); letter-spacing: .06em; white-space: nowrap; z-index: 1; }
-.ticker-run { display: inline-flex; animation: run 24s var(--ink-in) infinite; }
-/* the board steps on and settles, a stretch at a time (each step: move 28%, hold 72% of 3 s) */
-@keyframes run { 0% { transform: none; animation-timing-function: var(--ink-in); } 3.5%, 12.5% { transform: translateX(-6.25%); animation-timing-function: var(--ink-in); } 16%, 25% { transform: translateX(-12.5%); animation-timing-function: var(--ink-in); } 28.5%, 37.5% { transform: translateX(-18.75%); animation-timing-function: var(--ink-in); } 41%, 50% { transform: translateX(-25%); animation-timing-function: var(--ink-in); } 53.5%, 62.5% { transform: translateX(-31.25%); animation-timing-function: var(--ink-in); } 66%, 75% { transform: translateX(-37.5%); animation-timing-function: var(--ink-in); } 78.5%, 87.5% { transform: translateX(-43.75%); animation-timing-function: var(--ink-in); } 91%, 100% { transform: translateX(-50%); animation-timing-function: var(--ink-in); } }
+/* the first screen: the words on the painting's calm wall, the open ledger's top edge already showing under it */
+.scene-intro > .stage { height: calc(100vh - 68px); height: calc(100svh - 68px); min-height: 560px; }
+.first { position: absolute; z-index: 3; left: 5vw; top: max(92px, 19vh); top: max(92px, 19svh); width: min(41vw, 620px); color: var(--paper); }
+.first-title { font: 400 18px/1.3 var(--display); color: #D9C48F; }
+.first-name { font: 400 var(--t1)/1.02 var(--display); margin: 10px 0 14px; white-space: nowrap; text-shadow: .012em .012em 0 var(--ink), .024em .024em 0 var(--ink), .036em .036em 0 var(--ink), .05em .05em 0 var(--ink); }
+.first-role { font: 600 24px/1.3 var(--body); } .first-promise { font: 400 20px/1.5 var(--body); margin: 10px 0 14px; }
+.first-facts { font: 400 15px/1.5 var(--body); margin-bottom: 26px; padding-left: 12px; border-left: 2px solid var(--brass); } .first-facts span { display: block; }
+.first .boards { flex-direction: column; } .first .board { width: 252px; }
+/* the painted tram rolls the last yard to its stop as the page opens (the still only; the live tram is already there) */
+@media (prefers-reduced-motion: no-preference) { .scene-intro [data-l=cast] img { transform-origin: 52% 69%; animation: roll-in 1.2s .3s cubic-bezier(.2, .7, .2, 1) backwards; } }
+@keyframes roll-in { from { transform: scale(.955); } }
 
 /* ARTC: the card rises over the poster, then the iris opens on the exchange */
 .scene-room { display: grid; }
@@ -211,86 +148,11 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .v-label { font: 600 15px/1 var(--body); color: var(--rise); margin-bottom: 8px; }
 .v-line { font: 600 22px/1.3 var(--body); }
 
-/* nav: always there, top right, on its own ink plate */
-.skip { position: fixed; left: 12px; top: -60px; z-index: 30; background: var(--ink); color: var(--paper); padding: 10px 14px; font-weight: 600; }
-.skip:focus { top: 12px; }
-/* compact and light: dark ink at 74% with a slight blur, so the scene shows through (74%: paper text keeps 4.5:1 over the palest paint);
-   44 px tall for its touch targets, no taller. Every scene keeps a safe area under it (lib/engine.ts layout, anchors.signs) */
-.topnav { --rise: #B0DFC0; /* board rise lightened for the translucent bar: 4.69:1 with the bar over white (the worst case), 4.5 needed */ position: fixed; top: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 2px; background: rgb(19 35 28 / .74); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--paper); padding: 0 4px 0 6px; font: 600 15px/1 var(--body); }
-.topnav > a, .menu > summary { color: var(--paper); text-decoration: none; padding: 0 8px; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
-.topnav > a:hover, .menu > summary:hover { color: var(--rise); }
-.menu { position: relative; } .menu > summary { list-style: none; } .menu > summary::-webkit-details-marker { display: none; }
-.menu > summary::after { content: ' \25BE'; }
-.menu ul { position: absolute; right: 0; top: 100%; list-style: none; padding: 6px 0; margin: 0; background: var(--ink); min-width: 11em; border-top: 2px solid var(--brass); }
-.menu li a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--paper); text-decoration: none; } .menu li a:hover { color: var(--rise); }
-/* the case on screen: its name in the nav, and marked in the list */
-.nav-now { color: var(--rise); display: inline-grid; } .nav-now > span { grid-area: 1 / 1; white-space: nowrap; } .nav-now-size { visibility: hidden; }
-.nav-now-size::before, .nav-now-name:not(:empty)::before { content: "·"; color: var(--paper); margin: 0 .35em; }
-.tier[data-ready="false"] { visibility: hidden; } /* its space kept from the first paint */
-.nav-tier .tier select { width: 8.7em; } /* the widest choice, "Auto (Reduced)": the same width whatever the tier */
-.menu li a[aria-current] { color: var(--rise); box-shadow: inset 4px 0 var(--brass); }
-.topnav > a[aria-current] { color: var(--rise); box-shadow: inset 0 -3px var(--brass); }
-.nav-tier { display: flex; }
-/* under 600 px: Cases ▾ · Ledger · ☰ (Résumé, Contact, Effects) */
-.more { display: none; position: relative; } .more > summary { list-style: none; color: var(--paper); min-height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.more > summary::-webkit-details-marker { display: none; }
-.bars { display: block; width: 18px; height: 2px; background: currentColor; box-shadow: 0 -6px currentColor, 0 6px currentColor; }
-.more[open] > summary, .more > summary:hover { color: var(--rise); }
-.more ul { position: absolute; right: 0; top: 100%; list-style: none; padding: 6px 0; margin: 0; background: var(--ink); min-width: 12em; border-top: 2px solid var(--brass); }
-.more li a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--paper); text-decoration: none; } .more li a:hover { color: var(--rise); }
-.more li a[aria-current] { color: var(--rise); box-shadow: inset 4px 0 var(--brass); }
-.more-tier { padding: 4px 14px 8px; } .more .tier { border-left: 0; margin: 0; padding: 0; color: var(--paper); }
-@media (max-width: 599px) { .nav-wide { display: none !important; } .more { display: block; } }
-.tier { display: flex; align-items: center; gap: 6px; padding-left: 8px; border-left: 1px solid var(--teal); margin-left: 4px; }
-.tier select { font: 600 15px/1 var(--body); min-height: 44px; background: var(--ink); color: var(--paper); border: 1.5px solid var(--teal); padding: 6px 4px; border-radius: 2px; }
-
-/* hero: the two tickets on their own over the painting, a soft shadow under them (a drop-shadow on the row: the tickets' punched
-   masks would cut a box-shadow) so their edges hold against any part of the scene */
-/* the tickets keep their size on any window (~74 px tall + 12 px below = --tk); the title gives way first */
-.hero-tickets { width: clamp(440px, 41vw, 600px); margin: calc(1.8 * var(--u)) 0 12px; }
-.hero-tickets .ticket { min-height: 74px; padding: 10px 16px 9px 30px; } .hero-tickets .ticket::before { left: 16px; top: 9px; bottom: 9px; }
-.hero-tickets .ticket b { font-size: 24px; } .hero-tickets .ticket span { font-size: 16px; }
-.hero-tickets .tickets { margin-top: 0; filter: drop-shadow(0 3px 8px rgb(8 14 11 / .55)) drop-shadow(0 1px 2px rgb(8 14 11 / .5)); }
-/* the tickets ink in through a mask, not a clip-path: a clipped element takes no clicks, a masked one does, so the tickets work from
-   the first moment they are on screen (a click while they are still inking in lands on its ticket) */
-.js .hero-tickets { -webkit-mask-image: linear-gradient(90deg, #000 50%, transparent 50%); mask-image: linear-gradient(90deg, #000 50%, transparent 50%); -webkit-mask-size: 230% 100%; mask-size: 230% 100%; animation: ink-mask .67s 1.6s var(--ink-in) both; }
-@keyframes ink-mask { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
-.tickets { display: flex; gap: 10px; margin-top: 12px; }
-/* the poster's two tickets: tram tickets with punched sides and a perforated stub; the ride in oxblood, the ledger on paper */
-.ticket { --n: 6px; position: relative; flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; min-height: 52px; padding: 8px 12px 7px 22px; background: var(--paper); color: var(--ink); text-decoration: none; transition: transform .3s var(--stamp);
-  mask: radial-gradient(circle at 0 50%, #0000 var(--n), #000 calc(var(--n) + .5px)) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 var(--n), #000 calc(var(--n) + .5px)) right / 51% 100% no-repeat; }
-.ticket::before { content: ''; position: absolute; left: 12px; top: 7px; bottom: 7px; border-left: 1.5px dashed currentColor; opacity: .55; }
-.ticket b { font: 600 17px/1.15 var(--body); } .ticket span { font: 400 15px/1.25 var(--body); }
-.ticket-ride { background: var(--oxblood); color: var(--paper); }
-.ticket:hover b { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
-.ticket:active { transform: translateY(1px) scale(.98); } /* punched */
 a.plate { text-decoration: none; }
 
-/* the clock's hint: brass ticks around the face, turning like a second hand */
-.clock-hint { position: absolute; z-index: 1; width: calc(var(--ar, 30px) * 2 + 14px); height: calc(var(--ar, 30px) * 2 + 14px); transform: translate(-50%, -50%); border-radius: 50%; border: 2px dashed var(--brass); pointer-events: none; opacity: 0; transition: opacity .4s var(--ink-in); }
-.js .clock-hint { animation: hint-in .67s 2.6s var(--ink-in) both, tick 60s 2.6s var(--stamp) infinite; }
-.clock-hint.on { opacity: 0 !important; animation: none; }
-@keyframes hint-in { from { animation-timing-function: var(--ink-in); } to { opacity: .9; } }
-/* each second: hold, then a .55s spring tick (8% overshoot) */
-@keyframes tick { 0.000%, 0.750% { rotate: 0deg; animation-timing-function: var(--stamp); } 1.667%, 2.417% { rotate: 6deg; animation-timing-function: var(--stamp); } 3.333%, 4.083% { rotate: 12deg; animation-timing-function: var(--stamp); } 5.000%, 5.750% { rotate: 18deg; animation-timing-function: var(--stamp); } 6.667%, 7.417% { rotate: 24deg; animation-timing-function: var(--stamp); } 8.333%, 9.083% { rotate: 30deg; animation-timing-function: var(--stamp); } 10.000%, 10.750% { rotate: 36deg; animation-timing-function: var(--stamp); } 11.667%, 12.417% { rotate: 42deg; animation-timing-function: var(--stamp); } 13.333%, 14.083% { rotate: 48deg; animation-timing-function: var(--stamp); } 15.000%, 15.750% { rotate: 54deg; animation-timing-function: var(--stamp); } 16.667%, 17.417% { rotate: 60deg; animation-timing-function: var(--stamp); } 18.333%, 19.083% { rotate: 66deg; animation-timing-function: var(--stamp); } 20.000%, 20.750% { rotate: 72deg; animation-timing-function: var(--stamp); } 21.667%, 22.417% { rotate: 78deg; animation-timing-function: var(--stamp); } 23.333%, 24.083% { rotate: 84deg; animation-timing-function: var(--stamp); } 25.000%, 25.750% { rotate: 90deg; animation-timing-function: var(--stamp); } 26.667%, 27.417% { rotate: 96deg; animation-timing-function: var(--stamp); } 28.333%, 29.083% { rotate: 102deg; animation-timing-function: var(--stamp); } 30.000%, 30.750% { rotate: 108deg; animation-timing-function: var(--stamp); } 31.667%, 32.417% { rotate: 114deg; animation-timing-function: var(--stamp); } 33.333%, 34.083% { rotate: 120deg; animation-timing-function: var(--stamp); } 35.000%, 35.750% { rotate: 126deg; animation-timing-function: var(--stamp); } 36.667%, 37.417% { rotate: 132deg; animation-timing-function: var(--stamp); } 38.333%, 39.083% { rotate: 138deg; animation-timing-function: var(--stamp); } 40.000%, 40.750% { rotate: 144deg; animation-timing-function: var(--stamp); } 41.667%, 42.417% { rotate: 150deg; animation-timing-function: var(--stamp); } 43.333%, 44.083% { rotate: 156deg; animation-timing-function: var(--stamp); } 45.000%, 45.750% { rotate: 162deg; animation-timing-function: var(--stamp); } 46.667%, 47.417% { rotate: 168deg; animation-timing-function: var(--stamp); } 48.333%, 49.083% { rotate: 174deg; animation-timing-function: var(--stamp); } 50.000%, 50.750% { rotate: 180deg; animation-timing-function: var(--stamp); } 51.667%, 52.417% { rotate: 186deg; animation-timing-function: var(--stamp); } 53.333%, 54.083% { rotate: 192deg; animation-timing-function: var(--stamp); } 55.000%, 55.750% { rotate: 198deg; animation-timing-function: var(--stamp); } 56.667%, 57.417% { rotate: 204deg; animation-timing-function: var(--stamp); } 58.333%, 59.083% { rotate: 210deg; animation-timing-function: var(--stamp); } 60.000%, 60.750% { rotate: 216deg; animation-timing-function: var(--stamp); } 61.667%, 62.417% { rotate: 222deg; animation-timing-function: var(--stamp); } 63.333%, 64.083% { rotate: 228deg; animation-timing-function: var(--stamp); } 65.000%, 65.750% { rotate: 234deg; animation-timing-function: var(--stamp); } 66.667%, 67.417% { rotate: 240deg; animation-timing-function: var(--stamp); } 68.333%, 69.083% { rotate: 246deg; animation-timing-function: var(--stamp); } 70.000%, 70.750% { rotate: 252deg; animation-timing-function: var(--stamp); } 71.667%, 72.417% { rotate: 258deg; animation-timing-function: var(--stamp); } 73.333%, 74.083% { rotate: 264deg; animation-timing-function: var(--stamp); } 75.000%, 75.750% { rotate: 270deg; animation-timing-function: var(--stamp); } 76.667%, 77.417% { rotate: 276deg; animation-timing-function: var(--stamp); } 78.333%, 79.083% { rotate: 282deg; animation-timing-function: var(--stamp); } 80.000%, 80.750% { rotate: 288deg; animation-timing-function: var(--stamp); } 81.667%, 82.417% { rotate: 294deg; animation-timing-function: var(--stamp); } 83.333%, 84.083% { rotate: 300deg; animation-timing-function: var(--stamp); } 85.000%, 85.750% { rotate: 306deg; animation-timing-function: var(--stamp); } 86.667%, 87.417% { rotate: 312deg; animation-timing-function: var(--stamp); } 88.333%, 89.083% { rotate: 318deg; animation-timing-function: var(--stamp); } 90.000%, 90.750% { rotate: 324deg; animation-timing-function: var(--stamp); } 91.667%, 92.417% { rotate: 330deg; animation-timing-function: var(--stamp); } 93.333%, 94.083% { rotate: 336deg; animation-timing-function: var(--stamp); } 95.000%, 95.750% { rotate: 342deg; animation-timing-function: var(--stamp); } 96.667%, 97.417% { rotate: 348deg; animation-timing-function: var(--stamp); } 98.333%, 99.083% { rotate: 354deg; animation-timing-function: var(--stamp); } to { rotate: 360deg; } }
-
-/* case files not yet painted: a title card, then the file */
-.case-file { position: relative; z-index: 1; }
-.case-card { background: var(--ink); min-height: 56vh; min-height: 56svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 48px 20px; text-align: center; }
-.case-card-q { display: flex; flex-direction: column; align-items: center; gap: .9vw; font-size: clamp(44px, 5.6vw, 88px); font-weight: 400; }
-.case-body { max-width: 76em; padding: 48px 4vw 80px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 32em); gap: 24px 56px; align-items: start; }
-.case-body .case-closed { margin-top: 6px; }
-.case-repo { font: 600 28px/1.1 var(--body); margin-bottom: 8px; }
 .room-role { margin-top: 12px; } .room-role .case-role { margin-left: 0; }
 .case-role { display: inline-block; vertical-align: .35em; margin-left: 14px; padding: 5px 7px 3px; border: 2px solid currentColor; border-radius: 2px; font: 600 15px/1 var(--body); color: var(--teal); transform: rotate(-2deg); }
 .credits { margin-top: 10px; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; } .credits div { display: contents; } .credits dt { font-weight: 600; } .credits dd { margin: 0; }
-.case-closed { margin-top: 22px; padding: 12px 16px; background: var(--ink); color: var(--paper); border-left: 6px solid var(--oxblood); max-width: 34em; }
-.case-closed b { display: block; font: 600 15px/1 var(--body); color: var(--rise); margin-bottom: 8px; }
-.case-closed q { font: 600 20px/1.3 var(--body); display: block; }
-.case-closed .say { margin-top: 10px; font-size: 17px; line-height: 1.45; }
-.case-closed i { display: block; font: 600 15px/1.3 var(--body); font-style: normal; color: var(--mid); margin-top: 8px; }
-.case-closed .source a { color: var(--rise); }
-
 /* the end card, in film style */
 .endcard { position: relative; z-index: 1; background: var(--ink); color: var(--paper); display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 88px 20px 56px; text-align: center; }
 .end-title { font-size: clamp(44px, 9vw, 140px); font-weight: 400; }
@@ -327,31 +189,19 @@ a.plate { text-decoration: none; }
 
 /* phone: the painting is a band; text rides up over the ground on the ground's own colour */
 @media (max-aspect-ratio: 1/1) {
-  .intro-title { left: 18px; top: 4vh; right: 18px; bottom: auto; }
-  .t-name { font-size: 9.6vw; } .t-in { font-size: 4.4vw; margin: 2.5vw 0 0 .5vw; }
-  /* the gap for the painted band gives way on a short phone (360x640) so the card and both tickets stay on the first screen */
-  .intro-title .t-1 { margin-top: min(44vh, max(12px, calc(100vh - 470px))); margin-top: min(44svh, max(12px, calc(100svh - 470px))); } .t-big { font-size: 13.2vw; } .t-big.t-1 { font-size: 15.6vw; } .t-big.t-2 { font-size: 12.3vw; } .t-deva { font-size: 8.2vw; margin-top: 3vw; }
+  .scene-intro > .stage { height: 42vh; height: 42svh; min-height: 300px; }
+  .first { position: relative; left: auto; top: auto; width: auto; margin-top: -16px; padding: 30px 20px 14px; color: var(--ink); isolation: isolate; }
+  /* the panel is one more board: its roof stands in the street, a brass edge along it */
+  .first::before, .first::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--brass); clip-path: polygon(0 16px, 50% 0, 100% 15px, 100% 100%, 0 100%); } .first::after { z-index: -1; background: var(--grain), var(--celadon); clip-path: polygon(0 19px, 50% 3px, 100% 18px, 100% 100%, 0 100%); }
+  .first-title { font-size: 15px; color: var(--oxblood); } .first-name { font-size: clamp(40px, 11.6vw, 72px); margin: 4px 0 6px; text-shadow: none; } .first-role { font-size: 20px; } .first-promise { font-size: 18px; line-height: 1.4; margin: 2px 0 8px; } .first-facts { margin-bottom: 18px; line-height: 1.4; }
+  .first .boards { flex-direction: row; flex-wrap: nowrap; gap: 10px; } .first .board { width: auto; flex: 1 1 0; }
   .scene-room > .panel { width: auto; padding: 22px 20px 10vh; }
   /* the scene keeps the top 40% (engine: bandOf) and the panel scrolls beneath it; nothing is pinned over the copy */
   .stage.banded::after { content: ''; position: absolute; left: 0; right: 0; top: 0; transform: translateY(calc(var(--cut) - 3px)); height: 3px; background: var(--ink); z-index: 5; }
   .scene-room .bench { margin: 10px 0 8px; }
   .scene-room .bench .controls { margin: 4px 0 6px; gap: 8px; } .scene-room .bench .plate { padding: 10px 11px 9px; }
   .scene-room .bench .live { margin-top: 4px; font-size: 15px; }
-  .intro-title { top: 58px; }
-  .hero-tickets { width: auto; align-self: stretch; margin: 16px 0 0; } .tickets { gap: 8px; } .hero-tickets .ticket { min-height: 64px; padding: 8px 8px 7px 21px; } .hero-tickets .ticket::before { left: 11px; } .hero-tickets .ticket b { font-size: 20px; } .hero-tickets .ticket span { font-size: 15px; }
-  /* phone poster: the stage is one screen, the title and tickets on it; the full credit block follows the stage */
-  .billing-col { display: none; }
-  .billing-after { display: block; margin: 0; padding: 22px 18px 26px; border-top: 3px solid var(--ink); }
-  /* whole pixels only: this block is in the page's flow, and a fractional height would put every section after it off the pixel grid
-     (the tram's stops are measured from the sections' offsets) */
-  .billing-after .by { line-height: 18px; } .billing-after .by b { line-height: 32px; }
-  .billing-after .billing-cases { line-height: 28px; } .billing-after .with { line-height: 22px; }
-  .billing-after .tagline { display: table; margin-left: auto; margin-right: auto; line-height: 22px; border-top-width: 2px; }
-  .topnav { left: 0; justify-content: flex-end; padding: 0 4px; font-size: 15px; } .topnav > a, .menu > summary { padding: 0 7px; }
-  .tier { padding-left: 6px; margin-left: 2px; gap: 4px; } .tier select { font-size: 15px; padding: 6px 2px; max-width: 8.6em; }
-  .nav-now { display: none; }
   .credits { grid-template-columns: 1fr; gap: 0; } .credits dd { margin-bottom: 8px; }
-  .case-body { grid-template-columns: 1fr; padding: 32px 20px 56px; } .case-role { margin: 8px 0 0; display: table; }
   .tc-q { font-size: 8.6vw; } .tc-no { margin-bottom: 3vw; } .tc-board { padding: 18px 16px 20px; gap: 6px; }
   /* phone tags: the figure, its first label line and its class or source; the cards carry the full labels */
   .tag > span:nth-child(n+3):not(:last-child) { display: none; } .tag .big { font-size: 18px; } .tag { max-width: calc(100vw - 20px); } .tag-stamp { padding: 6px 9px; } .tag-tag { padding: 5px 9px 5px 16px; }
@@ -368,15 +218,6 @@ a.plate { text-decoration: none; }
 /* engine.declutter: a phone band too small for every tag at full length keeps each tag's big line and its last line */
 .tags-compact .tag > span:not(:first-child):not(:last-child) { display: none; }
 
-/* web résumé option (/resume): plain, printable, on the celadon ground */
-.resume { max-width: 52em; margin: 0 auto; padding: 48px 24px 72px; }
-.resume h1 { font: 600 44px/1.05 var(--body); } .resume h2 { font: 600 24px/1.15 var(--body); margin: 32px 0 10px; padding-top: 10px; border-top: 2px solid var(--ink); }
-.resume h3 { font-size: 18px; font-weight: 600; margin-top: 18px; } .resume h3 a { font-size: 15px; margin-left: 10px; }
-.r-contact { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 4px; } .r-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.r-back { margin-bottom: 20px; font-size: 15px; } .resume header .plate { display: inline-block; margin-top: 12px; text-decoration: none; }
-.r-stack { font-size: 15px; color: var(--teal); } .resume ul { padding-left: 1.2em; margin-top: 6px; } .resume li { margin-top: 4px; }
-.r-skills { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; } .r-skills div { display: contents; } .r-skills dt { font-weight: 600; } .r-skills dd { margin: 0; }
-@media print { .r-back, .resume header .plate { display: none; } }
 /* layer 1 speaks plainly; the technical name rides on a smaller line */
 .tech { display: block; font: 400 15px/1.3 var(--body); color: var(--teal); margin-top: 4px; }
 .plate .two { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }

@@ -9,7 +9,8 @@ export const root = fileURLToPath(new URL('../', import.meta.url));
 /** A file:// URL for a path under the repo root. */
 export const fileUrl = (rel) => pathToFileURL(root + rel).href;
 
-export const launch = (args = []) => chromium.launch({
+// Never opens a window unless asked (HEADED=1): Neel's rule is that nothing of ours appears on the desktop in use. GPU=1: headless on the real GPU.
+export const launch = (args = []) => chromium.launch(!process.env.HEADED ? { headless: true, args: [...args, ...(process.env.GPU ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : [])] } : {
   headless: false,
   executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
   env: { ...process.env, DISPLAY: process.env.DISPLAY || ':1' },
