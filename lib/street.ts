@@ -5,47 +5,17 @@
 // once per stop in idle slices as the stop approaches; each frame only places them and walks the figures.
 import { person, flutter, along, feetAt, SKIN, STRIDE, type Who, type Drawn } from './sprites';
 
+import { css, dabs, DARK, edge, grain, hex, IRON, IRON_HI, IRON_LO, K, LIT, mix, R, rect, RIM, rnd, seed, SHADE, WALLS, type Box, type Poly, type RGB } from './brush';
+import { basket, chhatri, event, facade, fore, LOOKS, stopOf, type Look, type Stop } from './arrivals';
+export { grain };
+
 export type Kind = 'telegraph' | 'newspaper' | 'hotel' | 'bank' | 'exchange' | 'shop';
 export const STOPS: Record<string, Kind> = { artc: 'telegraph', inferscale: 'newspaper', fleetright: 'hotel', kavachpay: 'bank', bharatterminal: 'exchange', neurofin: 'shop' };
-// rhythm (C3 item 5): the street before a peak is busy (lit windows, people on the pavement, level 2); the street after InferScale
-// and after KavachPay is quiet (shutters down, nobody about, level 1), so the peaks either side never run back to back
-export const BUSY: Record<string, boolean> = { artc: true, inferscale: true, fleetright: false, kavachpay: true, bharatterminal: false, neurofin: true };
-
-type RGB = number[]; type Poly = number[][]; export type Box = { l: number; r: number; t: number; b: number };
-const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const mix = (a: RGB, b: RGB, t: number) => a.map((v, i) => v + (b[i] - v) * t);
-const css = (c: RGB) => `rgb(${c.map((v) => v | 0)})`;
-const K = { ink: hex('#13231C'), paper: hex('#D5DFCE'), ox: hex('#7B1F24'), brass: hex('#A9853F'), teal: hex('#1F4B55'), sky: hex('#3E7A80'), green: hex('#175C39'), celadon: hex('#C3D1BC') };
-const RIM = mix(K.brass, K.paper, 0.45), LIT = mix(K.brass, K.paper, 0.52), DARK = mix(K.teal, K.ink, 0.35), SHADE = mix(K.teal, K.ink, 0.25);
-/** the running gear's iron (truck, wheels, lifeguards, step): dark brown-bronze in shadow, never brass */
-const IRON = mix(mix(mix(K.ink, K.ox, 0.3), K.paper, 0.27), K.brass, 0.04), IRON_LO = mix(IRON, K.ink, 0.6), IRON_HI = mix(IRON, K.paper, 0.2);
-const WALLS = [K.celadon, K.paper, mix(K.brass, K.paper, 0.45), mix(K.teal, K.celadon, 0.45), mix(K.ox, K.paper, 0.55)];
-const rnd = (seed: number) => { let s = (Math.abs(seed | 0) % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
-let R = rnd(1);
-
-/** Fill a shape with short strokes along angle a (form-following dabs), coloured between lo and hi by tf(x, y) in 0..1, jittered. */
-function dabs(x: CanvasRenderingContext2D, poly: Poly, lo: RGB, hi: RGB, tf: (px: number, py: number) => number, a = Math.PI / 2, cell = 5, len = 8, w = 3) {
-  const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const N = 9, paths = Array.from({ length: N }, () => new Path2D()), clip = new Path2D();
-  poly.forEach(([px, py], i) => (i ? clip.lineTo(px, py) : clip.moveTo(px, py))); clip.closePath();
-  x.save(); x.clip(clip); x.fillStyle = css(mix(lo, hi, tf((x0 + x1) / 2, (y0 + y1) / 2))); x.fill(clip);
-  for (let py = y0; py < y1 + cell; py += cell) for (let px = x0 + R() * cell; px < x1 + cell; px += cell) {
-    const qx = px + (R() - 0.5) * cell, qy = py + (R() - 0.5) * cell, v = tf(qx, qy), t = Math.min(1, Math.max(0, (v === v ? v : 0.5) + (R() - 0.5) * 0.24)), b = a + (R() - 0.5) * 0.5, L = len * (0.6 + R() * 0.7);
-    const p = paths[Math.round(t * (N - 1))], c = (Math.cos(b) * L) / 2, s = (Math.sin(b) * L) / 2; p.moveTo(qx - c, qy - s); p.lineTo(qx + c, qy + s);
-  }
-  x.lineCap = 'round'; x.lineWidth = w; paths.forEach((p, k) => { x.strokeStyle = css(mix(lo, hi, k / (N - 1))); x.stroke(p); }); x.restore();
-}
-const rect = (l: number, t: number, r: number, b: number): Poly => [[l, t], [r, t], [r, b], [l, b]];
-function edge(x: CanvasRenderingContext2D, a: number[], b: number[], c: RGB, w: number) { x.strokeStyle = css(c); x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }
-/** paper grain over what is painted (keeps transparency) */
-let GRAIN: HTMLCanvasElement | undefined;
-export function grain(x: CanvasRenderingContext2D) {
-  if (!GRAIN) { GRAIN = document.createElement('canvas'); GRAIN.width = GRAIN.height = 96; const g = GRAIN.getContext('2d')!, r = rnd(9); for (let i = 0; i < 900; i++) { g.fillStyle = r() < 0.5 ? 'rgba(19,35,28,.5)' : 'rgba(213,223,206,.5)'; g.fillRect(r() * 96, r() * 96, 1 + r() * 1.5, 1 + r()); } }
-  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.09; x.fillStyle = x.createPattern(GRAIN, 'repeat')!; x.fillRect(0, 0, x.canvas.width, x.canvas.height); x.restore();
-}
+// rhythm: the street after InferScale is quiet (dusk, only the porter), so the peaks either side never run back to back
+export const BUSY: Record<string, boolean> = { artc: true, inferscale: true, fleetright: false, kavachpay: true, bharatterminal: true, neurofin: true };
 
 /** A building front in slight perspective: side faces toward the vanishing point (sides first, fronts over them), shade with a warm rim. */
-export type Bld = { l: number; r: number; t: number; g: number; u: number; seed: number; lit: number; kind?: Kind; vp: number[]; wall?: RGB; door?: number; awn?: number[][] };
+export type Bld = { l: number; r: number; t: number; g: number; u: number; seed: number; lit: number; kind?: Kind; vp: number[]; wall?: RGB; door?: number; awn?: number[][]; shade?: number };
 export function* side(x: CanvasRenderingContext2D, b: Bld) {
   const { l, r, t, g, vp } = b, k = 0.07, P = (px: number, py: number) => [px + (vp[0] - px) * k, py + (vp[1] - py) * k];
   if (r < vp[0]) dabs(x, [[r, t], P(r, t), P(r, g), [r, g]], mix(SHADE, K.ink, 0.35), SHADE, () => 0.5, Math.atan2(vp[1] - t, vp[0] - r), 5, 7, 3); // in shade
@@ -53,8 +23,8 @@ export function* side(x: CanvasRenderingContext2D, b: Bld) {
   yield;
 }
 export function* front(x: CanvasRenderingContext2D, b: Bld): Generator<void, number> {
-  R = rnd(b.seed); const { l, r, t, g, u } = b, w = r - l, wall = b.wall ?? WALLS[Math.floor(R() * WALLS.length)], cell = Math.max(4, u * 0.007);
-  const lo = mix(wall, SHADE, 0.62), hi = mix(wall, RIM, 0.25); // the front in shade keeps its colour; the sky lights its top
+  seed(b.seed); const { l, r, t, g, u } = b, w = r - l, wall = b.wall ?? WALLS[Math.floor(R() * WALLS.length)], cell = Math.max(4, u * 0.007);
+  const sh = b.shade ?? 0.62, lo = mix(wall, SHADE, sh), hi = mix(wall, mix(K.paper, RIM, sh / 0.62), 0.25); // the front in shade keeps its colour; the sky lights its top
   dabs(x, rect(l, t, r, g), lo, hi, (_, py) => 0.1 + 0.55 * Math.pow(1 - (py - t) / (g - t), 3), Math.PI / 2, cell, cell * 1.8, cell * 0.6); yield;
   // cornice in shadow, its top caught by the low sun; the left edge rimmed
   dabs(x, rect(l - u * 0.008, t, r + u * 0.008, t + u * 0.022), mix(K.ink, wall, 0.2), mix(wall, K.ink, 0.45), () => 0.5, 0, 3, 6, 2);
@@ -88,7 +58,7 @@ const ease = (t: number) => 1 - (1 - t) ** 2.2; // the tram slows into the stop
 /** How far the destination still is to the right (CSS px): the signboard rides the same offset. */
 export const slideOf = (ride: number, W: number) => (1 - ease(ride)) * W * 1.6;
 
-export type Painted = { W: number; H: number; s: number; X0: number; F0: number; bg: HTMLCanvasElement; farC: HTMLCanvasElement; near: HTMLCanvasElement; tram: HTMLCanvasElement; door: number[]; ready: boolean; readyAt: number; U: number; g: number; row: Bld[]; dest: Bld; far: number[][]; win?: number[];
+export type Painted = { look: Look; stop: Stop; W: number; H: number; s: number; X0: number; F0: number; bg: HTMLCanvasElement; farC: HTMLCanvasElement; near: HTMLCanvasElement; tram: HTMLCanvasElement; door: number[]; ready: boolean; readyAt: number; U: number; g: number; row: Bld[]; dest: Bld; far: number[][];
   /** the tram's body frame (CSS px; its canvas runs a little lower, to the rail, for the end face's base) */
   th: number;
   /** where the tram's body canvas sits on screen (CSS px, before the springs rock it); its running gear, painted once */
@@ -115,16 +85,16 @@ const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCal
 
 /** Start painting one stop's panoramas in idle slices (never a long task); `ready` turns true when done. */
 export function prepare(W: number, H: number, kind: Kind, busy: boolean, stop: number, board: Box): Painted {
-  const U = Math.min(H, W * 0.9), X0 = -W * 1.75, F0 = -W * 0.8, s = Math.min(devicePixelRatio || 1, 2, 4096 / (W * 2.85)), g = H * 0.84, vp = [W / 2, H * 0.5];
+  const U = Math.min(H, W * 0.9), X0 = -W * 1.75, F0 = -W * 0.8, s = Math.min(devicePixelRatio || 1, 2, 4096 / (W * 2.85)), g = H * 0.84, vp = [W / 2, H * 0.5], look = LOOKS[kind];
   // the layout is decided at once (cheap), so the quick sketch and the painting agree and the crossfade does not jump
   const far: number[][] = [];
   for (let i = 0, bx = F0; bx < W * 1.05; i++) { const r = rnd(7 + stop * 13 + i * 173), bw = U * (0.16 + r() * 0.16), bh = H * (0.3 + r() * 0.24); far.push([bx, bw, bh, 7 + stop * 13 + i * 173]); bx += bw; }
-  const pad = Math.max(U * 0.06, 16), fl = board.l - pad, fr = board.r + pad, lit = busy ? 0.34 : 0.1, row: Bld[] = [];
-  for (let i = 0, bx = fl; bx > X0 && i < 60; i++) { const sd = 31 + stop * 997 + i * 131, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx - bw, r: bx, t: g - H * (0.42 + r() * 0.3), g, u: U, seed: sd, lit, vp }); bx -= bw; }
-  for (let i = 0, bx = fr; bx < W * 1.1 && i < 40; i++) { const sd = 77 + stop * 991 + i * 137, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx, r: bx + bw, t: g - H * (0.42 + r() * 0.3), g, u: U, seed: sd, lit, vp }); bx += bw; }
-  const dest: Bld = { l: fl, r: fr, t: Math.max(H * 0.06, board.t - H * 0.09), g, u: U, seed: 5 + stop, lit: busy ? 0.4 : 0.15, kind, vp, wall: kind === 'bank' || kind === 'exchange' ? K.paper : undefined };
-  const P: Painted = { W, H, s, X0, F0, U, g, row, dest, far, bg: cv(W * s, H * s), farC: cv(W * 1.85 * s, H * s), near: cv(W * 2.85 * s, H * s), tram: cv(1, 1), th: U * 0.36, tx: 0, ty: 0, door: [(fl + fr) / 2, g - U * 0.11], ready: false, readyAt: 0 };
-  { const G = tramGeo(P), pad = G.h * 0.08; P.th = G.h; dest.door = G.bdoor; P.door = [G.bdoor, g - U * 0.11]; P.tx = G.edgeL - pad; P.ty = G.top - G.h * 0.4; P.tram = cv((Math.max(G.front + G.lg, G.F(1.04, G.top)[0]) + pad - P.tx) * s, (G.rail + 2 - P.ty) * s); }
+  const pad = Math.max(U * 0.06, 16), wide = W >= 700, fl = wide ? board.l - pad - U * look.wide[0] : Math.min(board.l - pad, W * 0.02), fr = wide ? Math.min(W * 0.97, board.r + pad + U * look.wide[1]) : Math.max(board.r + pad, W * 0.975), lit = look.lit, shade = look.shade, row: Bld[] = [];
+  for (let i = 0, bx = fl; bx > X0 && i < 60; i++) { const sd = 31 + stop * 997 + i * 131, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx - bw, r: bx, t: g - H * (0.42 + r() * 0.3) * look.tall, g, u: U, seed: sd, lit, vp, shade }); bx -= bw; }
+  for (let i = 0, bx = fr; bx < W * 1.1 && i < 40; i++) { const sd = 77 + stop * 991 + i * 137, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx, r: bx + bw, t: g - H * (0.42 + r() * 0.3) * look.tall, g, u: U, seed: sd, lit, vp, shade }); bx += bw; }
+  const dest: Bld = { l: fl, r: fr, t: kind === 'bank' || kind === 'shop' || kind === 'newspaper' ? board.b + U * 0.05 : Math.max(H * 0.06, board.t - H * 0.05), g, u: U, seed: 5 + stop, lit, kind, vp, shade, wall: look.wall };
+  const P: Painted = { look, stop: undefined as unknown as Stop, W, H, s, X0, F0, U, g, row, dest, far, bg: cv(W * s, H * s), farC: cv(W * 1.85 * s, H * s), near: cv(W * 2.85 * s, H * s), tram: cv(1, 1), th: U * 0.36, tx: 0, ty: 0, door: [(fl + fr) / 2, g - U * 0.11], ready: false, readyAt: 0 };
+  { const G = tramGeo(P), pad = G.h * 0.08; P.th = G.h; dest.door = G.bdoor; P.stop = stopOf(kind, fl, fr, g, U, W, G.bdoor, board, G.rt - G.dy - G.deck[4]); P.door = [G.bdoor, g - U * 0.11]; P.tx = G.edgeL - pad; P.ty = G.top - G.h * 0.4; P.tram = cv((Math.max(G.front + G.lg, G.F(1.04, G.top)[0]) + pad - P.tx) * s, (G.rail + 2 - P.ty) * s); }
   document.fonts?.load(`400 ${Math.round(U * 0.02)}px Rozha`).catch(() => {}); // the destination box is lettered in the display face
   const gen = paint(P, busy, stop);
   const done = () => { P.ready = true; P.readyAt = performance.now(); };
@@ -133,26 +103,26 @@ export function prepare(W: number, H: number, kind: Kind, busy: boolean, stop: n
 }
 
 function* paint(P: Painted, busy: boolean, stop: number) {
-  const { W, H, s, X0, F0, U, g } = P, vp = [W / 2, H * 0.5], dk = 1 - stop * 0.05;
+  const { W, H, s, X0, F0, U, g } = P, vp = [W / 2, H * 0.5], L = P.look;
   // sky: dusk, deepening a little at each stop; warm low near the vanishing point
-  let x = P.bg.getContext('2d')!; x.setTransform(s, 0, 0, s, 0, 0); R = rnd(3 + stop);
-  const top = mix(mix(K.teal, K.ink, 0.35), K.ink, 1 - dk), hor = mix(mix(K.sky, LIT, 0.4), K.teal, 1 - dk);
+  let x = P.bg.getContext('2d')!; x.setTransform(s, 0, 0, s, 0, 0); seed(3 + stop);
+  const top = L.top, hor = L.hor;
   for (let b = 0; b < 4; b++) { const y0 = (g * b) / 4, y1 = (g * (b + 1)) / 4; dabs(x, rect(0, y0, W, y1 + 2), top, hor, (px, py) => Math.pow(Math.max(0, py) / g, 1.6) * (1 - (Math.abs(px - vp[0]) / W) * 0.5), 0.08, 6, 9, 4); yield; }
   // long dusk clouds: dark above, their undersides warm from the low sun (as in the intro)
-  for (let i = 0; i < 3; i++) { const cy = H * (0.1 + i * 0.09 + R() * 0.04), cx = W * (0.15 + R() * 0.7), cw = W * (0.22 + R() * 0.2), ch = H * 0.028;
-    dabs(x, [[cx - cw / 2, cy], [cx - cw * 0.3, cy - ch], [cx + cw * 0.25, cy - ch * 1.2], [cx + cw / 2, cy], [cx + cw * 0.3, cy + ch * 0.7], [cx - cw * 0.3, cy + ch * 0.6]], mix(top, K.ink, 0.2), mix(RIM, K.ox, 0.15), (_, py) => (py - cy + ch) / (ch * 1.9), 0.05, 4, 10, 3); } yield;
+  for (let i = 0; i < L.clouds; i++) { const cy = H * (0.05 + (i * 0.28) / L.clouds + R() * 0.04), cx = W * (0.15 + R() * 0.7), cw = Math.max(W * (0.22 + R() * 0.2), U * (0.5 + R() * 0.3)), ch = Math.min(H * 0.028, cw * 0.09);
+    dabs(x, [[cx - cw / 2, cy], [cx - cw * 0.3, cy - ch], [cx + cw * 0.25, cy - ch * 1.2], [cx + cw / 2, cy], [cx + cw * 0.3, cy + ch * 0.7], [cx - cw * 0.3, cy + ch * 0.6]], L.cloud[0], L.cloud[1], (_, py) => (py - cy + ch) / (ch * 1.9), 0.05, 4, 10, 3); } yield;
   // pavement in the last light, the road in shade with the tram lines
-  dabs(x, rect(0, g, W, g + U * 0.05), mix(SHADE, K.paper, 0.2), mix(LIT, K.paper, 0.3), (px) => 1 - Math.abs(px - vp[0]) / W, 0, 5, 10, 3); edge(x, [0, g + U * 0.05], [W, g + U * 0.05], RIM, 2);
-  dabs(x, rect(0, g + U * 0.05, W, H), mix(K.ink, K.teal, 0.3), mix(K.teal, K.sky, 0.25), (_, py) => 0.6 - ((py - g) / (H - g)) * 0.5, 0, 6, 14, 4);
+  dabs(x, rect(0, g, W, g + U * 0.05), L.pave[0], L.pave[1], (px) => 1 - Math.abs(px - vp[0]) / W, 0, 5, 10, 3); edge(x, [0, g + U * 0.05], [W, g + U * 0.05], RIM, 2);
+  dabs(x, rect(0, g + U * 0.05, W, H), L.road[0], L.road[1], (_, py) => 0.6 - ((py - g) / (H - g)) * 0.5, 0, 6, 14, 4);
   for (const ry of [0.1, 0.15]) { edge(x, [0, g + U * ry], [W, g + U * ry], mix(K.brass, K.ink, 0.35), 3); edge(x, [0, g + U * ry - 1.5], [W, g + U * ry - 1.5], RIM, 1); }
   grain(x); yield;
   // far row: buildings in the dusk haze, a few windows lit
   x = P.farC.getContext('2d')!; x.setTransform(s, 0, 0, s, -F0 * s, 0);
   for (let i = 0; i < P.far.length; i++) {
-    const [bx, bw, bh, sd] = P.far[i]; R = rnd(sd); R(); R(); const t = g - bh;
-    dabs(x, rect(bx, t, bx + bw - 2, g), mix(K.teal, K.sky, 0.15), mix(K.sky, RIM, 0.3), (_, py) => 0.55 - ((py - t) / bh) * 0.45, Math.PI / 2, 5, 8, 3);
-    edge(x, [bx, t], [bx + bw - 2, t], mix(RIM, K.sky, 0.3), 1.6);
-    for (let wy = t + U * 0.04; wy < g - U * 0.08; wy += U * 0.06) for (let wx = bx + U * 0.025; wx < bx + bw - U * 0.04; wx += U * 0.05) if (R() < (busy ? 0.22 : 0.08)) { x.fillStyle = css(mix(LIT, K.sky, 0.25)); x.fillRect(wx, wy, U * 0.016, U * 0.024); }
+    const [bx, bw, bh, sd] = P.far[i]; seed(sd); R(); R(); const t = g - bh;
+    dabs(x, rect(bx, t, bx + bw - 2, g), L.far[0], L.far[1], (_, py) => 0.55 - ((py - t) / bh) * 0.45, Math.PI / 2, 5, 8, 3);
+    edge(x, [bx, t], [bx + bw - 2, t], mix(L.far[1], RIM, 0.45), 1.6);
+    for (let wy = t + U * 0.04; wy < g - U * 0.08; wy += U * 0.06) for (let wx = bx + U * 0.025; wx < bx + bw - U * 0.04; wx += U * 0.05) if (R() < L.lit * 0.65) { x.fillStyle = css(mix(LIT, K.sky, 0.25)); x.fillRect(wx, wy, U * 0.016, U * 0.024); }
     if (i % 3 === 2) yield;
   }
   grain(x); yield;
@@ -161,7 +131,7 @@ function* paint(P: Painted, busy: boolean, stop: number) {
   const { row, dest } = P;
   for (const b of [...row, dest]) yield* side(x, b);
   for (const b of row) yield* front(x, b);
-  P.door = [yield* front(x, dest), g - U * 0.11];
+  yield* facade(x, P.stop, L, H); void dest;
   grain(x); yield;
   // the building door's leaves and its light, painted once like the fronts
   const dw = Math.max(U * 0.1, 34), dh = U * 0.22;
@@ -171,7 +141,7 @@ function* paint(P: Painted, busy: boolean, stop: number) {
   yield;
   // the tram, three-quarter view: its long side toward us (running off the screen's left edge, as a real car's would), its front end
   // turned toward the street ahead, every edge of it toward the street's vanishing point. Painted in screen coordinates.
-  x = P.tram.getContext('2d')!; x.setTransform(s, 0, 0, s, -P.tx * s, -P.ty * s); R = rnd(11);
+  x = P.tram.getContext('2d')!; x.setTransform(s, 0, 0, s, -P.tx * s, -P.ty * s); seed(11);
   const G = tramGeo(P), { h, left, front: fx, Y, F, bottom, plat, pd, dashTop } = G, ov = h * 0.05, b0 = bottom, p0 = plat[0], pT = plat[1];
   // the front face's bands overlap the side by a pixel at the corner (u0 = 0), so no seam of the street shows between them
   const z = -1.2 / G.fw, face = (u0: number, u1: number, y0: number, y1: number): Poly => [F(u0 || z, y0), F(u1, y0), F(u1, y1), F(u0 || z, y1)];
@@ -329,6 +299,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   // the platform's open front: the street shows through it, and whoever walks behind the tram shows there too, hidden only where the
   // dash, the poles, the conductor and the bulkhead are drawn in front (window.__streetNoPeople, tests only: nobody on the pavement)
   const noPeople = typeof window !== 'undefined' && !!(window as unknown as { __streetNoPeople?: boolean }).__streetNoPeople;
+  if (P.ready) event(x, P.stop, slide, a, t);
   buildingDoor(x, P, a, slide, c.entering ? c.me : undefined);
   P.log?.push({ k: 'fade', b: [k] });
   // people on the pavement, in front of the doors: the walkers (busy streets; a little faster than the street slides), then the cast.
@@ -339,7 +310,8 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
       const dir = i % 3 ? 1 : -1, gx = ((((i * 0.37 + 0.11) * W * 2.2 + dir * t * U * 0.05) % (W * 1.4)) + W * 1.4) % (W * 1.4) - W * 0.2, wx = gx + slide, h = U * PED * (0.98 + (i % 3) * 0.02), wy = g + U * 0.042;
       const b = fig(wx, wy, h), gt = gaitOf(P, `walker${i}`, gx, wy, h, dir, true);
       P.log?.push({ k: 'walker', b: [...b, i] });
-      person(x, wx, wy, h, { kind: KINDS[i], pose: 'walk', ...gt.who, cloth: CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t });
+      const kd = P.dest.kind, white = kd === 'exchange' && i % 3 !== 2; // the brokers' white, the rain's umbrellas, loads carried on the head
+      person(x, wx, wy, h, { kind: white ? 'kurta' : KINDS[i], pose: 'walk', ...gt.who, cloth: white ? '#E2E8DA' : CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t }); if (kd === 'newspaper' && i % 7 !== 4) chhatri(x, wx, wy, h, dir); else if ((kd === 'shop' || kd === 'bank') && i % 3 === 2) basket(x, wx, wy, h);
       P.log?.push({ k: 'person', b });
     }
   }
@@ -348,6 +320,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     // the newsboy's evening paper: held up by its foot in his hand (drawn first: his fingers over it)
     if (lift !== undefined) { const G: [number, number] = [fx - h * 0.2, fy - h * (0.66 + 0.3 * lift)], pw = h * 0.36; flutter(x, G[0], G[1], pw, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C'); const d = person(x, fx, fy, h, { ...w, grip: G }); P.log?.push({ k: 'paper', b: [...d.near, G[0] - pw / 2, G[1], G[0] + pw / 2, G[1]] }); }
     else papers(P, person(x, fx, fy, h, w));
+    if (P.dest.kind === 'hotel' && w.seed === 81) { x.fillStyle = css(mix(K.brass, K.ox, 0.35)); x.fillRect(fx - h * 0.3, fy - h * 1.27, h * 0.6, h * 0.25); x.fillStyle = css(K.ink); for (const q of [-0.2, 0.14]) x.fillRect(fx + h * q, fy - h * 1.27, h * 0.05, h * 0.25); edge(x, [fx - h * 0.3, fy - h * 1.27], [fx + h * 0.3, fy - h * 1.27], RIM, 2); } // the trunk on his head
     P.log?.push({ k: 'person', b });
   }
   P.log?.push({ k: 'opening', b: [T.F(1e-4, T.Y(0.13)), T.F(1, T.Y(0.13)), T.F(1, T.Y(0.62)), T.F(1e-4, T.Y(0.62))].flatMap(([px, py]) => [px + rock, py + bob]) });
@@ -413,6 +386,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     else if (c.stage === 1) onPlatform(x, T, () => person(x, fx, fy, h, w)); else papers(P, person(x, fx, fy, h, w));
     P.log?.push({ k: 'investigator', b: fig(fx, fy, h) }, { k: 'inv-stage', b: [c.stage] }, { k: 'inv-pose', b: [w.face ?? 1, w.lean ?? 0, a] });
     const f = w.face ?? 1; P.log?.push({ k: 'inv-body', b: [f > 0 ? fx - h * 0.11 : fx - h * 0.16, fy - h, f > 0 ? fx + h * 0.16 : fx + h * 0.11, fy] }); }
+  if (P.ready) fore(x, P.stop, W, H, ride, a, t);
   return [P.door[0] + slide, P.door[1]];
 }
 /** A scroll-driven value that moves toward `to` no faster than its whole range in `secs` (per stop; snapped on a stop's first frame,
@@ -499,6 +473,8 @@ function saloon(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tr
     }
     // the glass: a faint warm sheen over them, the window's middle rail across
     x.globalAlpha = 0.22; x.fillStyle = css(LIT); x.fillRect(w0, y0, w1 - w0, y1 - y0); x.globalAlpha = 1;
+    // white louvred shutters across the head of every window, as on the BEST cars of 1952 (SOURCES.md 1)
+    const lv = (y1 - y0) * 0.2; x.fillStyle = css(mix(K.paper, LIT, 0.25)); x.fillRect(w0, y0, w1 - w0, lv); for (let q = 1; q < 4; q++) edge(x, [w0, y0 + (lv * q) / 3], [w1, y0 + (lv * q) / 3], mix(K.paper, K.ink, 0.5), 1);
     x.restore();
     edge(x, [w0, (y0 + y1) / 2], [w1, (y0 + y1) / 2], mix(K.paper, K.ink, 0.45), 1.2);
   }
@@ -712,6 +688,8 @@ function cast(P: Painted, a: number, slide: number, rock: number, busy: boolean)
   if (k === 'newspaper') figs.push([dX + dw * 1.0, gp, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#7B1F24', skin: SKIN[3], seed: 41, face: -1, pose: 'talk' }, sm(B(0.5, 0.7))]);
   if (k === 'exchange' && a > 0.74) { const u = sm(B(0.74, 1)), rx = dX + U * 0.5 * u, gt = gaitOf(P, 'runner', rx - slide, 0, U * 0.145, 1, true); figs.push([rx, g + U * 0.03 * u + U * 0.004, U * 0.145, { kind: 'shirt', cloth: '#D5DFCE', cloth2: '#13231C', skin: SKIN[0], seed: 51, ...gt.who, pose: gt.walking ? 'walk' : 'stand', chit: '#D5DFCE' }]); }
   if (k === 'shop' && a > 0.6) { const u = sm(B(0.6, 0.74)), bx = dX + dw * 0.5 * u, gt = gaitOf(P, 'boy', bx - slide, 0, U * 0.12, -1, true, u >= 1); figs.push([bx, g + U * 0.004 + U * 0.008 * u, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#175C39', skin: SKIN[1], seed: 61, ...gt.who, pose: gt.walking ? 'walk' : 'talk' }]); }
+  // the lodge's porter walks in with a trunk on his shoulder
+  if (k === 'hotel') { const u = sm(B(0.1, 0.7)), bx = dX + W * 0.42 * (1 - u) + dw * 1.1, gt = gaitOf(P, 'porter', bx - slide, 0, U * 0.15, -1, true, u >= 1); figs.push([bx, g + U * 0.014, U * 0.15, { kind: 'shirt', cloth: '#7B1F24', cloth2: '#D5DFCE', skin: SKIN[2], seed: 81, hat: 'pheta', ...gt.who, pose: gt.walking ? 'walk' : 'stand' }]); }
   figs.sort((p, q) => p[1] - q[1]); // by depth; the Investigator goes over them all (passers-by step aside, never across him)
   return { figs, me, entering, stage };
 }
@@ -749,11 +727,6 @@ function buildingDoor(x: CanvasRenderingContext2D, P: Painted, a: number, slide:
     for (let i = 0; i <= 6; i++) { const gx = L + (dw * i) / 6 + q * dw; x.moveTo(gx, g - dh); x.lineTo(gx, g); x.moveTo(gx, g - dh); x.lineTo(gx + dw / 6, g - dh / 2); x.lineTo(gx, g); }
     x.stroke(); x.restore(); if (q < 1) P.log?.push({ k: 'door', b: [L, g - dh, Rt, g] });
   }
-  if (k === 'hotel') { // one more room taken: a window lights as the Investigator crosses
-    if (!P.win) P.win = darkWindow(P.dest);
-    const [wx, wy] = P.win, al = B(0.58, 0.64), l = wx + slide, r = l + U * 0.04; // dark until then, whatever the painting chose
-    flat(x, l, wy, r, wy + U * 0.058, DARK); if (al > 0) { x.globalAlpha = al; flat(x, l, wy, r, wy + U * 0.058, LIT); flat(x, l, wy + U * 0.04, r, wy + U * 0.058, mix(LIT, K.brass, 0.4)); x.globalAlpha = 1; }
-  }
   if (me) { // stepping in: in front of the leaves, the wall hiding what of him is past the jambs; nobody else goes through
     const [fx, fy, h, w] = me; x.save(); x.beginPath(); x.rect(L, 0, dw, g); x.rect(0, g, W, H - g); x.clip(); papers(P, person(x, fx, fy, h, w)); x.restore();
     P.log?.push({ k: 'investigator-in', b: fig(fx, fy, h) });
@@ -784,32 +757,26 @@ function bulkheadDoor(x: CanvasRenderingContext2D, T: ReturnType<typeof tramAt>,
 function onPlatform(x: CanvasRenderingContext2D, T: ReturnType<typeof tramAt>, f: () => void) {
   const [p0, pt, p1, pb] = T.plat; x.save(); x.beginPath(); x.rect(p0, pt, T.pd - p0, pb - pt); x.rect(T.pd, pt, p1 - T.pd, T.dashTop - pt); x.clip(); f(); x.restore();
 }
-/** A window of the case's building, right of the door (on front()'s grid). */
-function darkWindow(b: Bld): number[] {
-  const { l, r, t, g, u } = b, n = Math.max(1, Math.floor((r - l - u * 0.1) / (u * 0.085))), i = Math.max(0, Math.floor((g - u * 0.42 - t - u * 0.05) / (u * 0.1)));
-  return [l + u * 0.04 + Math.floor(n * 0.75) * u * 0.085, t + u * 0.05 + i * u * 0.1]; // the row just above the ground floor, clear of the signboard
-}
-
 /** Is the painting still crossfading over the sketch (redraw every frame until it is not)? */
 export const fading = (P: Painted) => !P.ready || performance.now() - P.readyAt < 420;
 
 /** The quick stand-in: the same street in flat inks (the Still tier's language), cheap enough for any frame. */
 function sketch(x: CanvasRenderingContext2D, P: Painted, slide: number, ride: number) {
   const { W, H, U, g } = P;
-  x.fillStyle = css(mix(K.teal, K.ink, 0.3)); x.fillRect(0, 0, W, g * 0.5); x.fillStyle = css(mix(K.teal, K.sky, 0.45)); x.fillRect(0, g * 0.5, W, g * 0.5 + 1);
-  x.fillStyle = css(mix(K.teal, K.sky, 0.2));
+  x.fillStyle = css(P.look.top); x.fillRect(0, 0, W, g * 0.5); x.fillStyle = css(mix(P.look.top, P.look.hor, 0.6)); x.fillRect(0, g * 0.5, W, g * 0.5 + 1);
+  x.fillStyle = css(mix(P.look.far[0], P.look.far[1], 0.4));
   for (const [bx, bw, bh] of P.far) { const l = bx + slide * 0.45; if (l < W && l + bw > 0) x.fillRect(l, g - bh, bw - 2, bh); }
   const win = new Path2D(), lit = new Path2D();
   for (const b of [...P.row, P.dest]) {
     const l = b.l + slide, r = b.r + slide; if (r < 0 || l > W) continue;
-    const wall = b.wall ?? WALLS[Math.abs(b.seed) % WALLS.length]; x.fillStyle = css(mix(wall, SHADE, 0.45)); x.fillRect(l, b.t, r - l, g - b.t);
+    const wall = b.wall ?? WALLS[Math.abs(b.seed) % WALLS.length]; x.fillStyle = css(mix(wall, SHADE, P.look.shade * 0.75)); x.fillRect(l, b.t, r - l, g - b.t);
     x.fillStyle = css(RIM); x.fillRect(l - U * 0.008, b.t, r - l + U * 0.016, 2.5);
     const rr = rnd(b.seed);
     for (let y = b.t + U * 0.05; y < g - U * 0.2; y += U * 0.1) for (let wx = l + U * 0.04; wx < r - U * 0.06; wx += U * 0.085) (rr() < b.lit ? lit : win).rect(wx, y, U * 0.04, U * 0.058);
   }
   x.fillStyle = css(DARK); x.fill(win); x.fillStyle = css(LIT); x.fill(lit);
   const d = P.door[0] + slide, dw = Math.max(U * 0.1, 34), dh = U * 0.22; x.fillStyle = css(mix(LIT, K.ox, 0.25)); x.fillRect(d - dw / 2, g - dh, dw, dh);
-  x.fillStyle = css(mix(SHADE, K.paper, 0.3)); x.fillRect(0, g, W, U * 0.05); x.fillStyle = css(mix(K.ink, K.teal, 0.4)); x.fillRect(0, g + U * 0.05, W, H - g);
+  x.fillStyle = css(mix(P.look.pave[0], P.look.pave[1], 0.5)); x.fillRect(0, g, W, U * 0.05); x.fillStyle = css(mix(P.look.road[0], P.look.road[1], 0.4)); x.fillRect(0, g + U * 0.05, W, H - g);
   void ride;
 }
 /** The tram in the sketch's flat inks, until its painting is ready: the wheels, the truck's frame, the roof, the body, its front end. */
