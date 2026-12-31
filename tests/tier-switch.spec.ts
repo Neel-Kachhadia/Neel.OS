@@ -1,16 +1,10 @@
-// The Effects switch, Auto -> Full -> Still -> Full, quickly and with pauses: the page keeps drawing (no freeze), the scene
+// The drawing level (lib/tier), changed while it runs, Auto -> Full -> Still -> Full, quickly and with pauses: the page keeps drawing (no freeze), the scene
 // is never left blank (painting hidden while WebGL is off), and nothing errors. Headless uses software GL, so this checks
 // correctness, not speed; run it with --headed on DISPLAY=:1 for the real GPU.
 import { test, expect, type Page } from '@playwright/test';
 
 const frames = (p: Page) => p.evaluate(() => (window as unknown as { __engine: { frames: number[] } }).__engine.frames.length);
-// under 600 px Effects sits in the ☰ menu
-const pick = async (p: Page, v: string) => {
-  const more = p.locator('.more');
-  if (await more.locator('> summary').isVisible() && !(await more.evaluate((d) => (d as HTMLDetailsElement).open))) await more.locator('> summary').click();
-  await p.getByRole('navigation', { name: 'Site' }).getByRole('combobox').selectOption(v);
-};
-
+const pick = (p: Page, v: string) => p.evaluate((v) => (window as unknown as { __engine: { setTier: (t: string, own: boolean) => void } }).__engine.setTier(v, true), v);
 async function healthy(p: Page, tier: string) {
   await expect(p.locator('html')).toHaveAttribute('data-tier', tier);
   // software GL under a full parallel run can stall a few hundred ms while textures upload; a freeze never recovers
@@ -21,7 +15,7 @@ async function healthy(p: Page, tier: string) {
   expect(ok, `artc stage drawn on ${tier}`).toBe(true);
 }
 
-test('Effects: Auto -> Full -> Still -> Full keeps drawing, slow and fast', async ({ page }) => {
+test('the drawing level: Auto -> Full -> Still -> Full keeps drawing, slow and fast', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await page.evaluate(() => scrollTo(0, document.getElementById('artc')!.offsetTop + innerHeight * 1.9));

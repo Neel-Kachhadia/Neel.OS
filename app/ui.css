@@ -71,6 +71,7 @@ a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thicknes
 
 /* ---------- the menu: a flat ink board; Cases opens as the tram's route ---------- */
 .topnav { position: fixed; top: 24px; right: 24px; z-index: 30; display: flex; align-items: stretch; height: 48px; color: var(--paper); font: 400 18px/1 var(--display); }
+@media (min-aspect-ratio: 1/1) and (max-height: 700px) { .topnav { top: 10px; } }
 .topnav::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--grain), var(--ink); clip-path: polygon(1px 0, 100% 1px, calc(100% - 1px) 100%, 0 calc(100% - 1px)); }
 .topnav > a, .topnav summary { display: flex; align-items: center; justify-content: center; min-width: 44px; padding: 2px 16px 0; color: var(--paper); text-decoration: none; cursor: pointer; list-style: none; height: 100%; }
 .topnav summary::-webkit-details-marker { display: none; }
@@ -98,7 +99,8 @@ a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thicknes
 @media (max-aspect-ratio: 1/1) {
   body { padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
   .topnav { top: auto; left: 0; right: 0; bottom: 0; height: calc(60px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
-  .topnav::before { clip-path: none; border-top: 2px solid var(--brass); }
+  @media (min-aspect-ratio: 1/1) and (max-height: 700px) { .topnav { top: 10px; } }
+.topnav::before { clip-path: none; border-top: 2px solid var(--brass); }
   .topnav > a, .topnav > details { flex: 1 1 0; } .nav-wide { display: none !important; } .nav-more { display: block; }
   .sheet-menu { left: 0; right: 0; width: auto; max-width: none; top: auto; bottom: calc(100% - 2px); border-top: 2px solid var(--brass); animation-duration: .18s; animation-name: unroll-up; max-height: calc(100dvh - 80px); }
   @keyframes unroll-up { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
@@ -127,7 +129,7 @@ a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thicknes
 .sums { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; } .sum { display: flex; flex-direction: column; padding: 4px 0 6px; } .sum p:first-child { flex: 1; line-height: 1.4; }
 .sum .big { font: 400 44px/1.1 var(--display); font-variant-numeric: lining-nums; border-bottom: 5px double var(--ink); padding: 6px 0 4px; margin-bottom: 8px; white-space: nowrap; } .sum .big small { font-size: 20px; }
 .lines-list { list-style: none; padding: 0; } .lines-list li { max-width: none; border-bottom: 1px solid var(--rule); padding: 5px 0 6px; line-height: 1.4; }
-.lines-list a { font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 10px -10px 0; } .lines-list small { display: block; font-size: var(--t4); color: var(--teal); }
+.lines-list a { font-weight: 600; display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin: -10px 10px -10px 0; } .lines-list small { display: block; font-size: var(--t4); color: var(--teal); }
 .src { font-size: var(--t4); font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; white-space: nowrap; }
 .contact-row { display: flex; flex-wrap: wrap; gap: 0 22px; padding: 0; list-style: none; } .contact-row a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .copy-row { margin-top: 14px; } .js .copy-row[hidden] { display: block !important; visibility: hidden; } /* (its room is kept: nothing below moves when it appears) */

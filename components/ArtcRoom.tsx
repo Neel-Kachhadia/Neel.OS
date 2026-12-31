@@ -20,7 +20,7 @@ export function ArtcRoom({ m, c, input }: { m: Manifest; c: typeof Artc; input: 
   const choose = (p: Plan) => { live.current = { plan: p, ran: null }; setPlan(p); setRan(null); engine.poke('artc'); };
   const go = () => { live.current = { plan, ran: plan }; beat(at, 'stall'); setRan(plan); engine.poke('artc'); };
   useEffect(() => {
-    engine.look('artc', [62, 372, 328, 262], [866, 470, 552, 380]);
+    engine.look('artc', [62, 372, 328, 262], [890, 470, 552, 380]);
     engine.setPainter('artc', (x, map: Mapper, _dt, A, now) => {
       const k = map.k, P = (p: Pt) => map.p(p) as XY, port = map.w < map.h, G = port ? AT.phone : AT.desktop, { ran: R } = live.current, T = R ? at.stall : undefined, copy = R === 'copy', out = R ? stall(R, input) : null, s = G.w * k;
       const ph = (a: number, b: number) => part(now, T, a, b), aim = (n: string, p: XY) => engine.aims.set(`artc:${n}`, p);

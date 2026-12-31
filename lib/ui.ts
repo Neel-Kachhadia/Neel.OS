@@ -11,7 +11,7 @@ const el = (n: string, cls: string) => { const e = document.createElementNS(NS, 
 export function target(b: HTMLElement): T | null {
   const to = b.dataset.to ?? ''; if (!to) return null;
   if (/^[#.[]/.test(to)) { const t = document.querySelector(to); if (!t) return null; const r = t.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; }
-  const [scene, name] = to.split(':'); return engine.aim(scene, name);
+  const [scene, name] = to.split(':'); const t = engine.aim(scene, name); return t && t.every((v) => v === undefined || Number.isFinite(v)) ? t : null; // (no line until the painting is laid out)
 }
 
 /** Right angles only. Desktop: out of the point, along to a clear gutter, up or down, across. Phone: up off the roof, along to the

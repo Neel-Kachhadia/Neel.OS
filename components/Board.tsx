@@ -21,5 +21,6 @@ export function Choice<T extends string>({ label, value, onChange, options }: { 
   );
 }
 
-/** Where a group's boards say what they will do (filled on hover, focus and touch; `rest` shows until then). */
-export const Says = ({ rest = '' }: { rest?: string }) => <p className="says" data-rest={rest} aria-hidden="true">{rest}</p>;
+/** Where a group's boards say what they will do (filled on hover, focus and touch; `rest` shows until then; a pointer
+ *  already on a board fills it before the room wakes, hence no hydration check). */
+export const Says = ({ rest = '' }: { rest?: string }) => <p className="says" data-rest={rest} aria-hidden="true" suppressHydrationWarning>{rest}</p>;

@@ -22,7 +22,7 @@ test('cut the power: the context is lost, nothing is drawn, the links and the me
   expect(await gl(page)).toEqual({ lost: true, off: 'off', seen: 0 }); expect(await frames(page)).toBe(0);
   await expect(page.locator('.end-closing')).toHaveText('I build backends that stay correct under load.'); await expect(page.locator('.end-closing')).toBeVisible();
   // what is left on the street's side is one flat colour and the words
-  const box = (await page.locator('#contact .stage').boundingBox())!, shot = await page.screenshot({ clip: { x: box.x + 4, y: Math.max(box.y, 0) + 110, width: box.width - 8, height: 6 } });
+  const box = (await page.locator('#contact .stage').boundingBox())!, shot = await page.screenshot({ clip: { x: box.x + 4, y: box.y + box.height - 24, width: box.width - 8, height: 6 } });
   const colours = await page.evaluate(async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d')!; x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, s = new Set<string>(); for (let k = 0; k < d.length; k += 4) s.add(`${d[k]},${d[k + 1]},${d[k + 2]}`); return s.size; }, shot.toString('base64'));
   expect(colours).toBe(1);
   // the links answer, the menu opens, the rooms keep their words

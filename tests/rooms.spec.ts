@@ -5,7 +5,7 @@ const SLOW = process.env.CI ? 3 : 1;
 // Per-room code loading (lib/rooms.tsx, components/RoomIsland.tsx): each room is server-rendered in place and hydrates as its own
 // island when its code arrives (2.5 screens ahead, at once on a jump). These are the risks the split must not introduce.
 const ROOMS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin'];
-// the end card hydrates too (its visit poster); the Stock Register and the credits stay server HTML
+// the last screen hydrates too (its switch)
 const ISLANDS = [...ROOMS, 'contact'];
 // WebGL wakes at the first interaction; a visitor's pointer or touch comes before any fling, so the tests interact first
 const wake = async (page: Page) => { await page.mouse.move(4, 4); await page.waitForFunction(() => !!(window as any).__engine?.woke); };
@@ -21,7 +21,7 @@ test('every room is in the raw HTML, in place (no streamed segments that only JS
       expect(i, `${path}: ${id} inline`).toBeGreaterThan(at); at = i;
       expect(html.indexOf(`id="${id}-how"`), `${path}: ${id} case file`).toBeGreaterThan(i);
     }
-    expect(html.indexOf('id="register"'), `${path}: rooms before the Stock Register`).toBeGreaterThan(at);
+    expect(html.indexOf('id="contact"'), `${path}: rooms before the last screen`).toBeGreaterThan(at);
   }
 });
 
@@ -41,7 +41,7 @@ test('scrolling through: each room is live before its iris opens; islands hydrat
   // layout shift, the navbar included (its case-name slot and Effects control keep their width from the first paint)
   await page.addInitScript(() => { (window as any).__cls = 0; new PerformanceObserver((l) => l.getEntries().forEach((e: any) => { if (!e.hadRecentInput) (window as any).__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
   await page.goto('/?tier=mid');
-  await page.waitForFunction(() => (window as any).__engine?.stages?.length === 7); // the intro's, then the rooms' as their manifests arrive
+  await page.waitForFunction(() => (window as any).__engine?.stages?.length === 8); // the first screen's, the rooms' as their manifests arrive, the last screen's
   const nodes = await page.evaluateHandle(() => (window as any).__engine.stages.map((s: any) => s.el));
   const end = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
   for (let y = 0; y < end; y += 0.12) { await page.evaluate((y) => scrollTo(0, y * innerHeight), y); await page.waitForTimeout(40); }
@@ -58,13 +58,13 @@ test('jumps: the room goes live first, and a control pressed right after a Cases
   await page.goto('/#kavachpay');
   await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('kavachpay')!).getPropertyValue('--iris')))).toBe(1);
   expect(await early(page)).toEqual([]);
-  await page.goto('/'); await page.waitForFunction(() => 'artc' in ((window as any).__rooms?.live ?? {}));
+  await page.goto('/'); await page.waitForFunction(() => !!(window as any).__rooms);
   // the room's code held back 1.5 s on the network, so the press lands before the room is live: it is held, then pressed
   await page.route('**/_next/static/chunks/**', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
-  await page.locator('.menu summary').click(); await page.locator('.menu a[href="/#fleetright"]').click();
-  await page.locator('#fleetright').getByRole('button', { name: /Close floor 3/ }).click();
+  await page.locator('.nav-cases > summary').click(); await page.locator('.route a[href="/#fleetright"]').click();
+  await page.locator('#fleetright').getByRole('button', { name: 'Find the fewest rooms' }).click();
   expect(await page.evaluate(() => 'fleetright' in (window as any).__rooms.live), 'pressed before the room was live').toBe(false);
-  await expect(page.locator('#fleetright').getByRole('button', { name: /Reopen floor 3/ })).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('#fleetright .state', { hasText: 'Rooms lit' }).locator('dd')).not.toHaveText('24 of 24', { timeout: 10000 });
   await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('fleetright')!).getPropertyValue('--iris')))).toBe(1);
   expect(await early(page)).toEqual([]);
 });
@@ -92,7 +92,7 @@ for (const id of ROOMS) test(`flung into ${id} and stopped: its code at once, it
 
 test('rooms flung past load in idle time after, nearest first', async ({ page }) => {
   await page.goto('/?tier=mid');
-  await page.waitForFunction(() => 'artc' in ((window as any).__rooms?.live ?? {}));
+  await page.waitForFunction(() => !!(window as any).__rooms);
   await wake(page);
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); // past every room at once
   await expect.poll(async () => (await live(page)).sort(), { timeout: 20000 }).toEqual([...ISLANDS].sort());

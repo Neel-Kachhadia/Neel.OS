@@ -6,6 +6,7 @@
 import { person, flutter, along, feetAt, SKIN, STRIDE, type Who, type Drawn } from './sprites';
 
 import { css, dabs, DARK, edge, grain, hex, IRON, IRON_HI, IRON_LO, K, LIT, mix, R, rect, RIM, rnd, seed, SHADE, WALLS, type Box, type Poly, type RGB } from './brush';
+import { ADS } from './ads';
 import { basket, chhatri, event, facade, fore, LOOKS, stopOf, type Look, type Stop } from './arrivals';
 export { grain };
 
@@ -494,10 +495,6 @@ const fig = (fx: number, fy: number, h: number) => [fx - h * 0.3, fy - h, fx + h
 /** A standing pedestrian on the pavement (x U): the walkers and the tram are sized against it. */
 export const PED = 0.155;
 /** The advertising board on the tram, per stop (invented, matching each case; [DRAFT] in COPY_REVIEW.md) */
-export const ADS: Record<string, [string, string]> = {
-  artc: ['CENTRAL TELEGRAPH', 'Never Held Up'], inferscale: ['THE EVENING EDITION', 'First Word, First'], fleetright: ['FLEET LODGE', 'Just Enough Rooms'],
-  kavachpay: ['KAVACH BANK', "Spend Only What's Signed"], bharatterminal: ['BHARAT QUOTATIONS', 'No Guesswork'], neurofin: ['ACCOUNTS & ADVICE', 'Every Rupee Sorted'],
-};
 const TILT = Math.tan((11 * Math.PI) / 180); // the front face's top edge: a gentle three-quarter angle of its own
 /** The tram on screen (CSS px), fixed per stop: a long, low single-deck car on one four-wheel truck (Brill 21E style), sized against
  *  the people: rail to roof edge 1.78 standing pedestrians, so nobody walking behind it shows above its roof. About 2.6 times as long as

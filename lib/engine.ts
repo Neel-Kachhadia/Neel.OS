@@ -6,7 +6,7 @@
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
 import { spring, step, type Spring } from './spring';
 import { type Tier, override, hints, fromHints, down, governor, rendererOf, software } from './tier';
-import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
+import type { Painted } from './street';
 import { log as rooms } from './rooms';
 import { manifest } from './manifests';
 
@@ -103,7 +103,7 @@ class Engine {
   /** Phone: each room's own camera. The part of the painting (image px of the phone picture) the band under the menu frames. */
   looks = new Map<string, number[]>(); desk = new Map<string, number[]>();
   /** `desktop`: the same for the painting's free part, right of the panel. */
-  look(scene: string, box: number[], desktop?: number[]) { this.looks.set(scene, box); if (desktop) this.desk.set(scene, desktop); }
+  look(scene: string, box: number[], desktop?: number[]) { this.looks.set(scene, box); if (desktop && String(this.desk.get(scene)) !== String(desktop)) { this.desk.set(scene, desktop); const s = this.stages.find((s) => s.scene === scene); if (s?.loaded) this.layout(s); } }
   /** Something in the room changed: where nothing moves (Still pictures, reduced motion) its new picture is drawn once. */
   pokes = new Map<string, number>();
   poke(scene: string) { this.pokes.set(scene, (this.pokes.get(scene) ?? 0) + 1); }
@@ -131,6 +131,7 @@ class Engine {
     const go = () => { if (!armed) return; armed = false; WAKE.forEach((e) => removeEventListener(e, on, true)); GESTURE_END.forEach((e) => removeEventListener(e, end, true)); setTimeout(() => requestAnimationFrame(() => this.wake()), 0); };
     const end = () => { if (held) { held = false; setTimeout(go, 0); } };
     const on = (e: Event) => {
+      fetchStreet();
       if (e.type === 'pointerdown' || e.type === 'touchstart') { held = true; setTimeout(() => { if (held) { held = false; go(); } }, 1500); return; } // a long press: wake anyway
       if (held && e.type === 'pointermove' && (e as PointerEvent).pointerType !== 'mouse') return; // a finger moving in its tap
       if (held && e.type === 'pointermove') return; // a mouse held down: still the same click
@@ -236,7 +237,11 @@ class Engine {
   /** Cover-fit the variant's crop into the stage; place DOM attachments (tags, ticker, object buttons). */
   layout(s: Stage) {
     const r = s.el.getBoundingClientRect(), [cx, cy, cw, ch] = s.vr.crop, [W, H] = s.vr.size;
-    const k = Math.max(r.width / cw, r.height / ch), ox = cx + cw / 2 - r.width / 2 / k; let oy = cy + ch / 2 - r.height / 2 / k;
+    const k = Math.max(r.width / cw, r.height / ch), mid = cx + cw / 2 - r.width / 2 / k; let oy = cy + ch / 2 - r.height / 2 / k;
+    // a window squarer than the painting crops its sides, and the panel covers the left one: slide until the room's own part is whole
+    // (the last screen has no panel over it: there the left edge, with its fuse box, is the part to keep)
+    const L = this.phone?.matches ? undefined : this.desk.get(s.scene), ox = !L ? mid : s.panel ? Math.max(mid, Math.min(cx + cw, L[0] + L[2]) - r.width / k) : Math.min(mid, Math.max(cx, L[0]));
+    s.el.style.setProperty('--sx', `${((ox - mid) * k).toFixed(2)}px`);
     // the top safe area: no painted sign or heading under the navbar. A cover-fit that crops the top (a window wider than the painting)
     // slides down just enough to keep every sign the bar spans below it, never past the painting's top
     const signs = s.vr.anchors.signs as number[][][] | undefined, bar = navBox();
@@ -421,6 +426,12 @@ class Engine {
     const W = s.map.w, H = s.map.h; if (!ph) { const u = Math.max(0, Math.min(1, (innerHeight - s.panel!.getBoundingClientRect().top) / (innerHeight * 0.7))); s.up = u * u * (3 - 2 * u); }
     const ax = ph ? 0 : s.panel!.offsetWidth, aw = W - ax, ah = ph ? Math.round(innerHeight * 0.4) : H, [x0, y0] = s.map.p([l.x.x, l.y.x]), w = l.w.x * s.map.k, h = l.h.x * s.map.k, t = s.up;
     const iz = 1 / Math.max(1, Math.min(2.6, aw / w, ah / h)), g = iz / 2, cl = (v: number) => Math.max(g, Math.min(1 - g, v)), to = [cl((x0 + w / 2) / W - iz * ((ax + aw / 2) / W - 0.5)), Math.max(g, Math.min(ph ? 1 - iz * (ah / H - 0.5) : 1 - g, (y0 + h / 2) / H - iz * (ah / 2 / H - 0.5))), iz]; // (phone: what lies below the band is behind the panel)
+    // desktop: the camera tips up until no painted sign it frames sits under the menu, as far as the painting goes
+    const bar = ph ? null : navBox(); if (bar) for (const q of (s.vr.anchors.signs as number[][][] | undefined) ?? []) {
+      const at = q.map((p) => s.map.p(p)), sx = at.map((p) => ((p[0] / W - to[0]) / iz + 0.5) * W), y = Math.min(...at.map((p) => p[1])) / H, b = Math.max(...at.map((p) => p[1])) / H;
+      if (Math.max(...sx) < bar.left || Math.min(...sx) > bar.right || ((b - to[1]) / iz + 0.5) * H < 0) continue;
+      to[1] = Math.max(g, Math.min(to[1], y - iz * ((bar.height + SAFE_GAP) / H - 0.5)));
+    }
     for (const k of ['far', 'mid', 'front', 'fore'] as const) s.cam.c[k] = s.cam.c[k].map((v, i) => v + (to[i] - v) * t);
   }
 
@@ -447,10 +458,11 @@ class Engine {
        // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
     // up finds it ready); drawn only while the ride is on screen
     if (top >= vh * 2.5 || sec.bottom < 0 || (iris >= 1 && !s.loaded)) return; // in the room, its own loading comes first
+    if (!St) { if (scrollY > 2) fetchStreet(); return; }
     const iEl = s.el.querySelector<HTMLElement>('.iris > .street'), board = s.el.querySelector<HTMLElement>('.iris .tc-board'); if (!iEl || !board) return;
     // size and signboard rounded once: the cache is keyed by the stop and its rounded size, so sub-pixel drift (the panel sliding
     // over the open room, the board's own transform) never repaints a stop; the board is measured only when a stop is first prepared
-    const W = Math.round(s.rect.width || innerWidth), H = Math.round(s.rect.height || vh), pk = `${s.scene}|${W}|${H}`, busy = BUSY[s.scene] ?? true;
+    const W = Math.round(s.rect.width || innerWidth), H = Math.round(s.rect.height || vh), pk = `${s.scene}|${W}|${H}`, busy = St.BUSY[s.scene] ?? true;
     let P = this.painted.get(pk);
     if (!P) {
       const sr = s.el.getBoundingClientRect(), b = board.getBoundingClientRect(), tx = parseFloat(s.section.style.getPropertyValue('--tx')) || 0;
@@ -459,7 +471,7 @@ class Engine {
       // the stop's panoramas are painted in idle slices from 2.5 screens away; kept while their stop is near (this window), so the
       // stops that can be near at once never evict each other, and a stop's older size goes when it is repainted at a new one
       for (const k of [...this.painted.keys()]) { const sc = k.split('|')[0], o = this.stages.find((x) => x.scene === sc); if (sc === s.scene || !o || !this.nearStop(o)) this.painted.delete(k); }
-      P = prepare(W, H, STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box);
+      P = St.prepare(W, H, St.STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box);
       this.painted.set(pk, P); this.prepares.push(pk);
     }
     if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
@@ -474,14 +486,14 @@ class Engine {
     const ride = follow(s.rideS, rideTo, dt, snap, 1.5 / slope), arrive = follow(s.arrS, arriveTo, dt, snap, 1.6);
     if (s.arrive !== arrive) { s.arrive = arrive; s.section.style.setProperty('--arrive', arrive.toFixed(4)); }
     // redrawn when the ride or the arrival moves, while it paints in, and every frame while people walk
-    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && fading(P)) && !P.settling) return; s.streetKey = key;
+    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && St.fading(P)) && !P.settling) return; s.streetKey = key;
     const dpr = Math.min(devicePixelRatio, this.tier === 'high' ? 1.5 : 1);
     if (!this.street) { this.street = document.createElement('canvas'); this.streetX = this.street.getContext('2d')!; }
     const c = this.street; if (c.parentElement !== iEl) { iEl.prepend(c); this.stages.forEach((x) => { if (x !== s) x.streetKey = ''; }); }
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-    s.section.style.setProperty('--tx', `${slideOf(ride, W).toFixed(1)}px`);
+    s.section.style.setProperty('--tx', `${St.slideOf(ride, W).toFixed(1)}px`);
     const x = this.streetX!; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [dx, dy] = drawStreet(x, P, ride, t, busy, fade, arrive);
+    const [dx, dy] = St.drawStreet(x, P, ride, t, busy, fade, arrive);
     P.log?.push({ k: 'glide', b: [rideTo, ride, arriveTo, arrive, now] }); // (tests: where the scroll puts the ride and the arrival, and where they are drawn)
     s.section.style.setProperty('--ix', `${dx.toFixed(1)}px`); s.section.style.setProperty('--iy', `${dy.toFixed(1)}px`);
   }
@@ -496,6 +508,9 @@ class Engine {
 
 /** Clear space kept between the menu and a painted sign under it (px). */
 const SAFE_GAP = 8;
+/** The tram's street and its six arrivals: fetched at the visitor's first move, a screen before the first ride needs them. */
+let St: typeof import('./street') | null = null, asked = false;
+const fetchStreet = () => { if (!asked) { asked = true; import('./street').then((m) => { St = m; }, () => { asked = false; }); } };
 /** The menu's box, when it stands at the top of the screen (on a phone it is at the foot). */
 function navBox() { const n = document.querySelector<HTMLElement>('.topnav'); if (!n) return null; const b = n.getBoundingClientRect(); return b.top > innerHeight / 2 ? null : { left: b.left, right: b.right, height: b.bottom }; }
 

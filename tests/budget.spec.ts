@@ -29,12 +29,12 @@ test('Still tier: under 2 MB for the whole visit, measured', async ({ page }) =>
 test('JS per visit: at most 275 KB gzip (interim); LCP reported against its ceiling', async ({ page }, info) => {
   test.setTimeout(90000);
   await page.addInitScript(() => { (window as unknown as { __lcp: number }).__lcp = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) (window as unknown as { __lcp: number }).__lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); });
-  await page.goto('/?tier=high'); // every room's painter and the poster's code load on a WebGL tier: the heaviest visit
+  await page.goto('/?tier=high'); // every room's painter load on a WebGL tier: the heaviest visit
   await page.waitForTimeout(1500);
   const lcp = await page.evaluate(() => (window as unknown as { __lcp: number }).__lcp), ceiling = info.project.name.includes('390') ? 600 : 500;
   for (let y = 0; y < 120 && await page.evaluate(() => scrollY + innerHeight < document.documentElement.scrollHeight - 2); y++) { await page.evaluate(() => scrollBy(0, innerHeight * 0.6)); await page.waitForTimeout(80); }
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Make the poster' }).click(); await page.waitForTimeout(800);
+  await page.waitForTimeout(800);
   // every script the page loaded (the browser's own resource list; response bodies are not always readable), fetched again and gzipped
   const urls = await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]);
   let js = 0; for (const u of urls) js += gzipSync(await (await page.request.get(u)).body()).length;

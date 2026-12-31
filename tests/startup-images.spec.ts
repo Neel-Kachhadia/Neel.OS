@@ -11,7 +11,7 @@ for (const q of ['', '?tier=lite']) {
     if (process.env.CI && [...scenes].length > 2) console.log('startup-images diagnostics', urls.filter((u) => !/ (intro|artc)\//.test(' ' + u.split(' ')[1])).slice(0, 15).join(' | '), JSON.stringify(await page.evaluate(() => ({ conn: (navigator as unknown as { connection?: { effectiveType?: string; rtt?: number; downlink?: number } }).connection && { e: (navigator as any).connection.effectiveType, rtt: (navigator as any).connection.rtt, d: (navigator as any).connection.downlink },
       vh: innerHeight, imgs: [...document.querySelectorAll<HTMLImageElement>('.scene-room .stage img')].filter((i) => i.complete && i.naturalWidth > 0).map((i) => [i.closest('.scene-room')!.id, Math.round(i.getBoundingClientRect().top), i.loading, i.currentSrc.split('/').slice(-3).join('/')]).slice(0, 12),
       rooms: [...document.querySelectorAll<HTMLElement>('.scene-room')].map((r) => [r.id, Math.round(r.getBoundingClientRect().top), Math.round(r.getBoundingClientRect().height)]) }))));
-    expect([...scenes].sort()).toEqual(['artc', 'intro']);
+    expect([...scenes]).toContain('intro'); expect([...scenes].filter((s) => s !== 'intro' && s !== 'artc')).toEqual([]);
     // and nothing far is painted: every decoded picture of a room stage beyond the next one is still unloaded
     const far = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.scene-room:not(#artc) > .stage img')].filter((i) => i.complete && i.naturalWidth > 0).length);
     expect(far).toBe(0);

@@ -33,7 +33,7 @@ main { position: relative; z-index: 1; }
 .painting { container-type: size; --W: var(--dW); --H: var(--dH); --cx: var(--dcx); --cy: var(--dcy); --cw: var(--dcw); --ch: var(--dch); }
 @media (max-aspect-ratio: 1/1) { .painting { --W: var(--pW); --H: var(--pH); --cx: var(--pcx); --cy: var(--pcy); --cw: var(--pcw); --ch: var(--pch); } }
 .painting img { display: block; }
-.painting img, .painting .crop { position: absolute; --ik: max(100cqw / var(--cw), 100cqh / var(--ch)); width: calc(var(--W) * var(--ik)); height: calc(var(--H) * var(--ik)); left: calc(50cqw - (var(--cx) + var(--cw) / 2) * var(--ik)); top: calc(50cqh - (var(--cy) + var(--ch) / 2) * var(--ik)); }
+.painting img, .painting .crop { position: absolute; --ik: max(100cqw / var(--cw), 100cqh / var(--ch)); width: calc(var(--W) * var(--ik)); height: calc(var(--H) * var(--ik)); left: calc(50cqw - (var(--cx) + var(--cw) / 2) * var(--ik) - var(--sx, 0px)); top: calc(50cqh - (var(--cy) + var(--ch) / 2) * var(--ik)); }
 .painting .crop img { left: 0; top: 0; width: 100%; height: 100%; }
 /* WebGL is drawing the same layers in this box: the painting dissolves into it (its sampling, the far layer's overscan and the live
    cast differ by a few pixels), and comes back at once when WebGL stops, so the scene is never blank */
@@ -65,7 +65,8 @@ main { position: relative; z-index: 1; }
 .scene-room > .panel { grid-area: 1 / 1; position: relative; z-index: 3; margin-top: 100vh; margin-top: 100svh; padding: 88px 24px 8vh 5vw; width: 40vw; min-height: 100vh; background: var(--grain), var(--celadon); border-right: 3px solid var(--ink); }
 .js .scene-room > .panel { margin-top: 250vh; margin-top: 250svh; } /* the end of the tram ride (20% of a screen), the arrival (70%), then the iris (60%) */
 /* the Cases menu, section URLs and hash links land in the opened room, never on the ride (engine: RIDE + ARRIVE + IRIS screens) */
-.js .scene-room { scroll-margin-top: calc(-150vh - 2px); scroll-margin-top: calc(-150svh - 2px); }
+.js .scene-room { scroll-margin-top: calc(-250vh + 1px); scroll-margin-top: calc(-250svh + 1px); } /* a link lands with the room open and its words in place */
+@media (max-aspect-ratio: 1/1) { .js .scene-room { scroll-margin-top: -210vh; scroll-margin-top: -210svh; } }
 .iris, .titlecard { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .iris { background: var(--ink); }
 .js .iris { --r: calc(var(--iris, 0) * var(--iris, 0) * 92vmax); mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); -webkit-mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); }

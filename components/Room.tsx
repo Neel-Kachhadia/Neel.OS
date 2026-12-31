@@ -3,7 +3,7 @@
 // it, a sentence, the simulation's state and boards, and one sentence for what happened. Everything else is behind "How it works".
 import { useRef, type ReactNode } from 'react';
 import type { Manifest } from '@/lib/engine';
-import { ADS } from '@/lib/street';
+import { ADS } from '@/lib/ads';
 import type { Seg } from '@/content/artc';
 import { Says } from './Board';
 import { Letter } from './Letter';

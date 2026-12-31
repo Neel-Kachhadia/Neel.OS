@@ -21,6 +21,7 @@ export type End = { m: Manifest; name: string; role: string; closing: string; cr
 export function EndCard({ m, name, role, closing, credit, links }: End) {
   const [power, setPower] = useState<Power>('on'), beats = useRef<{ cut?: number; back?: number }>({}), busy = power === 'cutting' || power === 'back', dark = power === 'off' || power === 'back' || power === 'fail';
   useEffect(() => {
+    engine.look('finale', [96, 246, 294, 254], [655, 60, 600, 750]);
     engine.setPainter('finale', (x, map, _dt, A, now) => { engine.aims.set('finale:box', drawFinale(x, map, engine.phone?.matches ? 'phone' : 'desktop', A, now, beats.current)); });
     return () => { engine.setPainter('finale', null); void engine.restore(); };
   }, []);
