@@ -12,6 +12,8 @@ const OX = '#7B1F24', PAPER = '#E9ECE0', WOOD = '#5A3A22';
 const BOY: Dress = { skin: SKIN[1], coat: '#D8CBA0', legs: '#5A4A2A', shorts: true, hem: 0.47, sleeve: 0.5, hat: 'cap', hatCol: '#7B1F24', bag: '#8A5A2C', belt: '#3A2A1F', shoe: '#3A2A1F' };
 // (image px) the runner's height, where he stands at A2 and at A3, the slate that counts the wait, the pad of copies
 const AT = { desktop: { h: 214, y: 838, a2: 962, a3: 1212, slate: [1112, 842, 92, 112], w: 1 }, phone: { h: 118, y: 606, a2: 122, a3: 300, slate: [196, 606, 52, 66], w: 0.55 } };
+/** At the counter he leans in from the hips, one arm on it (SOURCES.md 6). */
+const LEAN: Pose = { lean: 0.3, hip: [-0.03, 0.5], far: [0.2, 0.62], footN: [-0.12, 0], footF: [0.05, 0], head: 0.08, gripN: 0.6 };
 const IDLE: Pose = { near: [0.17, 0.6], far: [0.12, 0.56], gripN: 1 };
 
 /** content arrives as props, resolved on the server (content/evidence.json stays off the client) */
@@ -43,7 +45,7 @@ export function ArtcRoom({ m, c, input }: { m: Manifest; c: typeof Artc; input: 
         letter(x, 'WAIT', X, Y - H * 0.8, 21 * s, '#E3EADC'); x.strokeStyle = '#E3EADC'; x.lineWidth = 2.8 * s; x.lineCap = 'round'; const cw = w2 * 0.26; for (let i = 0; i < n; i++) { const g = Math.floor(i / 5), c5 = i % 5, x0 = X - w2 * 0.62 + (g % 2) * w2 * 0.68, y0 = Y - H * 0.64 + Math.floor(g / 2) * H * 0.26, hh = H * 0.19; x.beginPath(); if (c5 < 4) { x.moveTo(x0 + c5 * cw * 0.5, y0); x.lineTo(x0 + c5 * cw * 0.5 + (hash(i) - 0.5) * 2 * k, y0 + hh); } else { x.moveTo(x0 - cw * 0.3, y0 + hh * 0.8); x.lineTo(x0 + cw * 1.85, y0 + hh * 0.2); } x.stroke(); } }
       // the runner: the telegram under his hand at A2; with a copy he tears it off, runs it to A3, holds up the answer
       const H = G.h * k, [, FY] = P([0, G.y]), XA = P([G.a2, 0])[0], XB = P([G.a3, 0])[0], run = copy ? ease(ph(640, 1100)) : 0, X = XA + (XB - XA) * run, moving = copy && ph(640, 1100) > 0 && ph(640, 1100) < 1, wait = R === 'wait' && ph(500, 3000) > 0 && ph(3000, 3300) < 1, got = copy ? ph(1250, 1450) : R === 'wait' ? ph(3250, 3450) : 0;
-      let pose: Pose = moving ? { ...sprint((X - XA) / H + 0.05), lean: 0.24, near: [0.3, 0.68], gripN: 1 } : wait ? { ...IDLE, footN: [-0.045, 0], footF: [0.09, Math.max(0, Math.sin(now * 9)) * 0.03], head: -0.12, near: [0.06, 0.55] } : IDLE;
+      let pose: Pose = moving ? { ...sprint((X - XA) / H + 0.05), lean: 0.24, near: [0.3, 0.68], gripN: 1 } : wait ? { ...IDLE, footN: [-0.045, 0], footF: [0.09, Math.max(0, Math.sin(now * 9)) * 0.03], head: -0.12, near: [0.06, 0.55] } : !R ? LEAN : copy ? mix(LEAN, IDLE, ease(ph(300, 640))) : IDLE;
       if (got > 0) pose = mix(pose, { ...IDLE, near: [0.24, 0.9], far: [0.1, 0.5] }, ease(got)); const face = copy && ph(1450, 1650) >= 1 ? -1 : 1;
       let pad: XY = [X, FY - H * 0.6]; const reach: XY | undefined = !R ? [XA + H * 0.2, FY - H * 0.62] : copy && ph(1100, 1250) > 0 && got < 1 ? [X + (X3 - X) * 0.55, FY - H * 0.78] : undefined;
       const hands = actor(x, X, FY, H, BOY, pose, { face, t: now, near: got > 0 ? undefined : reach, behind: ({ far }) => {

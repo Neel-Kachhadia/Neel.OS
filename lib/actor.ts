@@ -6,7 +6,7 @@ export type Pose = { lean?: number; hip?: XY; near?: XY; far?: XY; footN?: XY; f
 export type Dress = {
   skin: string; coat: string; legs: string; shoe?: string; hair?: string;
   /** the garment's hem (0.5 a shirt, 0.44 a jacket, 0.24 a kurta), and what goes with it */
-  hem?: number; hat?: 'peaked' | 'felt' | 'cap' | 'topi'; hatCol?: string; belt?: string; tie?: string; tash?: boolean; shorts?: boolean; bag?: string; sari?: string; buttons?: string; sleeve?: number; bald?: boolean; specs?: boolean; apron?: string; /** how deep his chest is (1 a heavy man) */ girth?: number; epaulette?: string;
+  hem?: number; hat?: 'peaked' | 'felt' | 'cap' | 'topi' | 'round'; hatCol?: string; belt?: string; tie?: string; tash?: boolean; shorts?: boolean; bag?: string; sari?: string; buttons?: string; sleeve?: number; bald?: boolean; specs?: boolean; apron?: string; /** how deep his chest is (1 a heavy man) */ girth?: number; epaulette?: string; tashCol?: string; /** a kurta's narrow band and short open placket; a uniform's standing collar */ placket?: boolean; stand?: string;
 };
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 /** The second tone: the same colour toward ink, one step, no gradient. */
@@ -107,12 +107,16 @@ export function actor(x: CanvasRenderingContext2D, X: number, Y: number, h: numb
   poly([K(-0.014, 0.084), K(-0.004, 0.088), K(0.001, 0.074), K(-0.005, 0.058), K(-0.014, 0.062)], dark(d.skin, 0.16));
   quad(K(0.026, 0.098), K(0.047, 0.095), 0.007, 0.005, '#13231C'); dot(K(0.0385, 0.082), 0.0052, '#13231C'); quad(K(0.036, 0.04), K(0.052, 0.042), 0.0045, 0.003, dark(d.skin, 0.6));
   if (d.specs) { const r = 0.013; x.strokeStyle = '#13231C'; x.lineWidth = 0.004 * h; const [a, b] = S(K(0.037, 0.082)); x.beginPath(); x.arc(a, b, r * h, 0, 7); x.stroke(); quad(K(-0.006, 0.084), K(0.025, 0.083), 0.004, 0.004, '#13231C'); }
-  if (d.tash) poly([K(0.028, 0.05), K(0.053, 0.059), K(0.063, 0.052), K(0.052, 0.046), K(0.034, 0.042)], '#16302B');
+  if (d.tash) poly([K(0.028, 0.05), K(0.053, 0.059), K(0.063, 0.052), K(0.052, 0.046), K(0.034, 0.042)], d.tashCol ?? '#16302B');
   poly([T(-0.036, 0.838), T(-0.024, 0.866), T(0.03, 0.858), T(0.052, 0.836), T(0.04, 0.826), T(-0.004, 0.832)], dark(d.coat, 0.12)); if (d.epaulette) { quad(T(-0.03, 0.822), T(0.026, 0.814), 0.022, 0.026, d.epaulette); dot(T(-0.018, 0.82), 0.006, '#A9853F'); }
+  if (d.stand) { quad(T(-0.03, 0.85), T(0.05, 0.836), 0.03, 0.026, d.stand); dot(T(0.034, 0.838), 0.006, '#A9853F'); }
+  if (d.placket) { poly([T(0.03, 0.85), T(0.052, 0.838), T(0.088, 0.72), T(0.078, 0.7), T(0.068, 0.72)], dark(d.coat, 0.2)); poly([T(0.044, 0.842), T(0.054, 0.836), T(0.07, 0.79), T(0.06, 0.788)], skin2); for (const v of [0.775, 0.745, 0.715]) dot(T(0.076 + (0.775 - v) * 0.1, v), 0.0045, dark(d.coat, 0.6)); }
   const hat = d.hatCol ?? '#13231C';
   if (d.hat === 'peaked') { poly([K(-0.056, 0.106), K(-0.062, 0.144), K(-0.02, 0.17), K(0.052, 0.166), K(0.07, 0.146), K(0.05, 0.118)], hat); poly([K(-0.056, 0.106), K(-0.058, 0.122), K(0.054, 0.133), K(0.052, 0.116)], dark(hat, 0.45)); poly([K(0.028, 0.114), K(0.054, 0.12), K(0.088, 0.1), K(0.078, 0.095), K(0.05, 0.106)], '#13231C'); dot(K(0.036, 0.142), 0.009, '#A9853F'); }
   if (d.hat === 'felt') { poly([K(-0.05, 0.112), K(-0.046, 0.165), K(-0.01, 0.176), K(0.01, 0.168), K(0.04, 0.172), K(0.05, 0.116)], hat); quad(K(-0.05, 0.12), K(0.05, 0.123), 0.017, 0.017, '#7B1F24'); poly([K(-0.09, 0.106), K(-0.05, 0.116), K(0.05, 0.117), K(0.096, 0.1), K(0.05, 0.103), K(-0.04, 0.1)], dark(hat, 0.2)); }
   if (d.hat === 'cap') poly([K(-0.054, 0.1), K(-0.05, 0.148), K(0.03, 0.158), K(0.052, 0.124), K(0.0, 0.116)], hat);
+  // a merchant's round cap, set back so that the short hair shows under it all round
+  if (d.hat === 'round') { poly([K(-0.057, 0.116), K(-0.05, 0.15), K(-0.02, 0.172), K(0.016, 0.17), K(0.038, 0.15), K(0.043, 0.128)], hat); poly([K(-0.057, 0.116), K(-0.053, 0.134), K(0.042, 0.138), K(0.043, 0.128)], dark(hat, 0.3)); }
   if (d.hat === 'topi') poly([K(-0.052, 0.104), K(-0.048, 0.168), K(0.04, 0.17), K(0.048, 0.118)], hat);
   const held: Held = { near: [0, 0], far: S(hF), head: S(K(0, 0.07)) };
   if (o.behind) { o.behind(held); if (p.gripF > 0.6) quad([hF[0] - 0.006, hF[1] - 0.012], [hF[0] + 0.022, hF[1] + 0.012], 0.017, 0.012, dark(d.skin, 0.12)); } // (his thumb comes round the front of what he holds)

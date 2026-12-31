@@ -94,6 +94,7 @@ const diff = (p: Page, a: string, b: string, skip = false) => p.evaluate(([a, b,
   let n = 0; for (let i = 0; i < A.length; i += 4) if ((A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) && !out(i)) n++; return n / (A.length / 4); }, [a, b, skip] as const);
 
 test('the arrival runs by scroll and reverses on scroll up', async ({ page }) => {
+  test.setTimeout(120000); // (a full picture at every mark, both ways: slow on CI's software GL)
   await page.addInitScript(() => { (window as any).__streetLog = true; });
   await page.goto('/?tier=mid');
   const id = 'fleetright'; // a quiet stop: nobody walks by the clock, so equal places give equal frames

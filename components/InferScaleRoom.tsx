@@ -15,7 +15,8 @@ const WEAR: Dress[] = [
   { skin: SKIN[1], coat: '#D5DFCE', legs: '#D5DFCE', hem: 0.24, hat: 'cap', hatCol: '#E9ECE0' }, { skin: SKIN[3], coat: '#8A5A2C', legs: '#24352D', hem: 0.43, tie: '#13231C' },
   { skin: SKIN[0], coat: '#B8C9B0', legs: '#1F4B55', hem: 0.49, sleeve: 0.5 }, { skin: SKIN[2], coat: '#7B1F24', legs: '#24352D', hem: 0.43, hat: 'felt', hatCol: '#5E4B2A' },
 ];
-const OPERATOR: Dress = { skin: SKIN[3], coat: '#E9ECE0', legs: '#24352D', hem: 0.46, sleeve: 0.5, belt: '#5A2A1C', specs: true, tash: true, tie: '#175C39' };
+/** In a pressman's one-piece overalls, sleeves rolled (SOURCES.md 3). */
+const OPERATOR: Dress = { skin: SKIN[3], coat: '#8FA9A6', legs: '#8FA9A6', hem: 0.5, sleeve: 0.5, belt: '#4B6A70', specs: true, tash: true, buttons: '#24352D' };
 // (image px) the queue's head, its spacing, feet and height; the operator; the first word's ticket; the roll along the counter: x0, y, full length, height
 const AT = { desktop: { head: 900, gap: 57, y: 748, h: 246, op: 1016, ticket: [1130, 392], roll: [640, 808, 650, 38], s: 1, away: [600, 588, 1160, 98] }, phone: { head: 150, gap: 25, y: 494, h: 122, op: 206, ticket: [262, 336], roll: [22, 548, 320, 22], s: 0.47, away: [-20, 432, 284, 50] } };
 const HOLD: Pose = { near: [0.19, 0.62], far: [0.21, 0.58], gripN: 1, gripF: 1 };

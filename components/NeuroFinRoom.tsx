@@ -10,9 +10,9 @@ import { Board } from './Board';
 import { beat, Room, useBeats } from './Room';
 
 const PAPER = '#E9ECE0', GREEN = '#175C39', OX = '#7B1F24', TEAL = '#1F4B55', INK = '#13231C', COL = { savings: GREEN, spending: OX, goals: TEAL }, NAME = { savings: 'Savings', spending: 'Spending', goals: 'Goals' };
-const KEEPER: Dress = { skin: SKIN[1], coat: '#E9ECE0', legs: '#D5DFCE', hem: 0.24, hat: 'topi', specs: true, tash: true, buttons: '#A9853F' }, BUYER: Dress = { skin: SKIN[3], coat: '#8FA9A6', legs: '#24352D', hem: 0.3, hair: '#16302B' };
+const KEEPER: Dress = { skin: SKIN[1], coat: '#E9ECE0', legs: '#D5DFCE', hem: 0.24, hat: 'round', hatCol: '#5B2A2C', hair: '#8C928A', tash: true, tashCol: '#A9AEA3', specs: true, placket: true } /* (his cap, short grey hair and open band collar: SOURCES.md 7) */, BUYER: Dress = { skin: SKIN[3], coat: '#8FA9A6', legs: '#24352D', hem: 0.3, hair: '#16302B' };
 // (image px) the shopkeeper behind the counter (feet, height, and the counter's edge that hides his legs) and the customer in front
-const AT = { desktop: { jar: [1058, 456, 136, 148], keep: [1216, 890, 500], edge: 600, buy: [1374, 1050, 600], s: 1, bill: 1.45 }, phone: { jar: [236, 288, 66, 74], keep: [312, 560, 300], edge: 361, buy: [376, 588, 330], s: 0.5, bill: 1.8 } };
+const AT = { desktop: { jar: [1058, 456, 136, 148], keep: [1236, 858, 500], edge: 600, buy: [1392, 1050, 600], s: 1, bill: 1.45 }, phone: { jar: [236, 288, 66, 74], keep: [312, 560, 300], edge: 361, buy: [376, 588, 330], s: 0.5, bill: 1.8 } };
 
 export function NeuroFinRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const [st, setSt] = useState({ sorted: false, put: 0, day: false }), at = useBeats(), live = useRef(st), [fest, setFest] = useState('the festival');

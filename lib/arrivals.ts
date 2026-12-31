@@ -135,8 +135,12 @@ const wireOf = (S: Stop, i: number): [number[], number[], number] => { const { p
 function mast(x: CanvasRenderingContext2D, S: Stop) {
   const { px, t, aw, arms } = poleAt(S), w = Math.max(5, S.U * 0.014);
   x.strokeStyle = css(mix(K.ink, K.teal, 0.12)); x.lineWidth = 1.5; for (let i = 0; i < 28; i++) { const [a, b, sag] = wireOf(S, i); x.beginPath(); x.moveTo(a[0], a[1]); x.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + sag, b[0], b[1]); x.stroke(); }
-  dabs(x, rect(px - w / 2, t, px + w / 2, S.g + S.U * 0.02), mix(K.ink, K.ox, 0.3), mix(K.brass, K.ox, 0.45), (qx) => 1 - (qx - px + w / 2) / w, Math.PI / 2, 2, 6, 2);
-  for (const y of arms) { box(x, px - aw * 1.06, y, px + aw * 1.06, y + w * 0.62, mix(K.ink, K.ox, 0.35)); edge(x, [px - aw * 1.06, y], [px + aw * 1.06, y], mix(K.brass, P, 0.2), 1.4); for (let k = 0; k < 8; k++) { const ix = px + (k < 4 ? -1 : 1) * aw * (0.3 + 0.233 * (k % 4)); box(x, ix - w * 0.24, y - w * 0.75, ix + w * 0.24, y, P); } }
+  // two posts and a framed rack of insulators on braces, as India's telegraph poles stood in 1951 (SOURCES.md 10)
+  const d = aw * 0.42, y0 = arms[0] - w * 1.3, y1 = arms[3] + w * 1.6, iron = mix(K.ink, K.ox, 0.35), hi = mix(K.brass, P, 0.2);
+  for (const s of [-1, 1]) dabs(x, rect(px + s * d - w * 0.42, t - w, px + s * d + w * 0.42, S.g + S.U * 0.02), mix(K.ink, K.ox, 0.3), mix(K.brass, K.ox, 0.45), (qx) => 1 - (qx - px - s * d + w * 0.42) / (w * 0.84), Math.PI / 2, 2, 6, 2);
+  for (const s of [-1, 1]) { edge(x, [px + s * aw * 1.04, y1], [px + s * d, y1 + aw * 0.5], iron, w * 0.36); box(x, px + s * aw * 1.06 - w * 0.16, y0, px + s * aw * 1.06 + w * 0.16, y1, iron); }
+  box(x, px - aw * 1.06, y1 - w * 0.2, px + aw * 1.06, y1 + w * 0.2, iron); edge(x, [px - d, y1 + aw * 0.5], [px + d, y1 + aw * 0.5], iron, w * 0.36);
+  for (const y of arms) { box(x, px - aw * 1.06, y, px + aw * 1.06, y + w * 0.5, iron); edge(x, [px - aw * 1.06, y], [px + aw * 1.06, y], hi, 1.4); for (let k = 0; k < 8; k++) { const ix = px + (k < 4 ? -1 : 1) * aw * (0.3 + 0.233 * (k % 4)); box(x, ix - w * 0.24, y - w * 0.8, ix + w * 0.24, y, P); box(x, ix - w * 0.36, y - w * 0.34, ix + w * 0.36, y - w * 0.14, P); } }
 }
 
 /** The stop's one event, behind the people: scrubbed by the arrival (a), alive by the clock (t; 0 = a still frame). */
