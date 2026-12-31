@@ -32,7 +32,7 @@ main { position: relative; z-index: 1; }
 .cam { position: absolute; inset: 0; transform-origin: 0 0; z-index: 2; pointer-events: none; } /* engine: camera */
 .cam-ui { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 /* Still pictures and reduced motion: the room as its last press left it (engine: stillOf); its living layer's baked picture gives way */
-.still { position: absolute; inset: 0; width: 100%; height: 100%; } .stage[data-still=on] [data-l=cast] { visibility: hidden; }
+.still { position: absolute; inset: 0; width: 100%; height: 100%; } .stage[data-still=on] [data-l=cast] { visibility: hidden; } .stage[data-gl=on] .still { visibility: hidden; } /* (its last still picture never stays over the living one) */
 .painting { transform-origin: 0 0; }
 
 /* the first screen: the words on the painting's calm wall, the open ledger's top edge already showing under it */
