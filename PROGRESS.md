@@ -33,7 +33,7 @@ Both would interview Neel after 15 seconds; both see six different places and no
 **Refused:** removing About me, moving or hiding the power cut (Neel asked for both); REFUSED inside the dark floor (it would hide the guests); a new BharatTerminal skyline (its clock starts the brokers' event); the shop's big balance moved indoors (it is that stop's landmark).
 **Still weak:** ARTC on a phone shows only the edge of counter A3 (the painting ends there); InferScale needs its labels to be understood; hands are simple.
 
-**Facts with no source in content/evidence.json** (they stand on Neel's word): the internship, degree, both achievements and their numbers; languages and skills: Java, SQL, ClickHouse, CI/CD, Bedrock, fuzz, fault-injection.
+**Facts with no source in content/evidence.json** (they stand on Neel's word): the internship, degree, both achievements and their numbers; languages and skills: C, Java, SQL, ClickHouse, CI/CD, Amazon Bedrock, fuzzing, mutation testing, fault-injection tests (a whole-word search on 31 Dec).
 
 **Waits for Neel:** the merge; whether walking data from Zenodo 4454570 may be used.
 
