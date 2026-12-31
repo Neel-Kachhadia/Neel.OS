@@ -25,7 +25,7 @@ function route(b: HTMLElement, [tx, ty, lane = ty]: T): P[] {
     const x = r.right, y = r.top + r.height / 2, g = x + Number(b.dataset.via ?? 16);
     return Math.abs(t[1] - y) < 2 && lane === ty ? [[x, y], [t[0], y]] : [[x, y], [g, y], [g, lane], ...end];
   }
-  const x = own.left + own.width / 2, y = own.top, m = b.dataset.via ? t[0] : 8;
+  const x = own.left + own.width / 2, y = own.top, m = b.dataset.via && b.closest('.whole') ? t[0] : 8;
   return [[x, y], [x, y - 7], [m, y - 7], [m, lane], ...end];
 }
 

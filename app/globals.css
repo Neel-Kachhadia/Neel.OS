@@ -90,7 +90,7 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 
 /* phone: the painting is a band; text rides up over the ground on the ground's own colour */
 @media (max-aspect-ratio: 1/1) {
-  .scene-intro > .stage { height: 42vh; height: 42svh; min-height: 300px; }
+  .scene-intro > .stage { height: calc(42vh - 36px); height: calc(42svh - 36px); min-height: 264px; }
   .first { position: relative; left: auto; top: auto; width: auto; margin-top: -16px; padding: 30px 20px 14px; color: var(--ink); isolation: isolate; }
   /* the panel is one more board: its roof stands in the street, a brass edge along it */
   .first::before, .first::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--brass); clip-path: polygon(0 16px, 50% 0, 100% 15px, 100% 100%, 0 100%); } .first::after { z-index: -1; background: var(--grain), var(--celadon); clip-path: polygon(0 19px, 50% 3px, 100% 18px, 100% 100%, 0 100%); }
