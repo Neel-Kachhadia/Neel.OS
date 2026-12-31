@@ -18,7 +18,7 @@ test('the menu and the last screen reach résumé and contact; every section has
 
 test('a link to a case lands with its name, sentence and first board on screen', async ({ page }) => {
   test.setTimeout(process.env.CI ? 180000 : 60000);
-  for (const c of CASES) { await page.goto(`/${c.slug}`); const r = page.locator(`#${c.slug}`); for (const sel of ['.room-name', '.lede', '.boards button >> nth=0']) await expect(r.locator(sel), `${c.slug}: ${sel}`).toBeInViewport({ ratio: 1 }); }
+  for (const c of CASES) { await page.goto(`/${c.slug}`); const r = page.locator(`#${c.slug}`); for (const sel of ['.room-name', '.lede', ':is(.boards, .words) button >> nth=0']) await expect(r.locator(sel), `${c.slug}: ${sel}`).toBeInViewport({ ratio: 1 }); }
 });
 
 test('who made what: solo or team, in the words decided', async ({ page }) => {

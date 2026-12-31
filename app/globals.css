@@ -149,7 +149,7 @@ html[data-power=off] .words { background: var(--celadon); } html[data-power=off]
   #kavachpay .room-name { --x: 16; --y: 17; --w: 358; } #kavachpay .room-who { --x: 18; --y: 74; --w: 340; }
   #kavachpay .lede { --x: 16; --y: 121; --w: 358; font-size: calc(18 * var(--u)); line-height: 1.36; text-align: left; }
   .kp-letter { --x: 22; --y: 259; --w: 112; } .kp-dial { --x: 202; --y: 273; --w: 100; } #kavachpay .kp-dial dd { font-size: calc(18 * var(--u)); } .kp-revoke { --x: 12; --y: 548; --w: 160; } .kp-send { --x: 182; --y: 548; --w: 196; } .kp-send .board { min-height: calc(60 * var(--u)); font-size: calc(18.5 * var(--u)); padding-inline: 6px; }
-  .kp-receipt { --x: 30; --y: 620; --w: 330; grid-template-columns: minmax(0, 1fr); } .kp-receipt :is(.result, .says) { grid-area: 2 / 1; } .kp-stub { grid-area: 1 / 1; flex-direction: row; justify-content: space-between; align-items: center; }
+  .kp-receipt { --x: 30; --y: 623; --w: 330; grid-template-columns: minmax(0, 1fr); } .kp-receipt .result { line-height: 1.33; min-height: calc(72 * var(--u)); } .kp-stub { flex-direction: row; justify-content: space-between; align-items: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

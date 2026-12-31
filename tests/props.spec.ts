@@ -25,7 +25,7 @@ for (const room of ROOMS) test(`${room}: every prop's top meets its sides within
 });
 
 test('the rooms with furniture list it', () => {
-  for (const room of ['inferscale', 'kavachpay', 'bharatterminal', 'neurofin']) {
+  for (const room of ['inferscale', 'bharatterminal', 'neurofin']) { // (KavachPay is painted face on: no lids)
     const m = manifest(room);
     for (const [variant, v] of Object.entries<{ anchors: { props?: Prop[] } }>(m.variants)) expect((v.anchors.props ?? []).length, `${room} ${variant}`).toBeGreaterThan(0);
   }

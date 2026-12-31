@@ -5,7 +5,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const room = async (p: Page, id: string, open: boolean) => {
-  await p.evaluate(([id, k]) => { document.querySelector<HTMLDetailsElement>(`#${id} .how`)!.open = false; scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)); }, [id, p.viewportSize()!.width < 600 ? 2.1 : 2.5] as const);
+  await p.evaluate(([id, k]) => { document.querySelector<HTMLDetailsElement>(`#${id} .how`)!.open = false; const s = document.getElementById(id as string)!; scrollTo(0, s.offsetTop + innerHeight * (s.matches('.whole') ? 1.55 : k as number)); }, [id, p.viewportSize()!.width < 600 ? 2.1 : 2.5] as const);
   if (open) { await p.locator(`#${id} .how > summary`).click(); await p.locator(`#${id} .results`).scrollIntoViewIfNeeded(); } await p.waitForTimeout(500);
 };
 const VIEWS: [string, (p: Page) => Promise<void>][] = [

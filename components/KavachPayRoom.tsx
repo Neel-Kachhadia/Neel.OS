@@ -63,8 +63,8 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content & { nam
     return () => engine.setPainter('kavachpay', null);
   }, [at]);
 
-  const f = fate, result = f ? (f[0].ok ? 'The first payment reserved its amount. The second exceeded the remaining allowance and was refused.' : 'Both payments were refused. Without a mandate, nothing can be reserved or paid.') + (revoked && f[0].ok ? ' Then the mandate was revoked: every window is shut.' : '')
-    : revoked ? 'The mandate is revoked. Every window is shut.' : `Two runners bring payments of Rs.\u00a0600 each. The mandate allows Rs.\u00a0${LIMIT.toLocaleString('en-IN')} in all.`;
+  const f = fate, result = f && !(revoked && f[0].ok) ? (f[0].ok ? 'The first payment reserved its amount. The second exceeded the remaining allowance and was refused.' : 'Both payments were refused. Without a mandate, nothing can be reserved or paid.')
+    : revoked ? f ? 'The mandate was revoked after the first payment. Every window is shut.' : 'The mandate is revoked. Every window is shut.' : `Two runners bring payments of Rs.\u00a0600 each. The mandate allows Rs.\u00a0${LIMIT.toLocaleString('en-IN')} in all.`;
   const rs = (v: number) => `Rs.\u00a0${v.toLocaleString('en-IN')}`, left = revoked ? 0 : LIMIT - (f ? spent(f) : 0);
   return (
     <Whole id="kavachpay" m={m} alt={c.alt} c={c as never}>
@@ -74,7 +74,7 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content & { nam
       <dl className="states kp-letter"><div className="state"><dt className="sr">Mandate</dt><dd>{revoked ? 'revoked' : 'in force'}</dd></div></dl>
       <div className="kp-revoke"><Board to="kavachpay:mandate" stop={!revoked} says={revoked ? 'The seal goes back on and the windows open.' : 'The mandate is stamped and every window shuts at once.'} onClick={mandate}>{revoked ? 'Put the mandate back' : 'Revoke the mandate'}</Board></div>
       <dl className="states kp-dial"><div className="state"><dt>Still allowed</dt><dd>{rs(left)}</dd></div></dl>
-      <div className="kp-send"><Board to="kavachpay:clamp" via={1} says={revoked ? 'Without a mandate, both will be refused.' : fate ? 'The mandate is full again, and both push their slips in together.' : 'Both runners push their slips in at the same moment.'} onClick={pay}>{fate ? 'Send both again' : 'Send both payments'}</Board></div>
+      <div className="kp-send"><Board to="kavachpay:clamp" via={1} says={revoked ? 'Without a mandate, both will be refused.' : fate ? 'The mandate is full again, and both push their slips in together.' : 'Both runners push their slips in at the same moment.'} onClick={pay}>{revoked ? 'Try both anyway' : fate ? 'Send both again' : 'Send both payments'}</Board></div>
       <div className="kp-receipt">
         <Says />
         <p className="result" role="status" aria-live="polite">{result}</p>

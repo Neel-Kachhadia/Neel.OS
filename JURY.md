@@ -22,7 +22,7 @@ Three equal voices: ChatGPT (gpt-6.3-astra, Codex CLI, effort high), Gemini (web
 
 Agreed by all three: the panel and the black navbar go; today's reading order on the phone stays; four things moving at once is too much; no umbrella pointer (the dry patch belongs to an umbrella that is already in the picture).
 
-Nothing is chosen for good yet: the winner of each part is picked from real screenshots next to today's version (below, when built).
+**Part 1 is chosen (from real screenshots, see "Part 1, step 5"): the full-screen bank, and the tram's destination sign as the menu.** It waits for Neel's OK before the other five rooms. Parts 2 to 4 are not chosen yet.
 
 # Step 1 and 2: all 40 ideas, word for word
 
@@ -434,6 +434,125 @@ C. KEEP TODAY? No, today's uniform strokes and uncovered figures fail both monso
 **VOTE 1: 4.5** The awning goes over the waiting people, a dry patch with a broken, splashed edge, an empty strip to the rails.
 **VOTE 2: 4.8** Two repeating rain textures of different size plus few near strokes, all on one irregular wind that also moves cloth and umbrellas, each in its own way. A few puddles with broken reflections belong to this.
 **KEEP TODAY?** No.
+
+# Part 1, step 5: the real screenshots, judged
+
+Pictures: `jury/part-1/A-*` and `B-*` (first build), `jury/part-1/final-*` (after the fixes). All judged next to today's version (`jury/before/`).
+
+**Won: the new full-screen room, 3 of 3. Menu A, the tram's destination sign, on the desktop (ChatGPT, Claude) and on the phone (Gemini, Claude).** Menu B, the sill, had one vote for each: it takes 56 px from the receipt on a desktop. It can still be opened on the first build's own preview link with `?nav=sill`.
+
+| Outside scores, today → first build → after the fixes | ChatGPT desktop | ChatGPT phone | Gemini desktop | Gemini phone |
+|---|---|---|---|---|
+| Design | 7 → 8.8 → **9.1** | 7.3 → 8.3 → **8.6** | 4 → 7 → **7** | 4 → 6 → **6** |
+| Usability | 8.5 → 7.6 → **8.5** | 8.3 → 7.2 → **8.0** | 5 → 7 → **7** | 4 → 6 → **6** |
+| Creativity | 8 → 9.5 → **9.7** | 8 → 9.3 → **9.5** | 4 → 7 → **7** | 4 → 6 → **6** |
+| One world | 6.5 → 9.5 → **9.4** | 7 → 9 → **9.0** | 4 → 7 → **7** | 4 → 6 → **6** |
+| 5 seconds | 8.5 → 7.2 → **8.3** | 8 → 7.5 → **8.4** | 6 → 7 → **7** | 5 → 6 → **6** |
+
+The aim of 8.5 from both is **not** reached: Gemini gives 7 and 6. The last scores are for the build before the final small changes below; nobody has judged those yet.
+
+**Changed after the last look:** "Try both anyway" while the mandate is revoked; the result is shorter and stands clear of the menu on a phone; the line is a brass rod; bigger letters in the menu, and the sign no longer moves when the stops change.
+**Not done, and why:** a "Limit used" label on the dial: with the mandate revoked nothing may be used, the needle stands in the red, and the label would then say something false. Gemini's point about picture 3 does not match the picture (the needle stands at the red there). People: part 3.
+
+## First look
+
+### ChatGPT
+> FORMAT: New. The bank itself now explains the system. The mandate, gauge, runners and receipts belong together. Today explains the project more immediately, but the new version gives visitors something considerably more memorable to operate.
+>
+> MENU: A on desktop, B on phone. A uses otherwise empty fascia and preserves the desktop receipt. On mobile, brown separates navigation from the red transaction counter. The red menu feels like another part of the payment controls.
+>
+> SCORES out of 10, today / new
+>
+> | Category | Desktop | Phone |
+> |---|---:|---:|
+> | Design | 7 / 8.8 | 7.3 / 8.3 |
+> | Usability | 8.5 / 7.6 | 8.3 / 7.2 |
+> | Creativity | 8 / 9.5 | 8 / 9.3 |
+> | Am I inside one world | 6.5 / 9.5 | 7 / 9 |
+> | Readable in 5 seconds | 8.5 / 7.2 | 8 / 7.5 |
+>
+> FIVE WEAKEST THINGS
+>
+> 1. **The gauge lies after revocation.** Rs. 400 and Rs. 0 have identical needle positions. Move the needle fully into the red zone at zero.
+> 2. **The desktop explanation is buried.** The most important sentence competes with the decorative mandate heading. Enlarge the explanation and reduce the heading by 20%.
+> 3. **The primary action loses the attention contest.** The gauge and vault dominate the small Send button. Make Send approximately 25% larger.
+> 4. **The payment state is ambiguous after sending.** The unchanged button invites another transaction without explaining its consequences. Change it to “Try both again” if another attempt is possible.
+> 5. **The mobile receipt takes too long to reach.** Reduce the vertical space occupied by the mandate and gauge by approximately 15%, bringing the outcome and How it works higher.
+>
+> ANYTHING BROKEN
+>
+> - **#1:** Navigation obscures BANKING HOURS. Stray clipped lettering appears along the top edge.
+> - **#2–5:** The clerk is disproportionately tiny relative to the runners and counter. His lower body disappears abruptly into the sill.
+> - **#3–5:** The red barrier crowds the inner edge of the REFUSED placard.
+> - **#4:** Incorrect gauge position at zero. The blue shutter looks like an unfinished rectangular patch.
+> - **#6:** STRONG ROOM is visibly cut off on the right.
+> - **#7–8:** The PAYMENTS sign overlaps the mandate frame. The miniature attendant behind the right runner looks awkwardly wedged between him and the vault.
+> - **#2–5, #7–8:** The denominations on the individual notes are practically unreadable at normal viewing size.
+>
+> No unmistakably broken hands, feet or faces. The mobile receipt continuing below the viewport is acceptable.
+
+### Gemini
+> FORMAT: new. Full-bleed painted bank room keeps controls on objects, removes the green sidebar, and grounds receipts and stamps in the scene.
+> MENU: B on desktop, A on phone (identical visually in the supplied shots). The bottom sill leaves the painted ceiling clear and exposes all four links.
+> SCORES out of 10, today / new with your chosen menu:
+> Desktop: design 4 / 7, usability 5 / 7, creativity 4 / 7, "am I inside one world" 4 / 7, readable in 5 seconds 6 / 7.
+> Phone: design 4 / 6, usability 4 / 6, creativity 4 / 6, "am I inside one world" 4 / 6, readable in 5 seconds 5 / 6.
+> FIVE WEAKEST THINGS in the new version, worst first:
+> Top-right nav collides with "BANKING HOURS" (pictures 2, 3, 4) — lock nav into a single non-overlapping strip.
+> Phone shots 7 and 8 are identical duplicates — render distinct menu-A and menu-B mobile captures.
+> Receipt and controls crowd the bottom edge on phone (7, 8) — tighten vertical spacing and scroll padding.
+> "Send both payments" stays clickable after refusal/revocation (3, 4) — disable or restyle once settled.
+> Limit dial needle barely shifts between states (2, 3, 4) — rotate the pointer visibly with remaining rupees.
+> ANYTHING BROKEN:
+> Overlap: top-right nav overlaps "BANKING HOURS" in 2, 3, 4; "KavachPay → BharatTerminal" underline touches text in 2, 3, 4, 5, 7, 8.
+> Cut word: "BANKING HO..." clipped in 1.
+> Hand/foot/face/unreadable text: none severe beyond minor low-res note labels on the 100-rupee slips.
+
+### Claude
+> (Written before reading the other two verdicts. Claude built these tests, so its scores count for less than the other two.)
+>
+> **FORMAT:** new. The room is one place now: the letter, the dial and the receipt say what the panel said, where a bank would say it.
+> **MENU:** A on the desktop: it hangs from the wire over the empty part of the fascia. B takes 56 px from the receipt. On the phone both are the same height; A's red reads as the tram.
+> **SCORES** today / new. Desktop: design 6 / 8, usability 7 / 8, creativity 5 / 8.5, inside one world 4 / 8.5, five seconds 7 / 8. Phone: design 6 / 7.5, usability 7.5 / 7.5, creativity 5 / 8, inside one world 5 / 8, five seconds 7.5 / 7.5.
+> **FIVE WEAKEST:** 1. The people: same face, stiff side view, sari figure like a paper doll (part 3). 2. On the phone the two rows of the menu take 88 px and the receipt's last line and "How it works" are below. 3. "Mandate" stands twice on the letter. 4. The receipt is half empty before a press. 5. The boards have the same roof shape as everywhere; a stamp and a brass plate would belong more to a bank.
+> **BROKEN:** picture 3: the line crosses the notes. Picture 2: the receipt's lower edge is cut at 810 px.
+
+## Second look, after the fixes
+
+### ChatGPT
+> ## SCORES out of 10
+>
+> | Category | Desktop | Phone |
+> |---|---:|---:|
+> | Design | 9.1 | 8.6 |
+> | Usability | 8.5 | 8.0 |
+> | Creativity | 9.7 | 9.5 |
+> | Am I inside one world | 9.4 | 9.0 |
+> | Readable in 5 seconds | 8.3 | 8.4 |
+>
+> ## STILL WRONG
+>
+> 1. **Pictures 3, 5** — “Send both again” feels contradictory beside a shuttered counter. Change it to **“Try both anyway”** while revoked.
+> 2. **Picture 5** — The result's final line practically touches the navigation border. Reserve at least 12px of breathing room beneath the text.
+> 3. **Pictures 1–5** — The needle measures consumption while the dial reports remaining allowance. Add a small **“Limit used”** label above the pivot to clarify the relationship.
+> 4. **Picture 5** — The long black connector running around the left edge looks like a debugging overlay. Replace it with a thin brass mechanical linkage.
+> 5. **Pictures 1–3** — The desktop navigation is noticeably smaller and more crowded than the rest of the composition. Enlarge its lettering and increase spacing between destinations.
+>
+> ## READY?
+>
+> **Yes.** The principle is strong enough to carry five more rooms, provided each room finds its own physical metaphor, interaction and composition while retaining this shared visual language.
+
+### Gemini
+> SCORES out of 10:
+> Desktop: design 7, usability 7, creativity 7, "am I inside one world" 7, readable in 5 seconds 7
+> Phone: design 6, usability 6, creativity 6, "am I inside one world" 6, readable in 5 seconds 6
+> STILL WRONG:
+> Picture 3: Limit dial needle points near zero instead of staying in the red — bind needle angle directly to remaining allowance.
+> Picture 5: Connector line from the revoke stamp crosses the mandate border and runs into the button — route the line cleanly outside the frame.
+> Pictures 1, 2, 3: Top-right "KavachPay → BharatTerminal" link has a harsh underline and sits tight against the dark rail — replace with a clean painted strip.
+> Picture 5: Receipt text nearly touches the bottom edge of the cream slip — add bottom padding inside the receipt.
+> Pictures 1, 2, 3: Background figures stay stiff with minimal visual separation from the counter — lower secondary contrast slightly.
+> READY? Yes, the object-anchored bank layout and mobile stack hold together well enough to guide the remaining five rooms.
 
 # The reviewer's answers
 
