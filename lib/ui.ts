@@ -3,12 +3,12 @@
 // which case the reader is in.
 import { engine } from './engine';
 
-type P = [number, number];
+type P = [number, number]; type T = [number, number, number?];
 const NS = 'http://www.w3.org/2000/svg', WIDE = () => !matchMedia('(max-aspect-ratio: 1/1)').matches;
 const el = (n: string, cls: string) => { const e = document.createElementNS(NS, n); e.setAttribute('class', cls); return e; };
 
 /** Where a board's target is on the screen now, or null while it can't be seen. */
-export function target(b: HTMLElement): P | null {
+export function target(b: HTMLElement): T | null {
   const to = b.dataset.to ?? ''; if (!to) return null;
   if (/^[#.[]/.test(to)) { const t = document.querySelector(to); if (!t) return null; const r = t.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; }
   const [scene, name] = to.split(':'); return engine.aim(scene, name);
@@ -16,14 +16,15 @@ export function target(b: HTMLElement): P | null {
 
 /** Right angles only. Desktop: out of the point, along to a clear gutter, up or down, across. Phone: up off the roof, along to the
  *  left margin, up it, across. */
-function route(b: HTMLElement, t: P): P[] {
+function route(b: HTMLElement, [tx, ty, lane = ty]: T): P[] {
+  const t: P = [tx, ty], end: P[] = lane === ty ? [t] : [[tx, lane], t]; // (a lane keeps the long run clear of lettering and faces)
   const r = (b.closest('.choice') ?? b).getBoundingClientRect(), own = b.getBoundingClientRect();
   if (WIDE()) {
     const x = r.right, y = r.top + r.height / 2, g = x + Number(b.dataset.via ?? 16);
-    return Math.abs(t[1] - y) < 2 ? [[x, y], [t[0], y]] : [[x, y], [g, y], [g, t[1]], t];
+    return Math.abs(t[1] - y) < 2 && lane === ty ? [[x, y], [t[0], y]] : [[x, y], [g, y], [g, lane], ...end];
   }
   const x = own.left + own.width / 2, y = own.top, m = 8;
-  return [[x, y], [x, y - 7], [m, y - 7], [m, t[1]], t];
+  return [[x, y], [x, y - 7], [m, y - 7], [m, lane], ...end];
 }
 
 let svg: SVGSVGElement | undefined, on: HTMLElement | null = null, raf = 0, off = 0;

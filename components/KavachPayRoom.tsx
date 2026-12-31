@@ -12,7 +12,7 @@ import { beat, Room, useBeats } from './Room';
 const PAPER = '#E9ECE0', GREEN = '#175C39', OX = '#7B1F24', BRASS = '#A9853F', INK = '#13231C', BRASS2 = '#7A5E28';
 const RUN: Dress[] = [{ skin: SKIN[1], coat: '#D8CBA0', legs: '#5A4A2A', shorts: true, hem: 0.47, sleeve: 0.5, hat: 'cap', hatCol: '#1F4B55', bag: '#8A5A2C', belt: '#3A2A1F' }, { skin: SKIN[0], coat: '#8FA9A6', legs: '#24352D', shorts: true, hem: 0.47, sleeve: 0.5, hat: 'cap', hatCol: '#7B1F24', bag: '#5A3A22', belt: '#3A2A1F' }];
 // (image px) the two runners' feet and height; the clamp's middle on the counter; the ten notes along the counter's front: x0, y, step, height
-const AT = { desktop: { x: [606, 1020], y: 846, h: 330, clamp: [813, 604], notes: [680, 640, 26.8, 38], s: 1 }, phone: { x: [44, 229], y: 474, h: 150, clamp: [136.5, 364], notes: [74, 382, 12.6, 18], s: 0.47 } };
+const AT = { desktop: { x: [606, 1020], y: 822, h: 312, clamp: [813, 604], notes: [680, 640, 26.8, 38], s: 1 }, phone: { x: [44, 229], y: 474, h: 150, clamp: [136.5, 364], notes: [74, 382, 12.6, 18], s: 0.47 } };
 const WAIT: Pose = { near: [0.17, 0.66], far: [0.1, 0.5], gripN: 1 }, PUSH: Pose = { ...WAIT, lean: 0.22, hip: [0.03, 0.49], footF: [0.17, 0], footN: [-0.08, 0], head: -0.05 };
 
 export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content }) {

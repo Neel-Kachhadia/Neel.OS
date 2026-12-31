@@ -39,9 +39,9 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
   // warmed up before it is seen: the board is full when the iris opens
   const sim = useRef((() => { const x = createSim(c.simInput); x.advance(6); return x; })());
   // one wall clock for the simulation, stepped by the painter (WebGL) and by the live-line timer (Still, reduced motion); a long gap is skipped
-  const clock = useRef({ base: 0, last: 0 });
+  const clock = useRef({ base: 0, last: 0, drawn: 0 });
   const tick = () => { const k = clock.current, now = performance.now() / 1000; if (!k.last) k.base = now - sim.current.t; else if (now - k.last > 2) k.base += now - k.last; k.last = now; sim.current.advance(Math.max(sim.current.t, now - k.base)); };
-  const guessedAtRestore = useRef(false), first = useRef(true);
+  const guessedAtRestore = useRef(false);
   // the cast (lib/cast-bt, its own chunk): fetched once the room is within half a screen, never with the first load
   const boardR = useRef<ReturnType<typeof createBoard> | null>(null), castR = useRef<CastBT | null>(null), [cast, setCast] = useState<CastBT | null>(null);
   useEffect(() => {
@@ -49,14 +49,16 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
       import('@/lib/cast-bt').then((x) => { castR.current = x.createCast({ sim: sim.current, board: boardR.current!, copy: c.cast }); setCast(castR.current); (window as unknown as { __cast?: unknown }).__cast = castR.current; }); }, { rootMargin: '50% 0px' });
     io.observe(document.getElementById('bharatterminal')!); return () => io.disconnect();
   }, [c]);
-  useEffect(() => { sim.current.set({ mode }); if (!first.current) engine.push('bharatterminal', (m.variants.desktop.anchors.tiles as number[][][])[8][0], 0.08); }, [mode, m]);
-  useEffect(() => { const s = sim.current; if (!cut) guessedAtRestore.current = s.view().guesses > 0 && s.view().feed === 'cut'; s.set({ feed: cut ? 'cut' : 'live' }); if (!first.current) engine.push('bharatterminal', 'ticker'); first.current = false; }, [cut]);
+  useEffect(() => { sim.current.set({ mode }); }, [mode]);
+  useEffect(() => { const s = sim.current; if (!cut) guessedAtRestore.current = s.view().guesses > 0 && s.view().feed === 'cut'; s.set({ feed: cut ? 'cut' : 'live' }); }, [cut]);
   // the live line and the tags follow the simulation, on change only
   useEffect(() => {
     const id = setInterval(() => {
       tick(); const v = sim.current.view(), guess = v.mode === 'guess';
+      // the text never runs ahead of the board: while the board is being drawn, the row is called blank (or guessed) only once the clerk has done it
+      const live = performance.now() - clock.current.drawn < 400, late = live && !!boardR.current && v.tiles.some((t, i) => t.row === 0 && ((t.text === null && boardR.current!.tiles[i].shown !== null) || (t.guessed && !boardR.current!.tiles[i].guessed)));
       const state: BtState = v.feed === 'live' && v.limited ? (guess ? 'limited-guess' : 'limited-blank')
-        : v.feed === 'cut' ? (!v.spotExpired ? 'cut-wait' : guess ? 'cut-guess' : 'cut-blank')
+        : v.feed === 'cut' ? (!v.spotExpired || late ? 'cut-wait' : guess ? 'cut-guess' : 'cut-blank')
         : v.sinceBack < 4 ? (guessedAtRestore.current ? 'back-guess' : 'back') : guess ? 'live-guess' : 'live';
       const board = v.guesses > 0 ? 'guessed' : v.blanks > 0 ? 'blank' : 'calm', feed = v.feed === 'live' ? 'feed-live' : 'feed-cut', chain = v.limited || v.chainExpired ? 'chain-limited' : 'chain-ok';
       setView((o) => (o.state === state && o.board === board && o.feed === feed && o.chain === chain && o.limited === v.limited ? o : { state, board, feed, chain, limited: v.limited }));
@@ -67,7 +69,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
   useEffect(() => { const go = () => { engine.whenGpu(loadChalk); document.fonts.ready.then(() => [600].forEach((w) => width(null, CHARS, w))); }; const id = 'requestIdleCallback' in window ? requestIdleCallback(go) : setTimeout(go, 500); return () => { if ('cancelIdleCallback' in window) cancelIdleCallback(id as number); else clearTimeout(id as unknown as number); }; }, []);
   useEffect(() => {
     // events as motion: the feed lever on a spring, the boy's ladder rolling to the wipe, a refused card swinging under the clock, chalk written on
-    const lever = spring(1, 120, 0.45), ev = { wasCut: false, cutAt: -1e9, wasExpired: false, wasLimited: false, limitAt: -1e9, wheel: 0, tape: 0 };
+    const lever = spring(1, 120, 0.45), ev = { wasCut: false, cutAt: -1e9, wasLimited: false, limitAt: -1e9, wheel: 0, tape: 0 };
     // the board as painted up: what is chalked, and the two clerks who change it by hand (lib/bharatterminal-sim createBoard)
     const board = createBoard(sim.current.view().tiles, false, (m.variants.desktop.anchors.rowFeet as number[]) ?? undefined), sprites: (HTMLCanvasElement | null)[] = [];
     // the ring's crowd, the daylight and the broker a visitor can call on are the room's cast (lib/cast-bt), loaded as it approaches;
@@ -81,11 +83,9 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
     engine.look('bharatterminal', [40, 214, 335, 290]);
     engine.setPainter('bharatterminal', (sx, map: Mapper, dt, A) => {
       if (!chalk) { chalk = true; loadChalk(); }
-      const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
+      const s = sim.current; tick(); clock.current.drawn = performance.now(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
       if (v.feed === 'cut' && !ev.wasCut) ev.cutAt = now; ev.wasCut = v.feed === 'cut';
-      // the moment the last tick runs out, the camera goes to the board
-      if (v.spotExpired && !ev.wasExpired && v.feed === 'cut') engine.push('bharatterminal', (A.tiles as number[][][])[3][0], 0.12); ev.wasExpired = v.spotExpired;
-      if (v.limited && !ev.wasLimited) { ev.limitAt = now; engine.push('bharatterminal', 'clock'); } ev.wasLimited = v.limited;
+      if (v.limited && !ev.wasLimited) { ev.limitAt = now; } ev.wasLimited = v.limited;
       // the hall alive: daylight through the tall windows in slow shafts with dust turning in them, the fans, the ring
       const still = reduced(), clockT = still ? TABLEAU : now;
       castR.current?.back(sx, A, P, k, still, now, clockT);
@@ -151,8 +151,8 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
       v.tape.forEach((tk, i) => { const u = Math.min(0.98, ((v.tape.length - 1 - i) / 14) + (ev.tape % (1 / 14)) * (live ? 1 : 0)), [X, Y] = along(tp, u);
         if (tk.left > 0) { sx.fillStyle = C.paper; sx.fillRect(X - 3 * k, Y - 1.5 * k, 6 * k, 3 * k); sx.fillStyle = C.ink; sx.fillRect(X - 2 * k, Y - 0.4 * k, 4 * k, 0.8 * k); } });
 
-      // what the boards point at: the row that lives on the feed, the feed's lever, the clock the fetches go by
-      const aim = (n: string, p: Pt) => engine.aims.set(`bharatterminal:${n}`, p as [number, number]), w0 = winOf(3); aim('price', bil(w0, 0.5, 0.5)); aim('clock', P((A.clock as number[]).slice(0, 2))); aim('lever', P((A.plate as number[]).slice(0, 2)));
+      // what the boards point at: the last price, the time of the feed's last tick, the clock the fetches go by
+      const aim = (n: string, p: Pt) => engine.aims.set(`bharatterminal:${n}`, p as number[]), lane = (quad(tiles[3], map)[3][1] + quad(tiles[9], map)[0][1]) / 2, foot = (i: number): Pt => { const [a, b] = bil(quad(tiles[i], map), 0.5, 1); return [a, b, lane]; }; aim('price', foot(3)); aim('clock', P((A.clock as number[]).slice(0, 2))); aim('feed', foot(5)); // (the lever itself stands behind the panel, so the feed's board points at the time of its last tick)
     });
     return () => engine.setPainter('bharatterminal', null);
   }, []);
@@ -161,8 +161,8 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
   return (
     <Room id="bharatterminal" m={m} alt={c.alt} c={c as never} result={<Segs s={c.live[view.state]} />} state={[['Feed', cut ? 'cut' : 'live'], ['Other prices', view.limited ? 'refused' : 'fetched']]} controls={<>
       <Choice label={c.controls.mode} value={mode} onChange={(v) => { setMode(v); engine.poke('bharatterminal'); }} options={[{ v: 'blank', name: 'Leave it blank', to: 'bharatterminal:price', says: 'A price that runs out is wiped off. This is what BharatTerminal does.' }, { v: 'guess', name: 'Guess a price', to: 'bharatterminal:price', says: 'A price that runs out is replaced by a guess, stamped so.' }]} />
-      <Board to="bharatterminal:lever" stop={!cut} says={cut ? 'The ticks come back and real prices fill the row.' : 'No new ticks: the top row’s prices run out.'} onClick={() => setCut(!cut)}>{cut ? c.controls.restore : c.controls.cut}</Board>
-      <Board to="bharatterminal:clock" says="The exchange refuses the next fetches: the other rows run out." off={view.limited ? 'The exchange is refusing already.' : undefined} onClick={() => { sim.current.rateLimit(); engine.push('bharatterminal', 'clock'); setView((o) => ({ ...o, limited: true })); }}>Refuse the next fetch</Board>
+      <Board to="bharatterminal:feed" stop={!cut} says={cut ? 'The ticks come back and real prices fill the row.' : 'No new ticks: the top row’s prices run out.'} onClick={() => setCut(!cut)}>{cut ? c.controls.restore : c.controls.cut}</Board>
+      <Board to="bharatterminal:clock" says="The exchange refuses the next fetches: the other rows run out." off={view.limited ? 'The exchange is refusing already.' : undefined} onClick={() => { sim.current.rateLimit(); setView((o) => ({ ...o, limited: true })); }}>Refuse the next fetch</Board>
     </>}>{cast && <cast.UI />}{/* (portaled into the scene, over the broker) */}</Room>
   );
 }

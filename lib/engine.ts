@@ -351,13 +351,14 @@ class Engine {
   }
   /** Where a painted thing is on the screen now (client px): a painter's live point (stage px), else the manifest's anchor or object
    *  of that name, through the camera. The lines from the boards end here (lib/ui.ts). Null while its scene isn't laid out or seen. */
-  aims = new Map<string, [number, number]>();
-  aim(scene: string, name: string): [number, number] | null {
+  /** (stage px; a third number is the height of the clear lane its line runs along before it turns to the point) */
+  aims = new Map<string, number[]>();
+  aim(scene: string, name: string): [number, number, number?] | null {
     const s = this.stages.find((x) => x.scene === scene); if (!s?.loaded) return null;
     const o = s.vr.objects.find((x) => x.id === name)?.box, a = s.vr.anchors[`aim.${name}`] ?? s.vr.anchors[name] ?? (o && [o[0] + o[2] / 2, o[1] + o[3] / 2]);
     const p = this.aims.get(`${scene}:${name}`) ?? (Array.isArray(a) && typeof a[0] === 'number' ? s.map.p(a as number[]) : null); if (!p) return null;
     const r = s.el.getBoundingClientRect(), [fx, fy, iz] = s.cam.c.front, x = r.left + r.width * 0.5 + (p[0] - fx * r.width) / iz, y = r.top + r.height * 0.5 + (p[1] - fy * r.height) / iz;
-    return y < r.top || y > Math.min(r.bottom, innerHeight) || r.bottom < 0 || x < r.left || x > r.right ? null : [x, y];
+    return y < r.top || y > Math.min(r.bottom, innerHeight) || r.bottom < 0 || x < r.left || x > r.right ? null : p[2] === undefined ? [x, y] : [x, y, r.top + r.height * 0.5 + (p[2] - fy * r.height) / iz];
   }
   release(scene: string) { const s = this.stages.find((x) => x.scene === scene); if (s) Object.assign(s.cam.shot, { target: 0, k: 5, c: 2 * Math.sqrt(5) }); }
 

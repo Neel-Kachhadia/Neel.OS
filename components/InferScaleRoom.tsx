@@ -48,7 +48,7 @@ export function InferScaleRoom({ m, c, input }: { m: Manifest; c: typeof IS; inp
       // the operator: takes the next one's paper, feeds the machine
       const take = R ? ease(come) * (1 - ease(ph(650, 850))) : 0, feed = R ? ease(ph(650, 850)) * (1 - ease(ph(1900, 2100))) : 0, op = px(G.op);
       const o = actor(x, op, FY, H * 1.04, OPERATOR, { near: feed ? [0.2, 0.7 + Math.sin(now * 17) * 0.012] : [0.25 + take * 0.1, 0.66], far: [0.14, 0.56], lean: take * 0.12 + feed * 0.05, gripN: take > 0.7 ? 1 : 0.2 }, { face: feed > 0.5 ? 1 : -1, t: now });
-      aim('hand', o.near); { const [a, b] = P((A['lane.0'] as Pt[])[1]); aim('carriage', [a + 30 * s, b + 4 * s]); }
+      engine.aims.set('inferscale:hand', [...o.near, FY - H * 1.17]); { const [a, b] = P((A['lane.0'] as Pt[])[1]); aim('carriage', [a + 30 * s, b + 4 * s]); }
       // the first word of the first chat: a green ticket out of the top of the machine, sooner or later by its place in the queue
       { const due = 600 + (fc - 1) * 520, u = R ? land(ph(due, due + 350)) : 0, [tx, ty] = P(G.ticket), w = 124 * s, h = 58 * s; if (u > 0) { x.save(); x.beginPath(); x.rect(tx - w, ty - h * 2.2, w * 2, h * 2.2); x.clip(); const y = ty - h * 1.05 * u; cut(x, [[tx - w / 2, y], [tx + w / 2, y - 3 * s], [tx + w / 2, y + h * 1.2], [tx - w / 2, y + h * 1.2]], GREEN); letter(x, 'First word', tx, y + h * 0.3, 21 * s, PAPER, w * 0.88); letter(x, `served ${ORD[fc - 1]}`, tx, y + h * 0.68, 17 * s, '#CDE3C4', w * 0.88); x.restore(); } }
       // the day's roll along the counter, and the brass peg that marks how far "In order" gets

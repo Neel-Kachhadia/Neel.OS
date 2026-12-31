@@ -6,7 +6,7 @@ export type Pose = { lean?: number; hip?: XY; near?: XY; far?: XY; footN?: XY; f
 export type Dress = {
   skin: string; coat: string; legs: string; shoe?: string; hair?: string;
   /** the garment's hem (0.5 a shirt, 0.44 a jacket, 0.24 a kurta), and what goes with it */
-  hem?: number; hat?: 'peaked' | 'felt' | 'cap' | 'topi'; hatCol?: string; belt?: string; tie?: string; tash?: boolean; shorts?: boolean; bag?: string; sari?: string; buttons?: string; sleeve?: number; bald?: boolean; specs?: boolean; apron?: string;
+  hem?: number; hat?: 'peaked' | 'felt' | 'cap' | 'topi'; hatCol?: string; belt?: string; tie?: string; tash?: boolean; shorts?: boolean; bag?: string; sari?: string; buttons?: string; sleeve?: number; bald?: boolean; specs?: boolean; apron?: string; /** how deep his chest is (1 a heavy man) */ girth?: number; epaulette?: string;
 };
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 /** The second tone: the same colour toward ink, one step, no gradient. */
@@ -41,7 +41,7 @@ export function actor(x: CanvasRenderingContext2D, X: number, Y: number, h: numb
   const p = { ...REST, ...p0 }, face = o.face ?? 1, br = Math.sin((o.t ?? 0) * 1.75) * 0.0035, [hu, hv] = p.hip, cs = Math.cos(p.lean), sn = Math.sin(p.lean);
   const S = ([u, v]: XY): XY => [X + u * h * face, Y - v * h], inv = ([a, b]: XY): XY => [(a - X) / (h * face), (Y - b) / h];
   // the trunk turns about the hips; the breath lifts the shoulders a hair
-  const T = (u: number, v: number): XY => { const dv = v - 0.5 + (v > 0.7 ? br : 0); return [hu + u * cs + dv * sn, hv - u * sn + dv * cs]; };
+  const gt = d.girth ?? 0.88, T = (u0: number, v: number): XY => { const u = v < 0.84 ? u0 * gt : u0, dv = v - 0.5 + (v > 0.7 ? br : 0); return [hu + u * cs + dv * sn, hv - u * sn + dv * cs]; };
   const poly = (q: XY[], c: string) => cut(x, q.map(S), c);
   const quad = (a: XY, b: XY, wa: number, wb: number, c: string) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L / 2, ny = (b[0] - a[0]) / L / 2; poly([[a[0] + nx * wa, a[1] + ny * wa], [b[0] + nx * wb, b[1] + ny * wb], [b[0] - nx * wb, b[1] - ny * wb], [a[0] - nx * wa, a[1] - ny * wa]], c); };
   const dot = (c: XY, r: number, col: string) => poly(Array.from({ length: 12 }, (_, i): XY => [c[0] + Math.cos(i / 12 * 6.283) * r, c[1] + Math.sin(i / 12 * 6.283) * r]), col);
@@ -49,12 +49,13 @@ export function actor(x: CanvasRenderingContext2D, X: number, Y: number, h: numb
   const ik = (a: XY, b: XY, l1: number, l2: number, side: number): [XY, XY] => { let dx = b[0] - a[0], dy = b[1] - a[1], D = Math.hypot(dx, dy) || 1e-4; const m = (l1 + l2) * 0.998; if (D > m) { dx *= m / D; dy *= m / D; D = m; } const c = (l1 * l1 - l2 * l2 + D * D) / (2 * D), k = Math.sqrt(Math.max(0, l1 * l1 - c * c)) * side; return [[a[0] + dx / D * c - dy / D * k, a[1] + dy / D * c + dx / D * k], [a[0] + dx, a[1] + dy]]; };
   const shoe = d.shoe ?? '#13231C', skin2 = dark(d.skin, 0.28), coat2 = dark(d.coat, 0.3), legs2 = dark(d.legs, 0.34), hem = d.hem ?? 0.44, sl = d.sleeve ?? 1;
 
-  if (o.shadow !== false) { const w = o.shadow ?? 0.5; x.save(); x.globalAlpha = 0.34; cut(x, ([[-0.09, 0.012], [0.12, 0.012], [0.14 - w * 0.9, -0.085], [-0.07 - w, -0.075]] as XY[]).map(S), '#13231C', false); x.restore(); }
+  // the shadow lies back along the ground from both planted feet: two legs, one trunk, a head (after the grey guide: SOURCES.md)
+  if (o.shadow !== false) { const w = o.shadow ?? 0.62, G = (f: XY, k: number, t: number): XY => [f[0] + 0.02 - k * w * (f[1] > 0.02 ? 0.96 : 1), k * 0.105 + t], fa = p.footF, fb = p.footN; x.save(); x.globalAlpha = 0.36; x.beginPath(); for (const q of [[G(fa, 0, -0.012), G(fa, 0, 0.014), G(fa, 0.5, 0.012), G(fa, 0.5, -0.02)], [G(fb, 0, -0.014), G(fb, 0, 0.012), G(fb, 0.5, 0.03), G(fb, 0.5, -0.002)], [G(fb, 0.47, -0.012), G(fa, 0.46, 0.024), G(fa, 0.86, 0.02), G(fb, 0.9, -0.008)], [G(fb, 0.86, -0.004), G(fa, 0.86, 0.014), G(fa, 1.08, 0.012), G(fb, 1.08, -0.004)]] as XY[][]) q.map(S).forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.fillStyle = '#13231C'; x.fill('nonzero'); x.restore(); }
 
   const leg = (hip: XY, foot: XY, far: boolean) => {
     const an: XY = [foot[0], foot[1] + 0.045], [kn, end] = ik(hip, an, 0.232, 0.232, 1), c = far ? legs2 : d.legs, toe = foot[1] > 0.03 ? -0.5 * foot[1] : 0;
-    if (d.shorts) { quad(kn, end, 0.05, 0.034, far ? skin2 : d.skin); quad(hip, [hip[0] + (kn[0] - hip[0]) * 0.86, hip[1] + (kn[1] - hip[1]) * 0.86], 0.09, 0.092, c); }
-    else { quad(hip, kn, 0.092, 0.07, c); dot(kn, 0.0345, c); quad(kn, [end[0], end[1] - 0.012], 0.07, 0.062, c); if (!far) quad([hip[0] - 0.026, hip[1]], [kn[0] - 0.02, kn[1]], 0.036, 0.028, legs2), quad([kn[0] - 0.02, kn[1]], [end[0] - 0.018, end[1] - 0.01], 0.028, 0.024, legs2); }
+    if (d.shorts) { quad(kn, end, 0.05, 0.034, far ? skin2 : d.skin); quad(hip, [hip[0] + (kn[0] - hip[0]) * 0.86, hip[1] + (kn[1] - hip[1]) * 0.86], 0.084, 0.082, c); if (!far) quad([hip[0] - 0.028, hip[1]], [hip[0] - 0.026 + (kn[0] - hip[0]) * 0.86, hip[1] + (kn[1] - hip[1]) * 0.86], 0.03, 0.028, legs2); }
+    else { quad(hip, kn, 0.092, 0.07, c); dot(kn, 0.0345, c); quad(kn, [end[0], end[1] - 0.012], 0.07, 0.062, c); if (!far) { quad([hip[0] - 0.029, hip[1]], [kn[0] - 0.023, kn[1]], 0.038, 0.03, legs2); quad([kn[0] - 0.023, kn[1] + 0.004], [end[0] - 0.021, end[1] - 0.01], 0.03, 0.025, legs2); poly([[kn[0] - 0.03, kn[1] + 0.012], [kn[0] + 0.026, kn[1] - 0.004], [kn[0] - 0.012, kn[1] - 0.014]], legs2); } quad([end[0] - 0.033, end[1] - 0.004], [end[0] + 0.034, end[1] - 0.006], 0.012, 0.012, far ? dark('#24352D', 0.2) : legs2); }
     poly([[end[0] - 0.032, end[1] - 0.01], [end[0] + 0.022, end[1] - 0.008], [end[0] + 0.05, end[1] - 0.022 + toe], [end[0] + 0.088, end[1] - 0.031 + toe], [end[0] + 0.092, end[1] - 0.045 + toe], [end[0] - 0.036, end[1] - 0.045]], far ? dark('#24352D', 0.4) : shoe);
   };
   /** a hand at the end of a forearm: open (0) or closed round something (1); four fingers, a thumb, a knuckle line */
@@ -65,7 +66,7 @@ export function actor(x: CanvasRenderingContext2D, X: number, Y: number, h: numb
   };
   const arm = (sh: XY, to: XY, g: number, far: boolean) => {
     const [el, w] = ik(sh, to, 0.158, 0.146, -1), c = far ? coat2 : d.coat;
-    if (sl < 0.6) { quad(sh, el, 0.05, 0.042, far ? skin2 : d.skin); quad(el, w, 0.042, 0.03, far ? skin2 : d.skin); quad(sh, [sh[0] + (el[0] - sh[0]) * 0.72, sh[1] + (el[1] - sh[1]) * 0.72], 0.068, 0.072, c); }
+    if (sl < 0.6) { dot(el, 0.021, far ? skin2 : d.skin); quad(sh, el, 0.05, 0.042, far ? skin2 : d.skin); quad(el, w, 0.042, 0.03, far ? skin2 : d.skin); quad(sh, [sh[0] + (el[0] - sh[0]) * 0.72, sh[1] + (el[1] - sh[1]) * 0.72], 0.068, 0.072, c); if (!far) quad([sh[0] - 0.02, sh[1] - 0.02], [sh[0] - 0.02 + (el[0] - sh[0]) * 0.7, sh[1] + (el[1] - sh[1]) * 0.72], 0.022, 0.024, coat2); }
     else { quad(sh, el, 0.07, 0.056, c); dot(el, 0.028, c); quad(el, [el[0] + (w[0] - el[0]) * 0.94, el[1] + (w[1] - el[1]) * 0.94], 0.056, 0.044, c); if (!far) { quad([sh[0] - 0.018, sh[1] - 0.02], [el[0] - 0.014, el[1]], 0.022, 0.02, coat2); quad([el[0], el[1] - 0.014], [w[0], w[1] - 0.009], 0.02, 0.014, coat2); } }
     dot(sh, 0.034, c); hand(el, w, g, far); return w;
   };
@@ -96,7 +97,7 @@ export function actor(x: CanvasRenderingContext2D, X: number, Y: number, h: numb
   quad(K(0.026, 0.098), K(0.047, 0.095), 0.007, 0.005, '#13231C'); dot(K(0.0385, 0.082), 0.0052, '#13231C'); quad(K(0.036, 0.04), K(0.052, 0.042), 0.0045, 0.003, dark(d.skin, 0.6));
   if (d.specs) { const r = 0.013; x.strokeStyle = '#13231C'; x.lineWidth = 0.004 * h; const [a, b] = S(K(0.037, 0.082)); x.beginPath(); x.arc(a, b, r * h, 0, 7); x.stroke(); quad(K(-0.006, 0.084), K(0.025, 0.083), 0.004, 0.004, '#13231C'); }
   if (d.tash) poly([K(0.028, 0.05), K(0.053, 0.059), K(0.063, 0.052), K(0.052, 0.046), K(0.034, 0.042)], '#16302B');
-  poly([T(-0.036, 0.842), T(-0.012, 0.864), T(0.034, 0.852), T(0.058, 0.83), T(0.03, 0.83), T(-0.012, 0.846)], d.hem && d.hem < 0.35 ? d.coat : dark(d.coat, -0.35 < 0 ? 0.12 : 0));
+  poly([T(-0.036, 0.838), T(-0.024, 0.866), T(0.03, 0.858), T(0.052, 0.836), T(0.04, 0.826), T(-0.004, 0.832)], dark(d.coat, 0.12)); if (d.epaulette) { quad(T(-0.03, 0.822), T(0.026, 0.814), 0.022, 0.026, d.epaulette); dot(T(-0.018, 0.82), 0.006, '#A9853F'); }
   const hat = d.hatCol ?? '#13231C';
   if (d.hat === 'peaked') { poly([K(-0.056, 0.106), K(-0.062, 0.144), K(-0.02, 0.17), K(0.052, 0.166), K(0.07, 0.146), K(0.05, 0.118)], hat); poly([K(-0.056, 0.106), K(-0.058, 0.122), K(0.054, 0.133), K(0.052, 0.116)], dark(hat, 0.45)); poly([K(0.028, 0.114), K(0.054, 0.12), K(0.088, 0.1), K(0.078, 0.095), K(0.05, 0.106)], '#13231C'); dot(K(0.036, 0.142), 0.009, '#A9853F'); }
   if (d.hat === 'felt') { poly([K(-0.05, 0.112), K(-0.046, 0.165), K(-0.01, 0.176), K(0.01, 0.168), K(0.04, 0.172), K(0.05, 0.116)], hat); quad(K(-0.05, 0.12), K(0.05, 0.123), 0.017, 0.017, '#7B1F24'); poly([K(-0.09, 0.106), K(-0.05, 0.116), K(0.05, 0.117), K(0.096, 0.1), K(0.05, 0.103), K(-0.04, 0.1)], dark(hat, 0.2)); }
