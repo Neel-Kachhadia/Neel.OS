@@ -29,7 +29,7 @@ Built from Neel's two briefs of Dec 2026. Not merged: waits for Neel's OK. The j
 
 Both would interview Neel after 15 seconds; both see six different places and no 3D-looking figure. The aim (both 8 or more) was reached only by KavachPay, and on desktop by FleetRight and ARTC.
 
-**Fixed after round 3 (not scored again):** contact links above the switch; NeuroFin's pop-up sheet replaced by bunting, a sweets box and a sum painted on the counter; InferScale's long jobs trail a long sheet and short questions step out to pass; the second PAID strip gone; the quotation board's header in the phone frame; proven numbers before achievements in the ledger; darker contact shadows; wider boards.
+**Fixed after round 3 (not scored again):** contact links above the switch; NeuroFin's pop-up sheet replaced by bunting, a sweets box and a sum painted on the counter; InferScale's long jobs trail a long sheet and short questions step out to pass; the second PAID strip gone; the quotation board's header in the phone frame; proven numbers before achievements in the ledger; darker contact shadows; knees and ankles for the boys in shorts (they had gaps); wider boards.
 **Refused:** removing About me, moving or hiding the power cut (Neel asked for both); REFUSED inside the dark floor (it would hide the guests); a new BharatTerminal skyline (its clock starts the brokers' event); the shop's big balance moved indoors (it is that stop's landmark).
 **Still weak:** ARTC on a phone shows only the edge of counter A3 (the painting ends there); InferScale needs its labels to be understood; hands are simple.
 
