@@ -80,7 +80,7 @@ a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thicknes
 .blind { position: relative; isolation: isolate; display: flex; align-items: center; margin: 0 8px 0 0; padding: 2px 4px 0 14px; color: var(--ink); white-space: nowrap; } .blind b { font-weight: 400; }
 .blind::before { content: ''; position: absolute; inset: 5px 0; z-index: -1; background: var(--grain), var(--paper); }
 .blind .to { width: 16px; height: 12px; margin: -2px 0 0 10px; background: var(--oxblood); clip-path: polygon(0 40%, 50% 40%, 50% 0, 100% 50%, 50% 100%, 50% 60%, 0 60%); }
-.blind a { display: flex; align-items: center; height: 100%; padding: 0 10px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .25em; }
+.blind a { display: flex; align-items: center; height: 100%; padding: 0 10px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .32em; }
 @media (max-aspect-ratio: 1/1) {
   :root { --foot: calc(88px + env(safe-area-inset-bottom, 0px)); }
   body { padding-bottom: var(--foot); }
@@ -88,9 +88,6 @@ a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thicknes
   .topnav::before { clip-path: none; padding: 3px 0 0; } .topnav::after { display: none; }
   .topnav > a { padding: 1px 4px 0; } .blind { grid-column: 1 / -1; margin: 0; padding: 4px 14px 0; justify-content: center; } .blind::before { inset: 3px 0 0; }
 }
-/* (rough test B, ?nav=sill: the wooden sill of the tram you ride in, along the foot of the screen) */
-[data-nav=sill] .topnav::before { background: var(--grain), linear-gradient(var(--brass), var(--brass)) 0 5px / 100% 3px no-repeat, repeating-linear-gradient(0deg, #33241B 0 17px, #2B1E17 17px 19px), #2B1E17; clip-path: none; padding: 0; box-shadow: 0 -2px var(--ink); } [data-nav=sill] .topnav::after { display: none; }
-@media (min-aspect-ratio: 1/1) { [data-nav=sill] .topnav { inset: auto 0 0; height: calc(56 * var(--n)); padding: 8px 5vw 0; } [data-nav=sill] .blind { order: 9; margin-left: auto; margin-right: 0; } [data-nav=sill] .blind::before { inset: 4px 0 5px; } [data-nav=sill] .topnav > a { padding-inline: 18px; } [data-nav=sill] .topnav > a:first-of-type { padding-left: 0; } }
 /* the painting's quality, set by the reader: the last line of the page */
 .effects { position: relative; z-index: 3; padding: 14px 5vw 18px; background: var(--ink); color: var(--paper); } .effects .setting { --thumb: var(--brass); max-width: 340px; } html:not(.js) .effects { display: none; }
 

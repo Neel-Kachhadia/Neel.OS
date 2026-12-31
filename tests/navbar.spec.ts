@@ -23,10 +23,10 @@ const signs = (p: Page, id: string) => p.evaluate((id) => {
 }, id);
 const navBox = (p: Page) => p.evaluate(() => { const b = document.querySelector('.topnav')!.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; });
 
-test('the menu is one small board', async ({ page }) => {
+test('the menu is one small sign', async ({ page }) => {
   await page.goto('/');
   const s = await page.evaluate(() => { const n = document.querySelector<HTMLElement>('.topnav')!, c = getComputedStyle(n); return { h: n.offsetHeight, bg: c.backgroundColor, blur: c.backdropFilter || (c as unknown as { webkitBackdropFilter: string }).webkitBackdropFilter }; });
-  expect(s.h).toBeLessThanOrEqual(page.viewportSize()!.width < 600 ? 60 : 48);
+  expect(s.h).toBeLessThanOrEqual(page.viewportSize()!.width < 600 ? 88 : 48);
 });
 
 for (const id of ROOMS) test(`${id}: no sign or title under the navbar, at its stop and in the room`, async ({ page }, info) => {
@@ -40,13 +40,13 @@ for (const id of ROOMS) test(`${id}: no sign or title under the navbar, at its s
   expect(board.length).toBeGreaterThan(0);
   for (const b of board) expect.soft(hits(b, nav), `${id} stop: "${b.t}" under the navbar`).toBe(false);
   // the room
-  if (phone) await page.locator(`#${id} .bench`).evaluate((b) => scrollTo(0, scrollY + b.getBoundingClientRect().top - innerHeight * 0.42));
+  if (phone && await page.locator(`#${id} .bench`).count()) await page.locator(`#${id} .bench`).evaluate((b) => scrollTo(0, scrollY + b.getBoundingClientRect().top - innerHeight * 0.42));
   else await at(page, id, 2.5);
   await expect(page.locator(`#${id} [data-stage]`)).toHaveAttribute('data-loaded', 'on', { timeout: 20000 });
   await page.waitForTimeout(900);
   const r = await signs(page, id), nav2 = await navBox(page);
   expect(r.total, 'the painting lists its signs').toBeGreaterThan(0);
-  if (id !== 'kavachpay') for (const b of r.boxes) expect.soft(hits(b, nav2), `${id} room: a sign at ${Math.round(b.x)},${Math.round(b.y)}-${Math.round(b.r)},${Math.round(b.b)} under the navbar ${JSON.stringify(nav2)}`).toBe(false);
+  for (const b of r.boxes) expect.soft(hits(b, nav2), `${id} room: a sign at ${Math.round(b.x)},${Math.round(b.y)}-${Math.round(b.r)},${Math.round(b.b)} under the navbar ${JSON.stringify(nav2)}`).toBe(false);
 });
 
 // the desktop windows people have; on a very short or ultra-wide one the room's event stays whole and a sign may pass behind the menu
@@ -59,6 +59,6 @@ for (const [w, h] of [[1024, 740], [1280, 720], [1440, 810], [1920, 1080], [2560
     await expect(page.locator(`#${id} [data-stage]`)).toHaveAttribute('data-loaded', 'on', { timeout: 20000 });
     await page.waitForTimeout(700);
     const r = await signs(page, id), nav = await navBox(page);
-    if (id !== 'kavachpay') for (const b of r.boxes) /* (the bank's long name board runs behind the menu there: the limit's dial under it comes first) */ expect.soft(hits(b, nav), `${id} at ${w}x${h}: a sign at ${Math.round(b.x)},${Math.round(b.y)}-${Math.round(b.r)},${Math.round(b.b)} under the navbar`).toBe(false);
+    for (const b of r.boxes) expect.soft(hits(b, nav), `${id} at ${w}x${h}: a sign at ${Math.round(b.x)},${Math.round(b.y)}-${Math.round(b.r)},${Math.round(b.b)} under the navbar`).toBe(false);
   }
 });

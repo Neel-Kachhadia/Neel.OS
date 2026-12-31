@@ -25,10 +25,10 @@ test('cut the power: the context is lost, nothing is drawn, the links and the me
   const box = (await page.locator('#contact .stage').boundingBox())!, shot = await page.screenshot({ clip: { x: box.x + 4, y: box.y + box.height - 24, width: box.width - 8, height: 6 } });
   const colours = await page.evaluate(async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d')!; x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, s = new Set<string>(); for (let k = 0; k < d.length; k += 4) s.add(`${d[k]},${d[k + 1]},${d[k + 2]}`); return s.size; }, shot.toString('base64'));
   expect(colours).toBe(1);
-  // the links answer, the menu opens, the rooms keep their words
+  // the links answer, the menu answers, the rooms keep their words
   for (const [name, href] of [['Email me', 'mailto:'], ['Résumé', '/resume'], ['LinkedIn', 'linkedin.com/in/'], ['GitHub', 'github.com/']] as const) await expect(page.locator('.end-links a', { hasText: name })).toHaveAttribute('href', new RegExp(href.replace(/[./]/g, '\\$&')));
   expect((await page.request.get('/resume')).ok()).toBe(true);
-  await page.locator('.nav-cases > summary').click(); await expect(page.locator('.route a').first()).toBeVisible(); await page.locator('.nav-cases > summary').click();
+  await expect(page.locator('.topnav > a')).toHaveCount(4); await expect(page.locator('[data-here]')).toHaveText('Contact');
   expect(await page.evaluate(() => scrollY)).toBe(y); await expect(sw).toBeFocused({ timeout: 1000 }).catch(async () => { await sw.focus(); });
   await page.keyboard.press('Enter'); await expect(state).toHaveText('Dalal Street is back.', { timeout: 20000 });
   expect(await page.evaluate(() => scrollY)).toBe(y); await expect.poll(async () => { const g = await gl(page); return `${g.lost}|${g.off}|${g.seen > 0}`; }).toBe('false||true'); expect(await frames(page)).toBeGreaterThan(0);

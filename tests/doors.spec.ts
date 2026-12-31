@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { toCase } from './menu';
 // CI runs without a GPU (software GL, 2 workers per shard): the long scroll-through tests get three times as long there
 const SLOW = process.env.CI ? 3 : 1;
 // the ride and the arrival drawn exactly where the scroll puts them (no glide): these tests read a frame right after a jump (motion.spec covers the glide)
@@ -271,7 +272,7 @@ test('Ride the tram lands with the Investigator in the saloon, the conductor on 
   for (const id of STOPS) {
     await page.goto(`/${id}`); await room(id);
     await page.goto('/'); await page.waitForTimeout(300);
-    await page.locator('.nav-cases > summary').click(); await page.locator(`.route a[href="/#${id}"]`).click(); await room(id);
+    await toCase(page, id); await room(id);
   }
 });
 

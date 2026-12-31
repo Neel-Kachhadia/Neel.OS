@@ -3,7 +3,6 @@ import { CASES } from '../content/site';
 
 test('the menu and the last screen reach résumé and contact; every section has a URL and a share image', async ({ page, request }) => {
   await page.goto('/');
-  const more = page.locator('.nav-more > summary'); if (await more.isVisible()) await more.click(); // a phone keeps Résumé and Contact under More
   await expect(page.locator('.topnav a[href="/resume"]:visible')).toHaveCount(1); await expect(page.locator('.topnav a[href="/#contact"]:visible')).toHaveCount(1);
   await expect(page.locator('.first').getByRole('link', { name: 'Ride the tram' })).toHaveAttribute('href', '/#artc'); await expect(page.locator('.first').getByRole('link', { name: 'Open the ledger' })).toHaveAttribute('href', '/#open-ledger');
   for (const name of [/Email/, /Résumé/, /GitHub/, /LinkedIn/]) await expect(page.locator('#contact').getByRole('link', { name })).toBeVisible();

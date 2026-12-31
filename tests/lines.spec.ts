@@ -18,12 +18,12 @@ test('the first screen: both boards\' lines land, at every size, also after scro
   }
 });
 
-test('touch: the line shows with the press and is gone after a second; reduced motion: the line shows at once', async ({ browser }) => {
+test('touch: the line shows with the press and stays until the result is there, then goes; reduced motion: the line shows at once', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }); await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' });
   await expect(page.locator('[data-stage=intro]')).toHaveAttribute('data-loaded', 'on', { timeout: 20000 });
   await page.evaluate(() => document.querySelector('.first .board')!.addEventListener('click', (e) => e.preventDefault()));
   await page.evaluate(() => new MutationObserver(() => { if (document.querySelector('.lines')) (window as unknown as { __line: boolean }).__line = true; }).observe(document.body, { childList: true, subtree: true })); // (it may be gone again before a slow runner looks)
-  await page.locator('.first .board').first().tap(); await expect.poll(() => page.evaluate(() => (window as unknown as { __line?: boolean }).__line)).toBe(true); await expect(page.locator('.lines')).toHaveCount(0, { timeout: 2500 }); await page.close();
+  await page.locator('.first .board').first().tap(); await expect.poll(() => page.evaluate(() => (window as unknown as { __line?: boolean }).__line)).toBe(true); await expect(page.locator('.lines')).toHaveCount(0, { timeout: 5000 }); await page.close();
 });
 
 // every room and the last screen: each board's line, at each size, as the visitor finds the room and after scrolling on
@@ -33,7 +33,7 @@ for (const [w, h] of [...SIZES.desktop, ...SIZES.phone]) for (const half of [PLA
   await page.setViewportSize({ width: w, height: h });
   for (const id of half) {
     await page.goto(`/?tier=mid#${id}`); await page.mouse.move(2, 2); await expect(page.locator(`#${id} [data-stage]`)).toHaveAttribute('data-loaded', 'on', { timeout: 30000 });
-    if (w < 600 && id !== 'contact') await page.evaluate((id) => { const q = document.querySelector(`#${id} > .panel`)!.getBoundingClientRect(); scrollTo({ top: scrollY + q.top - innerHeight * 0.4, behavior: 'instant' }); }, id);
+    if (w < 600 && id !== 'contact') await page.evaluate((id) => { const q = document.querySelector(`#${id} > .panel`)?.getBoundingClientRect(); if (q) scrollTo({ top: scrollY + q.top - innerHeight * 0.4, behavior: 'instant' }); }, id);
     await page.waitForTimeout(900);
     const boards = page.locator(`#${id} [data-to]`), n = await boards.count(); expect(n, id).toBeGreaterThan(0); const y0 = await page.evaluate(() => scrollY);
     for (let k = 0; k < n; k++) for (const by of [0, id === 'contact' ? 0 : -24]) {

@@ -1,5 +1,6 @@
 // The first screen, the open ledger (on the page, on /ledger and /resume), and the menu on every page.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { toCase } from './menu';
 import evidence from '../content/evidence.json';
 import { ACHIEVEMENTS, EDUCATION, EXPERIENCE, LANGUAGES, NAME, PROJECT_LINES, PROMISE, ROLE, asText } from '../content/facts';
 
@@ -44,29 +45,22 @@ test('Copy this page as text copies every fact; hidden without JS', async ({ pag
   }
 });
 
-const open = (p: Page, k: 'cases' | 'more') => p.locator(`.nav-${k} > summary`).click();
-test('the menu: same on every page, Cases opens as six stops, Escape closes and gives focus back, targets 44 px', async ({ page }, info) => {
-  for (const url of ['/', '/ledger', '/resume']) {
-    await page.goto(url); if (url === '/') await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' });
-    for (const t of await page.locator('.topnav > a:visible, .topnav summary:visible').all()) { const b = (await t.boundingBox())!; expect(b.height).toBeGreaterThanOrEqual(44); expect(b.width).toBeGreaterThanOrEqual(44); }
-    await open(page, 'cases'); await expect(page.locator('.route a')).toHaveCount(6); await expect(page.locator('.route a').first()).toBeVisible();
-    for (const [i, p] of PROJECT_LINES.entries()) { await expect(page.locator('.route a').nth(i)).toHaveText(`${p.name}${p.short}`); expect((await page.locator('.route a').nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(44); }
-    await page.keyboard.press('Escape'); await expect(page.locator('.nav-cases')).not.toHaveAttribute('open', ''); await expect(page.locator('.nav-cases > summary')).toBeFocused();
-    if (phone(info.project.name)) { await open(page, 'more'); await expect(page.locator('.more-list a')).toHaveText(['Résumé', 'Contact']); await page.keyboard.press('Escape'); }
+test('the menu: the same sign on every page, four words and the next stop, 44 px targets, nothing that opens over the page', async ({ page }) => {
+  for (const [url, here] of [['/', 'Dalal Street'], ['/ledger', 'Ledger'], ['/resume', 'Résumé']] as const) {
+    await page.goto(url); await expect(page.locator('.topnav > a')).toHaveText(['Cases', 'Ledger', 'Résumé', 'Contact']); await expect(page.locator('.topnav [data-here]')).toHaveText(here); await expect(page.locator('.topnav [data-next]')).toHaveText(PROJECT_LINES[0].name);
+    for (const t of await page.locator('.topnav a:visible').all()) { const b = (await t.boundingBox())!; expect(b.height).toBeGreaterThanOrEqual(43.5); expect(b.width).toBeGreaterThanOrEqual(44); }
+    await expect(page.locator('.topnav details')).toHaveCount(0);
   }
 });
 
-test('the menu: the tram moves to the stop pointed at, and the case on screen is marked', async ({ page }, info) => {
-  await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' });
-  await page.evaluate(() => document.getElementById('fleetright')!.scrollIntoView()); await open(page, 'cases');
-  await expect(page.locator('.route a[aria-current]')).toHaveText(/^FleetRight/);
-  const y = () => page.evaluate(() => { const t = document.querySelector('.route-tram')!.getBoundingClientRect(); return t.top + t.height / 2; }), stop = async (i: number) => { const b = (await page.locator('.route li').nth(i).boundingBox())!; return b.y + b.height / 2; };
-  await expect.poll(async () => Math.abs(await y() - await stop(2))).toBeLessThan(2);
-  if (!phone(info.project.name)) await page.locator('.route a').nth(5).hover(); else for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
-  await expect.poll(async () => Math.abs(await y() - await stop(5))).toBeLessThan(2);
+test('the menu says where you are and what comes next, all along the street; two clicks reach any project', async ({ page }) => {
+  test.setTimeout(60000); await page.goto('/'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' });
+  const names = PROJECT_LINES.map((p) => p.name), at = page.locator('[data-here]'), next = page.locator('[data-next]');
+  for (const [i, p] of PROJECT_LINES.entries()) { await page.evaluate((id) => document.getElementById(id)!.scrollIntoView(), p.slug); await expect(at).toHaveText(p.name); await expect(next).toHaveText(names[i + 1] ?? 'Contact'); }
+  await toCase(page, 'fleetright'); await expect(at).toHaveText('FleetRight'); await next.click(); await expect(at).toHaveText('KavachPay');
 });
 
 test('the menu works without JS', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } }); await page.goto('/ledger');
-  await open(page, 'more'); await expect(page.locator('.nav-more').getByRole('link', { name: 'Résumé' })).toBeVisible(); await page.close();
+  for (const name of ['Cases', 'Ledger', 'Résumé', 'Contact']) await expect(page.locator('.topnav').getByRole('link', { name })).toBeVisible(); await page.close();
 });

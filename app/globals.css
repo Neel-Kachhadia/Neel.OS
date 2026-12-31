@@ -125,7 +125,7 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .words .states { display: block; text-align: center; } .words .state { font-size: inherit; } .words .states dt { font-size: calc(16 * var(--u)); line-height: 1.2; } .words .states dd { font-size: calc(23 * var(--u)); line-height: 1.15; }
 .words .board { width: 100%; justify-content: center; text-align: center; min-height: max(44px, calc(56 * var(--u))); padding: calc(15 * var(--u)) 12px calc(4 * var(--u)); font-size: calc(20 * var(--u)); --rf: calc(11 * var(--u)); --gap: var(--ink); --ring: var(--paper); }
 .words .board.board::before, .words .board.board::after { clip-path: polygon(0 var(--rf), 50% 0, 100% calc(var(--rf) - 1px), calc(100% - 1px) 100%, 1px calc(100% - 1px)); } .words .board::after { inset: 2.6px 2px 2px; }
-.words .result, .words .says { grid-area: 1 / 1; max-width: none; min-height: 0; margin: 0; padding: 0; border: 0; font-size: calc(19 * var(--u)); line-height: 1.4; }
+.words .says { grid-area: 1 / 1; } .words .result { grid-area: 1 / 1; } .words :is(.result, .says) { max-width: none; min-height: 0; margin: 0; padding: 0; border: 0; font-size: calc(19 * var(--u)); line-height: 1.4; }
 .words .says:empty { display: none; } .words .says:not(:empty) + .result { opacity: 0; }
 .after { position: relative; z-index: 3; padding: 6px 5vw 10px; background: var(--grain), repeating-linear-gradient(90deg, #0000 0 24vw, #2B1E17 24vw calc(24vw + 3px)), #3A2A1F; border-top: 4px solid var(--brass); }
 .after .how summary { color: var(--paper); } .after .how[open] { padding-bottom: 28px; } .after .how { scroll-margin-top: 90px; }
@@ -136,8 +136,8 @@ html[data-power=off] .words { background: var(--celadon); } html[data-power=off]
 
 /* KavachPay: the bank, across the counter. Fascia, mandate, dial, press, receipt */
 #kavachpay .room-name { --x: 110; --y: 72; --w: 560; } #kavachpay .room-who { --x: 114; --y: 156; --w: 400; }
-#kavachpay .lede { --x: 142; --y: 316; --w: 256; font-size: calc(19 * var(--u)); line-height: 1.36; text-align: center; max-width: none; }
-.kp-letter { --x: 142; --y: 454; --w: 256; } .kp-revoke { --x: 140; --y: 570; --w: 260; } .kp-dial { --x: 760; --y: 314; --w: 140; } .kp-send { --x: 700; --y: 634; --w: 260; }
+#kavachpay .lede { --x: 134; --y: 304; --w: 272; font-size: calc(22 * var(--u)); line-height: 1.32; text-align: center; max-width: none; }
+.kp-letter { --x: 142; --y: 466; --w: 256; } .kp-letter dd::first-letter { text-transform: uppercase; } .kp-revoke { --x: 140; --y: 570; --w: 260; } .kp-dial { --x: 760; --y: 314; --w: 140; } .kp-send { --x: 676; --y: 629; --w: 308; } .kp-send .board { min-height: calc(64 * var(--u)); font-size: calc(25 * var(--u)); }
 .kp-receipt { --x: 588; --y: 722; --w: 744; display: grid; grid-template-columns: minmax(0, 1fr) calc(142 * var(--u)); column-gap: calc(28 * var(--u)); }
 .kp-stub { display: flex; flex-direction: column; gap: 2px; } .kp-stub .sim { position: static; font-size: calc(16 * var(--u)); color: var(--teal); } .kp-stub a { display: flex; align-items: center; min-height: 44px; color: var(--ticker); font-weight: 600; font-size: calc(18 * var(--u)); text-underline-offset: .2em; }
 @media (max-aspect-ratio: 1/1) {
@@ -148,8 +148,8 @@ html[data-power=off] .words { background: var(--celadon); } html[data-power=off]
   .after { padding: 6px 12px 10px; } .after .how > :not(summary) { padding-inline: 16px; }
   #kavachpay .room-name { --x: 16; --y: 17; --w: 358; } #kavachpay .room-who { --x: 18; --y: 74; --w: 340; }
   #kavachpay .lede { --x: 16; --y: 121; --w: 358; font-size: calc(18 * var(--u)); line-height: 1.36; text-align: left; }
-  .kp-letter { --x: 22; --y: 262; --w: 112; } .kp-dial { --x: 202; --y: 280; --w: 100; } #kavachpay .kp-dial dd { font-size: calc(18 * var(--u)); } .kp-revoke { --x: 12; --y: 572; --w: 160; } .kp-send { --x: 182; --y: 572; --w: 196; }
-  .kp-receipt { --x: 30; --y: 654; --w: 330; grid-template-columns: minmax(0, 1fr); } .kp-stub { flex-direction: row; justify-content: space-between; align-items: center; } .kp-receipt .result { min-height: calc(124 * var(--u)); }
+  .kp-letter { --x: 22; --y: 259; --w: 112; } .kp-dial { --x: 202; --y: 273; --w: 100; } #kavachpay .kp-dial dd { font-size: calc(18 * var(--u)); } .kp-revoke { --x: 12; --y: 548; --w: 160; } .kp-send { --x: 182; --y: 548; --w: 196; } .kp-send .board { min-height: calc(60 * var(--u)); font-size: calc(18.5 * var(--u)); padding-inline: 6px; }
+  .kp-receipt { --x: 30; --y: 620; --w: 330; grid-template-columns: minmax(0, 1fr); } .kp-receipt :is(.result, .says) { grid-area: 2 / 1; } .kp-stub { grid-area: 1 / 1; flex-direction: row; justify-content: space-between; align-items: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

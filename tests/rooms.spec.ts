@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { toCase } from './menu';
 // CI runs without a GPU (software GL, 2 workers per shard): the long scroll-through tests get three times as long there
 const SLOW = process.env.CI ? 3 : 1;
 
@@ -61,7 +62,7 @@ test('jumps: the room goes live first, and a control pressed right after a Cases
   await page.goto('/'); await page.waitForFunction(() => !!(window as any).__rooms);
   // the room's code held back 1.5 s on the network, so the press lands before the room is live: it is held, then pressed
   await page.route('**/_next/static/chunks/**', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
-  await page.locator('.nav-cases > summary').click(); await page.locator('.route a[href="/#fleetright"]').click();
+  await toCase(page, 'fleetright');
   await page.locator('#fleetright').getByRole('button', { name: 'Find the fewest rooms' }).click();
   expect(await page.evaluate(() => 'fleetright' in (window as any).__rooms.live), 'pressed before the room was live').toBe(false);
   await expect(page.locator('#fleetright .state', { hasText: 'Rooms lit' }).locator('dd')).not.toHaveText('24 of 24', { timeout: 10000 });

@@ -67,10 +67,10 @@ export function start() {
   addEventListener('pointerout', (e) => { if (e.pointerType === 'mouse' && !e.relatedTarget && on) hide(); }, o);
   addEventListener('focusin', (e) => { const b = board(e); if (b?.matches(':focus-visible')) show(b); else if (!b) hide(); }, o);
   addEventListener('focusout', (e) => { if (board(e) === on && !on?.matches(':hover')) hide(); }, o);
-  // touch has no hover: the line shows with the press and stays one second
-  addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; const b = board(e); if (b) { show(b); off = window.setTimeout(hide, 1000); } }, o);
+  // touch has no hover: the line shows with the press and stays until its result is there
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; const b = board(e); if (b) { show(b); off = window.setTimeout(hide, 2600); } }, o);
   addEventListener('click', (e) => {
-    const b = board(e); if (b) { if (on !== b) { show(b); if (!b.matches(':hover, :focus-visible')) off = window.setTimeout(hide, 1000); } run(b); words?.disconnect(); say(b, null); } // (pressed: the result's own sentence stands from now on)
+    const b = board(e); if (b) { if (on !== b) { show(b); if (!b.matches(':hover, :focus-visible')) off = window.setTimeout(hide, 2600); } run(b); words?.disconnect(); say(b, null); } // (pressed: the result's own sentence stands from now on)
     // to the ledger: one glide down from the street to the desk (650 ms, stopped by the reader's own wheel, touch or key)
     if (b?.matches('a[href="/#open-ledger"]') && !e.metaKey && !e.ctrlKey && !e.shiftKey) { const d = document.getElementById('open-ledger'); if (d) { e.preventDefault(); glide(d); } }
     const t = e.target as Element, how = t.closest<HTMLAnchorElement>('a[data-how]'); if (how) document.querySelector<HTMLDetailsElement>(how.hash)!.open = true; // (the browser then goes there)

@@ -303,7 +303,7 @@ class Engine {
       this.camera(s, dt, gpu);
       const p = this.painters.get(s.scene);
       if (!gpu) { if (p) this.stillOf(s, p); continue; }
-      if (!s.tex.front) continue;
+      if (!s.tex.front) { if (p) this.stillOf(s, p); continue; } // (its textures still on their way: the room as its last press left it, never the bare baked picture)
       if (p) {
         const dpr = this.dpr();
         if (!s.spr || s.spr.s.width !== Math.round(r.width * dpr)) { const mk = () => { const c = document.createElement('canvas'); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); return c; }; const old = s.tex.sprS; if (old) this.gl!.deleteTexture(old.texture as unknown as WebGLTexture); const sc = mk(); s.spr = { s: sc, sx: sc.getContext('2d')!, dpr }; s.tex.sprS = new Texture(this.gl as never, { image: sc, generateMipmaps: false, flipY: false }); }

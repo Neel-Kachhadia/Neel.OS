@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // The first click always works, on a cold load (cache disabled, the CPU 4x slower): "Ride the tram", "Open the ledger" and the Cases
-// menu, each clicked with the mouse at its centre as soon as it is visible (not Playwright's click, which waits until the element would
+// link, each clicked with the mouse at its centre as soon as it is visible (not Playwright's click, which waits until the element would
 // take the click: a real click lands on whatever is on top, at once). A ride clicked before its script is wired is held and rides once it
 // is (app/layout.tsx, components/IntroLife.tsx).
 
@@ -30,11 +30,11 @@ test('first click: Open the ledger scrolls to the ledger lying open', async ({ p
   await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('open-ledger')!.getBoundingClientRect().top - parseFloat(getComputedStyle(document.getElementById('open-ledger')!).scrollMarginTop))), { timeout: 40000 }).toBeLessThan(3);
 });
 
-test('first click: the Cases menu opens, its link opens the case', async ({ page }) => {
+test('first click: Cases goes to the six projects, the name of a project opens its case', async ({ page }) => {
   test.setTimeout(90000);
-  await cold(page); await press(page, '.topnav .nav-cases summary');
-  await expect(page.locator('.topnav .nav-cases')).toHaveAttribute('open', '', { timeout: 10000 });
-  await press(page, '.topnav .route a[href="/#fleetright"]');
+  await cold(page); await press(page, '.topnav a[href="/#cases"]');
+  await expect.poll(() => page.evaluate(() => { const b = document.querySelector('#cases a[href="/#fleetright"]')!.getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight; }), { timeout: 40000 }).toBe(true); await page.waitForTimeout(500);
+  await press(page, '#cases a[href="/#fleetright"]');
   await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('fleetright')!).getPropertyValue('--iris'))).catch(() => 0), { timeout: 40000 }).toBe(1);
 });
 

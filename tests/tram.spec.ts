@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { toCase } from './menu';
 // the ride and the arrival drawn exactly where the scroll puts them (no glide): these tests read a frame right after a jump (motion.spec covers the glide)
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => { (window as any).__streetSnap = true; }); });
 
@@ -19,7 +20,7 @@ test('direct jumps land in the opened room', async ({ page }) => {
   await page.goto('/kavachpay');
   await ready(page, 'kavachpay');
   // the Cases menu (from /kavachpay its /#neurofin link loads the page again)
-  await page.locator('.nav-cases > summary').click(); await page.locator('.route a[href="/#neurofin"]').click();
+  await toCase(page, 'neurofin');
   await page.waitForURL('**/#neurofin'); await page.waitForLoadState('load');
   await ready(page, 'neurofin');
   expect(await page.evaluate(() => (scrollY - document.getElementById('neurofin')!.offsetTop) / innerHeight)).toBeGreaterThan(1.49);
@@ -70,7 +71,7 @@ test('fast scroll and jumps: the street is never blank, sketch first, painting a
   }
   expect(sketched, 'at least one stop was reached before its painting was ready').toBeGreaterThan(0);
   // the Cases menu lands in the room; scrolling back up from there shows the ride at once, never blank
-  await page.locator('.nav-cases > summary').click(); await page.locator('.route a[href="/#kavachpay"]').click();
+  await toCase(page, 'kavachpay');
   await expect.poll(() => iris(page, 'kavachpay')).toBe(1);
   await at(page, 'kavachpay', 0.2);
   const r = await look(page, 'kavachpay');
@@ -124,7 +125,7 @@ test('jumps skip the arrival: no frame of it is drawn', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('dsf-tier', 'mid')); // the menu's /#… links then stay in the page
   await page.goto('/');
   await page.evaluate(() => { (window as any).__seen = []; new MutationObserver(() => { for (const s of document.querySelectorAll<HTMLElement>('[data-iris]')) { const v = parseFloat(s.style.getPropertyValue('--arrive')); if (v > 0 && v < 1) (window as any).__seen.push(`${s.id} ${v}`); } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'] }); });
-  await page.locator('.nav-cases > summary').click(); await page.locator('.route a[href="/#kavachpay"]').click();
+  await toCase(page, 'kavachpay');
   await expect.poll(() => iris(page, 'kavachpay')).toBe(1);
   expect(await page.evaluate(() => (window as any).__seen.filter((s: string) => s.startsWith('kavachpay')))).toEqual([]);
   await page.goto('/#bharatterminal');
