@@ -18,7 +18,7 @@ const LONGEST_FEST = FESTIVALS.map(([, n]) => n).sort((a, b) => b.length - a.len
 test('every string within its limit (COPY_REVIEW.md)', () => {
   const over: string[] = [];
   const at = (id: string, s: string, max: number) => { if ([...s].length > max) over.push(`${id}: ${[...s].length} > ${max}: "${s}"`); };
-  at('ending.note', ending.note, 40);
+  at('ending.closing', ending.closing, 50);
   const rooms = { artc, inferscale, fleetright, kavachpay, bharatterminal, neurofin } as Record<string, any>;
   for (const [id, c] of Object.entries(rooms)) {
     const nf = id === 'neurofin';
@@ -44,7 +44,7 @@ test('limited lines fit their boxes at this width; case questions hold on their 
   await page.goto('/?tier=lite');
   const bad = await page.evaluate(() => {
     const out: string[] = [];
-    const sel = '.summary, .tagline, .case-q .letter, .h3, .lede, .caption, .live, .v-line, .end-note, .poster-h, .poster-note, .tc-board .letter';
+    const sel = '.summary, .tagline, .case-q .letter, .h3, .lede, .caption, .live, .v-line, .end-closing, .end-state, .end-try, .tc-board .letter';
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
       const box = el.closest('.panel, .tc-board, .billing, .end, .poster, section') as HTMLElement | null;
       const r = el.getBoundingClientRect(), b = box?.getBoundingClientRect();

@@ -10,7 +10,7 @@ import { manifest } from './manifests';
 
 export const ROOMS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin'] as const;
 export type RoomId = (typeof ROOMS)[number];
-/** The islands that hydrate: the rooms, then the end card (its visit poster). The Stock Register and credits stay server HTML. */
+/** The islands that hydrate: the rooms, then the last screen (its power switch). */
 export const ISLANDS = [...ROOMS, 'contact'] as const;
 export type IslandId = (typeof ISLANDS)[number];
 
@@ -32,7 +32,7 @@ function propsOf(id: IslandId) {
   let p = props.get(id);
   if (!p) {
     const json = fetch(`/props/${id}.json`).then((r) => { if (!r.ok) throw new Error(`props ${id}: ${r.status}`); return r.json() as Promise<Record<string, unknown>>; });
-    p = (ROOMS as readonly string[]).includes(id) ? Promise.all([json, manifest(id)]).then(([j, m]) => ({ ...j, m })) : json;
+    p = Promise.all([json, manifest(id === 'contact' ? 'finale' : id)]).then(([j, m]) => ({ ...j, m }));
     props.set(id, p);
   }
   return p;

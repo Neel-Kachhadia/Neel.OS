@@ -25,8 +25,6 @@ export default function Home() {
         <RoomIsland id="kavachpay" />
         <RoomIsland id="bharatterminal" />
         <RoomIsland id="neurofin" />
-        <RoomIsland id="register" />
-        <RoomIsland id="credits" />
         <RoomIsland id="contact" />
       </main>
     </>

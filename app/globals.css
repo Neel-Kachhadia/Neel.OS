@@ -94,39 +94,6 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .results { list-style: none; padding: 0; } .results li { padding: 10px 0; border-top: 1px solid var(--rule); } .results .big { font: 400 22px/1.25 var(--display); font-variant-numeric: lining-nums; overflow-wrap: anywhere; } .cls { font-size: var(--t4); color: var(--teal); }
 .source { font-size: var(--t4); font-weight: 600; } .source a { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; }
 
-/* the end card, in film style */
-.endcard { position: relative; z-index: 1; background: var(--ink); color: var(--paper); display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 88px 20px 56px; text-align: center; }
-.end-title { font-size: clamp(44px, 9vw, 140px); font-weight: 400; }
-.end-note { font-size: 17px; margin-top: 8px; }
-.end-links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
-.endcard .plate { background: var(--ink); border-color: var(--paper); color: var(--paper); }
-.end-links { align-items: center; } .end-links .primary { flex-basis: 100%; display: flex; justify-content: center; margin-bottom: 4px; }
-.endcard .primary .plate { background: var(--paper); color: var(--ink); font: 600 26px/1 var(--body); padding: 16px 30px 14px; border-width: 3px; }
-.end-deva { font-size: clamp(22px, 2.4vw, 36px); margin-top: -6px; } /* समाप्त, a small second line under Case closed */
-/* the end credits: ink, centred like a film's roll; the visitor's scroll is the roll */
-.roll { position: relative; z-index: 1; background: var(--ink); color: var(--paper); text-align: center; padding: 22vh 20px 14vh; display: flex; flex-direction: column; align-items: center; gap: 56px; }
-.roll-h { font: 600 15px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: #C9B78A; }
-.roll-cases { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 64px; max-width: 40em; }
-.roll-cases li { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.roll-no { font: 600 15px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: #C9B78A; }
-.roll-q { font: 400 clamp(28px, 3.2vw, 44px)/1.1 var(--display); }
-.roll-p { font: 600 19px/1.3 var(--body); }
-.roll-who { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-.roll-who div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .3em; font-size: 17px; } .roll-who dt { font-weight: 600; } .roll-who dd { margin: 0; color: #D9C9A0; } .roll-who dd::before { content: '· '; }
-.roll-lines { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 36em; font-size: 17px; line-height: 1.45; }
-.roll-by { font: 600 22px/1.3 var(--body); color: #D9C9A0; margin-top: 24px; }
-/* the poster your visit made */
-.poster { margin-top: 48px; padding-top: 40px; border-top: 2px solid #C9B78A; max-width: 40em; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.poster-h { font: 400 clamp(30px, 3.4vw, 46px)/1.1 var(--display); }
-.poster-note { font-size: 17px; color: #D9C9A0; }
-.poster-form { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
-.poster-name { display: flex; align-items: center; gap: 10px; font: 600 17px/1 var(--body); }
-.poster-name input { min-height: 44px; width: 15em; padding: 8px 12px; font: 400 17px/1 var(--body); color: var(--ink); background: var(--paper); border: 2px solid var(--paper); border-radius: 2px; }
-.poster-name input::placeholder { color: #4A5A50; }
-.poster-facts { list-style: none; padding: 0; font-size: 16px; line-height: 1.5; }
-.poster-out { margin: 8px 0 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.poster-out img { width: min(420px, 86vw); height: auto; border: 3px solid var(--brass); }
-.poster-actions { display: flex; gap: 12px; }
 
 /* phone: the painting is a band; text rides up over the ground on the ground's own colour */
 @media (max-aspect-ratio: 1/1) {
@@ -153,37 +120,28 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-/* the Stock Register (after Case No. 6): the clerk's page of every tool the cases used, in Kalam, each ruled row with its case and
-   the line that proves it. Laid out only as it nears the screen (content-visibility), so its hand (13 KB) loads then. */
-@font-face { font-family: 'Kalam Ledger'; src: url(/fonts/kalam-ledger.woff2) format('woff2'); font-weight: 700; font-display: swap; }
-.register { position: relative; z-index: 1; background: var(--ink); padding: 7vh 4vw 9vh; content-visibility: auto; contain-intrinsic-size: auto 2200px; }
-.reg-page { position: relative; max-width: 1180px; margin: 0 auto; background: var(--paper); color: var(--ink); padding: 26px 40px 32px 92px; }
-.reg-page::before { content: ''; position: absolute; top: 0; bottom: 0; left: 58px; width: 5px; border-left: 2px solid var(--oxblood); border-right: 2px solid var(--oxblood); }
-.reg-h { font-size: clamp(40px, 4.4vw, 58px); margin-bottom: 6px; }
-.reg { width: 100%; border-collapse: collapse; font: 700 20px/34px 'Kalam Ledger', var(--body); }
-.reg th[scope=row] { padding-top: 5px; }
-.reg tr > * { border-bottom: 1px solid #8FA9A6; text-align: left; vertical-align: top; padding: 0 12px 0 0; }
-.reg tr > * + * { border-left: 1px solid #B07A78; padding-left: 12px; }
-.reg thead th { font: 600 15px/30px var(--body); border-bottom: 2px solid var(--ink); }
-.reg-sub th { font: 400 26px/1.2 var(--display); color: var(--oxblood); padding: 14px 0 0; border-left: 0; }
-.reg tr.core th[scope=row] { font-size: 24px; }
-.reg th[scope=row] { width: 21%; }
-.reg td { display: flex; flex-wrap: wrap; gap: 0 26px; }
-.reg .pair { white-space: nowrap; display: inline-flex; align-items: center; } .reg .pair a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--ink); text-decoration-color: #7B1F2499; } .reg .pair .src { color: var(--ticker); font-size: .85em; margin-left: 6px; }
-.reg-line th[scope=row] { font: 600 15px/1.3 var(--body); color: var(--teal); padding-top: 13px; }
-.reg-line td { gap: 0 30px; } .reg-tool { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 8px; } .reg-tool b { font-weight: 700; }
-.reg-line .pair .src { margin-left: 0; justify-content: center; text-decoration: none; }
-@media (max-width: 599px) {
-  .register { padding: 10vh 10px 12vh; }
-  .reg-page { padding: 28px 12px 36px 34px; } .reg-page::before { left: 16px; width: 4px; }
-  .reg { font-size: 18px; line-height: 30px; }
-  .reg thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .reg tr { display: block; border-bottom: 1px solid #8FA9A6; padding: 4px 0; }
-  .reg tr > * { display: block; width: auto !important; border: 0; padding: 0; } .reg tr > * + * { border-left: 0; padding-left: 0; }
-  .reg td { display: flex; flex-direction: column; } .reg tr.core th[scope=row] { font-size: 21px; }
-  .reg .reg-line td { flex-direction: row; column-gap: 18px; }
-  .reg-sub { border-bottom: 0 !important; } .reg-sub th { font-size: 24px; padding: 20px 0 2px; }
+/* the last screen: the words in their own ink column, the street beside it (above it on a phone); its power really goes */
+.end { position: relative; display: grid; grid-template-columns: 40% 60%; height: 100vh; height: 100svh; min-height: 640px; color: var(--paper); }
+.end > .stage { grid-area: 1 / 2; height: 100%; } .end > .end-words { grid-area: 1 / 1; }
+.end-words { position: relative; z-index: 3; display: flex; flex-direction: column; background: var(--grain), var(--ink); border-right: 2px solid var(--brass); padding: 88px 36px 28px 5vw; --gap: var(--ink); --ring: var(--paper); }
+.end-name { font: 400 clamp(44px, 4.4vw, 60px)/1.02 var(--display); } .end-role { font: 600 20px/1.4 var(--body); margin: 8px 0 26px; }
+.end-switch { display: flex; align-items: center; gap: 18px; } .end-switch .boards { flex: 1; } .end-switch .board { width: 100%; }
+.knife { width: 44px; height: 76px; flex: none; } .knife-arm { transform-origin: 22px 58px; transition: transform .18s cubic-bezier(.5, 0, .9, .4); }
+.end:is([data-power=cutting], [data-power=off], [data-power=back], [data-power=fail]) .knife-arm { transform: rotate(68deg); }
+.end .says { max-width: none; min-height: 23px; } .end-state { font: 400 22px/1.3 var(--display); margin: 12px 0 6px; min-height: 29px; } .end-try { font: 400 18px/1.45 var(--body); max-width: 25em; min-height: 78px; }
+.end-links { list-style: none; margin: auto 0 0; padding: 14px 0 0; border-top: 1px solid var(--brass); display: flex; flex-wrap: wrap; gap: 0 24px; }
+.end-links a { display: inline-flex; align-items: center; min-height: 44px; font: 600 18px/1.2 var(--body); color: #D9C48F; text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1.5px; } .end-links li:first-child { flex-basis: 100%; } .end-links li:first-child a { font-size: 24px; }
+.end-links a:hover { color: var(--paper); text-decoration-thickness: 3px; } .end-links a:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+.end-credit { font: 400 var(--t4)/1.4 var(--body); margin-top: 8px; }
+/* the closing line, between two brass rules where the tram's rails ran: there from the start, seen once the street is gone */
+.end-closing { position: absolute; z-index: 4; left: 0; right: 0; top: 50%; transform: translateY(-50%); padding: 26px 8%; border: solid var(--brass); border-width: 2px 0; font: 400 clamp(26px, 3.1vw, 44px)/1.15 var(--display); text-align: center; text-wrap: balance; visibility: hidden; }
+[data-power=off] .end-closing, html:not(.js) .end-closing { visibility: visible; } html:not(.js) .end-closing { position: static; transform: none; background: var(--ink); } html:not(.js) :is(.end-switch, .end-state, .end-try) { display: none; }
+@media (max-aspect-ratio: 1/1) {
+  .end { display: block; height: auto; min-height: 0; } .end > .stage { height: 38vh; height: 38svh; } .end-words { border: 0; border-top: 3px solid var(--ink); padding: 14px 20px 84px; min-height: 62vh; min-height: 62svh; box-shadow: inset 0 2px var(--brass); }
+  .end-name { font-size: 40px; } .end-role { font-size: 18px; margin: 2px 0 14px; } .knife { width: 36px; height: 62px; } .end-state { margin-top: 6px; } .end-try { min-height: 52px; } .end-links { margin-top: 6px; padding-top: 4px; gap: 0 20px; } .end-links li:first-child { flex-basis: auto; } .end-links li:first-child a { font-size: 18px; } .end-state { font-size: 18px; } .end-closing { padding: 18px 20px; }
 }
+/* power off: nothing is drawn anywhere; every room keeps its words and its boards */
+html[data-power=off] canvas.gl { display: none !important; } html[data-power=off] .stage { background: var(--ink); transform: none !important; } html[data-power=off] :is(.painting, .cam, .cam-ui, .iris) { display: none; } html[data-power=off] .panel { clip-path: none !important; }
 
 /* a case room hydrates as its own island (components/RoomIsland.tsx); the wrapper takes no box */
 .island { display: contents; }

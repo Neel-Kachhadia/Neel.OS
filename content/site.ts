@@ -26,14 +26,5 @@ export const CASES = [
     closed: { f: fig('nf.tax'), cls: 'Mechanism, as the README lists it · no measured figures', say: 'NeuroFin follows the money by sorting each expense into its kind, and builds its budgeting, saving and goal advice on that.' } },
 ].map((c) => ({ role: '', closed: undefined as { f: ReturnType<typeof fig>; cls: string; say?: string } | undefined, ...c, caseNo: `Case No. ${c.no}`, project: PROJECTS.find((p) => p.slug === c.slug)! }));
 
-export const ending = { title: 'Case closed', deva: 'समाप्‍त' /* प्‍त with a zero-width joiner: Rozha One's own प्त ligature reads as ब at this size; the half form is the standard reading */, note: 'Thank you for investigating.' };
-// the end credits (C3): Neel on every case, KavachPay's team by part (git shortlog / GitHub contributors: only KavachPay has others)
-export const roll = {
-  lines: [
-    "Every figure quoted from the projects' READMEs at pinned commits",
-    'Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta and Mukta Vaani (Ek Type), all SIL Open Font License 1.1',
-    'Paintings: placeholders drawn in code; no AI imagery',
-    'Built with Next.js · WebGL · TypeScript',
-  ],
-  by: 'Written, directed and built by Neel Kachhadia',
-};
+/** The last screen (components/EndCard.tsx). */
+export const ending = { closing: 'I build backends that stay correct under load.', credit: 'Everything painted here is drawn in code. Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta (Ek Type), SIL Open Font License.' };

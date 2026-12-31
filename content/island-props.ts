@@ -14,7 +14,9 @@ import { fleetright } from './fleetright';
 import { kavachpay } from './kavachpay';
 import { bharatterminal } from './bharatterminal';
 import { neurofin } from './neurofin';
-import { PROJECT_LINES } from './facts';
+import { finaleOf } from '@/lib/finale';
+import introM from '@/public/scenes/intro/manifest.json';
+import { NAME, PROJECT_LINES, ROLE } from './facts';
 import { ending, links } from './site';
 
 const M = (m: unknown) => m as Manifest;
@@ -26,5 +28,5 @@ export const PROPS: Record<string, () => Record<string, unknown>> = {
   kavachpay: () => ({ m: M(kpM), c: of('kavachpay', kavachpay) }),
   bharatterminal: () => ({ m: M(btM), c: of('bharatterminal', bharatterminal) }),
   neurofin: () => ({ m: M(nfM), c: of('neurofin', neurofin) }),
-  contact: () => ({ ending, links }),
+  contact: () => ({ m: finaleOf(M(introM)), name: NAME, role: ROLE, ...ending, links }),
 };

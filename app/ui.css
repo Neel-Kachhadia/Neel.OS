@@ -130,7 +130,7 @@ a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thicknes
 .lines-list a { font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 10px -10px 0; } .lines-list small { display: block; font-size: var(--t4); color: var(--teal); }
 .src { font-size: var(--t4); font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; white-space: nowrap; }
 .contact-row { display: flex; flex-wrap: wrap; gap: 0 22px; padding: 0; list-style: none; } .contact-row a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
-.copy-row { margin-top: 14px; }
+.copy-row { margin-top: 14px; } .js .copy-row[hidden] { display: block !important; visibility: hidden; } /* (its room is kept: nothing below moves when it appears) */
 .plain .desk { min-height: 100vh; padding-top: 96px; }
 @media (max-width: 899px) {
   .desk { padding: 26px 12px 56px; scroll-margin-top: 0; } .plain .desk { padding-top: 34px; }

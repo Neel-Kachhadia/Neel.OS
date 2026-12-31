@@ -41,12 +41,13 @@ function follow() {
   raf = requestAnimationFrame(follow);
 }
 function show(b: HTMLElement) {
-  if (on === b) return; hide(); on = b; say(b, b.dataset.says ?? '');
+  if (on === b) return; hide(); on = b; say(b, b.dataset.says ?? ''); words?.disconnect(); words = new MutationObserver(() => { if (on === b) say(b, b.dataset.says ?? ''); }); words.observe(b, { attributes: true, attributeFilter: ['data-says'] }); // a press can change what the board does next
   svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'lines'); svg.setAttribute('aria-hidden', 'true');
   for (const c of ['l-case', 'l-line']) { const p = el('path', c); p.setAttribute('pathLength', '1'); svg.append(p); }
   const c = el('circle', 'l-dot'); c.setAttribute('r', '5'); svg.append(c); document.body.append(svg); follow();
 }
 function hide() { cancelAnimationFrame(raf); clearTimeout(off); if (on) say(on, null); on = null; svg?.remove(); svg = undefined; }
+let words: MutationObserver | undefined;
 /** The group's says line; back to its resting words after. */
 function say(b: HTMLElement, s: string | null) { const g = b.closest('[data-boards]')?.querySelector<HTMLElement>('.says[data-rest]'); if (g) g.textContent = s ?? g.dataset.rest ?? ''; }
 

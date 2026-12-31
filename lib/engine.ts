@@ -7,7 +7,6 @@ import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
 import { spring, step, type Spring } from './spring';
 import { type Tier, override, hints, fromHints, down, governor, rendererOf, software } from './tier';
 import { drawStreet, fading, prepare, slideOf, STOPS, BUSY, type Painted } from './street';
-import { visit, listen } from './visit';
 import { log as rooms } from './rooms';
 import { manifest } from './manifests';
 
@@ -80,7 +79,7 @@ class Stage {
   spr?: { s: HTMLCanvasElement; sx: CanvasRenderingContext2D; dpr: number };
   rect = new DOMRect(); panel: HTMLElement | null; band = '';
   /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
-  iris = -1; arrive = -1; streetKey = ''; reached = '';
+  iris = -1; arrive = -1; streetKey = '';
   /** the ride and the arrival as drawn: they glide toward where the scroll puts them (follow), never jump; when last drawn (s) */
   rideS = { x: 0, v: 0 }; arrS = { x: 0, v: 0 }; drawn = -1;
   /** the manifest comes with the page for the intro; a room's is fetched before its scene first loads (its stop needs none) */
@@ -112,7 +111,7 @@ class Engine {
   onTier(cb: (t: Tier) => void) { this.listeners.add(cb); cb(this.tier); return () => this.listeners.delete(cb); }
 
   start(canvas: HTMLCanvasElement, manifests: Manifest[]) {
-    if (this.started) return; this.started = true; this.canvas = canvas; listen();
+    if (this.started) return; this.started = true; this.canvas = canvas;
     const mq = matchMedia('(prefers-reduced-motion: reduce)'); this.osRm = mq.matches;
     mq.addEventListener('change', (e) => { this.osRm = e.matches; this.apply(); });
     for (const el of document.querySelectorAll<HTMLElement>('[data-stage]')) this.stages.push(new Stage(el, manifests.find((x) => x.scene === el.dataset.stage)));
@@ -192,7 +191,7 @@ class Engine {
     if (s.loaded || s.loading) return; s.loading = true; const gen = s.gen, live = () => gen === s.gen;
     if (!s.manifest) { try { s.manifest = await manifest(s.scene); } catch (e) { console.error('[engine]', e); s.loading = false; return; } if (!live()) return; }
     s.v = this.phone?.matches ? 'phone' : 'desktop'; s.vr = s.manifest.variants[s.v];
-    const scale = s.v === 'phone' || this.tier === 'high' ? '2' : '1', url = (src: Src) => `/scenes/${s.scene}/${src[scale] ?? Object.values(src)[0]}`;
+    const scale = s.v === 'phone' || this.tier === 'high' ? '2' : '1', url = (src: Src) => `/scenes/${s.el.dataset.art ?? s.scene}/${src[scale] ?? Object.values(src)[0]}`;
     const vr = s.vr, gpu = this.gpu();
     if (vr.figures && !vr.anchors.figures) vr.anchors.figures = Object.fromEntries(Object.entries(vr.figures).map(([k, f]) => [k, { ...f, src: `/scenes/${s.scene}/${f.src}` }]));
     // without WebGL the <picture> shows: decode it now, a screen before the title card, not on its first visible frame
@@ -252,7 +251,33 @@ class Engine {
     s.rect = r;
   }
 
+  /** The power cut (the last screen): the loop stops, every canvas is emptied and the WebGL context is given up for real. True once the
+   *  browser has confirmed it (or there was none to lose); false when it would not go, and then the drawing carries on. */
+  off = false; private ext?: WEBGL_lose_context | null;
+  private once(type: string, ms: number, act: () => void) { return new Promise<boolean>((ok) => { const c = this.canvas!, done = (v: boolean) => { c.removeEventListener(type, on); clearTimeout(id); ok(v); }, on = (e: Event) => { e.preventDefault(); done(true); }, id = setTimeout(() => done(false), ms); c.addEventListener(type, on); act(); }); }
+  async cut() {
+    if (this.off) return true; this.off = true;
+    if (this.gl) {
+      this.ext = this.gl.getExtension('WEBGL_lose_context');
+      if (!this.ext || !(await this.once('webglcontextlost', 3000, () => this.ext!.loseContext()))) { this.off = false; this.last = performance.now(); requestAnimationFrame((t) => this.frame(t)); return false; }
+    }
+    document.documentElement.dataset.power = 'off'; if (this.street) this.street.width = 0; this.streetX = undefined; this.street?.remove(); this.street = undefined;
+    for (const s of this.stages) { s.gen++; s.tex = {}; s.spr = undefined; s.loaded = s.loading = false; s.streetKey = s.drawnAt = ''; if (s.still) s.still.width = 0; delete s.el.dataset.gl; delete s.el.dataset.loaded; }
+    this.gl = undefined; this.renderer = undefined; return true;
+  }
+  /** Power back: the same context restored, every picture near the screen loaded again; true once `scene` is drawn. */
+  async restore(scene?: string) {
+    if (!this.off) return true;
+    if (this.ext && !(await this.once('webglcontextrestored', 5000, () => this.ext!.restoreContext()))) return false;
+    const had = !!this.ext; this.ext = undefined; this.off = false; delete document.documentElement.dataset.power;
+    if (had) { this.initGL(); this.setTier(this.gl ? this.tier : 'lite', this.manual); } else this.stages.forEach((s) => { if (s.near) this.load(s); });
+    this.resize(); this.last = performance.now(); requestAnimationFrame((t) => { this.last = t; this.frame(t); });
+    const s = this.stages.find((x) => x.scene === scene); for (let i = 0; s && !s.loaded && i < 160; i++) await new Promise((ok) => setTimeout(ok, 50));
+    return (!s || s.loaded) && (!had || !!this.gl);
+  }
+
   frame(t: number) {
+    if (this.off) return;
     const raw = t - this.last, dt = Math.min(0.064, raw / 1000); this.last = t;
     this.frames.push(t); if (this.frames.length > 6000) this.frames.splice(0, 1000);
     if (this.gpu() && !this.manual) this.gov(raw, t, !document.hidden && document.hasFocus()); // a tier chosen by the visitor is never downgraded; raw gaps, not the clamped step
@@ -419,8 +444,7 @@ class Engine {
     const t0 = rooms.open[s.scene], waiting = raw < 1 && !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
     const iris = waiting ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); }
-    if (iris >= 1 && sec.bottom > vh * 0.5 && s.scene !== s.reached) { s.reached = s.scene; visit.reached(s.scene); } // seen open, not skipped past
-    // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
+       // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
     // up finds it ready); drawn only while the ride is on screen
     if (top >= vh * 2.5 || sec.bottom < 0 || (iris >= 1 && !s.loaded)) return; // in the room, its own loading comes first
     const iEl = s.el.querySelector<HTMLElement>('.iris > .street'), board = s.el.querySelector<HTMLElement>('.iris .tc-board'); if (!iEl || !board) return;
