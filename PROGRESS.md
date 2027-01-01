@@ -10,11 +10,11 @@ All are pushed, and GitHub has the same last commit as this PC. There are no sta
 
 | Branch | Last commit | What is in it | Merged | Tests | Preview |
 |---|---|---|---|---|---|
-| **`site-next`** | newest: `git log -1`; last code commit `451115d` | the big round, stage 1 | no | **red**: 341 passed, 5 failed (3 tests), [run 53181126288](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53181126288) on `451115d` | https://neel-belq21sdv-kachhadianeel155-9935s-projects.vercel.app (`451115d`) |
+| **`site-next`** | newest: `git log -1`; last code commit `451115d` | the big round, stage 1 | no | **red**: 341 passed, 5 failed (3 tests), [run 53181126288](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53181126288) on `451115d` | https://neel-ek3kkgg8x-kachhadianeel155-9935s-projects.vercel.app (same code as `451115d`) |
 | `site-full-world` | `64cadfc` | six full-screen rooms, real bodies, rain. Contained in `site-next` | no | green, [run 53143396880](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53143396880) | https://neel-24vq46t3r-kachhadianeel155-9935s-projects.vercel.app |
 | `site-portfolio-2` | `caa1330` | the round before. Contained in `site-next` | no | green, run 53019661803 | https://neel-5lw2c0617-kachhadianeel155-9935s-projects.vercel.app |
 | `main` | `1e41d5f` | the live site, 14 Dec 2026 | is main | red, run 49334869814 | live, see 3 |
-| `anime-film` | `fe5c3dc` | opening film "The Stamp That Stopped", one shot of ten; its own checkpoint is in its PROGRESS.md | no | not run | https://neel-ciu6f5g7y-kachhadianeel155-9935s-projects.vercel.app |
+| `anime-film` | `cc4f827` (only a signpost to `site-next`; the last film commit is `fe5c3dc`) | opening film "The Stamp That Stopped", one shot of ten; its own checkpoint is in its PROGRESS.md | no | not run | https://neel-ciu6f5g7y-kachhadianeel155-9935s-projects.vercel.app |
 | `book-film-free` | `7b5b756` | nine film ideas, two rough films. In `anime-film` | no | not run | not checked |
 | `book-film` | `e289530` | the film "The Book That Wouldn't Shut" (`/lab/book`) | no | not run on GitHub | not checked |
 | `film-second` | `dea4171` | the film before that (`/lab/third-witness`) | no | not run on GitHub | not checked |
