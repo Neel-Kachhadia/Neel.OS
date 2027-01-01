@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
+import { withPeople } from '@/lib/person';
 import { ARRIVED, CAME, firstChat, printed, served, turned, type Order } from '@/lib/inferscale-queue';
 import { drawPress, ORD, PRESS } from '@/lib/pressroom';
 import type { inferscale as IS, isSimInput as ISInput } from '@/content/inferscale';
@@ -17,14 +18,13 @@ export function InferScaleRoom({ m, c, input }: { m: Manifest; c: typeof IS & { 
   const run = () => { live.current = { order, ran: true }; beat(at, 'run'); setRan(true); engine.poke('inferscale'); };
   useEffect(() => {
     const place = CAME.map((_, i) => spring(i, 34, 0.95));
-    engine.setPainter('inferscale', (x, map: Mapper, dt, _A, now) => {
+    return withPeople('inferscale', () => { engine.setPainter('inferscale', (x, map: Mapper, dt, _A, now) => {
       const { order: O, ran: R } = live.current, rank = served(O), port = map.w < map.h;
       rank.forEach((id, r) => { const sp = place[id]; sp.target = r; if (dt === 9) { sp.x = r; sp.v = 0; } else step(sp, dt); });
       const r = drawPress(x, port ? PRESS.phone : PRESS.desktop, (q) => map.p(q), map.k, now, { order: O, ran: R, t: at.run, pos: place.map((s) => s.x), vel: place.map((s) => s.v), rank, chat: firstChat(O), out: turned(O, input), printed: printed(O, input) });
       engine.aims.set('inferscale:hand', [...r.hand, map.p([0, port ? 494 : 462])[1]]); engine.aims.set('inferscale:carriage', port ? [...r.wheel, map.p([0, 494])[1]] : r.wheel);
     });
-    engine.poke('inferscale'); // (its still picture, where nothing moves)
-    return () => engine.setPainter('inferscale', null);
+    engine.poke('inferscale'); /* (its still picture, where nothing moves) */ }, () => engine.setPainter('inferscale', null));
   }, [at, input]);
 
   const n = turned(order, input), full = printed(order, input) >= 1;

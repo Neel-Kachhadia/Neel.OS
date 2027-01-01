@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
+import { withPeople } from '@/lib/person';
 import { stall, type Plan } from '@/lib/artc-stall';
 import { drawOffice, OFFICE } from '@/lib/telegraph';
 import type { artc as Artc, artcSimInput as ArtcInput } from '@/content/artc';
@@ -17,12 +18,11 @@ export function ArtcRoom({ m, c, input }: { m: Manifest; c: typeof Artc & { name
   const choose = (p: Plan) => { live.current = { ran: null }; setPlan(p); setRan(null); engine.poke('artc'); };
   const go = () => { live.current = { ran: plan }; beat(at, 'stall'); setRan(plan); engine.poke('artc'); };
   useEffect(() => {
-    engine.setPainter('artc', (x, map: Mapper, _dt, _A, now) => {
+    return withPeople('artc', () => { engine.setPainter('artc', (x, map: Mapper, _dt, _A, now) => {
       const port = map.w < map.h, { ran: R } = live.current, r = drawOffice(x, port ? OFFICE.phone : OFFICE.desktop, (q) => map.p(q), map.k, now, { ran: R, out: R ? stall(R, input) : null, t: at.stall }), lane = map.p([0, port ? 489 : 440])[1];
       engine.aims.set('artc:pad', [...r.pad, lane]); engine.aims.set('artc:shutter', port ? [...r.shutter, map.p([0, 131])[1]] : r.shutter);
     });
-    engine.poke('artc'); // (its still picture, where nothing moves)
-    return () => engine.setPainter('artc', null);
+    engine.poke('artc'); /* (its still picture, where nothing moves) */ }, () => engine.setPainter('artc', null));
   }, [at, input]);
 
   const out = ran ? stall(ran, input) : null, states: [string, string][] = [['Counter A2', ran ? 'stalled' : 'working'], ['Answered by', out ? out.by : 'nobody yet']];

@@ -7,7 +7,10 @@ Neel's brief: the site must feel like one world, not a picture beside a form. Ev
 - **Neel's answers, 1 Jan 2027:** full screen for all six rooms; the wooden sill as the menu; MPFB 2.0.18 and the MakeHuman system assets may be downloaded, nothing else.
 - **Fixed first (done):** the sill on desktop and phone, every room painted above it; Cases opens the tram's route, Ledger goes to /ledger; the menu test is on for every scene and size; /resume says only "Built by a team of four", the PDF has 18 mm margins and stays one page; the bank is whole at 1024x740; How it works stands once per room, and opens on the bank's own counter; the clerk has shoulders, arms and hands (lib/clerk.ts).
 - **The five rooms:** ideas and votes in JURY.md ("The five rooms"). Order: BharatTerminal, FleetRight, ARTC, InferScale, NeuroFin. Done so far: BharatTerminal (lib/exchange.ts draws the hall for the room and its still picture; the old trading ring and its pop-up order slip are gone: no pop-ups), FleetRight (lib/lodge.ts draws the whole front; any lit window can be pressed), ARTC (lib/telegraph.ts; the slate counts in minutes, one for each normal answer), InferScale (lib/pressroom.ts; the first word is the headline).
-- **Then:** part 2 (start and ledger: 2.2, ending in lamplight; 2.5 with 2.9's light and tabs), part 3 (people: 3.6, then 3.1), part 4 (rain: 4.5, 4.8, 4.7).
+- **All six rooms are full-screen** (pushed one by one; scores in JURY.md).
+- **Start and ledger (done):** the tram's lit windows pass over the big name, then the lamps come on; the ledger lies on the lit sill with cloth tabs. The jury is split on the first screen: both versions go to Neel.
+- **People (done):** real MakeHuman bodies dressed for 1950 to 1960, drawn from their outlines in our own code (lib/person.ts, public/people, scripts/people). ChatGPT chose the outlines; Gemini named the small pictures but for the outlines' reason. In all rooms, the street, the first screen and the stills.
+- **Rain (done):** lib/rain.ts: one wind, three distances, awning with a dry strip, puddles, the red tram given back by the road; everybody covered. Reduced motion: a still wet street. The street stands a little higher, so the whole tram shows above the sill at every stop.
 - **Part 5, faults (done before):** KavachPay's needle starts empty; InferScale's peg reads FULL ROLL whichever order is chosen; BharatTerminal's CHANGE is worked out from the LAST on the board; FleetRight's line keeps clear of PASSED; /resume has what is hard, built with, proven number, and Save as PDF.
 - **Known and open:** a phone on its side makes the room's text small.
 
@@ -21,7 +24,7 @@ Built from Neel's two briefs of Dec 2026. Not merged: waits for Neel's OK. The j
 - One event per room: FleetRight, the inspector darkens a floor; InferScale, short questions walk past long jobs; ARTC, a stuck shutter and a boy with a copy; KavachPay, two runners and one limit; BharatTerminal, the clerk wipes stale prices; NeuroFin, the goals jar and the festival day.
 - Six tram arrivals with their own hour, weather and skyline. Last screen: "Cut the power" really loses the WebGL context (tests/power.spec.ts).
 - Gone from the page: the Stock Register, the credits roll, the visit poster, the old buttons, segments, sliders and cards with their CSS.
-- People: drawn by lib/actor.ts after grey Blender guides (never shipped, never committed). Ten checked sources and what each changed: SOURCES.md.
+- People (until 1 Jan 2027): drawn by lib/actor.ts after grey Blender guides (never shipped, never committed). Ten checked sources and what each changed: SOURCES.md.
 
 **Last jury scores, desktop/phone (round 3; given before the last fixes below)**
 

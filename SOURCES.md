@@ -1,6 +1,6 @@
 # Sources
 
-Looked at to get facts right, then drawn again in our own code. Nothing here is copied, traced, shipped or committed. Every link was opened and its licence read on the site on 2026-12-31.
+Looked at to get facts right, then drawn again in our own code. Nothing in this table is copied, traced, shipped or committed. Every link was opened and its licence read on the site on 2026-12-31.
 
 | # | Link | Licence | What it fixes | Where we use it |
 |---|---|---|---|---|
@@ -17,8 +17,16 @@ Looked at to get facts right, then drawn again in our own code. Nothing here is 
 
 Number 7 is three years older than the 1945 to 1965 window; it is the only free close portrait of a Bombay merchant we found.
 
-## Hidden guides (never shipped)
-- Figure, walk and run: [Quaternius, Worker](https://poly.pizza/m/Yg2bQZO6Hj), CC0. Posed and lit in Blender 5.2 for a plain grey picture; its joints measured to write our own walk and run (lib/actor.ts).
+## The people (their outlines are on the site)
+Bodies built, dressed, posed and lit by us in Blender (scripts/people); the site draws the cut outlines in its own code. No picture of them is shipped.
+
+| What | Used for | Licence |
+|---|---|---|
+| [MPFB 2.0.18](https://extensions.blender.org/add-ons/mpfb/) and the [MakeHuman system assets](https://files.makehumancommunity.org/) | The bodies, ages and faces; hair bob01, braid01, short02, short04; clothes male_casualsuit01, male_elegantsuit01, male_worksuit01, shoes03, fedora01 | Bodies and assets CC0 (each file says so); the add-on itself GPL, not shipped |
+| [The 100STYLE Dataset - Ian Mason](https://www.ianxmason.com/100style/) | Five walks and runs, eight steps of each (credit also in public/people/CREDITS.txt) | CC BY 4.0 |
+| Made by us | Kurta, dhoti, sari and blouse, raincoat, topi, turban, side cap, peaked cap, sack hood, bag, glasses, moustaches; every gesture that is not a walk or a run | Ours |
+
+Dress and the rains were checked against photographs of Bombay 1945 to 1965 found through an image search; looked at only, none saved or copied: messengers in khaki with a side cap or turban, a bag on a strap and sandals; street crowds mostly in white with dhotis and topis; in the rains dark shining ground, black umbrellas, light clothes.
 
 ## Thrown out
 - Female fruit sellers in Bombay 1945, a railway van of about 1938, a Miami bank hall 1952, an Amsterdam exchange boardroom 1959: free, but they fix nothing here.

@@ -7,7 +7,9 @@ import { person, flutter, along, feetAt, SKIN, STRIDE, type Who, type Drawn } fr
 
 import { css, dabs, DARK, edge, grain, hex, IRON, IRON_HI, IRON_LO, K, LIT, mix, R, rect, RIM, rnd, seed, SHADE, WALLS, type Box, type Poly, type RGB } from './brush';
 import { ADS } from './ads';
-import { basket, chhatri, event, facade, fore, LOOKS, stopOf, type Look, type Stop } from './arrivals';
+import { people } from './person';
+import { awning, cover, gust, shower, umbrella, wet } from './rain';
+import { basket, event, facade, fore, LOOKS, stopOf, type Look, type Stop } from './arrivals';
 export { grain };
 
 export type Kind = 'telegraph' | 'newspaper' | 'hotel' | 'bank' | 'exchange' | 'shop';
@@ -86,7 +88,7 @@ const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCal
 
 /** Start painting one stop's panoramas in idle slices (never a long task); `ready` turns true when done. */
 export function prepare(W: number, H: number, kind: Kind, busy: boolean, stop: number, board: Box): Painted {
-  const U = Math.min(H, W * 0.9), X0 = -W * 1.75, F0 = -W * 0.8, s = Math.min(devicePixelRatio || 1, 2, 4096 / (W * 2.85)), g = H * 0.84, vp = [W / 2, H * 0.5], look = LOOKS[kind];
+  const U = Math.min(H, W * 0.9), X0 = -W * 1.75, F0 = -W * 0.8, s = Math.min(devicePixelRatio || 1, 2, 4096 / (W * 2.85)), g = W < 700 ? (H - 88) * 0.885 : (H - 56) * 0.84 /* (the road ends above the menu's sill) */, vp = [W / 2, H * 0.5], look = LOOKS[kind];
   // the layout is decided at once (cheap), so the quick sketch and the painting agree and the crossfade does not jump
   const far: number[][] = [];
   for (let i = 0, bx = F0; bx < W * 1.05; i++) { const r = rnd(7 + stop * 13 + i * 173), bw = U * (0.16 + r() * 0.16), bh = H * (0.3 + r() * 0.24); far.push([bx, bw, bh, 7 + stop * 13 + i * 173]); bx += bw; }
@@ -274,6 +276,7 @@ function woodLeaf(x: CanvasRenderingContext2D, w: number, h: number, shade: bool
   edge(x, [0.75, 0], [0.75, h], mix(RIM, K.ink, shade ? 0.55 : 0.25), 1.5);
 }
 
+if (typeof window !== 'undefined') void people('street').catch(() => {}); // (until they are here, the plain drawn ones walk)
 const KINDS: Who['kind'][] = ['kurta', 'shirt', 'sari', 'jacket', 'boy', 'shirt', 'kurta'];
 const CLOTH = ['#D5DFCE', '#1F4B55', '#7B1F24', '#C9B78A', '#175C39'];
 /** One frame of the ride: ride 0 = far up the street, 1 = arrived; t in seconds walks the figures; a = the arrival (0..1, by scroll).
@@ -300,7 +303,11 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   // the platform's open front: the street shows through it, and whoever walks behind the tram shows there too, hidden only where the
   // dash, the poles, the conductor and the bulkhead are drawn in front (window.__streetNoPeople, tests only: nobody on the pavement)
   const noPeople = typeof window !== 'undefined' && !!(window as unknown as { __streetNoPeople?: boolean }).__streetNoPeople;
+  const rain = P.ready && P.dest.kind === 'newspaper', sign = [P.stop.B.l + slide, P.stop.B.t, P.stop.B.r + slide, P.stop.B.b];
+  if (rain) wet(x, P.stop, W, H - (W < 700 ? 88 : 56), slide, t, { l: 0, r: T.pd + U * 0.02, y: g + U * 0.1 }, sign);
   if (P.ready) event(x, P.stop, slide, a, t);
+  /** anyone out in the rain: under an umbrella that leans with the gusts, the holder with it */
+  const out = (px: number, py: number, h: number, w: Who, i: number) => { if (w.wet !== 'umbrella') return person(x, px, py, h, w); x.save(); x.translate(px, py); x.rotate(0.05 * gust(t ? t + i * 0.13 : 0)); x.translate(-px, -py); const d = person(x, px, py, h, w); umbrella(x, d.near, h, w.face ?? 1, t, i); x.restore(); return d; };
   buildingDoor(x, P, a, slide, c.entering ? c.me : undefined);
   P.log?.push({ k: 'fade', b: [k] });
   // people on the pavement, in front of the doors: the walkers (busy streets; a little faster than the street slides), then the cast.
@@ -312,7 +319,8 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
       const b = fig(wx, wy, h), gt = gaitOf(P, `walker${i}`, gx, wy, h, dir, true);
       P.log?.push({ k: 'walker', b: [...b, i] });
       const kd = P.dest.kind, white = kd === 'exchange' && i % 3 !== 2; // the brokers' white, the rain's umbrellas, loads carried on the head
-      person(x, wx, wy, h, { kind: white ? 'kurta' : KINDS[i], pose: 'walk', ...gt.who, cloth: white ? '#E2E8DA' : CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t }); if (kd === 'newspaper' && i % 7 !== 4) chhatri(x, wx, wy, h, dir); else if ((kd === 'shop' || kd === 'bank') && i % 3 === 2) basket(x, wx, wy, h);
+      const load = (kd === 'shop' || kd === 'bank') && i % 3 === 2, soaked = kd === 'newspaper';
+      out(wx, wy, h, { kind: white || (soaked && KINDS[i] === 'boy') ? 'kurta' : KINDS[i], pose: 'walk', ...gt.who, cloth: white ? '#E2E8DA' : CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t, load, ...(soaked ? { wet: i % 7 === 4 ? 'sack' : 'umbrella' } : {}) }, i); if (load) basket(x, wx, wy, h);
       P.log?.push({ k: 'person', b });
     }
   }
@@ -320,10 +328,11 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     const b = fig(fx, fy, h); P.log?.push({ k: 'walker', b: [...b, -1] });
     // the newsboy's evening paper: held up by its foot in his hand (drawn first: his fingers over it)
     if (lift !== undefined) { const G: [number, number] = [fx - h * 0.2, fy - h * (0.66 + 0.3 * lift)], pw = h * 0.36; flutter(x, G[0], G[1], pw, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C'); const d = person(x, fx, fy, h, { ...w, grip: G }); P.log?.push({ k: 'paper', b: [...d.near, G[0] - pw / 2, G[1], G[0] + pw / 2, G[1]] }); }
-    else papers(P, person(x, fx, fy, h, w));
+    else papers(P, out(fx, fy, h, w, 9));
     if (P.dest.kind === 'hotel' && w.seed === 81) { x.fillStyle = css(mix(K.brass, K.ox, 0.35)); x.fillRect(fx - h * 0.3, fy - h * 1.27, h * 0.6, h * 0.25); x.fillStyle = css(K.ink); for (const q of [-0.2, 0.14]) x.fillRect(fx + h * q, fy - h * 1.27, h * 0.05, h * 0.25); edge(x, [fx - h * 0.3, fy - h * 1.27], [fx + h * 0.3, fy - h * 1.27], RIM, 2); } // the trunk on his head
     P.log?.push({ k: 'person', b });
   }
+  if (rain) cover(x, P.stop, slide, t);
   P.log?.push({ k: 'opening', b: [T.F(1e-4, T.Y(0.13)), T.F(1, T.Y(0.13)), T.F(1, T.Y(0.62)), T.F(1e-4, T.Y(0.62))].flatMap(([px, py]) => [px + rock, py + bob]) });
   // test only (tests/doors.spec.ts): everything behind the tram as one flat fill, to show that nothing of it shows inside the tram
   if (typeof window !== 'undefined' && (window as unknown as { __streetPlain?: boolean }).__streetPlain) { x.fillStyle = '#ff00ff'; x.fillRect(0, 0, W, H); }
@@ -388,7 +397,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     else if (c.stage === 1) onPlatform(x, T, () => person(x, fx, fy, h, w)); else papers(P, person(x, fx, fy, h, w));
     P.log?.push({ k: 'investigator', b: fig(fx, fy, h) }, { k: 'inv-stage', b: [c.stage] }, { k: 'inv-pose', b: [w.face ?? 1, w.lean ?? 0, a] });
     const f = w.face ?? 1; P.log?.push({ k: 'inv-body', b: [f > 0 ? fx - h * 0.11 : fx - h * 0.16, fy - h, f > 0 ? fx + h * 0.16 : fx + h * 0.11, fy] }); }
-  if (P.ready) fore(x, P.stop, W, H, ride, a, t);
+  if (P.ready) fore(x, P.stop, W, H, ride, a, t); if (rain) shower(x, P.stop, W, H - (W < 700 ? 88 : 56), t, sign);
   return [P.door[0] + slide, P.door[1]];
 }
 /** A scroll-driven value that moves toward `to` no faster than its whole range in `secs` (per stop; snapped on a stop's first frame,
@@ -677,12 +686,14 @@ function cast(P: Painted, a: number, slide: number, rock: number, busy: boolean)
   if (busy && a > 0) { // the passer-by: walks in, steps back toward the shopfront to let the Investigator by, turns to watch
     const xs = dc + (dX - dc) * 0.7, w = sm(B(0, 0.5)), q = sm(B(0.5, 0.62)), px = xs + W * 0.6 * (1 - w), py = g + U * 0.03 - U * 0.026 * q;
     const hp = U * 0.15 - U * 0.01 * q, gt = gaitOf(P, 'passer', px - slide, py, hp, a > 0.72 ? 1 : -1, true, a > 0.62);
-    figs.push([px, py, hp, { kind: 'kurta', cloth: '#D5DFCE', cloth2: '#1F4B55', skin: SKIN[0], seed: 21, ...gt.who, pose: gt.walking ? 'walk' : 'stand' }]);
+    figs.push([px, py, hp, { kind: 'kurta', cloth: '#D5DFCE', cloth2: '#1F4B55', skin: SKIN[0], seed: 21, ...gt.who, pose: gt.walking ? 'walk' : 'stand', ...(k === 'newspaper' ? { wet: 'umbrella' } : {}) }]);
   }
   // the telegraph clerk with the Investigator's slip: he steps over to meet him at the door, holds it out, lets go once it is in the
   // Investigator's hand (who tucks it into his case file), and steps back out of the doorway
   if (tel) { const hc = U * 0.145, cx = clerkX(hc), gt = gaitOf(P, 'clerk', cx - slide, gp, hc, -1, true, true);
     figs.push([cx, gp, hc, { kind: 'shirt', cloth: MANILA, cloth2: '#1F4B55', skin: SKIN[2], seed: 31, ...gt.who, pose: gt.walking ? 'walk' : 'stand', lean: 0.08 * reach, ...(ho > 0 && !gt.walking ? { grip: clerkHand(cx, hc) } : {}), chit: e < 0.42 ? '#D5DFCE' : undefined }]); }
+  if (k === 'newspaper') { const A = awning(P.stop), l = A.l + slide + U * 0.05, room = dX - dw * 1.15 - l, n = Math.max(1, Math.min(4, Math.floor(room / (U * 0.085)))); // they wait for the rain and the paper, close to the wall
+    for (let i = 0; i < n; i++) figs.push([l + (n > 1 ? (room * i) / (n - 1) : 0), gp + U * 0.004 * (i % 2), U * (0.142 + 0.006 * ((i * 2) % 3)), { kind: (['jacket', 'sari', 'kurta', 'shirt'] as const)[i], cloth: ['#3E4F49', '#1F4B55', '#D5DFCE', '#C9B78A'][i], cloth2: ['#3E4F49', '#A9853F', '#1F4B55', '#13231C'][i], skin: SKIN[i], seed: 90 + i, face: i === 1 ? -1 : 1, pose: i === 2 ? 'read' : 'stand' }]); }
   if (k === 'newspaper') figs.push([dX + dw * 1.0, gp, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#7B1F24', skin: SKIN[3], seed: 41, face: -1, pose: 'talk' }, sm(B(0.5, 0.7))]);
   if (k === 'exchange' && a > 0.74) { const u = sm(B(0.74, 1)), rx = dX + U * 0.5 * u, gt = gaitOf(P, 'runner', rx - slide, 0, U * 0.145, 1, true); figs.push([rx, g + U * 0.03 * u + U * 0.004, U * 0.145, { kind: 'shirt', cloth: '#D5DFCE', cloth2: '#13231C', skin: SKIN[0], seed: 51, ...gt.who, pose: gt.walking ? 'walk' : 'stand', chit: '#D5DFCE' }]); }
   if (k === 'shop' && a > 0.6) { const u = sm(B(0.6, 0.74)), bx = dX + dw * 0.5 * u, gt = gaitOf(P, 'boy', bx - slide, 0, U * 0.12, -1, true, u >= 1); figs.push([bx, g + U * 0.004 + U * 0.008 * u, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#175C39', skin: SKIN[1], seed: 61, ...gt.who, pose: gt.walking ? 'walk' : 'talk' }]); }

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
+import { withPeople } from '@/lib/person';
 import { close, count, fewest, GUESTS, inspect, nextRoom, opening, type Lodge, type Verdict } from '@/lib/fleetright-lodge';
 import { ROOMS } from '@/lib/fleetright-sim';
 import { drawLodge, LODGE, roomBox } from '@/lib/lodge';
@@ -17,13 +18,12 @@ export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content & { na
   const set = (l: Lodge, v: Verdict | null, k: string) => { live.current = { lodge: l, was: k === 'inspect' ? l : live.current.lodge, verdict: v }; beat(at, k); if (k !== 'inspect') delete at.inspect; setLodge(l); setVerdict(v); engine.poke('fleetright'); };
   const shut = (i?: number) => set(close(live.current.lodge, i), null, 'close');
   useEffect(() => {
-    engine.setPainter('fleetright', (x, map: Mapper, _dt, _A, now) => {
+    return withPeople('fleetright', () => { engine.setPainter('fleetright', (x, map: Mapper, _dt, _A, now) => {
       const port = map.w < map.h, G = port ? LODGE.phone : LODGE.desktop, p = (a: number, b: number) => map.p([a, b]) as [number, number], L = live.current.lodge, r = drawLodge(x, G, (q) => map.p(q), map.k, now, { ...live.current, at });
       const aim = (n: string, q: number[]) => engine.aims.set(`fleetright:${n}`, q), lane = p(0, G.top[0] + G.h + (port ? 11 : 24))[1]; aim('house', [...p(port ? 5 : 70, G.top[3] + G.h / 2)]);
       const n = nextRoom(L.lit); if (n >= 0) { const [a, , b, d] = roomBox(G, n); aim('window', [...p((a + b) / 2, d - 2), lane]); } aim('handle', [...r.handle, lane]);
     });
-    engine.poke('fleetright'); // (its still picture, where nothing moves)
-    return () => engine.setPainter('fleetright', null);
+    engine.poke('fleetright'); /* (its still picture, where nothing moves) */ }, () => engine.setPainter('fleetright', null));
   }, [at]);
   // any lit window goes dark when it is pressed itself (the same as the board "Close a room", which the keyboard has)
   const press = (e: React.MouseEvent<HTMLDivElement>) => {

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
+import { withPeople } from '@/lib/person';
 import { createSim, createBoard, type Mode } from '@/lib/bharatterminal-sim';
 import type { bharatterminal as Content, BtState } from '@/content/bharatterminal';
 import { drawHall, feetOf, HALL } from '@/lib/exchange';
@@ -46,7 +47,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
     Object.assign(window, { __btBoard: board, __btSim: sim.current });
     const reduced = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
     let chalk = false, run = 40, hush = 0; const open = [0, 0, 0, 0, 0, 0];
-    engine.setPainter('bharatterminal', (x, map: Mapper, dt, _A, now) => {
+    return withPeople('bharatterminal', () => { engine.setPainter('bharatterminal', (x, map: Mapper, dt, _A, now) => {
       if (!chalk) { chalk = true; loadChalk(); }
       const s = sim.current, still = dt === 9, calm = still || reduced(); tick(); clock.current.drawn = performance.now(); const v = s.view(), G = map.w < map.h ? HALL.phone : HALL.desktop, live = v.feed === 'live';
       // (a still picture has no clerk at work: what he would have done by now stands on the board)
@@ -59,7 +60,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
       // what the boards point at: the top row's last price, the time of its last tick, the rows that come off the exchange's sheet
       const aim = (n: string, p: Pt, lane: number) => engine.aims.set(`bharatterminal:${n}`, [...(map.p(p) as number[]), lane]), P = G === HALL.phone, ledge = (map.p([0, G.foot + (P ? 25 : 2)]) as number[])[1]; aim('price', [P ? 119 : 578, G.rows[1] - (P ? 4 : 10)], ledge); aim('feed', [P ? 5 : 62, G.rows[1] - (P ? 20 : 40)], ledge); aim('sheet', [P ? 121 : 833, G.rows[6] - (P ? 8 : 12)], ledge);
     });
-    return () => engine.setPainter('bharatterminal', null);
+    engine.poke('bharatterminal'); }, () => engine.setPainter('bharatterminal', null));
   }, []);
   useEffect(() => { engine.poke('bharatterminal'); }, [view, mode, cut]); // (its still picture, where nothing moves)
   const C = c as unknown as Parameters<typeof Whole>[0]['c'];

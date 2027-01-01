@@ -1,29 +1,20 @@
 // InferScale's pressroom: a rotary press at the right, its queue across the floor, and the front page it prints, hung at the left. All that
 // moves is drawn here, for the room's painter and for its still picture (scripts/export-placeholders.mjs): the cylinders and the web of
 // paper, the six people and their jobs, the pressman, those turned away, and the page's big headline: the first word of the first chat.
-import { actor, cut, ease, land, letter, mix, part, walk, type Dress, type Pose, type XY } from './actor';
+import { cut, ease, land, letter, part, type XY } from './actor';
+import { folk, stand, step8 } from './person';
 import { CAME, type Order } from './inferscale-queue';
-import { hash, SKIN } from './sprites';
+import { hash } from './sprites';
 
 /** (image px) The page [x, y, w, h] and its headline's box; the cylinders [x, y, r]; the web's path from the press over the page; the
  *  handwheel [x, y, r]; the queue: the head's x, the step, feet, height; the pressman's x; the printed roll [x, y, full length, height]. */
 export const PRESS = {
-  desktop: { page: [60, 70, 634, 508], head: [84, 172, 586, 196], cyl: [[872, 300, 82], [1052, 262, 62], [1052, 394, 62], [1230, 312, 96]], web: [[694, 92], [760, 86], [822, 236]], wheel: [966, 672, 44], queue: [792, 126, 814, 198], man: 892, roll: [84, 384, 440, 22] },
-  phone: { page: [8, 62, 374, 250], head: [20, 136, 350, 92], cyl: [[304, 344, 23], [304, 391, 21], [0, 0, 0], [357, 366, 41]], web: [[300, 316], [300, 322], [300, 334]], wheel: [318, 430, 16], queue: [226, 33, 486, 112], man: 268, roll: [20, 236, 260, 10] },
+  desktop: { page: [60, 70, 634, 508], head: [84, 172, 586, 196], cyl: [[872, 300, 82], [1052, 262, 62], [1052, 394, 62], [1230, 312, 96]], web: [[694, 92], [760, 86], [822, 236]], wheel: [966, 672, 44], queue: [750, 121, 814, 198], man: 892, roll: [84, 384, 440, 22] },
+  phone: { page: [8, 62, 374, 250], head: [20, 136, 350, 92], cyl: [[304, 344, 23], [304, 391, 21], [0, 0, 0], [357, 366, 41]], web: [[300, 316], [300, 322], [300, 334]], wheel: [318, 430, 16], queue: [216, 32, 486, 112], man: 268, roll: [20, 236, 260, 10] },
 };
 export type PressGeo = { page: number[]; head: number[]; cyl: number[][]; web: number[][]; wheel: number[]; queue: number[]; man: number; roll: number[] };
 const PAPER = '#E9ECE0', GREEN = '#175C39', OX = '#7B1F24', INK = '#13231C', BRASS = '#A9853F';
 export const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
-const WEAR: Dress[] = [
-  { skin: SKIN[0], coat: '#5E4B2A', legs: '#2A3B33', hem: 0.44, hat: 'felt', hatCol: '#3A2A1F', tash: true }, { skin: SKIN[2], coat: '#2C6470', legs: '#D5DFCE', hem: 0.3, hat: 'topi' },
-  { skin: SKIN[1], coat: '#D5DFCE', legs: '#D5DFCE', hem: 0.24, hat: 'cap', hatCol: '#E9ECE0' }, { skin: SKIN[3], coat: '#8A5A2C', legs: '#3E4F49', hem: 0.43, tie: '#13231C' },
-  { skin: SKIN[0], coat: '#B8C9B0', legs: '#2C6470', hem: 0.49, sleeve: 0.5 }, { skin: SKIN[2], coat: '#7B1F24', legs: '#3E4F49', hem: 0.43, hat: 'felt', hatCol: '#5E4B2A' },
-];
-/** In a pressman's one-piece overalls, sleeves rolled (SOURCES.md 3). */
-const PRESSMAN: Dress = { skin: SKIN[3], coat: '#8FA9A6', legs: '#8FA9A6', hem: 0.5, sleeve: 0.5, belt: '#4B6A70', specs: true, tash: true, buttons: '#24352D' };
-const HOLD: Pose = { near: [0.19, 0.62], far: [0.21, 0.58], gripN: 1, gripF: 1 };
-/** A short question: its card held up over the queue, so it is seen moving to the front. */
-const SHOW: Pose = { ...HOLD, near: [0.13, 0.99], far: [0.09, 0.5], gripN: 1 };
 
 export type Shift = { order: Order; ran: boolean; /** when it was started (s) */ t?: number; /** each person's place in the line now, and how fast it changes */ pos: number[]; vel: number[]; rank: number[]; /** the first chat's place (1 = first), how many are turned away, the printed length against a full roll */ chat: number; out: number; printed: number };
 /** Returns where the boards point: the pressman's hand, the handwheel. */
@@ -47,15 +38,16 @@ export function drawPress(x: CanvasRenderingContext2D, G: PressGeo, P: (p: numbe
   { const [a, b, L, h] = G.roll, e = s.ran ? L * s.printed * ease(ph(700, 2500)) : 0; cut(x, box(a, b + h * 0.36, a + L, b + h * 0.64), '#B4BFA9', false); if (e > 1) { cut(x, box(a, b, a + e, b + h), s.printed < 1 ? '#8B2329' : '#1B6B43'); for (let i = 0; i < e / (14 * z) - 1; i++) cut(x, box(a + (i * 14 + 6) * z, b + h * 0.24, a + (i * 14 + 8) * z, b + h * 0.76), PAPER, false); } cut(x, box(a + L - 2 * z, b - h * 0.5, a + L + 2 * z, b + h * 1.5), INK, false); letter(x, 'FULL ROLL', ...p(a + L + (port ? 7 : 14), b + h * 0.56), h * (port ? 1.1 : 0.94) * k, INK, 150 * z * k, undefined, 'left'); }
   // the queue: each stands where the chosen order puts them; the long jobs are long. Those the press has no time for turn round and go
   const [qx, gap, feet, qh] = G.queue, H = qh * k, FY = p(0, feet)[1], n = CAME.length, come = ph(150, 480), leave = ph(1500, 2300);
-  s.rank.map((id, r) => ({ id, r })).sort((a, b) => Number(CAME[a.id] === 'chat') - Number(CAME[b.id] === 'chat') || b.r - a.r).forEach(({ id, r }) => {
+  const W = folk('inferscale'), passing = CAME.some((c, i) => c === 'chat' && Math.abs(s.vel[i]) > 0.15); // (a short question goes past: the long jobs turn their heads after it)
+  if (W) s.rank.map((id, r) => ({ id, r })).sort((a, b) => Number(CAME[a.id] === 'chat') - Number(CAME[b.id] === 'chat') || b.r - a.r).forEach(({ id, r }) => {
     const chat = CAME[id] === 'chat', sp = s.pos[id], v = s.vel[id], gone = s.ran && r >= n - s.out && leave > 0, back = gone || v > 0.15, mv = Math.abs(v) > 0.15 || (gone && leave < 1), off = gone ? ease(leave) * 0.34 : 0, X = p(qx - (sp + off) * gap, 0)[0] + (r === 0 && s.ran ? ease(come) * gap * 0.2 * k : 0), hh = H * (0.95 + hash(id, 5) * 0.09), pass = chat && Math.abs(sp - r) > 0.35 ? H * 0.07 : 0;
-    const q: Pose = mv ? { ...walk(((sp + off) * gap * k) / hh * (back ? 1 : -1)), near: chat ? SHOW.near : HOLD.near, far: chat ? SHOW.far : HOLD.far, gripN: 1, gripF: 1 } : gone ? { ...HOLD, head: 0.2 } : s.ran && r === 0 && come > 0 ? mix(chat ? SHOW : HOLD, { ...HOLD, near: [0.3, 0.68], far: [0.24, 0.6] }, ease(come)) : chat ? SHOW : { ...HOLD, head: (id % 3) * 0.05 };
-    const hd = actor(x, X, FY + pass, hh, WEAR[id], q, { face: back ? -1 : 1, t: now + id * 3 }), [a, b] = hd.near, w = (chat ? 84 : 74) * z * k, h = (chat ? 44 : 38) * z * k, f = back ? -1 : 1;
-    if (!chat) { const L2 = Math.min(h * 2.9, FY - b - h * 0.4), q2 = w * 0.38; for (let j = 0; j < 4; j++) { const y0 = b + (L2 * j) / 4, y1 = b + (L2 * (j + 1)) / 4, e = (j % 2 ? -1 : 1) * 3 * z * k; cut(x, [[a - q2 - e, y0], [a + q2 - e, y0], [a + q2 + e, y1], [a - q2 + e, y1]], j % 2 ? '#C9B78A' : '#E6D6A8'); for (let i = 1; i < 4; i++) cut(x, [[a - q2 * 0.7, y0 + (y1 - y0) * i * 0.25], [a + q2 * (0.2 + 0.5 * hash(i, j)), y0 + (y1 - y0) * i * 0.25], [a + q2 * (0.2 + 0.5 * hash(i, j)), y0 + (y1 - y0) * i * 0.25 + 1.5 * z * k], [a - q2 * 0.7, y0 + (y1 - y0) * i * 0.25 + 1.5 * z * k]], INK, false); } }
-    cut(x, [[a - w * 0.5, b - h * 0.8], [a + w * 0.5, b - h * 0.86], [a + w * 0.5, b + h * 0.22], [a - w * 0.5, b + h * 0.26]], gone ? '#8B2329' : chat ? GREEN : '#D9C48F'); void f;
-    if (gone) { letter(x, 'TURNED', a, b - h * 0.5, h * 0.4, PAPER, w * 0.86); letter(x, 'AWAY', a, b - h * 0.08, h * 0.4, PAPER, w * 0.86); } else letter(x, chat ? 'CHAT' : 'LONG', a, b - h * 0.28, h * 0.6, chat ? PAPER : INK, w * 0.88);
+    const q = mv ? step8(((sp + off) * gap * k) / hh * (back ? 1 : -1)) : gone ? 'w0' : s.ran && r === 0 && come > 0.3 ? 'offer' : passing && !chat ? 'turn' : 'hold';
+    stand(x, W[`q${id}`], q, X, FY + pass, hh, { face: back ? -1 : 1, hold: ({ near: [a0, b] }) => { const a = a0 + (back ? -1 : 1) * 10 * z * k, w = (chat ? 84 : 74) * z * k, h = (chat ? 44 : 38) * z * k;
+    cut(x, [[a - w * 0.5, b - h * 0.8], [a + w * 0.5, b - h * 0.86], [a + w * 0.5, b + h * 0.22], [a - w * 0.5, b + h * 0.26]], gone ? '#8B2329' : chat ? GREEN : '#D9C48F');
+    if (gone) { letter(x, 'TURNED', a, b - h * 0.5, h * 0.4, PAPER, w * 0.86); letter(x, 'AWAY', a, b - h * 0.08, h * 0.4, PAPER, w * 0.86); } else letter(x, chat ? 'CHAT' : 'LONG', a, b - h * 0.28, h * 0.6, chat ? PAPER : INK, w * 0.88); } });
   });
   // the pressman: takes the next one's paper, then turns the wheel
-  const take = s.ran ? ease(come) * (1 - ease(ph(480, 620))) : 0, work = s.ran ? ease(ph(0, 120)) * (1 - ease(ph(760, 950))) : 0, face = work > 0.5 ? 1 : -1, MX = p(G.man, 0)[0], o = actor(x, MX, FY - 4 * z * k, H * 1.08, PRESSMAN, { near: [0.24 + take * 0.1, 0.64], far: [0.14, 0.56], lean: work * 0.1, gripN: work > 0.5 ? 1 : 0.2 }, { face, t: now, ...(work > 0.5 ? { near: knob } : {}) });
+  const take = s.ran ? ease(come) * (1 - ease(ph(480, 620))) : 0, work = s.ran ? ease(ph(0, 120)) * (1 - ease(ph(760, 950))) : 0, face = work > 0.5 ? 1 : -1, MX = p(G.man, 0)[0], HM = H * 1.08, ang = ((Math.round(-(turn + 3.55) / 1.0472) % 6) + 6) % 6;
+  const o = W ? stand(x, W.press, work > 0.5 ? `w${ang}` : take > 0.4 ? 'take' : 'rest', MX, FY - 4 * z * k, HM, { face }) : { near: [MX, FY - HM * 0.6] as XY };
   return { hand: [o.near[0], o.near[1] - 10 * z * k], wheel: port ? [WX, WY - R] : [WX + R, WY] };
 }
