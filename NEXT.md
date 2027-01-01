@@ -3,25 +3,43 @@
 Neel's prompt, word for word, below the line. Read it again before every stage. Tick a stage only when its tests, push and preview link are done.
 `site-phone` and `site-atmosphere` were never started, so there was nothing of them to keep.
 
-## Progress
+## Progress (2 Jan 2027, checkpoint)
 
-- [ ] Stage 1: bugs first (A speed · B BharatTerminal · C last screen)
-- [ ] Stage 2: the last old figures
-- [ ] Stage 3: festival calendar, first two days (by 10 January 2027)
-- [ ] Stage 4: entering a room
-- [ ] Stage 5: atmosphere
-- [ ] Stage 6: "How it works" is a page that turns
-- [ ] Stage 7: Neel's office
-- [ ] Stage 8: the House Rules
-- [ ] Stage 9: small reactions
-- [ ] Stage 10: easter eggs
-- [ ] Stage 11: the other festivals
-- [ ] Stage 12: phone
-- [ ] Done when: every line of that list checked
+- [ ] **Stage 1, bugs: STARTED, nearly done.** See below.
+- [ ] Stage 2, the last old figures: open
+- [ ] Stage 3, festival calendar and the first two days: open. **Must be ready by 10 January 2027**
+- [ ] Stage 4, entering a room: open (the growing circle is still there, lib/engine.ts `stop()`, `--iris`)
+- [ ] Stage 5, atmosphere: open
+- [ ] Stage 6, "How it works" is a page that turns: open
+- [ ] Stage 7, Neel's office: open
+- [ ] Stage 8, the House Rules: open
+- [ ] Stage 9, small reactions: open
+- [ ] Stage 10, easter eggs: open
+- [ ] Stage 11, the other festivals: open
+- [ ] Stage 12, phone: open
+- [ ] Done when: open
+Nothing was left out.
 
-## Notes for whoever picks this up
+### Stage 1 in detail
 
-(where the work stands, updated at every commit that matters)
+Done and pushed (`8cd92e9` to `451115d`):
+- A. One speed limit (`lib/pace.ts`). The scroll decides when somebody starts, time decides how fast. Measured: table in PROGRESS.md, "CHECKPOINT". The errand boy really runs (CMU movement). The tram starts and brakes heavily. The page's own scrolling takes time by distance and stops at any wheel, touch or key.
+- B. Newest price on the paper = LAST on the board, with a test. No line through PRICES INVENTED, and the line test now checks painted words in every room. State, note and board agree after "Refuse the next fetch". The clerk has one hand on the ladder's rail.
+- C. The last screen says: "the people are traced from MakeHuman figures".
+
+Missing:
+1. CI on `451115d` must be green (see PROGRESS.md for its result). Repair old tests that still expect the scroll to move people.
+2. BharatTerminal on a phone: after "Refuse the next fetch" the clerk may be busy with the top row and no row goes blank before the fetch succeeds (seen twice). The press then shows nothing. Idea: after a refusal he finishes his figure and goes to the run-out rows first. Do not change the simulation's clock.
+3. FleetRight on a phone: when floor 1 is the one closed, the inspector stands in front of the sign PASSED. Older than this round.
+4. Still pictures (reduced motion, no WebGL) are not baked again after the changes: `scripts/export-placeholders.mjs`, then look at them.
+5. Speed table for the phone: only ARTC and BharatTerminal measured with the table; the test covers the rest.
+6. Watch a recording of every stop and room at real speed. Not done; only stills were looked at.
+
+**Very next step:** read the CI result of the newest run on `site-next`, repair what is red, then points 2 and 3 above. Then tick stage 1, send Neel the preview link and start stage 3 before stage 2, because of 10 January.
+
+## Asked for later (Neel, after the big prompt)
+
+- 2 January 2027: "CHECKPOINT: SAVE EVERYTHING, THEN STOP". A new session that knows nothing can continue, using only the repo. Save the work, the plan, the state, the jury, the pictures and the rules, prove it with a fresh clone, then stop and wait. Done; the result is at the top of PROGRESS.md. **After a checkpoint, go on only when Neel says so.**
 
 ---
 

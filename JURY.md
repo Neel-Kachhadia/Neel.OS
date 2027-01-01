@@ -1202,3 +1202,19 @@ The aim was 8.5 from both. ChatGPT reaches it for the whole site on desktop only
 
 **Repaired after these scores, not scored again:** FleetRight's counter now says "Rooms kept" (10 rooms are kept in the plan, 7 stay lit when a floor is closed: ChatGPT was right that "Rooms lit" was wrong); NeuroFin's team line has its own row on the phone; the phone's ticker is larger and less crowded.
 **Not done:** the ledger is not cut off, it is a page that scrolls; InferScale keeps "less" because the run is a simulation and a percentage would look like a measured result; a code link stands behind "How it works"; the passengers behind the name on the phone stay until Neel has chosen a first screen.
+
+# THE BIG ROUND (branch `site-next`, from 1 January 2027)
+
+**No jury step is open.** Stage 1 is plain bugs, and Neel said "No jury for plain bugs (stage 1)". Nobody has been asked anything for stages 2 to 12. Nobody is missing. Everything the models said before this is above, word for word.
+
+**The next text to send** (stage 3, to ChatGPT and Gemini each alone, with screenshots of today's first screen, tram stop and NeuroFin room; not sent yet):
+
+> You are one of three equal members of a round table for the portfolio of Neel Kachhadia, a B.Tech student in Mumbai, backend and AI engineer. The attached pictures are real screenshots of today's site: one painted world, Bombay in the 1950s, flat ink, no glow. The task: on a festival day, in India's date, the street celebrates; on every other day nothing shows. First two days: Makar Sankranti (kites over the roofs) and Republic Day, 26 January (flags). Fixed: the painted style, colours, fonts, the wooden menu, the layout, the words, the simulations. Gods, holy texts and prayer are never a button or a joke. One small line on the paper by the tram names the festival in one true sentence. Think alone. Give three different ideas for each day: what a visitor sees in the first two seconds, what moves, what the light does, what it must not do, and how it reads on a phone of 390 x 844. Say what in the period (1945 to 1965) supports each idea and what you are not sure of. Then name the weakest of your own ideas. Do not praise.
+
+**Ideas that lost but may be useful later** (numbers as in the list at the top of this file)
+- 1.6, the destination blind as the menu (voted for by ChatGPT): useful for naming the next stop, or for stage 10's tram ticket.
+- 1.5, the menu hanging on the tram's wire (voted for by Claude): the wire is a good path for stage 9's pulse.
+- 2.4, a lamp falling on the painted name (voted for by ChatGPT): fits the office's one real lamp in stage 7.
+- 2.9, the open book on the booking clerk's desk in a shaft of light (voted for by Gemini): close to the office; read it again before stage 7.
+- 3.1, 3.4, 3.5, 3.9, one vote each, on how people are drawn: read them before stage 2.
+- 4.6 and 4.3, one vote each, on rain: read them before stage 5.
