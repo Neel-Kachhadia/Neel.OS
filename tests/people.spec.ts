@@ -9,8 +9,8 @@ import { test, expect, type Page } from '@playwright/test';
 //  - Scale: everyone standing at a depth is the height of the others at that depth, within 10% (children and seated people aside).
 //    (Children: the errand boys and messenger boys, drawn with `child`.) Depth is the feet's height in the picture; the room's ground gives each depth its height (a line fitted through everyone standing).
 //    (The reception clerk was half a traveller's height, and the inspector smaller still, in front of the travellers by the booth.)
-// (FleetRight's and NeuroFin's people are drawn by lib/actor at fixed feet; BharatTerminal's are a clerk on a ladder and brokers cut at the shoulders)
-const ROOMS = ['artc', 'inferscale', 'kavachpay'];
+// (ARTC's, InferScale's and FleetRight's people are drawn by lib/actor at fixed feet, NeuroFin has one hand; BharatTerminal's are a clerk on a ladder and brokers cut at the shoulders)
+const ROOMS = ['kavachpay'];
 type F = { x: number; y: number; h: number; walk: boolean; sit: boolean; kind: string };
 type W = Window & { __feet?: unknown[]; __engine?: any };
 

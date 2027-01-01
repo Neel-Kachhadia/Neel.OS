@@ -8,7 +8,7 @@ const ROLES = part('nf.agents', 'role-based intelligence'), FEATURE = 'Feature, 
 
 export const neurofin = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
-  alt: 'Painted account shop in the evening, seen across the counter: in the middle the clerk\'s sloped desk with a large open ledger, ruled in four columns (kind, particulars, rupees, paid from) and written in ink; beside it the merchant\'s spike and a cash register with brass keys; behind, three tins lettered savings, spending and goals on a ledge, the evening paper folded over the shelf rail and a wall calendar; over the shelves a sign, Accounts & Advice, with the firm\'s name in Gujarati beneath. The clerk, the merchant and the cashier stand behind the counter; errand boys bring bills in from the street.',
+  alt: 'An open account book seen from straight above on a shop counter in 1950s Bombay. A month of expense slips lies in a heap over the ruled columns Savings, Spending and Goals. An open goals jar stands on the right page beside a calendar leaf, and the shopkeeper’s hand rests on the fold with a red pen.',
   caseNo: 'Case No. 6',
   question: ['Follow the', 'money'],
   sentence: 'NeuroFin sorts your spending, savings and goals and suggests what to do next.',

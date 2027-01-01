@@ -21,6 +21,7 @@ function route(b: HTMLElement, [tx, ty, lane = ty]: T): P[] {
   const r = (b.closest('.choice') ?? b).getBoundingClientRect(), own = b.getBoundingClientRect();
   // (in a room that fills the screen a board stands under the thing it moves: straight up from its roof)
   // (boards stacked in a column point sideways: out of the point, along the gap beside them)
+  if (WIDE() && b.closest('.left')) { const y = own.top + own.height / 2; return [[own.left + 2, y], [t[0], y], t]; } // (or to the left, straight at the thing beside them)
   if (WIDE() && b.closest('.side')) { const y = own.top + own.height / 2, g = own.right + own.height * 0.27; return [[own.right - 2, y], [g, y], [g, lane], ...end]; }
   if (WIDE() && b.closest('.whole')) { const X = own.left + own.width / 2; return Math.abs(t[0] - X) < 3 ? [[t[0], own.top + 2], t] : [[X, own.top + 2], [X, lane], ...end]; }
   if (WIDE()) {

@@ -7,7 +7,7 @@ import { useEffect, useRef, type ComponentType } from 'react';
 import { mount, isIsland, type IslandId } from '@/lib/rooms';
 // the room shell every case shares (Room, its lettering, painting and segments) rides in the main bundle with the islands (ARTC needs
 // it at first load anyway); left to the room chunks, each would carry its own copy
-export { Room } from './Room';
+export { Whole } from './Room';
 
 type SSR = { SSR_ISLANDS: Record<string, ComponentType<any>>; PROPS: Record<string, () => Record<string, unknown>> }; // eslint-disable-line @typescript-eslint/no-explicit-any
 // eslint-disable-next-line @typescript-eslint/no-require-imports

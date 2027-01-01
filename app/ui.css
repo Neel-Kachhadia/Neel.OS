@@ -31,7 +31,7 @@ a { color: var(--ticker); text-underline-offset: .18em; text-decoration-thicknes
 .board:nth-of-type(even)::before, .board:nth-of-type(even)::after { clip-path: polygon(1px 0, calc(100% - var(--pt) - 1px) 1px, 100% 50%, calc(100% - var(--pt)) calc(100% - 1px), 0 100%); }
 /* focus: a gap and a ring that follow the cut shape (no box round a point); on light paper the two swap */
 .board:focus-visible, .half:focus-visible { outline: 2px solid transparent; box-shadow: none; z-index: 1; filter: drop-shadow(2px 0 var(--gap, var(--ink))) drop-shadow(-2px 0 var(--gap, var(--ink))) drop-shadow(0 2px var(--gap, var(--ink))) drop-shadow(0 -2px var(--gap, var(--ink))) drop-shadow(2px 0 var(--ring, var(--paper))) drop-shadow(-2px 0 var(--ring, var(--paper))) drop-shadow(0 2px var(--ring, var(--paper))) drop-shadow(0 -2px var(--ring, var(--paper))); }
-.book .board, .resume .board, .panel .board, .panel .half { --gap: var(--paper); --ring: var(--ink); }
+.book .board, .resume .board { --gap: var(--paper); --ring: var(--ink); }
 .board:active, .half:active { transform: translateY(2px); }
 .board-stop { --face: var(--paper); --edge: var(--oxblood); color: var(--oxblood); }
 /* nothing to do now: the point goes, the edge thins to a rule, and the says line tells why */

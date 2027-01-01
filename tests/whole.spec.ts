@@ -2,7 +2,7 @@
 // clear of the menu, at every size Neel named; the phone's room is one tall painting. KavachPay's dial starts empty.
 import { test, expect, type Page } from '@playwright/test';
 
-const WHOLE: Record<string, RegExp[]> = { kavachpay: [/^Send both/, /^Revoke/, /^Try both/], bharatterminal: [/^Cut the feed/, /^Guess/, /^Refuse the next/], fleetright: [/^Find the/, /^Close a/, /^Inspect/], artc: [/^Stall/, /^Just wait/, /^Stall/], inferscale: [/^Run/, /^Chat first/, /^Run/] }, SIZES = { desktop: [[1024, 740], [1440, 810], [1920, 1080], [2560, 1400]], phone: [[390, 844], [360, 740]] } as const;
+const WHOLE: Record<string, RegExp[]> = { kavachpay: [/^Send both/, /^Revoke/, /^Try both/], bharatterminal: [/^Cut the feed/, /^Guess/, /^Refuse the next/], fleetright: [/^Find the/, /^Close a/, /^Inspect/], artc: [/^Stall/, /^Just wait/, /^Stall/], inferscale: [/^Run/, /^Chat first/, /^Run/], neurofin: [/^Sort/, /^Plan/, /^See/] }, SIZES = { desktop: [[1024, 740], [1440, 810], [1920, 1080], [2560, 1400]], phone: [[390, 844], [360, 740]] } as const;
 const open = async (p: Page, id: string) => { await p.goto('about:blank'); await p.goto(`/?tier=mid#${id}`); await p.mouse.move(2, 2); await expect(p.locator(`#${id} [data-stage]`)).toHaveAttribute('data-loaded', 'on', { timeout: 30000 }); await p.waitForTimeout(400); };
 
 for (const [id, presses] of Object.entries(WHOLE)) test(`${id}: no panel; its words are whole, apart and clear of the menu at every size, in every state`, async ({ page }, info) => {
@@ -13,7 +13,7 @@ for (const [id, presses] of Object.entries(WHOLE)) test(`${id}: no panel; its wo
       if (press) { await page.locator(`#${id}`).getByRole('button', { name: press }).click(); await page.waitForTimeout(500); }
       const r = await page.evaluate((id) => {
         const text = (e: Element) => { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect(), q = parseFloat(getComputedStyle(e).fontSize) * 0.24; return { t: e.textContent!.slice(0, 24), x: b.left, y: b.top + q, r: b.right, b: b.bottom - q }; }; // (the letters, not the font's empty space over and under them)
-        const el = [...document.querySelectorAll(`#${id} .words :is(.room-name, .room-who, .lede, dt:not(.sr), dd, .result, .sim, .stub a)`)], btn = [...document.querySelectorAll(`#${id} .words button`)].map((e) => { const b = e.getBoundingClientRect(); return { t: e.textContent!, x: b.left, y: b.top, r: b.right, b: b.bottom }; });
+        const el = [...document.querySelectorAll(`#${id} .words :is(.room-name, .room-who, .lede, dt:not(.sr), dd, .result, .sim, .stub a)`)].filter((e) => !e.closest('.states') || e.closest('.states')!.clientWidth > 1), btn = [...document.querySelectorAll(`#${id} .words button`)].map((e) => { const b = e.getBoundingClientRect(); return { t: e.textContent!, x: b.left, y: b.top, r: b.right, b: b.bottom }; });
         const n = document.querySelector('.topnav')!.getBoundingClientRect(); return { words: [...el.map(text), ...btn], nav: { t: 'the menu', x: n.left, y: n.top, r: n.right, b: n.bottom }, wide: document.documentElement.scrollWidth > innerWidth };
       }, id);
       const hit = (a: typeof r.nav, b: typeof r.nav) => Math.min(a.r, b.r) - Math.max(a.x, b.x) > 1 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 1, at = `${w}x${h}${press ? ` after ${press}` : ''}`;

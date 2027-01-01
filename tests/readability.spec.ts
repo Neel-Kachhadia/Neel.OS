@@ -6,7 +6,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const room = async (p: Page, id: string, open: boolean) => {
   await p.evaluate(([id, k]) => { const h = document.querySelector<HTMLDetailsElement>(`#${id} .how`); if (h) h.open = false; document.querySelector(`#${id} .after`)?.removeAttribute('data-open'); const s = document.getElementById(id as string)!; scrollTo(0, s.offsetTop + innerHeight * (s.matches('.whole') ? 1.55 : k as number)); }, [id, p.viewportSize()!.width < 600 ? 2.1 : 2.5] as const);
-  if (open) { await p.locator(`#${id} :is(.how > summary, a[data-how])`).click(); await p.locator(`#${id} .results`).scrollIntoViewIfNeeded(); } await p.waitForTimeout(500);
+  if (open) { await p.locator(`#${id} a[data-how]`).click(); await p.locator(`#${id} .results`).scrollIntoViewIfNeeded(); } await p.waitForTimeout(500);
 };
 const VIEWS: [string, (p: Page) => Promise<void>][] = [
   ['first screen', async (p) => { await p.waitForTimeout(1200); }],

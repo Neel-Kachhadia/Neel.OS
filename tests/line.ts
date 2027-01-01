@@ -1,7 +1,7 @@
 // Where a board's line is, and where it should end: read from the page, the manifest's own numbers and the camera's CSS matrix.
 import { expect, type Page } from '@playwright/test';
 
-export type Got = { pts: [number, number][]; dot: [number, number]; board: DOMRect; want: [number, number] | null; roof: boolean; over: string[] };
+export type Got = { pts: [number, number][]; dot: [number, number]; board: DOMRect; want: [number, number] | null; roof: boolean; left: boolean; over: string[] };
 
 /** The line on screen now, and where it should end, worked out from the manifest's own numbers and the camera's CSS matrix. */
 export const read = (p: Page, sel: string) => p.evaluate(async (sel): Promise<Got | null> => {
@@ -23,14 +23,14 @@ export const read = (p: Page, sel: string) => p.evaluate(async (sel): Promise<Go
   const over = new Set<string>(), boxes: [DOMRect, string][] = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode as Text, el = n.parentElement!; if (!n.data.trim() || el.closest('script, style, noscript, .stage [aria-hidden=true], .sr, .topnav') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue; const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width && r.bottom > 0 && r.top < innerHeight) boxes.push([r, n.data.trim()]); }
   for (let i = 1; i < pts.length; i++) { const [a, z] = [pts[i - 1], pts[i]], n = Math.max(1, Math.ceil(Math.hypot(z[0] - a[0], z[1] - a[1]) / 6)); for (let j = 0; j <= n; j++) { const x = a[0] + (z[0] - a[0]) * j / n, y = a[1] + (z[1] - a[1]) * j / n; for (const [r, t] of boxes) if (x > r.left && x < r.right && y > r.top + r.height * .2 && y < r.bottom - r.height * .15) over.add(t.slice(0, 40)); } }
-  return { pts, dot: [+c!.getAttribute('cx')!, +c!.getAttribute('cy')!], board: ((!matchMedia('(max-aspect-ratio: 1/1)').matches && !b.closest('.whole') && b.closest('.choice')) || b).getBoundingClientRect().toJSON(), want, roof: matchMedia('(max-aspect-ratio: 1/1)').matches || (!!b.closest('.whole') && !b.closest('.side')), over: [...over] };
+  return { pts, dot: [+c!.getAttribute('cx')!, +c!.getAttribute('cy')!], board: ((!matchMedia('(max-aspect-ratio: 1/1)').matches && !b.closest('.whole') && b.closest('.choice')) || b).getBoundingClientRect().toJSON(), want, roof: matchMedia('(max-aspect-ratio: 1/1)').matches || (!!b.closest('.whole') && !b.closest('.side')), left: !matchMedia('(max-aspect-ratio: 1/1)').matches && !!b.closest('.left'), over: [...over] };
 }, sel);
 
 export async function check(page: Page, sel: string, name: string) {
   let g: Got | null = null; await expect.poll(async () => { g = await read(page, sel); return !!g; }, { message: `${name}: a line shows` }).toBe(true);
-  const { pts, dot, board, want, roof, over } = g!, end = pts[pts.length - 1];
+  const { pts, dot, board, want, roof, left, over } = g!, end = pts[pts.length - 1];
   expect.soft(Math.hypot(end[0] - want![0], end[1] - want![1]), `${name}: ends on its target (${want})`).toBeLessThanOrEqual(4); expect.soft(Math.hypot(end[0] - dot[0], end[1] - dot[1]), `${name}: the dot is at its end`).toBeLessThanOrEqual(1);
-  const tip = roof ? [board.x + board.width / 2, board.y] : [board.x + board.width, board.y + board.height / 2]; expect.soft(Math.hypot(pts[0][0] - tip[0], pts[0][1] - tip[1]), `${name}: starts at the board's point`).toBeLessThanOrEqual(4);
+  const tip = left ? [board.x, board.y + board.height / 2] : roof ? [board.x + board.width / 2, board.y] : [board.x + board.width, board.y + board.height / 2]; expect.soft(Math.hypot(pts[0][0] - tip[0], pts[0][1] - tip[1]), `${name}: starts at the board's point`).toBeLessThanOrEqual(4);
   for (let i = 1; i < pts.length; i++) expect.soft(Math.min(Math.abs(pts[i][0] - pts[i - 1][0]), Math.abs(pts[i][1] - pts[i - 1][1])), `${name}: right angles only`).toBeLessThan(0.2);
   expect.soft(over, `${name}: crosses no text`).toEqual([]);
 }

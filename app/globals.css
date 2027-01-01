@@ -30,7 +30,6 @@ main { position: relative; z-index: 1; }
    cast differ by a few pixels), and comes back at once when WebGL stops, so the scene is never blank */
 .stage[data-gl=on] > .painting { opacity: 0; visibility: hidden; transition: opacity .5s ease-in-out, visibility 0s .5s; }
 .cam { position: absolute; inset: 0; transform-origin: 0 0; z-index: 2; pointer-events: none; } /* engine: camera */
-.cam-ui { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 /* Still pictures and reduced motion: the room as its last press left it (engine: stillOf); its living layer's baked picture gives way */
 .still { position: absolute; inset: 0; width: 100%; height: 100%; } .stage[data-still=on] [data-l=cast] { visibility: hidden; } .stage[data-gl=on] .still { visibility: hidden; } /* (its last still picture never stays over the living one) */
 .painting { transform-origin: 0 0; }
@@ -54,8 +53,6 @@ main { position: relative; z-index: 1; }
    grid's width) and already clips (overflow: hidden), so containment changes no geometry anywhere (tests/containment.spec.ts).
    Panels, the Stock Register and the credits are sized by their text, so no intrinsic size would be exact for them: not contained. */
 .scene-room > .stage { content-visibility: auto; }
-.scene-room > .panel { grid-area: 1 / 1; position: relative; z-index: 3; margin-top: 100vh; margin-top: 100svh; padding: 88px 24px 8vh 5vw; width: 40vw; min-height: 100vh; background: var(--grain), var(--celadon); border-right: 3px solid var(--ink); }
-.js .scene-room > .panel { margin-top: 250vh; margin-top: 250svh; } /* the end of the tram ride (20% of a screen), the arrival (70%), then the iris (60%) */
 /* the Cases menu, section URLs and hash links land in the opened room, never on the ride (engine: RIDE + ARRIVE + IRIS screens) */
 .js .scene-room { scroll-margin-top: calc(-250vh + 1px); scroll-margin-top: calc(-250svh + 1px); } /* a link lands with the room open and its words in place */
 @media (max-aspect-ratio: 1/1) { .js .scene-room { scroll-margin-top: -210vh; scroll-margin-top: -210svh; } }
@@ -72,15 +69,12 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 .tc-board { display: flex; flex-direction: column; align-items: center; gap: .9vw; max-width: 84vw; padding: 2.2vw 3vw 2.6vw; background: var(--ink); border: 3px solid var(--brass); outline: 2px solid var(--ink); text-align: center; }
 .tc-no { color: var(--paper); font: 600 15px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; margin-bottom: 1vw; }
 .tc-q { font-size: 4.6vw; }
-/* a room's panel: name, who, a sentence, the simulation's state and boards, one result; the rest behind How it works */
+/* a room's words: name, who, a sentence, the simulation's state and boards, one result; the rest behind How it works */
 .room-name { font: 400 clamp(44px, 4.2vw, 60px)/1 var(--display); }
 .room-who { font: 600 var(--t4)/1.4 var(--body); color: var(--oxblood); margin: 6px 0 10px; }
 .lede { max-width: 30em; line-height: 1.45; }
 .sim { font: 600 var(--t4)/1.3 var(--body); color: var(--teal); }
-.bench { margin-top: 18px; padding-top: 10px; border-top: 2px solid var(--ink); }
 .states { display: flex; flex-wrap: wrap; gap: 2px 26px; margin: 6px 0 16px; } .states dt { font: 400 var(--t4)/1.3 var(--body); } .states dd { margin: 0; font: 400 22px/1.25 var(--display); font-variant-numeric: lining-nums; }
-.bench .boards { flex-direction: column; } .bench .board, .bench .choice { width: 100%; } .bench .half { flex: 1; text-align: left; }
-.bench .says { max-width: none; min-height: 23px; }
 .result { min-height: 5.4em; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 18px; line-height: 1.45; max-width: 30em; }
 .how summary { font: 600 18px/1.2 var(--body); color: var(--ticker); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1.5px; cursor: pointer; min-height: 44px; display: flex; align-items: center; width: fit-content; list-style: none; } .how summary::-webkit-details-marker { display: none; }
 .how > p { margin-bottom: 12px; max-width: 34em; } :is(.how, .after) dl { margin-top: 16px; } :is(.how, .after) dt { font-weight: 600; margin-top: 12px; } :is(.how, .after) dd { margin: 0; max-width: 34em; } .how .verdict { margin-top: 18px; font-weight: 600; }
@@ -96,16 +90,8 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
   .first::before, .first::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--brass); clip-path: polygon(0 16px, 50% 0, 100% 15px, 100% 100%, 0 100%); } .first::after { z-index: -1; background: var(--grain), var(--celadon); clip-path: polygon(0 19px, 50% 3px, 100% 18px, 100% 100%, 0 100%); }
   .first-title { font-size: 15px; color: var(--oxblood); } .first-name { font-size: clamp(40px, 11.6vw, 72px); margin: 4px 0 6px; text-shadow: none; } .first-role { font-size: 20px; } .first-promise { font-size: 18px; line-height: 1.4; margin: 2px 0 8px; } .first-facts { margin-bottom: 18px; line-height: 1.4; }
   .first .boards { flex-direction: row; flex-wrap: nowrap; gap: 10px; } .first .board { width: auto; flex: 1 1 0; }
-  .scene-room > .panel { width: auto; min-height: 92vh; /* (the painting stays pinned while the boards are in reach) */ padding: 16px 20px 40px; border-right: 0; }
-  /* the room's own camera frames the top 40% (engine: bandOf, lookAt) and the panel scrolls beneath it */
-  .stage.banded::after { content: ''; position: absolute; left: 0; right: 0; top: 0; transform: translateY(calc(var(--cut) - 3px)); height: 3px; background: var(--ink); z-index: 5; }
   .room-name { font-size: 40px; } .room-who { margin: 2px 0 4px; } .lede { line-height: 1.38; }
-  /* everything a press needs fits between the painting and the menu: the label shares the states' row, and while a board's line
-     shows, its sentence stands where the result will be */
-  .bench { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 10px; padding-top: 8px; } .sim { position: absolute; right: 0; top: 8px; }
-  .bench .says, .result { grid-column: 1; grid-row: 3; } .bench .says { z-index: 1; margin: 0; padding-top: 8px; font-size: 18px; line-height: 1.4; background: var(--grain), var(--celadon); } .bench .says:empty { display: none; }
   .states { gap: 0 18px; margin: 2px 0 10px; } .states dd { font-size: 20px; line-height: 1.15; }
-  .bench .boards { flex-flow: row wrap; gap: 8px; } .bench .board { flex: 1 1 calc(50% - 4px); width: auto; } .bench .half { text-align: center; }
   .result { margin-top: 8px; padding-top: 6px; min-height: 4.4em; line-height: 1.4; }
   .tc-q { font-size: 8.6vw; } .tc-no { margin-bottom: 3vw; } .tc-board { padding: 18px 16px 20px; gap: 6px; }
 }
@@ -161,8 +147,13 @@ html[data-power=off] .words { background: var(--celadon); } html[data-power=off]
 #inferscale .room-name { --x: 786; --y: 74; --w: 600; text-align: center; font-size: calc(92 * var(--u)); } #inferscale .room-who { --x: 1180; --y: 198; --w: 184; text-align: right; } #inferscale .lede { --x: 84; --y: 84; --w: 586; max-width: none; color: var(--ink); font-size: calc(21 * var(--u)); line-height: 1.38; }
 .is-rows { --x: 84; --y: 418; --w: 586; color: var(--ink); } .words .is-rows { display: flex; justify-content: space-between; } .words .is-rows .state + .state { margin: 0; } .words .is-rows dd { font-size: calc(25 * var(--u)); } .is-rows [data-tone=good] dd { color: #175C39; } .is-rows [data-tone=bad] dd { color: var(--oxblood); }
 .is-note { --x: 84; --y: 480; --w: 586; display: grid; color: var(--ink); } .is-note .result, .is-note .says { min-height: calc(52 * var(--u)) !important; line-height: 1.34 !important; } .words .is-note .stub { flex-direction: row; justify-content: space-between; align-items: center; }
-.is-run { --x: 1040; --y: 488; --w: 322; } .words .is-run .board { min-height: max(44px, calc(66 * var(--u))); font-size: calc(26 * var(--u)); }
-.is-rail { --x: 1016; --y: 670; --w: 360; } .words .is-rail .choice { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .words .is-rail .half { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: calc(3 * var(--u)); min-height: max(44px, calc(88 * var(--u))); padding: calc(10 * var(--u)) 6px calc(4 * var(--u)); font-size: calc(21 * var(--u)); } .is-rail .at-q { margin-top: calc(9 * var(--u)); text-align: center; }
+.is-run { --x: 1040; --y: 638; --w: 334; } .words .is-run .board { min-height: max(44px, calc(66 * var(--u))); font-size: calc(26 * var(--u)); padding-top: calc(6 * var(--u)); } @media (min-aspect-ratio: 1/1) { .words .left .board.board::before, .words .left .board.board::after { clip-path: polygon(13px 0, 100% 1px, calc(100% - 1px) 100%, 13px calc(100% - 1px), 0 50%); } }
+.is-rail { --x: 1040; --y: 484; --w: 334; } .words .is-rail .choice { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .words .is-rail .half { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: calc(3 * var(--u)); min-height: max(44px, calc(88 * var(--u))); padding: calc(10 * var(--u)) 6px calc(4 * var(--u)); font-size: calc(21 * var(--u)); } 
+/* NeuroFin: the account book from above. The name is its printed letterhead, in ink on paper; the jar and the calendar's leaf lie on the right page */
+#neurofin { --under: #D5DFCE; }
+#neurofin .room-name { --x: 64; --y: 74; --w: 460; color: var(--oxblood); text-shadow: none; font-size: calc(94 * var(--u)); } #neurofin .room-who { --x: 500; --y: 104; --w: 190; color: var(--ink); text-align: right; } #neurofin .lede { --x: 752; --y: 92; --w: 620; max-width: none; color: var(--ink); font-size: calc(25 * var(--u)); line-height: 1.34; }
+.nf-sort { --x: 64; --y: 700; --w: 300; } .words .nf-sort .board { min-height: max(44px, calc(78 * var(--u))); gap: calc(10 * var(--u)); font-size: calc(24 * var(--u)); } .nf-plan { --x: 752; --y: 550; --w: 300; } .nf-day { --x: 1092; --y: 394; --w: 268; } .words :is(.nf-plan, .nf-day) .board { min-height: max(44px, calc(58 * var(--u))); font-size: calc(22 * var(--u)); padding-top: calc(12 * var(--u)); }
+.nf-slip { --x: 1108; --y: 486; --w: 240; display: grid; color: var(--ink); } .words .nf-slip .states { grid-area: 1 / 1; display: flex; justify-content: space-between; color: var(--ink); } .words .nf-slip :is(.result, .says) { grid-area: 2 / 1; } .words .nf-slip .state + .state { margin: 0; } .words .nf-slip dd { font-size: calc(20 * var(--u)); } .nf-slip .result, .nf-slip .says { min-height: calc(160 * var(--u)) !important; margin-top: calc(20 * var(--u)) !important; line-height: 1.36 !important; } .words .nf-slip .stub { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; }
 /* FleetRight: the lodge's whole front. Roof sign, tower, canopy, the bells left of the door, the notice right of it */
 #fleetright { --under: #1D3A35; }
 #fleetright .room-name { --x: 72; --y: 74; --w: 560; font-size: calc(80 * var(--u)); } #fleetright .room-who { --x: 600; --y: 112; --w: 240; text-align: center; }
@@ -189,6 +180,9 @@ html[data-power=off] .words { background: var(--celadon); } html[data-power=off]
   .is-rows { --x: 20; --y: 256; --w: 350; } .words .is-rows { display: flex !important; } .words .is-rows dd { font-size: calc(18 * var(--u)); }
   .is-rail { --x: 10; --y: 498; --w: 370; } .words .is-rail .half { flex-direction: row; justify-content: center; gap: 8px; min-height: calc(58 * var(--u)); padding: calc(12 * var(--u)) 6px 2px; font-size: calc(18 * var(--u)); } .is-run { --x: 10; --y: 562; --w: 370; } .words .is-run .board { min-height: calc(56 * var(--u)); padding-top: calc(12 * var(--u)); font-size: calc(21 * var(--u)); }
   .is-note { --x: 20; --y: 630; --w: 350; } .is-note .result, .is-note .says { min-height: calc(40 * var(--u)) !important; line-height: 1.25 !important; font-size: calc(16 * var(--u)) !important; } .words .is-note .stub { min-height: 0; }
+  #neurofin .room-name { --x: 12; --y: 0; --w: 240; font-size: calc(50 * var(--u)); } #neurofin .room-who { --x: 246; --y: 5; --w: 134; font-size: calc(14 * var(--u)); line-height: 1.16; } #neurofin .lede { --x: 12; --y: 57; --w: 366; font-size: calc(16 * var(--u)); line-height: 1.25; }
+  .nf-sort { --x: 8; --y: 484; --w: 184; } .nf-plan { --x: 198; --y: 484; --w: 184; } .nf-day { --x: 8; --y: 536; --w: 374; } .words :is(.nf-sort, .nf-plan, .nf-day) .board { min-height: max(44px, calc(48 * var(--u))); padding: calc(10 * var(--u)) 4px 0; font-size: calc(18 * var(--u)); } .nf-sort .at-tool { display: none; }
+  .nf-slip { --x: 22; --y: 595; --w: 346; } .words .nf-slip .states { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } /* (on the phone the page itself shows both: the slips, and the sum under the jar) */ .nf-slip .result, .nf-slip .says { min-height: calc(60 * var(--u)) !important; margin-top: 0 !important; line-height: 1.25 !important; font-size: calc(16 * var(--u)) !important; } .words .nf-slip .stub { min-height: 0; }
   #fleetright .room-name { --x: 14; --y: 2; --w: 360; font-size: calc(49 * var(--u)); } #fleetright .room-who { --x: 272; --y: 24; --w: 104; text-align: right; } #fleetright .lede { --x: 12; --y: 334; --w: 366; font-size: calc(16 * var(--u)); line-height: 1.26; }
   .fr-tower { --x: 10; --y: 474; --w: 370; display: flex !important; justify-content: space-between; } .fr-tower .state { display: block; padding: 0; text-align: left; } .words .fr-tower .state + .state { margin: 0; } #fleetright .fr-tower dd { font-size: calc(18 * var(--u)); }
   .fr-bells { --x: 8; --y: 522; --w: 374; grid-template-columns: 1.25fr 1fr 1.1fr; } .words .fr-bells .board { min-height: calc(58 * var(--u)); justify-content: center; text-align: center; padding: calc(9 * var(--u)) 5px 0; font-size: calc(17 * var(--u)); --rf: calc(9 * var(--u)); } .fr-tool { display: none; }
@@ -225,7 +219,7 @@ html[data-power=off] .words { background: var(--celadon); } html[data-power=off]
   .end-name { font-size: 40px; } .end-role { font-size: 18px; margin: 2px 0 4px; } .knife { width: 36px; height: 62px; } .end-state { margin-top: 6px; } .end-try { min-height: 52px; } .end-links { margin-bottom: 16px; padding-bottom: 6px; gap: 0 20px; } .end-links li:first-child { flex-basis: auto; } .end-links li:first-child a { font-size: 18px; } .end-state { font-size: 18px; } .end-closing { padding: 18px 20px; }
 }
 /* power off: nothing is drawn anywhere; every room keeps its words and its boards */
-html[data-power=off] canvas.gl { display: none !important; } html[data-power=off] .stage { background: var(--ink); transform: none !important; } html[data-power=off] :is(.painting, .cam, .cam-ui, .iris) { display: none; } html[data-power=off] .panel { clip-path: none !important; }
+html[data-power=off] canvas.gl { display: none !important; } html[data-power=off] .stage { background: var(--ink); transform: none !important; } html[data-power=off] :is(.painting, .cam, .iris) { display: none; }
 
 /* a case room hydrates as its own island (components/RoomIsland.tsx); the wrapper takes no box */
 .island { display: contents; }

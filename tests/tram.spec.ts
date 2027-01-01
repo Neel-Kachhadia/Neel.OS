@@ -144,10 +144,10 @@ test('reduced motion: one frame at the open door, then the crossfade', async ({ 
   await ctx.close();
 });
 
-// The ARTC slowdown at 390 (Performance phase): sub-pixel drift in the stop's height (844, 844.0001, 843.9999) as the panel slid
+// The ARTC slowdown at 390 (Performance phase): sub-pixel drift in the stop's height (844, 844.0001, 843.9999) as the page scrolled
 // over the open room keyed a new street painting nearly every frame, and the two-entry cache thrashed. Each stop is painted once per
 // size while it is near: a slow scroll through every stop prepares none twice; back at ARTC (re-prepared once, it had been left
-// far behind), the panel sliding up and down over the open room prepares nothing more.
+// far behind), scrolling up and down in the open room prepares nothing more.
 test('no stop prepared twice', async ({ page }) => {
   test.setTimeout(process.env.CI ? 900000 : 120000); // (about 400 scroll steps: 4-10 min on CI's software GL, by the runner)
   await page.goto('/?tier=mid');
@@ -160,5 +160,5 @@ test('no stop prepared twice', async ({ page }) => {
   expect(twice(down), 'stops prepared twice on the way down').toEqual([]);
   await at(page, 'artc', 1.6); await page.waitForTimeout(300);
   for (const k of [...Array(30)].map((_, i) => 1.6 + Math.abs(15 - i) * 0.1)) { await at(page, 'artc', k); await page.waitForTimeout(30); }
-  expect((await log()).filter((k) => k.startsWith('artc|')).length, 'ARTC prepared while its panel slides').toBeLessThanOrEqual(1);
+  expect((await log()).filter((k) => k.startsWith('artc|')).length, 'ARTC prepared while the page scrolls in it').toBeLessThanOrEqual(1);
 });

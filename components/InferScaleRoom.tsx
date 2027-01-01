@@ -21,7 +21,7 @@ export function InferScaleRoom({ m, c, input }: { m: Manifest; c: typeof IS & { 
       const { order: O, ran: R } = live.current, rank = served(O), port = map.w < map.h;
       rank.forEach((id, r) => { const sp = place[id]; sp.target = r; if (dt === 9) { sp.x = r; sp.v = 0; } else step(sp, dt); });
       const r = drawPress(x, port ? PRESS.phone : PRESS.desktop, (q) => map.p(q), map.k, now, { order: O, ran: R, t: at.run, pos: place.map((s) => s.x), vel: place.map((s) => s.v), rank, chat: firstChat(O), out: turned(O, input), printed: printed(O, input) });
-      engine.aims.set('inferscale:hand', [...r.hand, map.p([0, port ? 494 : 652])[1]]); engine.aims.set('inferscale:carriage', [...r.wheel, map.p([0, port ? 494 : 464])[1]]);
+      engine.aims.set('inferscale:hand', [...r.hand, map.p([0, port ? 494 : 462])[1]]); engine.aims.set('inferscale:carriage', port ? [...r.wheel, map.p([0, 494])[1]] : r.wheel);
     });
     engine.poke('inferscale'); // (its still picture, where nothing moves)
     return () => engine.setPainter('inferscale', null);
@@ -42,11 +42,11 @@ export function InferScaleRoom({ m, c, input }: { m: Manifest; c: typeof IS & { 
         <p className="result" role="status" aria-live="polite">{result}</p>
         <p className="stub"><span className="sim">A simulation</span><a href="#inferscale-how" data-how="">How it works</a></p>
       </div>
-      <div className="is-run"><Board to="inferscale:carriage" says="The machine starts printing for the queue." onClick={run}>Run the queue</Board></div>
       <div className="is-rail" role="group" aria-label={`${c.name}: the simulation's controls`}>
-        <Choice label="Who is served next" value={order} onChange={choose} options={[{ v: 'fifo', name: 'In order', icon: <Line />, to: 'inferscale:hand', says: 'The operator takes whoever came first.' }, { v: 'sawds', name: 'Chat first', icon: <Jump />, to: 'inferscale:hand', says: 'The operator takes short chat questions before long jobs.' }]} />
         <p className="at-q" aria-hidden="true">Who is served next</p>
+        <Choice label="Who is served next" value={order} onChange={choose} options={[{ v: 'fifo', name: 'In order', icon: <Line />, to: 'inferscale:hand', says: 'The operator takes whoever came first.' }, { v: 'sawds', name: 'Chat first', icon: <Jump />, to: 'inferscale:hand', says: 'The operator takes short chat questions before long jobs.' }]} />
       </div>
+      <div className="is-run left"><Board to="inferscale:carriage" says="The machine starts printing for the queue." onClick={run}>Run the queue</Board></div>
     </Whole>
   );
 }

@@ -33,7 +33,6 @@ for (const [w, h] of [...SIZES.desktop, ...SIZES.phone]) for (const half of [PLA
   await page.setViewportSize({ width: w, height: h });
   for (const id of half) {
     await page.goto(`/?tier=mid#${id}`); await page.mouse.move(2, 2); await expect(page.locator(`#${id} [data-stage]`)).toHaveAttribute('data-loaded', 'on', { timeout: 30000 });
-    if (w < 600 && id !== 'contact') await page.evaluate((id) => { const q = document.querySelector(`#${id} > .panel`)?.getBoundingClientRect(); if (q) scrollTo({ top: scrollY + q.top - innerHeight * 0.4, behavior: 'instant' }); }, id);
     await page.waitForTimeout(900);
     const boards = page.locator(`#${id} [data-to]`), n = await boards.count(); expect(n, id).toBeGreaterThan(0); const y0 = await page.evaluate(() => scrollY);
     for (let k = 0; k < n; k++) for (const by of [0, id === 'contact' ? 0 : -24]) {

@@ -4,14 +4,14 @@
  * The DOM stays the source of truth: text, buttons, tags and the static <picture> fallback (no JS, Lite, reduced motion).
  */
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
-import { spring, step, type Spring } from './spring';
+import { spring, step } from './spring';
 import { type Tier, override, hints, fromHints, down, governor, rendererOf, software } from './tier';
 import type { Painted } from './street';
 import { log as rooms } from './rooms';
 import { manifest } from './manifests';
 
 /** Screens of scroll once the stop is on screen: the end of the tram ride, the arrival (tram stops, the Investigator walks to the door),
- *  then the iris opening on the door (globals.css: .panel margin, scroll-margin; Room focusRoom). */
+ *  then the iris opening on the door (globals.css: scroll-margin; Room focusRoom). */
 const RIDE = 0.2, ARRIVE = 0.7, IRIS = 0.6;
 
 type Src = Record<string, string>;
@@ -73,11 +73,10 @@ class Stage {
   cam = { dolly: spring(0, 40, 1), orbit: spring(0, 40, 1), push: spring(0, 160, 0.75), ev: [0.5, 0.5] as [number, number], until: 0,
     shot: spring(0, 9, 1), shotAt: [0.5, 0.5] as [number, number], shotZ: 1, c: { far: [0.5, 0.5, 1], mid: [0.5, 0.5, 1], front: [0.5, 0.5, 1], fore: [0.5, 0.5, 1] } as Record<'far' | 'mid' | 'front' | 'fore', number[]>, css: '' };
   camEl: HTMLElement | null = null;
-  /** phone: how far the panel has risen (0..1), and the part of the painting the band is framing (image px), on springs */
-  up = 0; look?: { x: Spring; y: Spring; w: Spring; h: Spring }; still?: HTMLCanvasElement; drawnAt = '';
+  still?: HTMLCanvasElement; drawnAt = '';
   map: Mapper = { p: () => [0, 0], k: 1, w: 1, h: 1 }; uMap = [0, 0, 1, 1];
   spr?: { s: HTMLCanvasElement; sx: CanvasRenderingContext2D; dpr: number };
-  rect = new DOMRect(); panel: HTMLElement | null; band = '';
+  rect = new DOMRect();
   /** a room that fills the screen: its words stand on the painting (globals.css .whole repeats this cover-fit), so its front layer never moves */
   whole = false;
   /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
@@ -85,7 +84,7 @@ class Stage {
   /** the ride and the arrival as drawn: they glide toward where the scroll puts them (follow), never jump; when last drawn (s) */
   rideS = { x: 0, v: 0 }; arrS = { x: 0, v: 0 }; drawn = -1;
   /** the manifest comes with the page for the intro; a room's is fetched before its scene first loads (its stop needs none) */
-  constructor(el: HTMLElement, manifest?: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = el.dataset.stage!; this.manifest = manifest; this.panel = this.section.querySelector<HTMLElement>(':scope > .panel'); this.whole = this.section.classList.contains('whole'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
+  constructor(el: HTMLElement, manifest?: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = el.dataset.stage!; this.manifest = manifest; this.whole = this.section.classList.contains('whole'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
 }
 
 class Engine {
@@ -102,10 +101,9 @@ class Engine {
   downgrades: { from: Tier; to: Tier; reason: string; at: number }[] = [];
   gov = governor((reason) => { const from = this.tier, to = down(from); this.downgrades.push({ from, to, reason, at: performance.now() }); console.info(`[effects] ${from} -> ${to}: ${reason}`); this.setTier(to, false); });
 
-  /** Phone: each room's own camera. The part of the painting (image px of the phone picture) the band under the menu frames. */
-  looks = new Map<string, number[]>(); desk = new Map<string, number[]>();
-  /** `desktop`: the same for the painting's free part, right of the panel. */
-  look(scene: string, box: number[], desktop?: number[]) { this.looks.set(scene, box); if (desktop && String(this.desk.get(scene)) !== String(desktop)) { this.desk.set(scene, desktop); const s = this.stages.find((s) => s.scene === scene); if (s?.loaded) this.layout(s); } }
+  /** The part of a painting (image px of the desktop picture) a squarer window keeps whole: the last screen's. */
+  desk = new Map<string, number[]>();
+  look(scene: string, desktop: number[]) { if (String(this.desk.get(scene)) !== String(desktop)) { this.desk.set(scene, desktop); const s = this.stages.find((s) => s.scene === scene); if (s?.loaded) this.layout(s); } }
   /** Something in the room changed: where nothing moves (Still pictures, reduced motion) its new picture is drawn once. */
   pokes = new Map<string, number>();
   poke(scene: string) { this.pokes.set(scene, (this.pokes.get(scene) ?? 0) + 1); }
@@ -240,9 +238,8 @@ class Engine {
   layout(s: Stage) {
     const r = s.el.getBoundingClientRect(), [cx, cy, cw, ch] = s.vr.crop, [W, H] = s.vr.size;
     const k = Math.max(r.width / cw, r.height / ch), mid = cx + cw / 2 - r.width / 2 / k; let oy = cy + ch / 2 - r.height / 2 / k;
-    // a window squarer than the painting crops its sides, and the panel covers the left one: slide until the room's own part is whole
-    // (the last screen has no panel over it: there the left edge, with its fuse box, is the part to keep)
-    const L = this.phone?.matches ? undefined : this.desk.get(s.scene), ox = !L ? mid : s.panel ? Math.max(mid, Math.min(cx + cw, L[0] + L[2]) - r.width / k) : Math.min(mid, Math.max(cx, L[0]));
+    // a window squarer than the painting crops its sides; on the last screen the left edge, with its fuse box, is the part to keep
+    const L = this.phone?.matches ? undefined : this.desk.get(s.scene), ox = !L ? mid : Math.min(mid, Math.max(cx, L[0]));
     s.el.style.setProperty('--sx', `${((ox - mid) * k).toFixed(2)}px`);
     // the top safe area: no painted sign or heading under the navbar. A cover-fit that crops the top (a window wider than the painting)
     // slides down just enough to keep every sign the bar spans below it, never past the painting's top
@@ -252,7 +249,6 @@ class Engine {
       let top = Infinity; for (const q of signs) { const sx = q.map((p) => (p[0] - ox) * k); if (Math.max(...sx) > x0 && Math.min(...sx) < x1) top = Math.min(top, ...q.map((p) => p[1])); }
       if (top < Infinity && (top - oy) * k < safe) oy = Math.max(cy, top - safe / k);
     }
-    if (L && s.panel) oy = Math.max(oy, Math.min(cy + ch, L[1] + L[3] + 10) - r.height / k); // (the event's own ground comes before any sign)
     s.map = { p: (pt) => [(pt[0] - ox) * k, (pt[1] - oy) * k], k, w: r.width, h: r.height };
     s.uMap = [ox / W, oy / H, r.width / k / W, r.height / k / H];
     s.el.style.setProperty('--k', String(k));
@@ -295,7 +291,6 @@ class Engine {
     const gpu = this.gpu();
     if (gpu && this.renderer) { const gl = this.gl!; gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clearColor(0.765, 0.82, 0.737, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     for (const s of this.stages) {
-      this.bandOf(s);
       const r = s.el.getBoundingClientRect(); if (r.width !== s.rect.width || r.height !== s.rect.height) { if (s.loaded) this.layout(s); } s.rect = r;
       // a case's stop: the tram ride, the arrival, then the iris
       if (s.section.dataset.iris !== undefined) this.stop(s, dt);
@@ -326,40 +321,6 @@ class Engine {
     const c = (s.still ??= Object.assign(document.createElement('canvas'), { className: 'still' })), d = Math.min(devicePixelRatio, 2); if (!c.isConnected) host.prepend(c);
     c.width = Math.round(s.map.w * d); c.height = Math.round(s.map.h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); s.el.dataset.still = 'on';
     p(x, s.map, 9, s.vr.anchors, STILL_T);
-  }
-
-  /**
-   * Phone rooms: as the panel rises, the scene keeps the top 40% of the screen (slid up so its objects stay in view)
-   * and the panel is cut at the band's edge, so the scene and the controls beneath it are visible together.
-   */
-  /** The band's slide `d`, adjusted so that at rest no painted sign sits partly under the navbar: each sign is either clear below
-   *  the bar or carried wholly off the top of the screen. Of the slides that allow this, the one nearest `d` (which centres the
-   *  case's objects); if none does, `d` itself, so the objects always come first. */
-  signSafe(s: Stage, T: number, d: number, max: number) {
-    const signs = s.loaded ? (s.vr.anchors.signs as number[][][] | undefined) : undefined, bar = navBox(); if (!signs?.length || !bar) return d;
-    const safe = bar.height + SAFE_GAP, spans = signs.map((q) => { const ys = q.map((p) => T + s.map.p(p)[1]); return [Math.min(...ys), Math.max(...ys)]; });
-    const ok = (x: number) => spans.every(([t, b]) => t - x >= safe || b - x <= 0);
-    if (ok(d)) return d;
-    let best = d, gap = Infinity;
-    for (const [t, b] of spans) for (const x of [t - safe, b]) if (x >= 0 && x <= max && ok(x) && Math.abs(x - d) < gap) { best = x; gap = Math.abs(x - d); }
-    return best;
-  }
-
-  bandOf(s: Stage) {
-    if (!s.panel) return;
-    let tr = '', cut = '', line = '';
-    if (this.phone?.matches) {
-      const vh = innerHeight, B = Math.round(vh * 0.4), sec = s.section.getBoundingClientRect(), T = Math.min(Math.max(sec.top, 0), sec.bottom - vh);
-      const p = s.panel.getBoundingClientRect().top, rel = p - T, t = Math.max(0, Math.min(1, (vh - rel) / (vh - B)));
-      if (t > 0 && sec.bottom > 0 && sec.top < vh) {
-        // centre the band on the objects (their union), never past the stage's own edges
-        let y0 = 0, y1 = vh; if (s.loaded && s.vr.objects.length) { y0 = Infinity; y1 = -Infinity; for (const o of s.vr.objects) { y0 = Math.min(y0, s.map.p(o.box)[1]); y1 = Math.max(y1, s.map.p([0, o.box[1] + o.box[3]])[1]); } }
-        s.up = t; const d = this.looks.has(s.scene) ? 0 : t * this.signSafe(s, T, Math.max(0, Math.min(vh - B, (y0 + y1) / 2 - B / 2)), vh - B), edge = T + Math.max(B, rel);
-        tr = `translateY(${-d.toFixed(1)}px)`; cut = `inset(${Math.max(0, edge - p).toFixed(1)}px 0 0 0)`; line = `${(edge - T + d).toFixed(1)}px`;
-      }
-    }
-    const k = tr + cut; if (k === s.band) return; s.band = k;
-    s.el.style.transform = tr; s.panel.style.clipPath = cut; s.el.style.setProperty('--cut', line); s.el.classList.toggle('banded', !!cut);
   }
 
   /**
@@ -414,30 +375,9 @@ class Engine {
       const x = cx + c.orbit.x * orb + px * pk, y = cy + (k === 'front' ? 0 : py * pk + sv * dk);
       c.c[k] = [Math.max(h, Math.min(1 - h, x)), Math.max(h, Math.min(1 - h, y)), 1 / Z];
     }
-    this.lookAt(s, dt);
     // what the page lays over the painting rides with the front layer: the same transform, as a CSS matrix
     const [fx, fy, iz] = c.c.front, Z = 1 / iz, css = Z === 1 && fx === 0.5 && fy === 0.5 ? '' : `matrix(${Z.toFixed(4)},0,0,${Z.toFixed(4)},${(s.rect.width * (0.5 - fx * Z)).toFixed(1)},${(s.rect.height * (0.5 - fy * Z)).toFixed(1)})`;
-    if (css !== c.css && s.camEl) { c.css = css; s.camEl.style.transform = css; if (s.panel) s.el.querySelector<HTMLElement>('.painting')?.style.setProperty('transform', css); }
-  }
-
-  /** Frame the room's own part of the painting where nothing covers it: the band above the panel (phone), or right of the panel, as
-   *  the panel arrives; at every depth alike. */
-  lookAt(s: Stage, dt: number) {
-    const ph = !!this.phone?.matches, L = s.panel ? (ph ? this.looks : this.desk).get(s.scene) : undefined; if (!L) { s.up = 0; return; }
-    const l = (s.look ??= { x: spring(L[0], 60, 1), y: spring(L[1], 60, 1), w: spring(L[2], 60, 1), h: spring(L[3], 60, 1) });
-    (['x', 'y', 'w', 'h'] as const).forEach((k, i) => { l[k].target = L[i]; if (this.rm || !this.gpu()) l[k].x = L[i]; else step(l[k], dt); });
-    const W = s.map.w, H = s.map.h; if (!ph) { const u = Math.max(0, Math.min(1, (innerHeight - s.panel!.getBoundingClientRect().top) / (innerHeight * 0.7))); s.up = u * u * (3 - 2 * u); }
-    const ax = ph ? 0 : s.panel!.offsetWidth, aw = W - ax, ah = ph ? Math.round(innerHeight * 0.4) : H, [x0, y0] = s.map.p([l.x.x, l.y.x]), w = l.w.x * s.map.k, h = l.h.x * s.map.k, t = s.up;
-    const iz = 1 / Math.max(1, Math.min(2.6, aw / w, ah / h)), g = iz / 2, cl = (v: number) => Math.max(g, Math.min(1 - g, v)), to = [cl((x0 + w / 2) / W - iz * ((ax + aw / 2) / W - 0.5)), Math.max(g, Math.min(ph ? 1 - iz * (ah / H - 0.5) : 1 - g, (y0 + h / 2) / H - iz * (ah / 2 / H - 0.5))), iz]; // (phone: what lies below the band is behind the panel)
-    // desktop: no painted sign half under the menu: the camera tips up (the sign below it) or down (the sign off the top), whichever is
-    // nearer, but only as far as the room's own part stays whole
-    const bar = ph ? null : navBox(); if (bar) {
-      const lo = Math.max(g, (y0 + h) / H - iz / 2), hi = Math.min(1 - g, y0 / H + iz / 2), up = iz * ((bar.height + SAFE_GAP) / H - 0.5), over = ((s.vr.anchors.signs as number[][][] | undefined) ?? []).map((q) => q.map((p) => s.map.p(p)))
-        .filter((at) => { const sx = at.map((p) => ((p[0] / W - to[0]) / iz + 0.5) * W); return Math.max(...sx) > bar.left && Math.min(...sx) < bar.right; }).map((at) => [Math.min(...at.map((p) => p[1])) / H, Math.max(...at.map((p) => p[1])) / H]);
-      const ok = (cy: number) => over.every(([a, b]) => cy <= a - up + 1e-6 || cy >= b + iz / 2 - 1e-6);
-      if (!ok(to[1])) to[1] = over.flatMap(([a, b]) => [a - up, b + iz / 2]).filter((cy) => cy >= lo && cy <= hi && ok(cy)).sort((a, b) => Math.abs(a - to[1]) - Math.abs(b - to[1]))[0] ?? to[1];
-    }
-    for (const k of ['far', 'mid', 'front', 'fore'] as const) s.cam.c[k] = s.cam.c[k].map((v, i) => v + (to[i] - v) * t);
+    if (css !== c.css && s.camEl) { c.css = css; s.camEl.style.transform = css; }
   }
 
   draw(s: Stage, r: DOMRect, spr: boolean) {

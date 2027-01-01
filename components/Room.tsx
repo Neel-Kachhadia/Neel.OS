@@ -1,11 +1,9 @@
 'use client';
-// One case room: a painted stage (behind the tram's stop, its iris and title card) and one short panel: the project's name, who built
-// it, a sentence, the simulation's state and boards, and one sentence for what happened. Everything else is behind "How it works".
+// One case room: its words and boards stand on the painting itself (Whole); what it is made of and its real results open under it.
 import { useRef, type ReactNode } from 'react';
 import type { Manifest } from '@/lib/engine';
 import { ADS } from '@/lib/ads';
 import type { Seg } from '@/content/artc';
-import { Says } from './Board';
 import { Letter } from './Letter';
 import { Painting } from './Painting';
 import { Segs, Source } from './Segs';
@@ -22,42 +20,7 @@ export type RoomContent = {
 export const useBeats = () => useRef<Record<string, number>>({}).current;
 export const beat = (b: Record<string, number>, k: string) => { b[k] = performance.now() / 1000; };
 
-export function Room({ id, m, alt, c, state, result, controls, children }: { id: string; m: Manifest; alt: string; c: RoomContent; state: [string, string][]; result: ReactNode; controls: ReactNode; children?: ReactNode }) {
-  // keyboard focus entering before the iris has opened (the tram ride, the arrival, then the iris) jumps to the opened scene
-  const focusRoom = () => { const r = document.getElementById(id)!.getBoundingClientRect(); if (-r.top < innerHeight * 1.5) scrollTo({ top: scrollY + r.top + innerHeight * 1.5 + 1, behavior: 'instant' as ScrollBehavior }); };
-  return (
-    <section id={id} className="scene scene-room" data-iris="" aria-labelledby={`${id}-h`} onFocus={focusRoom}>
-      <div className="stage" data-stage={id}>
-        <Painting m={m} alt={alt} />
-        {/* what the page lays over the painting rides with the camera's front layer (engine: camera); a leaf React never compares */}
-        <div className="cam" suppressHydrationWarning dangerouslySetInnerHTML={NONE} />
-        {children && <div className="cam-ui">{children}</div>}
-        <Stop c={c} />
-        {/* the tram's advertising board at this stop, painted on the street canvas (aria-hidden), read here */}
-        {ADS[id] && <p className="sr">The tram at this stop carries an advertisement: {ADS[id][0]} · {ADS[id][1]}</p>}
-      </div>
-
-      <div className="panel" data-boards="">
-        <h2 id={`${id}-h`} className="room-name">{c.name}</h2>
-        <p className="room-who">{c.who}</p>
-        <p className="lede">{c.sentence}</p>
-        <div className="bench">
-          <p className="sim">A simulation</p>
-          <dl className="states">{state.map(([k, v]) => <div key={k} className="state"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          <div className="boards" role="group" aria-label={`${c.name}: the simulation's controls`}>{controls}</div>
-          <Says />
-          <p className="result" role="status" aria-live="polite">{result}</p>
-        </div>
-        <How id={id} c={c} />
-      </div>
-    </section>
-  );
-}
-
 /** What the project is made of and its real results, behind "How it works". */
-function How({ id, c }: { id: string; c: RoomContent }) {
-  return <details className="how" id={`${id}-how`}><summary>How it works</summary><Account c={c} /></details>;
-}
 const Account = ({ c }: { c: RoomContent }) => (
         <>
           {c.together && <p>{c.together}</p>}
