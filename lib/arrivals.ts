@@ -179,10 +179,10 @@ export function event(x: CanvasRenderingContext2D, S: Stop, slide: number, a: nu
 /** A basket carried on the head. */
 export function basket(x: CanvasRenderingContext2D, X: number, Y: number, h: number) { const cy = Y - h * 1.0, r = h * 0.21; x.fillStyle = css(mix(K.brass, K.ink, 0.45)); x.beginPath(); x.moveTo(X - r, cy - r * 0.5); x.lineTo(X + r, cy - r * 0.5); x.lineTo(X + r * 0.72, cy); x.lineTo(X - r * 0.72, cy); x.fill(); x.fillStyle = css(K.green); for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(X - r * 0.66 + i * r * 0.44, cy - r * 0.5, r * 0.3, Math.PI, 0); x.fill(); } edge(x, [X - r, cy - r * 0.5], [X + r, cy - r * 0.5], K.brass, 2); }
 
-/** In front of the tram: the telegraph boy on his bicycle, faster than the tram (by the ride, so he goes back when you do). */
-export function fore(x: CanvasRenderingContext2D, S: Stop, W: number, H: number, ride: number, a: number, t: number) {
+/** In front of the tram: the telegraph boy on his bicycle, faster than the tram (k: how far across the screen he is). */
+export function fore(x: CanvasRenderingContext2D, S: Stop, W: number, H: number, k: number, t: number) {
   const { U, g } = S;
-  if (S.kind === 'telegraph') { const k = cl((ride - 0.25) / 0.75) * 0.72 + a * 1.6; if (k >= 1.3) return; const h = U * 0.18, X = -h + (W + 2 * h) * k, Y = Math.min(g + U * 0.185, H - (W < 700 ? 88 : 56) - 5), r = h * 0.21, bx = X - h * 0.29, fx = X + h * 0.33, an = X / r, c = mix(K.ink, K.teal, 0.1);
+  if (S.kind === 'telegraph') { if (k <= 0 || k >= 1.3) return; const h = U * 0.18, X = -h + (W + 2 * h) * k, Y = Math.min(g + U * 0.185, H - (W < 700 ? 88 : 56) - 5), r = h * 0.21, bx = X - h * 0.29, fx = X + h * 0.33, an = X / r, c = mix(K.ink, K.teal, 0.1);
     for (const wx of [bx, fx]) { x.strokeStyle = css(c); x.lineWidth = Math.max(2, h * 0.022); x.beginPath(); x.arc(wx, Y - r, r, 0, 7); x.stroke(); x.lineWidth = 1; x.beginPath(); for (let i = 0; i < 6; i++) { const b = an + (i * Math.PI) / 3; x.moveTo(wx, Y - r); x.lineTo(wx + Math.cos(b) * r, Y - r + Math.sin(b) * r); } x.stroke(); }
     const hub = [X - h * 0.01, Y - r * 0.9], seat = [X - h * 0.12, Y - h * 0.44], head = [X + h * 0.24, Y - h * 0.47], bar = [X + h * 0.22, Y - h * 0.56], w = Math.max(2.4, h * 0.026);
     for (const [p, q] of [[[bx, Y - r], hub], [hub, seat], [seat, [bx, Y - r]], [hub, head], [seat, head], [head, [fx, Y - r]], [head, bar]]) edge(x, p, q, K.ox, w); edge(x, [seat[0] - h * 0.05, seat[1] - 2], [seat[0] + h * 0.05, seat[1] - 2], c, w * 1.6); box(x, bx - h * 0.1, Y - h * 0.5, bx + h * 0.1, Y - h * 0.34, mix(K.brass, K.ox, 0.4)); box(x, bx - h * 0.06, Y - h * 0.53, bx + h * 0.05, Y - h * 0.47, P);

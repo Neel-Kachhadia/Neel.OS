@@ -26,13 +26,13 @@ export function EndCard({ m, name, role, closing, credit, links }: End) {
     return () => { engine.setPainter('finale', null); void engine.restore(); };
   }, []);
   const cut = async () => {
-    setPower('cutting'); beats.current = { cut: performance.now() / 1000 };
+    setPower('cutting'); beats.current = { cut: engine.now };
     if (engine.gpu()) await new Promise((ok) => setTimeout(ok, CUT.off)); // the lights, row by row (still pictures: straight to dark)
     setPower(await engine.cut() ? 'off' : 'stuck');
   };
   const restore = async () => {
-    setPower('back'); beats.current = { cut: performance.now() / 1000 - 9 };
-    const ok = await engine.restore('finale'); beats.current = { back: performance.now() / 1000 };
+    setPower('back'); beats.current = { cut: engine.now - 9 };
+    const ok = await engine.restore('finale'); beats.current = { back: engine.now };
     setPower(ok ? 'restored' : 'fail');
   };
   return (

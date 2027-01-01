@@ -4,6 +4,7 @@
  * The DOM stays the source of truth: text, buttons, tags and the static <picture> fallback (no JS, Lite, reduced motion).
  */
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
+import { go, slice } from './pace';
 import { spring, step } from './spring';
 import { type Tier, override, hints, fromHints, down, governor, rendererOf, software } from './tier';
 import type { Painted } from './street';
@@ -81,8 +82,9 @@ class Stage {
   whole = false;
   /** the tram's stop before a case: iris 0..1 (1 = open), the street's last drawn state */
   iris = -1; arrive = -1; streetKey = '';
-  /** the ride and the arrival as drawn: they glide toward where the scroll puts them (follow), never jump; when last drawn (s) */
-  rideS = { x: 0, v: 0 }; arrS = { x: 0, v: 0 }; drawn = -1;
+  /** the tram as drawn (how far its stop still is, in U; lib/street TRAM) and how far the arrival has played (0..1); whether the stop
+   *  was on screen in the last frame, and whether the visitor has been in its room since the arrival began */
+  tram = { x: 0, v: 0 }; came = 0; seen = false; past = false;
   /** the manifest comes with the page for the intro; a room's is fetched before its scene first loads (its stop needs none) */
   constructor(el: HTMLElement, manifest?: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = el.dataset.stage!; this.manifest = manifest; this.whole = this.section.classList.contains('whole'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
 }
@@ -97,6 +99,9 @@ class Engine {
   canvas?: HTMLCanvasElement; lamp = { x: -1e4, y: -1e4, on: false };
   scrollV = spring(0, 60, 1); px = spring(0, 40, 1); py = spring(0, 40, 1); lastY = 0; last = 0;
   manual = false; phone = typeof window !== 'undefined' ? matchMedia('(max-aspect-ratio: 1/1)') : null; frames: number[] = []; listeners = new Set<(t: Tier) => void>();
+  /** the site's own clock (s): it stands still while nothing is drawn and never makes up for a slow picture (lib/pace slice); every
+   *  event is timed by it (components/Room beat) */
+  now = typeof performance === 'undefined' ? 0 : performance.now() / 1000;
   /** every automatic step down, with its reason (also logged to the console) */
   downgrades: { from: Tier; to: Tier; reason: string; at: number }[] = [];
   gov = governor((reason) => { const from = this.tier, to = down(from); this.downgrades.push({ from, to, reason, at: performance.now() }); console.info(`[effects] ${from} -> ${to}: ${reason}`); this.setTier(to, false); });
@@ -282,7 +287,7 @@ class Engine {
 
   frame(t: number) {
     if (this.off) return;
-    const raw = t - this.last, dt = Math.min(0.064, raw / 1000); this.last = t;
+    const raw = t - this.last, dt = Math.min(0.064, raw / 1000), real = slice(raw / 1000); this.last = t; this.now += real;
     this.frames.push(t); if (this.frames.length > 6000) this.frames.splice(0, 1000);
     if (this.gpu() && !this.manual) this.gov(raw, t, !document.hidden && document.hasFocus()); // a tier chosen by the visitor is never downgraded; raw gaps, not the clamped step
     // scroll velocity and pointer drive parallax and light, through springs
@@ -293,7 +298,7 @@ class Engine {
     for (const s of this.stages) {
       const r = s.el.getBoundingClientRect(); if (r.width !== s.rect.width || r.height !== s.rect.height) { if (s.loaded) this.layout(s); } s.rect = r;
       // a case's stop: the tram ride, the arrival, then the iris
-      if (s.section.dataset.iris !== undefined) this.stop(s, dt);
+      if (s.section.dataset.iris !== undefined) this.stop(s, real);
       const vis = r.bottom > 0 && r.top < innerHeight; if (!vis || !s.loaded) continue;
       this.camera(s, dt, gpu);
       const p = this.painters.get(s.scene);
@@ -307,7 +312,7 @@ class Engine {
         { const c = sx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(dpr * Z, 0, 0, dpr * Z, dpr * r.width * (0.5 - fx * Z), dpr * r.height * (0.5 - fy * Z)); }
         // (tests: with window.__feet set, every figure walking on the surface is recorded, feet in stage px; lib/sprites)
         { const t = sx as unknown as { __rec?: string; __inv?: DOMMatrix }; t.__rec = (window as unknown as { __feet?: unknown }).__feet ? s.scene : undefined; if (t.__rec) t.__inv = sx.getTransform().inverse(); }
-        p(sx, s.map, dt, s.vr.anchors, performance.now() / 1000); s.tex.sprS!.needsUpdate = true;
+        p(sx, s.map, dt, s.vr.anchors, this.now); s.tex.sprS!.needsUpdate = true;
       }
       this.draw(s, r, !!p);
     }
@@ -400,7 +405,8 @@ class Engine {
     const t0 = rooms.open[s.scene], waiting = raw < 1 && !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
     const iris = waiting ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); if (s.whole) s.section.toggleAttribute('data-open', iris > 0.5); }
-       // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
+    if (top >= vh || sec.bottom < 0 || iris >= 1) { s.seen = false; s.past = top < vh; } // (off screen: the next visit starts afresh, or finds it all done)
+    // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
     // up finds it ready); drawn only while the ride is on screen
     if (top >= vh * 2.5 || sec.bottom < 0 || (iris >= 1 && !s.loaded)) return; // in the room, its own loading comes first
     if (!St) { if (scrollY > 2) fetchStreet(); return; }
@@ -420,18 +426,23 @@ class Engine {
       this.painted.set(pk, P); this.prepares.push(pk);
     }
     if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
-    const rideTo = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : ((window as unknown as { __streetT?: number }).__streetT ?? performance.now() / 1000); // (__streetT: tests only, the walkers' clock)
-    // the arrival by scroll position (never the clock): reversible; reduced motion and Still hold its last frame, at the open door
+    const rideTo = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : ((window as unknown as { __streetT?: number }).__streetT ?? this.now); // (__streetT: tests only, the walkers' clock)
     const arriveTo = still || this.rm ? 1 : Math.max(0, Math.min(1, (-top - vh * RIDE) / (vh * ARRIVE)));
-    // both glide toward where the scroll puts them on a critically damped spring at the display's frame rate (a wheel tick plays as a
-    // ~0.2 s glide, never a jump); fast scrolling catches up quicker, but the street slides at most 1.5 screen widths a second and the
-    // arrival runs at most 1.6 of its length a second. Snapped: reduced motion, Still, a stop just come on screen (a jump), tests
-    const now = performance.now() / 1000, snap = still || this.rm || now - s.drawn > 0.25 || !!(window as unknown as { __streetSnap?: boolean }).__streetSnap; s.drawn = now;
-    const slope = 1.6 * 2.2 * Math.max(0.05, 1 - s.rideS.x) ** 1.2; // the street's slide per unit of ride, in screen widths (slideOf)
-    const ride = follow(s.rideS, rideTo, dt, snap, 1.5 / slope), arrive = follow(s.arrS, arriveTo, dt, snap, 1.6);
+    // the scroll says where the tram should be and when the arrival may begin; time does the rest (lib/pace): the tram runs there like a
+    // tram, the Investigator gets off once it stands, and whoever scrolls on leaves them to it. The tram waits while he is stepping
+    // down; he waits aboard while it runs. At once: reduced motion, Still, tests (__streetSnap: the arrival by the scroll's place)
+    const snap = still || this.rm || !!(window as unknown as { __streetSnap?: boolean }).__streetSnap, U = P.U;
+    if (!s.seen) { s.seen = true; St.rewind(P, s.past); s.came = s.past ? 1 : 0; s.tram = { x: St.slideOf(rideTo, W) / U, v: 0 }; }
+    P.snap = snap; P.dt = slice(dt); P.clock += P.dt;
+    if (snap) { s.tram = { x: St.slideOf(rideTo, W) / U, v: 0 }; s.came = arriveTo; }
+    else {
+      const off = s.came > 0.24 && s.came < 0.45; go(s.tram, off ? 0 : St.slideOf(rideTo, W) / U, St.TRAM.top, St.TRAM.up, St.TRAM.down, dt);
+      if ((s.came > 0 || arriveTo > 0) && (s.came >= 0.45 || Math.abs(s.tram.x) < 0.01)) s.came = St.advance(P, s.came, P.dt);
+    }
+    const ride = St.rideOf(s.tram.x * U, W), arrive = s.came, moving = !snap && (s.tram.v !== 0 || (arrive > 0 && arrive < 1));
     if (s.arrive !== arrive) { s.arrive = arrive; s.section.style.setProperty('--arrive', arrive.toFixed(4)); }
     // redrawn when the ride or the arrival moves, while it paints in, and every frame while people walk
-    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && St.fading(P)) && !P.settling) return; s.streetKey = key;
+    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && St.fading(P)) && !P.settling && !moving) return; s.streetKey = key;
     const dpr = Math.min(devicePixelRatio, this.tier === 'high' ? 1.5 : 1);
     if (!this.street) { this.street = document.createElement('canvas'); this.streetX = this.street.getContext('2d')!; }
     const c = this.street; if (c.parentElement !== iEl) { iEl.prepend(c); this.stages.forEach((x) => { if (x !== s) x.streetKey = ''; }); }
@@ -439,7 +450,7 @@ class Engine {
     s.section.style.setProperty('--tx', `${St.slideOf(ride, W).toFixed(1)}px`);
     const x = this.streetX!; x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const [dx, dy] = St.drawStreet(x, P, ride, t, busy, fade, arrive);
-    P.log?.push({ k: 'glide', b: [rideTo, ride, arriveTo, arrive, now] }); // (tests: where the scroll puts the ride and the arrival, and where they are drawn)
+    P.log?.push({ k: 'glide', b: [rideTo, ride, arriveTo, arrive, this.now] }); // (tests: where the scroll puts the ride and the arrival, and where they are drawn)
     s.section.style.setProperty('--ix', `${dx.toFixed(1)}px`); s.section.style.setProperty('--iy', `${dy.toFixed(1)}px`);
   }
 
@@ -458,21 +469,6 @@ let St: typeof import('./street') | null = null, asked = false;
 const fetchStreet = () => { if (!asked) { asked = true; import('./street').then((m) => { St = m; }, () => { asked = false; }); } };
 /** The menu's box, when it stands at the top of the screen (on a phone it is at the foot). */
 function navBox() { const n = document.querySelector<HTMLElement>('.topnav'); if (!n) return null; const b = n.getBoundingClientRect(); return b.top > innerHeight / 2 ? null : { left: b.left, right: b.right, height: b.bottom }; }
-
-/** A critically damped spring (omega 18: a step settles in ~0.25 s) from where it is drawn toward `to`, its speed capped at `vmax`
- *  per second; substepped so a long frame stays stable. Snapped: at `to` at once. Returns the new value. */
-function follow(o: { x: number; v: number }, to: number, dt: number, snap: boolean, vmax: number) {
-  if (snap) { o.x = to; o.v = 0; return to; }
-  // a long frame (a slow machine, a busy moment) moves it no further than a 60 Hz frame would: slower, never a jump
-  const x0 = o.x, w = 18, n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n;
-  for (let i = 0; i < n; i++) { o.v += (w * w * (to - o.x) - 2 * w * o.v) * h; o.v = Math.max(-vmax, Math.min(vmax, o.v)); o.x += o.v * h; }
-  if (Math.abs(to - o.x) < 2e-4 && Math.abs(o.v) < 5e-3) { o.x = to; o.v = 0; }
-  const cap = vmax / 60; if (Math.abs(o.x - x0) > cap) { o.x = x0 + Math.sign(o.x - x0) * cap; o.v = Math.sign(o.v) * Math.min(Math.abs(o.v), vmax); }
-  // it only ever closes on where the scroll is: never past it, never carried away from it (the ride's pace is the scroll's, or slower)
-  const lo = Math.min(x0, to), hi = Math.max(x0, to); if (o.x < lo || o.x > hi) { o.x = Math.max(lo, Math.min(hi, o.x)); o.v = o.x === to ? 0 : o.v; }
-  if ((to - o.x) * o.v < 0) o.v = 0;
-  o.x = Math.max(0, Math.min(1, o.x)); return o.x;
-}
 
 /** The interactions that wake WebGL. */
 const WAKE = ['scroll', 'wheel', 'pointermove', 'pointerdown', 'touchstart', 'keydown'] as const;

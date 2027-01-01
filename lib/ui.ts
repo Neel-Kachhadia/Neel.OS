@@ -2,6 +2,7 @@
 // the line from a board to the thing it moves, the sentence that says what will happen, the menu's manners, "copy as text", and
 // which case the reader is in.
 import { engine } from './engine';
+import { ride } from './pace';
 
 type P = [number, number]; type T = [number, number, number?];
 const NS = 'http://www.w3.org/2000/svg', WIDE = () => !matchMedia('(max-aspect-ratio: 1/1)').matches;
@@ -74,7 +75,7 @@ export function start() {
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; const b = board(e); if (b) { show(b); off = window.setTimeout(hide, 2600); } }, o);
   addEventListener('click', (e) => {
     const b = board(e); if (b) { if (on !== b) { show(b); if (!b.matches(':hover, :focus-visible')) off = window.setTimeout(hide, 2600); } run(b); words?.disconnect(); say(b, null); } // (pressed: the result's own sentence stands from now on)
-    // to the ledger: one glide down from the street to the desk (650 ms, stopped by the reader's own wheel, touch or key)
+    // to the ledger: one ride down from the street to the desk (lib/pace: its time comes from the distance, the reader's own wheel, touch or key ends it)
     if (b?.matches('a[href="/#open-ledger"]') && !e.metaKey && !e.ctrlKey && !e.shiftKey) { const d = document.getElementById('open-ledger'); if (d) { e.preventDefault(); glide(d); } }
     const t = e.target as Element, how = t.closest<HTMLAnchorElement>('a[data-how]'); if (how) open(how.hash); // (the browser then goes there)
     if (t.closest('.how-back a')) t.closest('.after')!.removeAttribute('data-open'); // (and back: the account is put away, the room is there again)
@@ -96,12 +97,10 @@ export function start() {
 }
 
 function glide(d: HTMLElement) {
-  const y0 = scrollY, y1 = y0 + d.getBoundingClientRect().top - parseFloat(getComputedStyle(d).scrollMarginTop), t0 = performance.now(); let mine = true;
+  const to = () => scrollY + d.getBoundingClientRect().top - parseFloat(getComputedStyle(d).scrollMarginTop);
   const end = () => { history.replaceState(null, '', '/#open-ledger'); d.tabIndex = -1; d.focus({ preventScroll: true }); };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('rm')) { scrollTo({ top: y1, behavior: 'instant' }); return end(); }
-  const own = ['wheel', 'touchstart', 'keydown'] as const, stop = () => { mine = false; }; own.forEach((n) => addEventListener(n, stop, { once: true, passive: true }));
-  const go = (now: number) => { if (!mine) return; const p = Math.min(1, (now - t0) / 650), q = p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2; scrollTo({ top: y0 + (y1 - y0) * q, behavior: 'instant' }); if (p < 1) requestAnimationFrame(go); else { own.forEach((n) => removeEventListener(n, stop)); end(); } };
-  requestAnimationFrame(go);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('rm')) { scrollTo({ top: to(), behavior: 'instant' }); return end(); }
+  ride(to, (there) => { if (there) end(); });
 }
 
 function copy(b: HTMLElement) {

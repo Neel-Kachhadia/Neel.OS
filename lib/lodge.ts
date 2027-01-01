@@ -3,9 +3,10 @@
 // (scripts/export-placeholders.mjs): who sleeps behind the lit windows, the floor that goes dark, the guests it leaves on the
 // pavement, the inspector on his balcony with the four floor handles, and his verdict on the tower.
 import { cut, ease, land, letter, part, type XY } from './actor';
-import { folk, stand } from './person';
+import { folk, stand, step8 } from './person';
 import { beds, type Lodge, type Verdict } from './fleetright-lodge';
 import { birds, hash } from './sprites';
+import { gone, WALK } from './pace';
 import { FLOORS, floorOf, PER_WING, ROOMS, WINGS } from './fleetright-sim';
 
 /** (image px) Windows: each wing's left edge, a window's width and the step to the next; each floor's top (the lowest floor first), its
@@ -52,9 +53,9 @@ export function drawLodge(x: CanvasRenderingContext2D, G: LodgeGeo, P: (p: numbe
     cut(x, box(sx, sy, sx + sw, sy + h), PAPER); cut(x, box(sx + 6, sy, sx + sw - 6, sy + h - 6), col); cut(x, box(sx - 7, sy - 7, sx + sw + 7, sy + 3), '#3A2A1F'); cut(x, box(sx - 3, sy + h - 4, sx + sw + 3, sy + h + 6), '#3A2A1F');
     const top = Y - (sh - h) * k; letter(x, V.ok ? 'PASSED' : 'REFUSED', X, top + 42 * k, 58 * k, '#F2F4EA', (sw - 30) * k); const why = V.ok ? ['any one floor', 'can close'] : V.homeless ? [`${V.homeless} ${V.homeless === 1 ? 'guest' : 'guests'}`, 'with no bed'] : ['all rooms in', 'one wing']; why.forEach((q, i) => letter(x, q, X, top + (91 + i * 35) * k, 33 * k, '#F0DFAE', (sw - 30) * k)); x.restore(); } }
   // under the canopy: the porter; and, once a floor is dark, the guests who have no bed, with their cases
-  { const [d0, d1, y, h] = G.door, n = V ? Math.min(port ? 9 : 11, V.homeless) : 0, come = V ? part(now, T, 900, 1500) : 0;
-    if (W) stand(x, W.porter, n && come > 0.6 ? 'look' : 'a', ...p(d0 + (port ? 70 : 34), y), h * 1.06 * k);
-    for (let i = 0; i < n; i++) { const c = ease(Math.max(0, Math.min(1, come * 1.9 - i * 0.09))); if (c <= 0) continue; const mid = (d0 + d1) / 2, X1 = d0 + (port ? 14 : 96) + (d1 - d0 - (port ? 28 : 140)) * (n > 1 ? i / (n - 1) : 0.5), X0 = mid + (X1 - mid) * c, face = i % 2 ? -1 : 1, [X, Y] = p(X0, y + (i % 3) * (port ? 1.5 : 3)), H = h * k * (0.94 + hash(i, 5) * 0.12); x.globalAlpha = Math.min(1, c * 2);
-      if (W) stand(x, W[`g${i % 6}`], i % 4 === 1 ? 'up' : 'case', X, Y, H, { face, hold: ({ near: [hx, hy] }) => { cut(x, [[hx - H * 0.13, hy + H * 0.03], [hx + H * 0.13, hy + H * 0.03], [hx + H * 0.13, hy + H * 0.24], [hx - H * 0.13, hy + H * 0.24]], i % 3 ? '#5A3A22' : '#8A6B35'); cut(x, [[hx - H * 0.05, hy - H * 0.005], [hx + H * 0.05, hy - H * 0.005], [hx + H * 0.05, hy + H * 0.03], [hx - H * 0.05, hy + H * 0.03]], INK); } }); x.globalAlpha = 1; } }
+  { const [d0, d1, y, h] = G.door, n = V ? Math.min(port ? 9 : 11, V.homeless) : 0, out = V && T !== undefined ? now - T - 0.6 : -1;
+    if (W) stand(x, W.porter, n && out > 0.5 ? 'look' : 'a', ...p(d0 + (port ? 70 : 34), y), h * 1.06 * k);
+    for (let i = 0; i < n; i++) { const t = out - i * 0.16; if (t <= 0) continue; /* (one after the other, at a walk) */ const mid = (d0 + d1) / 2, X1 = d0 + (port ? 14 : 96) + (d1 - d0 - (port ? 28 : 140)) * (n > 1 ? i / (n - 1) : 0.5), tall = h * (0.94 + hash(i, 5) * 0.12), far = Math.abs(X1 - mid) / tall, d = gone(t, far, WALK), on = d < far, dir = Math.sign(X1 - mid) || 1, face = on ? dir : i % 2 ? -1 : 1, [X, Y] = p(mid + dir * d * tall, y + (i % 3) * (port ? 1.5 : 3)), H = tall * k; x.globalAlpha = Math.min(1, t * 4);
+      if (W) stand(x, W[`g${i % 6}`], on ? step8(d) : i % 4 === 1 ? 'up' : 'case', X, Y, H, { face, hold: ({ near: [hx, hy] }) => { cut(x, [[hx - H * 0.13, hy + H * 0.03], [hx + H * 0.13, hy + H * 0.03], [hx + H * 0.13, hy + H * 0.24], [hx - H * 0.13, hy + H * 0.24]], i % 3 ? '#5A3A22' : '#8A6B35'); cut(x, [[hx - H * 0.05, hy - H * 0.005], [hx + H * 0.05, hy - H * 0.005], [hx + H * 0.05, hy + H * 0.03], [hx - H * 0.05, hy + H * 0.03]], INK); } }); x.globalAlpha = 1; } }
   return { handle: grip };
 }

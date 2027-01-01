@@ -1,7 +1,7 @@
 'use client';
 // One case room: its words and boards stand on the painting itself (Whole); what it is made of and its real results open under it.
 import { useRef, type ReactNode } from 'react';
-import type { Manifest } from '@/lib/engine';
+import { engine, type Manifest } from '@/lib/engine';
 import { ADS } from '@/lib/ads';
 import type { Seg } from '@/content/artc';
 import { Letter } from './Letter';
@@ -16,9 +16,9 @@ export type RoomContent = {
   how: { term: string; plain: string | Seg[]; f?: { href: string; line: number; quote: string; repo: string }; link?: { href: string; text: string } }[]; // link: a page about the project itself (a demo), not evidence
 };
 
-/** When each thing the visitor pressed happened (s), for the painter: every move is drawn from the time since its press. */
+/** When each thing the visitor pressed happened (s, by the engine's own clock), for the painter: every move is drawn from the time since. */
 export const useBeats = () => useRef<Record<string, number>>({}).current;
-export const beat = (b: Record<string, number>, k: string) => { b[k] = performance.now() / 1000; };
+export const beat = (b: Record<string, number>, k: string) => { b[k] = engine.now; };
 
 /** What the project is made of and its real results, behind "How it works". */
 const Account = ({ c }: { c: RoomContent }) => (
