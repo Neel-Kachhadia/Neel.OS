@@ -42,7 +42,8 @@ export function drawPress(x: CanvasRenderingContext2D, G: PressGeo, P: (p: numbe
   if (W) s.rank.map((id, r) => ({ id, r })).sort((a, b) => Number(CAME[a.id] === 'chat') - Number(CAME[b.id] === 'chat') || b.r - a.r).forEach(({ id, r }) => {
     const chat = CAME[id] === 'chat', sp = s.pos[id], v = s.vel[id], gone = s.ran && r >= n - s.out && leave > 0, back = gone || v > 0.15, mv = Math.abs(v) > 0.15 || (gone && leave < 1), off = gone ? ease(leave) * 0.34 : 0, X = p(qx - (sp + off) * gap, 0)[0] + (r === 0 && s.ran ? ease(come) * gap * 0.2 * k : 0), hh = H * (0.95 + hash(id, 5) * 0.09), pass = chat && Math.abs(sp - r) > 0.35 ? H * 0.07 : 0;
     const q = mv ? step8(((sp + off) * gap * k) / hh * (back ? 1 : -1)) : gone ? 'w0' : s.ran && r === 0 && come > 0.3 ? 'offer' : passing && !chat ? 'turn' : 'hold';
-    stand(x, W[`q${id}`], q, X, FY + pass, hh, { face: back ? -1 : 1, hold: ({ near: [a0, b] }) => { const a = a0 + (back ? -1 : 1) * 10 * z * k, w = (chat ? 84 : 74) * z * k, h = (chat ? 44 : 38) * z * k;
+    const lifted = chat && !back && q !== 'offer';
+    stand(x, W[`q${id}`], q, X, FY + pass, hh, { face: back ? -1 : 1, by: lifted ? 'far' : 'near', hold: (at) => { const w = (lifted ? 78 : chat ? 84 : 74) * z * k, h = (lifted ? 36 : chat ? 44 : 38) * z * k, [a0, b0] = lifted ? at.far : at.near, a = a0 + (lifted ? 0 : (back ? -1 : 1) * w * 0.34), b = b0 - (lifted ? h * 0.12 : h * 0.16); // (held by its lower corner, the fingers over its edge)
     cut(x, [[a - w * 0.5, b - h * 0.8], [a + w * 0.5, b - h * 0.86], [a + w * 0.5, b + h * 0.22], [a - w * 0.5, b + h * 0.26]], gone ? '#8B2329' : chat ? GREEN : '#D9C48F');
     if (gone) { letter(x, 'TURNED', a, b - h * 0.5, h * 0.4, PAPER, w * 0.86); letter(x, 'AWAY', a, b - h * 0.08, h * 0.4, PAPER, w * 0.86); } else letter(x, chat ? 'CHAT' : 'LONG', a, b - h * 0.28, h * 0.6, chat ? PAPER : INK, w * 0.88); } });
   });

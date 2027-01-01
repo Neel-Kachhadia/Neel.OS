@@ -48,10 +48,12 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content & { nam
       const H = G.h * k, FY = P([0, G.y])[1], hands: XY[] = [];
       const ask: Fate[] = F ?? [{ amount: 600, ok: false }, { amount: 600, ok: false }];
       // (first both look up at the limit's dial, then they push; the refused one draws back and reads his slip; the paid one stands easy)
-      const man = (i: number) => { const f = i ? -1 : 1, X = P([G.x[i], 0])[0], no = !!F && !F[i].ok, back = F ? (no ? ph(i && won ? 1000 : 700, i && won ? 1400 : 1100) : ph(2000, 2400)) : 0, u = ph(0, 520), q = !F ? 'wait' : back > 0 ? (no ? ['push', 'b1', 'b2', 'back'] : ['push', 'p3', 'p1', 'wait'])[Math.min(3, Math.floor(back * 4))] : ['look', 'look', 'p1', 'p2', 'p3', 'p4', 'push'][Math.min(6, Math.floor(u * 7))];
+      const drawn = (i: number) => F ? (!F[i].ok ? ph(i && won ? 1000 : 700, i && won ? 1400 : 1100) : ph(2000, 2400)) : 0;
+      const man = (i: number) => { const f = i ? -1 : 1, X = P([G.x[i], 0])[0], no = !!F && !F[i].ok, back = drawn(i), u = ph(0, 520), q = !F ? 'wait' : back > 0 ? (no ? ['push', 'b1', 'b2', 'back'] : ['push', 'p3', 'p1', 'wait'])[Math.min(3, Math.floor(back * 4))] : ['look', 'look', 'p1', 'p2', 'p3', 'p4', 'push'][Math.min(6, Math.floor(u * 7))];
         const inPress = !i && won && ph(520, 530) >= 1 && back < 0.5, shown = F && back > 0.5;
-        hands[i] = stand(x, i ? who.runb : who.runa, q, X, FY, H, { face: f, hold: ({ near }) => { if (!inPress) paper(ask[i], [near[0] + f * 37 * s, near[1] - 5 * s], f * -0.06 + (back && no ? f * 0.14 : 0), shown ? (no ? (F![i].why === 'revoked' ? 'NO MANDATE' : 'REFUSED') : 'PAID') : undefined, F ? land(Math.max(0, back * 2 - 1)) : 0); } }).near; };
-      x.save(); x.beginPath(); x.rect(-50, -50, map.w + 100, P([0, A.near as number])[1] + 50); x.clip(); man(0); man(1); x.restore();
+        hands[i] = stand(x, i ? who.runb : who.runa, q, X, FY, H, { face: f, hold: ({ near }) => { if (!inPress) paper(ask[i], [near[0] + f * (shown ? 50 : 37) * s, near[1] - 5 * s], f * -0.06 + (back && no ? f * 0.14 : 0), shown ? (no ? (F![i].why === 'revoked' ? 'NO MANDATE' : 'REFUSED') : 'PAID') : undefined, F ? land(Math.max(0, back * 2 - 1)) : 0); } }).near; };
+      const men = (out: boolean) => { x.save(); x.beginPath(); x.rect(-50, -50, map.w + 100, P([0, A.near as number])[1] + 50); x.clip(); for (const i of [0, 1]) if (drawn(i) > 0.5 === out) man(i); x.restore(); };
+      men(false);
       if (won && ph(520, 660) > 0 && ph(1950, 2000) < 1) paper(ask[0], [cx - 8 * s, cy - 37 * s], 0);
       { const y = cy - 133 * s + slam * 73 * s * (1 - ease(ph(1950, 2200))); cut(x, [[cx - 7 * s, cy - 136 * s], [cx + 7 * s, cy - 136 * s], [cx + 7 * s, y], [cx - 7 * s, y]], BRASS2); cut(x, [[cx - 50 * s, y], [cx + 50 * s, y - 1 * s], [cx + 46 * s, y + 24 * s], [cx - 46 * s, y + 25 * s]], BRASS); cut(x, [[cx - 46 * s, y + 18 * s], [cx + 46 * s, y + 17 * s], [cx + 46 * s, y + 24 * s], [cx - 46 * s, y + 25 * s]], BRASS2); }
       for (const [d, u] of [[-1, flap0], [1, flap]] as const) if (u > 0.01) { const X0 = cx + d * 50 * s, X1 = cx + d * 68 * s, y0 = cy - 134 * s, y1 = y0 + 118 * s * u; cut(x, [[X0, y0], [X1, y0], [X1, y1], [X0, y1]], OX); for (let i = 1; i < 4; i++) { const y = y0 + (y1 - y0) * i / 4; cut(x, [[X0, y], [X1, y], [X1, y + 1.6 * s], [X0, y + 1.6 * s]], '#D5DFCE', false); } }
@@ -62,6 +64,7 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content & { nam
         const [sx, sy, sr] = A.seal as number[], [SX, SY] = P([sx, sy]), r = sr * k; aim('mandate', [SX, SY + r * 0.9]);
         if (shut < 1) { cut(x, Array.from({ length: 16 }, (_, i): XY => [SX + Math.cos(i / 16 * 6.283) * r * (i % 2 ? 1 : 0.94), SY + Math.sin(i / 16 * 6.283) * r * (i % 2 ? 0.96 : 1)]), OX); cut(x, Array.from({ length: 12 }, (_, i): XY => [SX + Math.cos(i / 12 * 6.283) * r * 0.66, SY + Math.sin(i / 12 * 6.283) * r * 0.66]), '#8F2B30'); letter(x, 'K', SX, SY, r * 0.9, PAPER); }
         if (shut > 0.01) { const w = r * 2.9, h = r * 1.02, z = 1.5 - 0.5 * shut; x.save(); x.globalAlpha *= Math.min(1, shut * 1.6); x.translate(SX, SY); x.rotate(-0.09); x.scale(z, z); cut(x, [[-w, -h], [w, -h * 1.04], [w * 0.99, h], [-w * 0.99, h * 1.03]], OX); cut(x, [[-w * 0.93, -h * 0.8], [w * 0.93, -h * 0.83], [w * 0.92, h * 0.8], [-w * 0.92, h * 0.82]], PAPER); letter(x, 'REVOKED', 0, h * 0.06, h * 1.16, OX, w * 1.72); x.restore(); } }
+      men(true); // (a slip that is out of the press again is in front of its flaps and of the shutter)
     });
     engine.poke('kavachpay'); /* (its still picture, where nothing moves) */ }, () => engine.setPainter('kavachpay', null));
   }, [at]);

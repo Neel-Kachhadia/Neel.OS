@@ -20,7 +20,7 @@ add('kavachpay','peon',who('dhoti',0,{'age':.7,'weight':.35,'height':.45},hat='t
 BL=dict(lean=18,hip=[-.03,-.02],footr=[-.12,0],footl=[.05,0],handr=[.195,.62,.1],handl=[.16,.62,.08],gripr=.4,gripl=.7,nod=6)
 HD=dict(handr=[.13,.58,.09],handl=[.12,.56,.09],gripr=.7,gripl=.7)
 boy=who('shorts',1,{'age':.17,'weight':.38,'height':.5,'muscle':.35},hat='side',sole=1,bag=[-.115,.03,.5],hair='short04',col=dict(coat='#D8CBA0',legs='#5A4A2A',hat='#7B1F24',bag='#8A5A2C',strap='#5A3A22'))
-UP=dict(handr=[.16,1.0,.1],handl=[.06,.5,.13],gripr=.8,lean=-2,nod=-6,look=-20)
+UP=dict(handl=[.15,1.06,.08],handr=[.05,.5,.13],gripl=.8,gripr=.3,lean=-2,nod=-6,look=-20)
 add('artc','boy',boy,[F('lean',**BL),F('spot',**{**BL,'lean':8,'nod':-14,'look':-20}),F('tear',lean=5,handr=[.2,.64,.08],handl=[.15,.6,.08],gripr=.8,gripl=.8,nod=18,look=-10),F('idle',**HD),F('tap',**{**HD,'footl':[.09,.03],'heell':-16,'nod':-12,'look':-24}),F('give',hip=[.03,-.02],lean=12,footl=[.12,0],footr=[-.1,.015],heelr=18,handr=[.24,.8,.08],gripr=.7,nod=-8),F('up',**UP),F('up~',**UP,flip=1)]+gait('run',8,handr=[.24,.68,.08],gripr=.8,look=-12),2.4)
 fa=dict(handr=[.1,.62,.05],handl=[.11,.6,.05],gripr=.6,gripl=.6)
 add('artc','lady',who('sari',3,{'gender':0,'age':.6,'weight':.62,'height':.4},hair='bob01',col=dict(skirt='#8C6A2E',pallu='#D9C48F',blouse='#7B1F24')),[F('w~',**fa,flip=1),F('s~',**{**fa,'nod':-16,'look':-26},flip=1),F('t',**{**fa,'look':-8})],1.8)
@@ -31,7 +31,7 @@ add('artc','clerk2',who('suit',1,{'age':.66,'weight':.8},hair='short04',tash=1.2
 add('artc','clerk3',who('shirt',2,{'gender':1,'age':.5,'weight':.35},specs=1,col=dict(coat='#8FA9A6',legs='#24352D')),desk(wr),1.7)
 # --- InferScale: six in the queue, each his own man or woman; the pressman
 H1=dict(handr=[.15,.62,.06],handl=[.17,.58,.06],gripr=.8,gripl=.8)
-def qman(show): h={**H1,**(dict(handr=[.1,.97,.06],handl=[.06,.5,.12]) if show else {})}; g=dict(handr=h['handr'],handl=h['handl'],gripr=.8,gripl=.8); return [F('hold',**{**h,'look':-10}),F('turn',**{**h,'look':-44,'nod':2}),F('offer',lean=7,handr=[.26,.68,.06],handl=[.2,.6,.06],gripr=.7,look=-8)]+gait('walk',8,**g)+[{**f,"name":f["name"]+"~","flip":1} for f in gait('walk',8,handr=[.15,.62,.06],handl=[.17,.58,.06],gripr=.8,nod=12)]
+def qman(show): h={**H1,**(dict(handl=[.12,1.0,.07],handr=[.05,.5,.13],gripr=.3) if show else {})}; g=dict(handr=h['handr'],handl=h['handl'],gripr=.8,gripl=.8); return [F('hold',**{**h,'look':-10}),F('turn',**{**h,'look':-44,'nod':2}),F('offer',lean=7,handr=[.26,.68,.06],handl=[.2,.6,.06],gripr=.7,look=-8)]+gait('walk',8,**g)+[{**f,"name":f["name"]+"~","flip":1} for f in gait('walk',8,handr=[.15,.62,.06],handl=[.17,.58,.06],gripr=.8,nod=12)]
 Q=[who('suit',0,{'age':.6,'weight':.55},tash=1,col=dict(coat='#5E4B2A',legs='#2A3B33',shirt='#E9ECE0',tie='#7B1F24')),who('kurta',2,{'age':.4,'weight':.4,'height':.55},hat='topi',col=dict(coat='#2C6470',legs='#D5DFCE',hat='#F2F4EA')),who('dhoti',1,{'age':.8,'weight':.4,'height':.42},hat='turban',tash=1.3,col=dict(coat='#D5DFCE',legs='#E9ECE0',hat='#A9853F',hair='#8C8C84',tash='#8C8C84')),who('sari',3,{'gender':0,'age':.4,'height':.4},hair='braid01',col=dict(skirt='#8A5A2C',pallu='#CDAE62',blouse='#1F4B55')),who('shirt',0,{'age':.25,'height':.58,'weight':.35},col=dict(coat='#B8C9B0',legs='#2C6470')),who('suit',2,{'age':.7,'weight':.85,'height':.45},hair='short04',hat='round',tash=.9,specs=1,col=dict(coat='#7B1F24',legs='#3E4F49',shirt='#E9ECE0',tie='#CDAE62',hat='#13231C'))]
 import math
 CAME=[c=='chat' for c in json.loads(open(S+'/people/came.json').read())]
@@ -57,7 +57,7 @@ for i,c in enumerate(BR): add('bharatterminal',f'b{i}',c,[F('c',**{**BB,'look':0
 # --- the street (small): walkers, people in the rain, the errand boy on his bicycle, the Investigator
 UM=dict(handr=[.12,.66,.05],gripr=.95); SM=6.5
 def small(n,c,kind='walk',rain=1,extra=()): add('street',n,c,both(gait(kind,8)+[F('s'),F('h',**HD)]+([{**f,"name":"u"+f["name"][1:]} for f in gait(kind,8,**UM,look=-6)]+[F('us',**UM)] if rain else [])+list(extra)),SM)
-small('kurta',who('kurta',0,{'age':.7,'weight':.55},hat='topi',col=dict(coat='#E2E8DA',legs='#D5DFCE',hat='#F2F4EA')))
+small('kurta',who('kurta',0,{'age':.7,'weight':.55},hat='topi',col=dict(coat='#E2E8DA',legs='#A9B7A4',hat='#F2F4EA')))
 small('jacket',who('suit',1,{'age':.6,'weight':.65},hat='round',hair='short04',tash=1,col=dict(coat='#3E4F49',legs='#3E4F49',shirt='#E9ECE0',tie='#7B1F24',hat='#16231E')))
 small('shirt',who('shirt',2,{'age':.3,'height':.56},col=dict(coat='#8FA9A6',legs='#D5DFCE')))
 small('sari',who('sari',3,{'gender':0,'age':.45,'height':.4},hair='braid01',col=dict(skirt='#7B1F24',pallu='#175C39',blouse='#CDAE62')),extra=[{**f,'name':'b'+f['name'][1:]} for f in gait('walk',8,handr=[.02,1.0,.09],gripr=.2)])

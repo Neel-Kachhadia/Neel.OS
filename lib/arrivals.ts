@@ -29,8 +29,8 @@ export type Stop = { kind: Kind; l: number; r: number; g: number; U: number; W: 
 export function stopOf(kind: Kind, l: number, r: number, g: number, U: number, W: number, dx: number, B: Box, tramT: number): Stop {
   const phone = W < 700, dw = Math.max(U * 0.1, 34), gap = tramT - B.b;
   // phones: between the signboard and the tram's roof. Wide screens: right of the door, clear of the board and the tram
-  const zr = phone ? Math.min(W * 0.27, gap * 0.36) : Math.min((r - Math.max(B.r, dx + dw)) * 0.44, U * 0.15), zx = phone ? W * 0.5 : (Math.max(B.r, dx + dw * 0.8) + r) / 2;
-  return { kind, l, r, g, U, W, dx, B, q: phone ? U * 0.17 : U * 0.1, Z: [zx, phone ? B.b + gap * 0.52 : B.b + U * 0.02, zr], tramT, phone };
+  const press = phone && kind === 'newspaper' /* (a smaller roll: the people under the awning are the event) */, zr = phone ? Math.min(W * 0.27, gap * 0.36) * (press ? 0.76 : 1) : Math.min((r - Math.max(B.r, dx + dw)) * 0.44, U * 0.15), zx = phone ? W * 0.5 : (Math.max(B.r, dx + dw * 0.8) + r) / 2;
+  return { kind, l, r, g, U, W, dx, B, q: phone ? U * 0.17 : U * 0.1, Z: [zx, phone ? B.b + gap * (press ? 0.45 : 0.52) : B.b + U * 0.02, zr], tramT, phone };
 }
 
 const flat = (x: CanvasRenderingContext2D, pts: Poly, c: RGB) => { x.fillStyle = css(c); x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.fill(); };

@@ -11,7 +11,7 @@ export const gust = (t: number) => { if (!t) return 0.25; const q = (t % 7.3) / 
 /** How far the rain goes to the left for each px it falls. */
 const slant = (t: number) => 0.12 + 0.2 * gust(t);
 /** The awning over the pavement: its ends, its front edge. Everybody waiting stands under it. */
-export const awning = (S: Stop) => { const dw = Math.max(S.U * 0.1, 34), l = S.phone ? Math.max(S.l + 6, S.dx - S.W * 0.46) : Math.max(S.l + S.U * 0.02, S.dx - S.U * 0.56), r = S.dx + dw * (S.phone ? 1.25 : 1.5); return { l, r, y: S.g - S.U * 0.2, h: S.U * 0.046 }; };
+export const awning = (S: Stop) => { const dw = Math.max(S.U * 0.1, 34), l = S.phone ? Math.max(S.l + 6, S.dx - S.W * 0.86) : Math.max(S.l + S.U * 0.02, S.dx - S.U * 0.56), r = S.dx + dw * (S.phone ? 1.25 : 1.5); return { l, r, y: S.g - S.U * 0.2, h: S.U * 0.046 }; };
 
 // ---- falling rain: two seamless sheets of fine broken streaks, drawn once, and a few long drops close to us
 const sheets: Record<string, HTMLCanvasElement> = {};
@@ -33,8 +33,8 @@ const POOLS = [[-0.62, 0.55, 0.2], [-0.3, 0.32, 0.13], [0.16, 0.66, 0.27], [0.55
 const pool = (x: CanvasRenderingContext2D, cx: number, cy: number, rx: number, i: number) => { const ry = rx * 0.14; x.beginPath(); for (let k = 0; k <= 22; k++) { const a = (k / 22) * TAU, q = 1 + 0.13 * Math.sin(a * 3 + i * 2) + 0.08 * Math.sin(a * 5 + i); x[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rx * q, cy + Math.sin(a) * ry * q); } x.closePath(); };
 /** A light given back by the wet ground: broken level strokes under it, wider and fainter as they come toward us, trembling. */
 function mirror(x: CanvasRenderingContext2D, cx: number, w: number, y0: number, y1: number, c: RGB, a: number, t: number, s: number) {
-  const r = rnd(s), n = Math.max(4, Math.round((y1 - y0) / 7)); x.fillStyle = css(c);
-  for (let i = 0; i < n; i++) { const u = (i + 0.3 + r() * 0.4) / n, q = w * (0.55 + r() * 0.5), o = (r() - 0.5) * w * 0.3 + (t ? Math.sin(t * (1.6 + r()) + i * 1.3) * w * 0.05 : 0), gap = r(); if (gap < 0.16) continue; x.globalAlpha = a * (1 - u * 0.75) * (0.6 + r() * 0.4); x.fillRect(cx - q / 2 + o, y0 + (y1 - y0) * u, q, 1.6 + 2.2 * u); }
+  const r = rnd(s), n = Math.max(4, Math.round((y1 - y0) / 6)); x.fillStyle = css(c);
+  for (let i = 0; i < n; i++) { const u = (i + 0.3 + r() * 0.4) / n, q = w * (0.55 + r() * 0.5), o = (r() - 0.5) * w * 0.3 + (t ? Math.sin(t * (1.6 + r()) + i * 1.3) * w * 0.05 : 0), gap = r(); if (gap < 0.16) continue; x.globalAlpha = a * (1 - u * 0.75) * (0.6 + r() * 0.4); x.fillRect(cx - q / 2 + o, y0 + (y1 - y0) * u, q, 2.2 + 2.4 * u); }
   x.globalAlpha = 1;
 }
 /** Behind everybody: the grey rain far off, the wet pavement and road with what they give back, the dry patch under the awning. */
@@ -47,9 +47,9 @@ export function wet(x: CanvasRenderingContext2D, S: Stop, W: number, H: number, 
   { const r = rnd(8), y1 = g + U * 0.036, L = A.l + slide, R = A.r + slide; x.fillStyle = css(mix(K.brass, P, 0.5)); x.beginPath(); x.moveTo(L, g); x.lineTo(R, g); for (let i = 26; i >= 0; i--) x.lineTo(L + ((R - L) * i) / 26 + (r() - 0.5) * 6, y1 - r() * U * 0.011); x.closePath(); x.fill(); }
   x.restore(); bundle(x, S.dx + slide - Math.max(U * 0.1, 34) * 0.9, g + U * 0.012, U); x.save(); x.beginPath(); x.rect(0, g, W, H - g); x.clip();
   // the doors' light and the press hall's opening, then the red tram and its cream band
-  mirror(x, S.dx + slide, Math.max(U * 0.1, 34), g + U * 0.04, H, LIT, 0.62, t, 3); if (!S.phone) mirror(x, S.Z[0] + slide, S.Z[2] * 1.5, kerb, H, mix(LIT, K.brass, 0.25), 0.42, t, 5);
-  for (let i = 0; i < 5; i++) mirror(x, slide + S.dx + (i - 2.3) * U * 0.37 + (i > 2 ? U * 0.3 : 0), U * 0.035, kerb, H, mix(LIT, P, 0.3), 0.4, t, 20 + i);
-  const tw = tram.r - tram.l; mirror(x, tram.l + tw * 0.48, tw * 0.98, tram.y, H, K.ox, 0.9, t, 9); mirror(x, tram.l + tw * 0.48, tw * 0.9, tram.y + (H - tram.y) * 0.5, H, mix(P, K.ox, 0.25), 0.45, t, 12);
+  mirror(x, S.dx + slide, Math.max(U * 0.1, 34), g + U * 0.04, H, LIT, 0.9, t, 3); if (!S.phone) mirror(x, S.Z[0] + slide, S.Z[2] * 1.5, kerb, H, mix(LIT, K.brass, 0.25), 0.62, t, 5);
+  for (let i = 0; i < 5; i++) mirror(x, slide + S.dx + (i - 2.3) * U * 0.37 + (i > 2 ? U * 0.3 : 0), U * 0.035, kerb, H, mix(LIT, P, 0.3), 0.6, t, 20 + i);
+  const tw = tram.r - tram.l; mirror(x, tram.l + tw * 0.48, tw * 0.98, tram.y, H, mix(K.ox, P, 0.1), 1, t, 9); mirror(x, tram.l + tw * 0.48, tw * 0.9, tram.y + (H - tram.y) * 0.5, H, mix(P, K.ox, 0.25), 0.45, t, 12);
   // the kerb's wet edge, the gutter running under it
   edge(x, [0, kerb], [W, kerb], mix(P, K.sky, 0.25), 2.2); edge(x, [0, kerb + U * 0.01], [W, kerb + U * 0.01], mix(K.sky, P, 0.15), Math.max(3, U * 0.009)); if (t) { x.strokeStyle = css(mix(P, K.sky, 0.15)); x.lineWidth = 1.3; x.beginPath(); for (let i = 0; i < 16; i++) { const px = (((i * 0.137 * W - t * U * 0.22 + slide) % W) + W) % W; x.moveTo(px, kerb + U * 0.009); x.lineTo(px + U * 0.025, kerb + U * 0.009); } x.stroke(); }
   // puddles: the sky in them, a dark near lip, the tram's red where it stands over one, rings spreading
