@@ -73,15 +73,21 @@ export function start() {
     const b = board(e); if (b) { if (on !== b) { show(b); if (!b.matches(':hover, :focus-visible')) off = window.setTimeout(hide, 2600); } run(b); words?.disconnect(); say(b, null); } // (pressed: the result's own sentence stands from now on)
     // to the ledger: one glide down from the street to the desk (650 ms, stopped by the reader's own wheel, touch or key)
     if (b?.matches('a[href="/#open-ledger"]') && !e.metaKey && !e.ctrlKey && !e.shiftKey) { const d = document.getElementById('open-ledger'); if (d) { e.preventDefault(); glide(d); } }
-    const t = e.target as Element, how = t.closest<HTMLAnchorElement>('a[data-how]'); if (how) document.querySelector<HTMLDetailsElement>(how.hash)!.open = true; // (the browser then goes there)
+    const t = e.target as Element, how = t.closest<HTMLAnchorElement>('a[data-how]'); if (how) open(how.hash); // (the browser then goes there)
+    if (t.closest('.how-back a')) t.closest('.after')!.removeAttribute('data-open'); // (and back: the account is put away, the room is there again)
+    const cases = document.querySelector<HTMLDetailsElement>('.nav-cases'); if (cases?.open && (t.closest('.route a') || !t.closest('.nav-cases'))) cases.open = false;
     if (t.closest('[data-copy]')) copy(t.closest<HTMLElement>('[data-copy]')!);
   }, { signal: ac.signal });
+  // the route board goes back behind the sill: Escape, a stop chosen, a click or the keyboard going elsewhere
+  addEventListener('keydown', (e) => { const d = document.querySelector<HTMLDetailsElement>('.nav-cases'); if (e.key === 'Escape' && d?.open) { d.open = false; d.querySelector('summary')!.focus(); } }, o);
+  addEventListener('focusin', (e) => { const d = document.querySelector<HTMLDetailsElement>('.nav-cases'); if (d?.open && !d.contains(e.target as Node)) d.open = false; }, o);
+  const open = (hash: string) => { const a = document.querySelector<HTMLElement>(hash); if (a?.matches('.after')) { a.dataset.open = ''; a.tabIndex = -1; a.focus({ preventScroll: true }); } }; if (/-how$/.test(location.hash)) { open(location.hash); document.querySelector(location.hash)?.scrollIntoView(); }
   document.querySelectorAll<HTMLElement>('[data-copy-row]').forEach((r) => { r.hidden = !navigator.clipboard; });
-  // the menu's blind: the stop on screen, and the next one
-  const here = document.querySelector('[data-here]'), next = document.querySelector<HTMLAnchorElement>('[data-next]'), list = [...document.querySelectorAll<HTMLAnchorElement>('#cases a')].map((a) => [a.hash.slice(1), a.textContent!]);
+  // the menu's strip: the stop on screen, and the next one
+  const here = document.querySelector('[data-here]'), next = document.querySelector<HTMLAnchorElement>('[data-next]'), list = [...document.querySelectorAll<HTMLAnchorElement>('.route a')].map((a) => [a.hash.slice(1), a.querySelector('b')!.textContent!]), lines = [...document.querySelectorAll('.route a')];
   const stops = [['intro', 'Dalal Street'], ['open-ledger', 'Ledger'], ...list, ['contact', 'Contact']], secs = stops.map(([id]) => document.getElementById(id)); let q = 0, was = -2;
   const place = () => { q = 0; if (!here || !next || !list.length) return; const m = innerHeight / 2, i = Math.max(0, secs.findLastIndex((s) => { const r = s?.getBoundingClientRect(); return !!r && r.top <= m; })); if (i === was) return; was = i;
-    const to = stops[i < 2 ? 2 : i + 1] ?? stops[0]; here.textContent = stops[i][1]; next.textContent = to[1]; next.href = `/#${to[0]}`; };
+    const to = stops[i < 2 ? 2 : i + 1] ?? stops[0]; here.textContent = stops[i][1]; next.textContent = to[1]; next.href = `/#${to[0]}`; lines.forEach((a, n) => (n === i - 2 ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))); };
   addEventListener('scroll', () => { q ||= requestAnimationFrame(place); }, o); place();
   return () => { hide(); ac.abort(); };
 }

@@ -30,11 +30,11 @@ test('first click: Open the ledger scrolls to the ledger lying open', async ({ p
   await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('open-ledger')!.getBoundingClientRect().top - parseFloat(getComputedStyle(document.getElementById('open-ledger')!).scrollMarginTop))), { timeout: 40000 }).toBeLessThan(3);
 });
 
-test('first click: Cases goes to the six projects, the name of a project opens its case', async ({ page }) => {
+test('first click: Cases lifts the route out of the sill, a stop on it opens its case', async ({ page }) => {
   test.setTimeout(90000);
-  await cold(page); await press(page, '.topnav a[href="/#cases"]');
-  await expect.poll(() => page.evaluate(() => { const b = document.querySelector('#cases a[href="/#fleetright"]')!.getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight; }), { timeout: 40000 }).toBe(true); await page.waitForTimeout(500);
-  await press(page, '#cases a[href="/#fleetright"]');
+  await cold(page); await press(page, '.nav-cases summary');
+  await expect.poll(() => page.evaluate(() => { const b = document.querySelector('.route a[href="/#fleetright"]')!.getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight; }), { timeout: 40000 }).toBe(true); await page.waitForTimeout(500);
+  await press(page, '.route a[href="/#fleetright"]');
   await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('fleetright')!).getPropertyValue('--iris'))).catch(() => 0), { timeout: 40000 }).toBe(1);
 });
 

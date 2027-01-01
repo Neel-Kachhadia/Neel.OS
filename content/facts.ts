@@ -32,7 +32,7 @@ const DOES: Record<string, string> = {
 /** The same in a few words, for the menu's narrow boards. */
 const SHORT: Record<string, string> = {
   artc: 'routes around a slow server', inferscale: 'picks the next AI request', fleetright: 'plans just enough servers',
-  kavachpay: 'keeps AI payments inside a limit', bharatterminal: 'shows missing data as missing', neurofin: 'sorts money and plans ahead',
+  kavachpay: 'keeps AI payments inside a limit', bharatterminal: 'leaves missing data blank', neurofin: 'sorts money and plans ahead',
 };
 /** Solo, or whose work it is: said the same way everywhere. */
 export const WHO: Record<string, string> = {
@@ -54,8 +54,6 @@ export const DETAIL: Record<string, ReturnType<typeof H>> = {
   bharatterminal: H('Never letting a missing price turn into one that looks real.', 'bt.failclosed', 'Rust, Tauri v2, React 18, TypeScript, Python, FastAPI, Redis, DuckDB', ['st.rust.bt', 'bt.shell', 'st.react.bt', 'st.fastapi.bt', 'st.redis.bt', 'st.duckdb.bt']),
   neurofin: H('Bringing several AI agents, each with its own role, together in one plan for budget, savings and goals.', 'nf.agents', 'React, Express, Python, LangGraph, Redis', ['st.react.nf', 'st.express.nf', 'st.py.nf', 'st.langgraph.nf', 'st.redis.nf']),
 };
-/** Neel's own part of a team project, where the README or git history says it. */
-export const MINE: Record<string, string> = { kavachpay: 'interface and experience layer, voice-to-mandate extraction service' };
 
 export const LANGUAGES = ['Python', 'C++', 'C', 'TypeScript', 'JavaScript', 'Java', 'Rust', 'SQL'];
 export const SKILLS = ['FastAPI', 'Node.js', 'gRPC', 'React', 'CUDA', 'PostgreSQL', 'DynamoDB', 'ClickHouse', 'DuckDB', 'Redis', 'AWS', 'Docker', 'Kubernetes', 'CI/CD', 'LangGraph', 'Amazon Bedrock', 'fuzzing', 'mutation testing', 'sanitizers', 'soak and fault-injection tests'];

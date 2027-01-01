@@ -7,7 +7,7 @@ import { PROMISE, ROLE, NAME } from '@/content/facts';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://neelkachhadia.vercel.app';
 const css = () => readFileSync(`${process.cwd()}/app/ui.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '');
-const JS = `(()=>{const D=document;const p=D.querySelector('[data-save-row]');if(p&&window.print){p.hidden=false;p.querySelector('[data-save]').onclick=()=>window.print()}const r=D.querySelector('[data-copy-row]');if(r&&navigator.clipboard){r.hidden=false;const s=r.querySelector('.says');r.querySelector('[data-copy]').onclick=()=>navigator.clipboard.writeText(D.getElementById('page-text').textContent).then(()=>{s.textContent='Copied.'},()=>{s.textContent='Your browser did not allow copying.'})}})()`;
+const JS = `(()=>{const D=document;const m=D.querySelector('.nav-cases');D.addEventListener('keydown',e=>{if(e.key=='Escape'&&m.open){m.open=false;m.firstElementChild.focus()}});D.addEventListener('click',e=>{if(!m.contains(e.target))m.open=false});const p=D.querySelector('[data-save-row]');if(p&&window.print){p.hidden=false;p.querySelector('[data-save]').onclick=()=>window.print()}const r=D.querySelector('[data-copy-row]');if(r&&navigator.clipboard){r.hidden=false;const s=r.querySelector('.says');r.querySelector('[data-copy]').onclick=()=>navigator.clipboard.writeText(D.getElementById('page-text').textContent).then(()=>{s.textContent='Copied.'},()=>{s.textContent='Your browser did not allow copying.'})}})()`;
 
 export async function plainPage({ at, title, desc, body }: { at: NavAt; title: string; desc?: string; body: ReactElement }) {
   const { renderToStaticMarkup } = await import('react-dom/server');

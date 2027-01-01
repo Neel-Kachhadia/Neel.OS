@@ -42,7 +42,7 @@ export function OpenLedger({ page = false }: { page?: boolean }) {
         <div className="leaf">
           <section aria-labelledby="l-ach"><h2 id="l-ach">Achievements</h2>{ACHIEVEMENTS.map((a) => <Entry key={a.what} {...a} />)}</section>
           <section aria-labelledby="l-proj"><h2 id="l-proj">Six projects</h2>
-            <ul className="lines-list" id="cases">{PROJECT_LINES.map((p) => <li key={p.slug}><a href={p.href}>{p.name}</a>{p.does}<small>{p.who}</small></li>)}</ul>
+            <ul className="lines-list">{PROJECT_LINES.map((p) => <li key={p.slug}><a href={p.href}>{p.name}</a>{p.does}<small>{p.who}</small></li>)}</ul>
           </section>
           <section aria-labelledby="l-contact"><h2 id="l-contact">Résumé and contact</h2>
             <ul className="contact-row"><li><a href={page ? '/resume' : links.resume}>Résumé</a></li></ul><Contact /><Copy />

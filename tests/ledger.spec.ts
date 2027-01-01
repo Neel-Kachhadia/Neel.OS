@@ -45,11 +45,11 @@ test('Copy this page as text copies every fact; hidden without JS', async ({ pag
   }
 });
 
-test('the menu: the same sign on every page, four words and the next stop, 44 px targets, nothing that opens over the page', async ({ page }) => {
+test('the menu: the same sill on every page, four words left, where you are and the next stop right, 44 px targets', async ({ page }) => {
   for (const [url, here] of [['/', 'Dalal Street'], ['/ledger', 'Ledger'], ['/resume', 'Résumé']] as const) {
-    await page.goto(url); await expect(page.locator('.topnav > a')).toHaveText(['Cases', 'Ledger', 'Résumé', 'Contact']); await expect(page.locator('.topnav [data-here]')).toHaveText(here); await expect(page.locator('.topnav [data-next]')).toHaveText(PROJECT_LINES[0].name);
-    for (const t of await page.locator('.topnav a:visible').all()) { const b = (await t.boundingBox())!; expect(b.height).toBeGreaterThanOrEqual(43.5); expect(b.width).toBeGreaterThanOrEqual(44); }
-    await expect(page.locator('.topnav details')).toHaveCount(0);
+    await page.goto(url); await expect(page.locator('.topnav > a, .nav-cases > summary')).toHaveText(['Cases', 'Ledger', 'Résumé', 'Contact']); await expect(page.locator('.topnav [data-here]')).toHaveText(here); await expect(page.locator('.topnav [data-next]')).toHaveText(PROJECT_LINES[0].name);
+    for (const t of await page.locator('.topnav :is(a, summary):visible').all()) { const b = (await t.boundingBox())!; expect(b.height).toBeGreaterThanOrEqual(43.5); expect(b.width).toBeGreaterThanOrEqual(44); }
+    await expect(page.locator('.nav-cases')).not.toHaveAttribute('open', '');
   }
 });
 
@@ -62,5 +62,18 @@ test('the menu says where you are and what comes next, all along the street; two
 
 test('the menu works without JS', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } }); await page.goto('/ledger');
-  for (const name of ['Cases', 'Ledger', 'Résumé', 'Contact']) await expect(page.locator('.topnav').getByRole('link', { name })).toBeVisible(); await page.close();
+  for (const name of ['Ledger', 'Résumé', 'Contact']) await expect(page.locator('.topnav').getByRole('link', { name })).toBeVisible();
+  await page.locator('.nav-cases summary').click(); await expect(page.locator('.route a')).toHaveCount(6); await expect(page.locator('.route a').last()).toBeVisible(); await page.close();
+});
+
+test('Cases opens the tram\'s route, one line a stop, above the sill; Ledger goes to the ledger: never the same place', async ({ page }) => {
+  for (const url of ['/', '/ledger']) {
+    await page.goto(url); const d = page.locator('.nav-cases'), sum = d.locator('summary'), stops = page.locator('.route a');
+    await sum.click(); await expect(stops).toHaveCount(6); await expect(stops.locator('b')).toHaveText(PROJECT_LINES.map((p) => p.name)); await page.waitForTimeout(350);
+    const r = await page.evaluate(() => { const nav = document.querySelector('.topnav')!.getBoundingClientRect(); return { top: nav.top, w: innerWidth, rows: [...document.querySelectorAll('.route a')].map((a) => { const b = a.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(a); const q = t.getBoundingClientRect(); return { y: b.top, b: b.bottom, h: b.height, r: q.right, lines: [...a.children].map((c) => c.getClientRects().length) }; }) }; });
+    r.rows.forEach((q, i) => { expect.soft(q.h).toBeGreaterThanOrEqual(44); expect.soft(q.y).toBeGreaterThanOrEqual(0); expect.soft(q.b).toBeLessThanOrEqual(r.top + 1); expect.soft(q.r).toBeLessThanOrEqual(r.w); expect.soft(q.lines).toEqual([1, 1]); if (i) expect.soft(q.y).toBeGreaterThanOrEqual(r.rows[i - 1].b - 1); });
+    await page.keyboard.press('Escape'); await expect(d).not.toHaveAttribute('open', ''); await expect(sum).toBeFocused(); // (Escape puts it away and gives the keyboard back)
+    await sum.click(); await page.mouse.click(200, 30); await expect(d).not.toHaveAttribute('open', ''); expect(new URL(page.url()).pathname).toBe(url);
+  }
+  await page.goto('/'); await page.locator('.topnav').getByRole('link', { name: 'Ledger' }).first().click(); await expect(page).toHaveURL(/\/ledger$/);
 });

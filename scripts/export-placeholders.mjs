@@ -10,7 +10,7 @@ import { stripTypeScriptTypes } from 'node:module';
 // the site's own sprite code (lib/sprites.ts, lib/ring.ts), types stripped, for the scenes whose Still views bake what the site
 // animates with it (BharatTerminal's trading ring): window.RINGLIB in the mockup
 const strip = (f) => stripTypeScriptTypes(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).replace(/^import [^;]*;$/gm, '').replace(/^export (?=const|function|let)/gm, '');
-const RINGLIB = `(() => {\n${strip('lib/sprites.ts')}\n${strip('lib/ring.ts')}\n${strip('lib/tram.ts')}\nwindow.RINGLIB = { tramCar, createRing, fan, beam, project };\n})();`;
+const RINGLIB = `(() => {\n${strip('lib/sprites.ts')}\n${strip('lib/ring.ts')}\n${strip('lib/tram.ts')}\nwindow.RINGLIB = { tramCar, createRing, fan, beam, project };\n})();\n(() => {\n${strip('lib/actor.ts')}\n${strip('lib/clerk.ts')}\nwindow.CLERK = clerk;\n})();`;
 
 const scenes = process.argv.slice(2).length ? process.argv.slice(2) : ['intro', 'artc', 'inferscale'];
 const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };

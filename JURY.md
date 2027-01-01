@@ -22,7 +22,7 @@ Three equal voices: ChatGPT (gpt-6.3-astra, Codex CLI, effort high), Gemini (web
 
 Agreed by all three: the panel and the black navbar go; today's reading order on the phone stays; four things moving at once is too much; no umbrella pointer (the dry patch belongs to an umbrella that is already in the picture).
 
-**Part 1 is chosen (from real screenshots, see "Part 1, step 5"): the full-screen bank, and the tram's destination sign as the menu.** It waits for Neel's OK before the other five rooms. Parts 2 to 4 are not chosen yet.
+**Part 1 is chosen (from real screenshots, see "Part 1, step 5"): the full-screen bank, and the tram's destination sign as the menu.** Then Neel decided (1 January 2027): all six rooms like the bank, and the wooden sill as the menu, not the sign. What the five rooms become: "The five rooms", at the end.
 
 # Step 1 and 2: all 40 ideas, word for word
 
@@ -556,4 +556,185 @@ The aim of 8.5 from both is **not** reached: Gemini gives 7 and 6. The last scor
 
 # The reviewer's answers
 
-(none yet)
+## 1 January 2027, word for word
+
+- Format: 1.4 is better than my 1.10. Agreed.
+- Menu: my vote is the sill. The red sign is the loudest thing on the first screen, cuts the clock tower, and covers ARTC's signs. A menu that needs a test switched off has failed the brief. The sill costs 56 px, so paint every room above it.
+- Start: 2.2, the passing shadow, is better than my lamp. One warning: the street is at dusk, so the last light on the name must be lamplight, not sunlight.
+- Ledger: 2.5 with the shaft of light and the lifting tabs from 2.9.
+- People: 3.6 first, then 3.1. A person who looks at the result explains more than a label.
+- Rain: 4.5 with 4.8, and the reflections from 4.7. I drop my umbrella pointer.
+- Every model may disagree with any of this, once, with a reason.
+
+Neel's own decisions with it: the full-screen room, YES, for all six. The menu is the wooden sill, on desktop and phone. The MakeHuman downloads, YES.
+
+**What each model said to it** (each could disagree once, with a reason):
+
+- ChatGPT: "agree"
+- Gemini: "I disagree once with the menu rule: the phone sill should not stay at 88 px above a cramped 390 x 756 viewport if it squeezes the name, sentence, controls, result, and "How it works" off the first screen; keep the brown wooden sill along the foot, but let the simulation header and controls sit compactly so the one-screen phone rule holds without shrinking text below 4.5:1."
+- Claude: agree. I had voted for the red sign; the switched-off test was the proof against it.
+
+Gemini's point was sent to everybody. Nobody wants the sill gone; all want the phone's words, boards, result and "How it works" above it. That is now a test at 390x844 and at 360x740 (tests/whole.spec.ts). The sill stays at 88 px.
+
+# The five rooms: the short round table
+
+## Alone: one idea a room from each model, then mixed, without names
+
+Who wrote what, added afterwards: Claude B1 F3 A2 I2 N2 · ChatGPT B2 F1 A3 I1 N3 · Gemini B3 F2 A1 I3 N1.
+
+#### BharatTerminal
+B1. The board is the wall. Biggest thing: the blackboard, nearly the whole screen wide. The name is painted on its top beam, the sentence is chalked small under it. We stand among the brokers: only their heads and raised hands fringe the bottom. The clerk's ladder runs on a rail in front of the board. Press: a big brass knife switch on the wire that brings the feed in, by the ticker. Result: the whole top row is wiped, one long empty band across the screen, and the reason is chalked under it. The choice is two things on the clerk's ledge: the duster (leave it blank) and the chalk (guess).
+B2. The quotation board fills the back wall above the brokers. On phones it spans the screen, six rows intact, with the ladder against its right edge. BharatTerminal crowns the board. Its sentence and the invented-prices plate sit on the chalk ledge. Below, a knife switch cuts or restores the feed, a brass selector chooses blank or guess, and a key refuses the next fetch. When time expires, the clerk sweeps away the top quotation. Every broker looks up at the conspicuous hole, or the oxblood GUESSED stamp.
+B3. The six-company quotation board dominates desktop right-center and fills the upper-middle phone frame above the sill. BharatTerminal and its sentence are painted along the board's upper beam. Toggle the feed with a brass wall switch, pick blank or guess on a sliding slate bar, and press a red refusal stamp to block the next fetch. Stale top-row cells wipe clean or stamp GUESSED, while the wall plate advertises invented prices.
+
+#### FleetRight
+F1. The lodging house fills the screen, two wings of six windows across and four storeys high. On phones, narrow the central stairwell and keep all 48 windows. FleetRight spans the rooftop sign, its sentence painted across the ground-floor canopy. Three labelled reception bells find the fewest rooms, close a room and summon the inspector. Inspection blacks out an entire storey. Guests descend the illuminated stairs and reappear behind occupied windows. Those without beds gather outside beneath the canopy, where the inspector hangs PASSED or REFUSED with the exact shortfall.
+F2. The four-floor, two-wing lodging elevation spans desktop center-right and stacks two wings vertically on phone. FleetRight and its sentence sit on the facade lintel. Pull a brass room-count lever, flip a wooden shutter to close a room, and ring the inspector's desk bell. One darkened floor and a bold PASSED or REFUSED bed-shortage tally headline the change.
+F3. The house fills the screen. Biggest thing: the lodge's front, straight on, four floors of windows from edge to edge. The name stands on the parapet like a hotel sign. The sentence is the painted notice by the door. Press: the key board by the door (find the fewest rooms), one lit window (close a room), the inspector's big switch. Result: one whole floor goes dark across the screen and the verdict comes down as a banner from the balcony.
+
+#### ARTC
+A1. Counters A1, A2, and A3 span the desktop hall and stack into a single telegraph desk on phone. ARTC and its sentence are stenciled across the brass counter rail. Press a backup key or wait lever, and trip A2's shutter latch. After telegram 4,812 jams, the runner's copy, A3's reply, and the ticking slate dominate the room.
+A2. The distance between two windows. Biggest thing: the long empty pavement between counter A2 (far left) and A3 (far right); the boy's run is the picture. The name is on the post office's long signboard. The sentence and the answer are on one telegram on a writing desk, close to us. Press: a shutter's pull chain. The choice is two rubber stamps on the desk. Result: the shutter jams on the left, the answer comes in on the right, and the telegram on the desk is stamped.
+A3. A2's striped shutter dominates the middle of three adjoining counters. On phones A2 takes half the width, A1 and A3 a quarter each. ARTC and its sentence are painted on the office fascia. A two-position dispatch lever selects backup or wait. Press A2's shutter catch to stall it. The shutter crashes halfway down on telegram 4,812. The foreground slate counts the wait in enormous figures. When the boy reaches A3, its answering shutter flies open, A2 gets STOP, and the slate freezes. Otherwise the figures keep climbing.
+
+#### InferScale
+I1. The rotary press towers on the right, its queue stretching across the foreground. On phones the queue crosses beneath the rollers. InferScale is cast into the press crown, its sentence printed on the paper threaded through it. A selector sets In order or Chat first. A brass starting handle runs the queue. The press feeds out a broad newspaper front page comparing both policies in three aligned rows: first word, jobs printed, people turned away. The earlier word earns green ink. The lost output and extra refusals earn oxblood.
+I2. The sheet that comes down. Biggest thing: a newspaper sheet as tall as the screen hanging from the press on the right; its masthead is the project's name. The queue stands along the floor to the left, toward us. Press: the machine's starting handle. The choice is a rail switch at the head of the queue. Result: the first printed word appears huge on the sheet, early or late.
+I3. The pressroom queue and cylinder press fill desktop right and sit above the press bed on phone. InferScale and its sentence run along the press arch. Flip a brass routing lever for order or chat-first, then pull the starting handle. First-word speed rises while printed sheets drop and rejected slips pile up together.
+
+#### NeuroFin
+N1. The shopkeeper's counter and three jars anchor desktop center and compact into one counter band on phone. NeuroFin and its sentence sit on the counter apron. Slide expense tokens, push Rs. 100 weights into the goals jar, and ring the festival bell. The jar level and shortfall or surplus chalk slate shift visibly.
+N2. The account book from above. Biggest thing: the open book seen straight down, edge to edge, three columns. The jars are lids seen from above. Only hands come in from the edges. Press: the heap of bills (sort), the goals jar (put by), the calendar leaf (the day). Result: every slip slides into its column, and the sum is written across the foot of the page in big figures.
+N3. An open account book lies across the counter, seen from above. On desktop the goals jar stands on its right page. On phones it sits above the centre fold. NeuroFin and its sentence occupy the printed letterhead. Press the sorting stamp, the Rs. 100 festival deposit key or the calendar's festival leaf. Receipts scatter into their proper columns. Each deposit raises the jar's coin level towards Rs. 300. On festival day the shopping list unfurls across both pages, purchases crossed off until the money runs out, the balance or shortfall written large.
+
+
+
+## Everything to everyone: comments and choices, word for word
+
+**ChatGPT**
+
+> BharatTerminal
+>
+> - **B1** — The missing band tells the story instantly. Chalk and duster need explicit action labels.
+> - **B2** — The brokers looking up is wonderful. Three brass controls compete. Make the feed switch unmistakably largest.
+> - **B3** — Clear mechanics. Right-centre placement wastes the wall. Stretch the board across it.
+>
+> **Build B1.** Keep all six rows, the invented-prices plate and a labelled refusal key beside the ticker.
+>
+> FleetRight
+>
+> - **F1** — Displaced guests make failure tangible. Tiny stairs risk visual noise. Show only the guests changing rooms.
+> - **F2** — The inspector’s bell feels right. Stacking wings invents eight floors. Preserve the elevation.
+> - **F3** — Closing a lit window feels natural. Phone windows are tiny. Give the selected room a generous touch target.
+>
+> **Build F3.** Keep both wings visible. The balcony banner gives the exact bed shortage.
+>
+> ARTC
+>
+> - **A1** — The jammed telegram gives urgency. One phone desk destroys the journey. Keep separate windows.
+> - **A2** — Empty pavement makes waiting visible. A1 disappears. Put it beside A2 at the far left.
+> - **A3** — The frozen timer and STOP are excellent. Adjoining counters shorten the drama. Separate A3.
+>
+> **Build A2.** Keep the counting slate beside the foreground telegram. The boy owns the middle of the screen.
+>
+> InferScale
+>
+> - **I1** — The printed comparison makes the trade undeniable. Three rows need room. Print figures with short headings.
+> - **I2** — The enormous first word is memorable. It hides the cost. Print output and refusals beneath it.
+> - **I3** — Rejected slips accumulating is persuasive. Speed itself is invisible. Show elapsed seconds.
+>
+> **Build I2.** Make the hanging newspaper the result. Its headline shows first-word time, its footer compares output and refusals.
+>
+> NeuroFin
+>
+> - **N1** — Weights make saving physical. Sliding tokens burdens keyboard users. Let one press sort everything.
+> - **N2** — The overhead view changes the entire composition. Jar lids conceal progress. Show accumulating coins through an open mouth.
+> - **N3** — Crossing off affordable purchases explains the shortfall beautifully. The unfolding list crowds the book. Print it on the existing page.
+>
+> **Build N2.** Let the hands do the sorting and the handwritten total deliver the verdict.
+>
+> CHECK
+>
+> BharatTerminal faces a wall. FleetRight faces a building with individually operable windows. ARTC looks across pavement. InferScale follows a vertical sheet. NeuroFin looks straight down.
+>
+> The first two risk swapping. Crop BharatTerminal tightly around the quotation rows and foreground brokers. Show FleetRight fully, roof to pavement.
+>
+> **Phone:** Keep the wooden sill at the foot, shrink it below 88 px whenever necessary.
+>
+> Authorship was anonymous, so I cannot verify self-exclusion.
+
+**Gemini**
+
+> BharatTerminal
+>
+> B1: Strong board scale; breaks broker-head framing and phone fit; keep full-width board with a tighter broker strip.
+> B2: Strong blank/guess/refuse clarity; breaks clutter from extra controls; fold selector into the ledge.
+> B3: Strong desktop/phone split; breaks slate-bar readability on 390px; keep the invented-prices plate fixed.
+> Choice: B2, plus B1's empty-band wipe.
+>
+> FleetRight
+>
+> F1: Strong guest-bed shortfall storytelling; breaks 48-window legibility on phone; group windows by wing count.
+> F2: Strong compact lever/shutter cues; breaks balcony verdict drama; keep the direct shortfall tally.
+> F3: Strong facade impact; breaks multi-step inspection clarity; tie the floor blackout to the bell.
+> Choice: F2, plus F1's ground-canopy shortfall label.
+>
+> ARTC
+>
+> A1: Strong full-hall/phone adaptation; breaks runner-path drama; keep the slate pinned to the rail.
+> A2: Strong pavement-gap metaphor; breaks multi-counter state; show A1–A3 as compact windows.
+> A3: Strong shutter-crash and slate freeze; breaks wide phone split; stack A1/A3 narrower beside A2.
+> Choice: A3, plus A2's close-up stamped telegram.
+>
+> InferScale
+>
+> I1: Strong three-row trade-off sheet; breaks tall-sheet phone framing; keep rows aligned above the sill.
+> I2: Strong masthead poster hook; breaks missing refusal/output trade-off; add compact counters below the headline.
+> I3: Strong queue-to-press flow; breaks separate-metric scan; pair green speed with oxblood loss.
+> Choice: I1, plus I3's routing lever.
+>
+> NeuroFin
+>
+> N1: Strong counter-to-jar link; breaks book-column detail; keep the Rs. 100 weight cue explicit.
+> N2: Strong overhead ledger clarity; breaks festival-day shortfall drama; add the jar rim on the margin.
+> N3: Strong crossed-off shopping list; breaks phone vertical budget; keep three columns visible at once.
+> Choice: N3, plus N1's chalk surplus/shortfall line.
+>
+> CHECK
+>
+> BharatTerminal (B2+B1): wide board + ledge controls. FleetRight (F2+F1): facade + shortfall tally. ARTC (A3+A2): shutter/counters + stamped slip. InferScale (I1+I3): press + trade-off sheet. NeuroFin (N3+N1): ledger + jar/tally.
+> No two rooms swap layouts. Phone sill: cap at 88px with a single-row compact control strip so all required elements stay above the fold.
+
+**Claude** (written before reading the other two; the numbers are changed to the list's)
+
+> (Written before reading the others' comments.)
+>
+> - B1 (the wiped band across the whole screen): mine, so no vote. Weak point: heads along the bottom must not hide the switch.
+> - B2 (name crowns the board, switch, selector, key, everybody looks up): strong, because the whole crowd turns to the hole. Three brass devices in a row are too alike. Make the choice the duster and the chalk.
+> - B3 (board right of centre, name on the beam): safe, but "right of centre" is the old layout with the panel taken out. The red refusal stamp is good.
+> - F3 (one lit window is the button): mine.
+> - F1 (48 windows, rooftop sign, three bells, guests come down the lit stairs): best. The people show the result. Three bells look the same, so each needs its word.
+> - F2 (two wings stacked on the phone): breaks "one floor goes dark", because a floor is then in two places.
+> - A2 (the empty pavement between two windows): mine.
+> - A3 (A2's shutter in the middle, the slate in enormous figures): best. The shutter crash is the event and the number is the result. The lever for the choice is clear.
+> - A1 (three counters stacked on the phone): three stacked counters lose the run between them.
+> - I2 (one huge sheet, first word huge): mine.
+> - I1 (front page comparing both policies in three rows, green for the gain, oxblood for the cost): best for honesty. It risks being a table. Make the first word itself the headline and the two costs the lines below it.
+> - I3 (sheets drop, refused slips pile up): good detail for the cost. Put it into I1.
+> - N2 (the book from above, every slip slides to its column): mine.
+> - N3 (open book seen from above with the jar on its page, the list unfurls over both pages): best, it joins with N2 without adding anything.
+> - N1 (counter and jars in the middle): this is the bank's layout again. Weak.
+>
+> My best of the others: B2, F1, A3, I1, N3.
+
+## The votes
+
+| Room | ChatGPT | Gemini | Claude | Built |
+|---|---|---|---|---|
+| BharatTerminal | B1 | B2, with B1's empty band | B2 | **B2 with B1's band**: the board is the wall, the crowd looks up at the hole |
+| FleetRight | F3 | F2, its own, so it does not count; second F1 | F1 | **F1 and F3 are one picture**: the whole house, the lit window you close, the verdict from the balcony, guests without a bed under the canopy |
+| ARTC | A2 | A3, with A2's stamped telegram | A3 | **A3**: the shutter in the middle, A3 apart across the pavement (ChatGPT's repair), the count in enormous figures |
+| InferScale | I2 | I1, with I3's lever | I1 | **I1**: the printed front page with both sides of the trade; its headline is the first word (I2) |
+| NeuroFin | N2 | N3, with N1's line | N3 | **N3**: the open book from above, the jar on it, the shortfall written large |
+
+Side by side: a wall, a house front, a shutter on a pavement, a tall sheet beside a machine, a book seen from above, and the bank's counter. No two can swap.

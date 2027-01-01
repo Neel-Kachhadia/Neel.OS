@@ -44,7 +44,8 @@ One scroll, eight scenes (case questions are [DRAFT] for Neel to rewrite):
 - Evidence links open in a new tab and deep-link `README.md?plain=1#L<n>` at the pinned sha.
 - Evidence cards: one figure, its plain label, its class in the README's words (e.g. "one exploratory trial") and "Source ↗". Never show raw README table rows.
 - Reveals: painted scenes in the forensic palette, figures as hand-lettered tags or stamps in the scene; never UI boxes or connector lines.
-- Every interaction carries "A simulation"; what is simulated and the real results sit behind "How it works".
+- Every interaction carries "A simulation"; what is simulated and the real results sit behind "How it works" (one link per room, on a thing in the room).
+- All six rooms fill the screen (Neel, 1 Jan 2027; components/Room.tsx `Whole`, app/globals.css `.whole`): words and boards on things in the scene, no panel, no two rooms with the same layout, everything painted above the sill (`--foot`: 56 px desktop, 88 px phone). The menu is the tram's wooden sill: four words left, here and next right; Cases lifts out the tram's route, Ledger goes to /ledger.
 - Layer 1 per project: 3–5 word headline, one plain sentence, one link. Technical terms live in layer 2.
 - Neel writes his own positioning, role, bio and case questions. Drafts are marked [DRAFT]; never ship a draft or placeholder.
 - Scenery boards may show real period company names (companies that traded in Bombay in the 1950s–60s and are still listed, each sourced in COPY_REVIEW.md), chalked or lettered by hand. Never real brands' logos or trademarks, and never real prices: prices stay invented and say so (the "PRICES INVENTED · NOT MARKET DATA" plate).

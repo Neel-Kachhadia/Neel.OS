@@ -59,7 +59,7 @@ For each room I give a headline plus two alternates, so you can pick by letter.
 - **Receipt** (signed in your browser): Decision `ALLOW` / `STEP_UP` / `DENY` · amount · limit · time · signature (RSA-PSS SHA-256) · [Verify]
 - **Live region** [DRAFT]: "Limit reached. The request was refused whole, with nothing spent past the limit. Receipt signed." (`kp.overdraft`)
 - **Real results** [DRAFT]: "KavachPay's README describes design guarantees, not measured results. What you see is the mechanism." (`kp.nooverdraft.claim` shown as a design statement)
-- **Team credit:** A team project. Neel built the interface and experience layer. Authorization core, Attack Lab isolation and child mandates: Arnav Bhandari. Razorpay payments layer: NASHG80. Dashboard, Mandate Studio and Attack Lab page: Kalp Rambhia.
+- **Team credit:** Built by a team of four. (How it works: Built together by Neel Kachhadia, Arnav Bhandari, Kalp Rambhia and NASHG80. No page says who built which part.)
 
 ## 6. BharatTerminal
 - **Headline** [DRAFT]: (a) **A market day, kept local** · (b) Research that stays home · (c) Missing data stays missing

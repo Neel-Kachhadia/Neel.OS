@@ -56,9 +56,10 @@ export function Room({ id, m, alt, c, state, result, controls, children }: { id:
 
 /** What the project is made of and its real results, behind "How it works". */
 function How({ id, c }: { id: string; c: RoomContent }) {
-  return (
-        <details className="how" id={`${id}-how`}>
-          <summary>How it works</summary>
+  return <details className="how" id={`${id}-how`}><summary>How it works</summary><Account c={c} /></details>;
+}
+const Account = ({ c }: { c: RoomContent }) => (
+        <>
           {c.together && <p>{c.together}</p>}
           <p>This is a simulation of how {c.name} works. The real results are below. <Segs s={c.caption} /></p>
           <ul className="results">
@@ -72,12 +73,11 @@ function How({ id, c }: { id: string; c: RoomContent }) {
           </ul>
           <dl>{c.how.map((h) => <div key={h.term}><dt>{h.term}</dt><dd><Segs s={typeof h.plain === 'string' ? [h.plain] : h.plain} /> {h.f && <Source f={h.f} />}{h.link && <span className="source"><a href={h.link.href} target="_blank" rel="noopener noreferrer">{h.link.text}<span aria-hidden="true"> &#8599;</span><span className="sr"> (opens a video in a new tab)</span></a></span>}</dd></div>)}</dl>
           <p className="verdict">{c.verdict.join(' ')}</p>
-        </details>
-  );
-}
+        </>
+);
 
 /** A room that fills the screen: no panel. Its words and boards (children) stand on the painted things that would carry them, each at
- *  the image px its painting gives it (globals.css .whole), so they fit at every size; the counter's front, below, holds How it works. */
+ *  the image px its painting gives it (globals.css .whole), so they fit at every size. How it works is one link in the room (data-how). */
 export function Whole({ id, m, alt, c, children }: { id: string; m: Manifest; alt: string; c: RoomContent; children: ReactNode }) {
   const focusRoom = () => { const r = document.getElementById(id)!.getBoundingClientRect(); if (-r.top < innerHeight * 1.5) scrollTo({ top: scrollY + r.top + innerHeight * 1.5 + 1, behavior: 'instant' as ScrollBehavior }); };
   return (
@@ -91,7 +91,8 @@ export function Whole({ id, m, alt, c, children }: { id: string; m: Manifest; al
           {ADS[id] && <p className="sr">The tram at this stop carries an advertisement: {ADS[id][0]} · {ADS[id][1]}</p>}
         </div>
       </div>
-      <div className="after"><How id={id} c={c} /></div>
+      {/* (shown when its one link, on the room's own things, is pressed: lib/ui.ts; without JS it simply stands here) */}
+      <section className="after" id={`${id}-how`} aria-labelledby={`${id}-how-h`}><h3 id={`${id}-how-h`}>How {c.name} works</h3><Account c={c} /><p className="how-back"><a href={`#${id}`}>Back to the room</a></p></section>
     </section>
   );
 }

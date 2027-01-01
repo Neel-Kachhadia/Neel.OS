@@ -28,7 +28,7 @@ test('cut the power: the context is lost, nothing is drawn, the links and the me
   // the links answer, the menu answers, the rooms keep their words
   for (const [name, href] of [['Email me', 'mailto:'], ['Résumé', '/resume'], ['LinkedIn', 'linkedin.com/in/'], ['GitHub', 'github.com/']] as const) await expect(page.locator('.end-links a', { hasText: name })).toHaveAttribute('href', new RegExp(href.replace(/[./]/g, '\\$&')));
   expect((await page.request.get('/resume')).ok()).toBe(true);
-  await expect(page.locator('.topnav > a')).toHaveCount(4); await expect(page.locator('[data-here]')).toHaveText('Contact');
+  await expect(page.locator('.topnav > a, .nav-cases > summary')).toHaveCount(4); await expect(page.locator('[data-here]')).toHaveText('Contact');
   expect(await page.evaluate(() => scrollY)).toBe(y); await expect(sw).toBeFocused({ timeout: 1000 }).catch(async () => { await sw.focus(); });
   await page.keyboard.press('Enter'); await expect(state).toHaveText('Dalal Street is back.', { timeout: 20000 });
   expect(await page.evaluate(() => scrollY)).toBe(y); await expect.poll(async () => { const g = await gl(page); return `${g.lost}|${g.off}|${g.seen > 0}`; }).toBe('false||true'); expect(await frames(page)).toBeGreaterThan(0);

@@ -13,12 +13,12 @@ for (const id of WHOLE) test(`${id}: no panel; its words are whole, apart and cl
       if (press) { await page.locator(`#${id}`).getByRole('button', { name: press }).click(); await page.waitForTimeout(500); }
       const r = await page.evaluate((id) => {
         const text = (e: Element) => { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect(), q = parseFloat(getComputedStyle(e).fontSize) * 0.24; return { t: e.textContent!.slice(0, 24), x: b.left, y: b.top + q, r: b.right, b: b.bottom - q }; }; // (the letters, not the font's empty space over and under them)
-        const el = [...document.querySelectorAll(`#${id} .words :is(.room-name, .room-who, .lede, dt:not(.sr), dd, .result, .sim, .kp-stub a)`)], btn = [...document.querySelectorAll(`#${id} .words button`)].map((e) => { const b = e.getBoundingClientRect(); return { t: e.textContent!, x: b.left, y: b.top, r: b.right, b: b.bottom }; });
+        const el = [...document.querySelectorAll(`#${id} .words :is(.room-name, .room-who, .lede, dt:not(.sr), dd, .result, .sim, .stub a)`)], btn = [...document.querySelectorAll(`#${id} .words button`)].map((e) => { const b = e.getBoundingClientRect(); return { t: e.textContent!, x: b.left, y: b.top, r: b.right, b: b.bottom }; });
         const n = document.querySelector('.topnav')!.getBoundingClientRect(); return { words: [...el.map(text), ...btn], nav: { t: 'the menu', x: n.left, y: n.top, r: n.right, b: n.bottom }, wide: document.documentElement.scrollWidth > innerWidth };
       }, id);
       const hit = (a: typeof r.nav, b: typeof r.nav) => Math.min(a.r, b.r) - Math.max(a.x, b.x) > 1 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 1, at = `${w}x${h}${press ? ` after ${press}` : ''}`;
       expect(r.words.length).toBeGreaterThan(8); expect(r.wide, at).toBe(false);
-      r.words.forEach((a, i) => { expect.soft(a.x >= 0 && a.r <= w && a.y >= 0, `${a.t} inside the screen at ${at}`).toBe(true); if (h > 740 || !phone || !/simulation|How it/.test(a.t)) /* (on the shortest phone that line comes up with the scroll) */ expect.soft(hit(a, r.nav), `${a.t} under the menu at ${at}`).toBe(false); r.words.slice(i + 1).forEach((b) => expect.soft(hit(a, b), `"${a.t}" over "${b.t}" at ${at}`).toBe(false)); });
+      r.words.forEach((a, i) => { expect.soft(a.x >= 0 && a.r <= w && a.y >= 0, `${a.t} inside the screen at ${at}`).toBe(true); expect.soft(hit(a, r.nav), `${a.t} under the menu at ${at}`).toBe(false); r.words.slice(i + 1).forEach((b) => expect.soft(hit(a, b), `"${a.t}" over "${b.t}" at ${at}`).toBe(false)); });
     }
   }
 });
@@ -31,7 +31,8 @@ test('KavachPay: the limit\'s needle starts empty, climbs with what is reserved,
   await room.getByRole('button', { name: 'Revoke the mandate' }).click(); await expect.poll(needle).toBeGreaterThan(1); await expect(room.locator('.kp-dial dd')).toHaveText('Rs. 0');
 });
 
-test('KavachPay: How it works opens on the counter\'s front, by link and by itself', async ({ page }) => {
-  await open(page, 'kavachpay'); await page.locator('#kavachpay a[data-how]').click();
-  await expect(page.locator('#kavachpay-how')).toHaveAttribute('open', ''); await expect(page.locator('#kavachpay-how .verdict')).toBeVisible(); await expect(page.locator('#kavachpay-how summary')).toBeInViewport();
+test('KavachPay: How it works stands once; it opens the account under the room, and back', async ({ page }) => {
+  await open(page, 'kavachpay'); await expect(page.locator('#kavachpay').getByText('How it works')).toHaveCount(1); await expect(page.locator('#kavachpay-how')).toBeHidden(); await page.locator('#kavachpay a[data-how]').click();
+  await expect(page.locator('#kavachpay-how .verdict')).toBeVisible(); await expect(page.locator('#kavachpay-how h3')).toBeInViewport();
+  await page.locator('#kavachpay-how .how-back a').click(); await expect(page.locator('#kavachpay-how')).toBeHidden(); await expect(page.locator('#kavachpay .kp-send')).toBeInViewport();
 });
