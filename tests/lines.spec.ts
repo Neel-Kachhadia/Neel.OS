@@ -10,7 +10,7 @@ test('the first screen: both boards\' lines land, at every size, also after scro
   for (const [w, h] of SIZES[phone ? 'phone' : 'desktop']) {
     await page.setViewportSize({ width: w, height: h }); await page.goto('/?tier=mid'); await page.locator('.ticket-ride[data-glide]').waitFor({ state: 'attached' }); await expect(page.locator('[data-stage=intro]')).toHaveAttribute('data-loaded', 'on', { timeout: 20000 });
     for (const [n, sel] of [['ledger', '.first .board:nth-child(1)'], ['tram', '.first .board:nth-child(2)']]) for (const y of [0, 60]) {
-      await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y); await page.locator('body').press('Tab'); await page.locator(sel).focus(); await check(page, sel, `${n} at ${w}x${h}, scrolled ${y}`);
+      await page.locator('body').press('Tab'); await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y); await page.locator(sel).evaluate((e) => (e as HTMLElement).focus({ preventScroll: true })); await check(page, sel, `${n} at ${w}x${h}, scrolled ${y}`); // (the Tab itself may scroll to the next link: it comes first)
       await expect(page.locator('.first .says')).toHaveText((await page.locator(sel).getAttribute('data-says'))!);
       // it follows while the page moves under it
       await page.evaluate(() => scrollBy({ top: 25, behavior: 'instant' })); await page.waitForTimeout(60); await check(page, sel, `${n} at ${w}x${h}, scrolled on from ${y}`);

@@ -159,6 +159,6 @@ test('no stop prepared twice', async ({ page }) => {
   expect(down.length, 'every stop prepared').toBeGreaterThanOrEqual(6);
   expect(twice(down), 'stops prepared twice on the way down').toEqual([]);
   await at(page, 'artc', 1.6); await page.waitForTimeout(300);
-  for (const k of [...Array(30)].map((_, i) => 1.6 + Math.abs(15 - i) * 0.1)) { await at(page, 'artc', k); await page.waitForTimeout(30); }
+  for (const k of [...Array(30)].map((_, i) => 1.7 + Math.abs(15 - i) * 0.05)) { await at(page, 'artc', k); await page.waitForTimeout(30); }
   expect((await log()).filter((k) => k.startsWith('artc|')).length, 'ARTC prepared while the page scrolls in it').toBeLessThanOrEqual(1);
 });

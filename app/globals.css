@@ -36,15 +36,25 @@ main { position: relative; z-index: 1; }
 
 /* the first screen: the words on the painting's calm wall, the open ledger's top edge already showing under it */
 .scene-intro > .stage { height: calc(100vh - 68px - var(--foot)); height: calc(100svh - 68px - var(--foot)); min-height: 560px; }
-.first { position: absolute; z-index: 3; left: 5vw; top: max(64px, 14vh); top: max(64px, 14svh); width: min(41vw, 620px); color: var(--paper); }
-.first-title { font: 400 18px/1.3 var(--display); color: #D9C48F; }
-.first-name { font: 400 var(--t1)/1.02 var(--display); margin: 10px 0 14px; white-space: nowrap; text-shadow: .012em .012em 0 var(--ink), .024em .024em 0 var(--ink), .036em .036em 0 var(--ink), .05em .05em 0 var(--ink); }
-.first-role { font: 600 24px/1.3 var(--body); } .first-promise { font: 400 20px/1.5 var(--body); margin: 10px 0 14px; }
-.first-facts { font: 400 18px/1.45 var(--body); margin-bottom: 26px; padding-left: 14px; border-left: 3px solid var(--brass); } .first-facts span { display: block; }
-.first .boards { flex-direction: column; } .first .board { width: 280px; min-height: 56px; }
-/* the painted tram rolls the last yard to its stop as the page opens (the still only; the live tram is already there) */
-@media (prefers-reduced-motion: no-preference) { .scene-intro [data-l=cast] img { transform-origin: 52% 69%; animation: roll-in 1.2s .3s cubic-bezier(.2, .7, .2, 1) backwards; } }
-@keyframes roll-in { from { transform: scale(.955); } }
+.first { position: absolute; z-index: 3; left: 5vw; top: clamp(20px, 3.4svh, 60px); width: min(42vw, 1080px); color: var(--paper); --n: min(8.2vw, 13.6vh); }
+.sign { position: relative; padding-top: calc(var(--n) * .5); } .sign > :not(svg) { position: relative; } .lamps { position: absolute; left: 0; top: calc(var(--n) * .34); width: 100%; height: calc(100% - var(--n) * .2); overflow: visible; } .lamp { position: absolute; top: 0; left: 16%; width: calc(var(--n) * .66); } .lamp + .lamp { left: 68.5%; }
+.first-title { font: 400 clamp(18px, 1.25vw, 28px)/1.3 var(--display); }
+.first-name { font: 400 var(--n)/.92 var(--display); margin: 2px 0 calc(var(--n) * .14) -.03em; white-space: nowrap; text-shadow: .012em .012em 0 var(--ink), .024em .024em 0 var(--ink), .036em .036em 0 var(--ink), .05em .05em 0 var(--ink); } .first-name span { display: block; }
+.first-role { font: 600 clamp(22px, 1.8vw, 34px)/1.3 var(--body); } .first-promise { font: 400 clamp(18px, 1.4vw, 26px)/1.5 var(--body); margin: 20px 0 8px; }
+.first-facts { font: 400 clamp(17px, 1.25vw, 24px)/1.45 var(--body); margin-bottom: clamp(14px, 2.2vh, 30px); padding-left: 14px; border-left: 3px solid var(--brass); } .first-facts span { display: block; }
+.first .boards { flex-direction: column; } .first .board { width: clamp(280px, 19.5vw, 440px); min-height: clamp(48px, 6.4vh, 84px); font-size: clamp(20px, 1.4vw, 32px); }
+/* the tram's lit windows pass over the wall, then the lamps over the name come on; where nothing moves they are on from the start */
+.passing { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; } .passing-wall { display: none; } .passing-move { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .passing-move { transform-origin: 789px 620px; animation: pass-street 3s .15s linear both; } .passing-wall .passing-move { animation-name: pass-wall; }
+  .lit, .bulb { animation: lamp-on 3.05s step-end; } .lamp + .lamp .bulb { animation-duration: 3.3s; }
+  .scene-intro [data-l=cast] img { transform-origin: 54.8% 68.9%; animation: roll-in 3s .15s cubic-bezier(.24, .62, .3, 1) backwards; }
+}
+html.rm :is(.passing-move, .lit, .bulb), html.rm .scene-intro [data-l=cast] img { animation: none; }
+@keyframes pass-street { 0% { visibility: visible; transform: scale(.14); } 12.5% { transform: scale(.25); } 25% { transform: scale(.4); } 37.5% { transform: scale(.62); } 50% { transform: scale(.94); } 62.5% { transform: scale(1.4); } 75% { transform: scale(2.05); } 87.5% { transform: scale(2.95); } 99% { visibility: visible; } 100% { visibility: hidden; transform: scale(4.2); } }
+@keyframes pass-wall { 0% { visibility: visible; transform: translateX(400px); } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateX(-1300px); } }
+@keyframes lamp-on { 0%, 99% { fill: #0000; } }
+@keyframes roll-in { from { transform: scale(.34); } }
 
 /* ARTC: the card rises over the poster, then the iris opens on the exchange */
 .scene-room { display: grid; }
@@ -84,12 +94,13 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 
 /* phone: the painting is a band; text rides up over the ground on the ground's own colour */
 @media (max-aspect-ratio: 1/1) {
-  .scene-intro > .stage { height: calc(42vh - 36px); height: calc(42svh - 36px); min-height: 264px; }
-  .first { position: relative; left: auto; top: auto; width: auto; margin-top: -16px; padding: 30px 20px 14px; color: var(--ink); isolation: isolate; }
-  /* the panel is one more board: its roof stands in the street, a brass edge along it */
-  .first::before, .first::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--brass); clip-path: polygon(0 16px, 50% 0, 100% 15px, 100% 100%, 0 100%); } .first::after { z-index: -1; background: var(--grain), var(--celadon); clip-path: polygon(0 19px, 50% 3px, 100% 18px, 100% 100%, 0 100%); }
-  .first-title { font-size: 15px; color: var(--oxblood); } .first-name { font-size: clamp(40px, 11.6vw, 72px); margin: 4px 0 6px; text-shadow: none; } .first-role { font-size: 20px; } .first-promise { font-size: 18px; line-height: 1.4; margin: 2px 0 8px; } .first-facts { margin-bottom: 18px; line-height: 1.4; }
-  .first .boards { flex-direction: row; flex-wrap: nowrap; gap: 10px; } .first .board { width: auto; flex: 1 1 0; }
+  .scene-intro > .stage { height: calc(44vh - 108px); height: calc(44svh - 108px); min-height: 216px; }
+  /* on the phone the wall with the name stands across the foot of the street, its coping lit */
+  .first { --n: min(17.2vw, 11.6vh); position: relative; left: auto; top: auto; width: auto; margin-top: -10px; padding: 12px 20px 0; isolation: isolate; overflow: clip; }
+  .first::before, .first::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--grain), #1D444C; } .first::after { z-index: -1; height: 8px; bottom: auto; background: #A9B89A; border-bottom: 3px solid var(--ink); }
+  .passing-street { display: none; } .passing-wall { display: block; z-index: -1; } .scene-intro [data-l=cast] img { transform-origin: 41% 54.5%; }
+  .sign { padding-top: calc(var(--n) * .46); } .first-title { font-size: 16px; } .first-name { margin-bottom: 6px; } .first-role { font-size: 20px; } .first-promise { font-size: clamp(16px, 4.5vw, 20px); line-height: 1.35; margin: 8px 0 6px; } .first-facts { font-size: 16px; margin-bottom: 14px; line-height: 1.35; }
+  .first .boards { flex-direction: row; flex-wrap: nowrap; gap: 10px; } .first .board { width: auto; flex: 1 1 0; font-size: 18px; }
   .room-name { font-size: 40px; } .room-who { margin: 2px 0 4px; } .lede { line-height: 1.38; }
   .states { gap: 0 18px; margin: 2px 0 10px; } .states dd { font-size: 20px; line-height: 1.15; }
   .result { margin-top: 8px; padding-top: 6px; min-height: 4.4em; line-height: 1.4; }
@@ -176,11 +187,11 @@ html[data-power=off] .words { background: var(--celadon); } html[data-power=off]
   .at-catch { --x: 92; --y: 135; --w: 204; } .words .at-catch .board { min-height: 46px; padding: 8px 6px 0; font-size: calc(18 * var(--u)); } .at-catch .at-tool { display: none; }
   .at-desk { --x: 10; --y: 495; --w: 370; } .at-q { font-size: calc(15 * var(--u)); line-height: 1.2; } .is-rail .at-q { display: none; } .words .at-desk .half { flex-direction: row; justify-content: center; gap: 8px; min-height: max(44px, calc(56 * var(--u))); padding: calc(12 * var(--u)) 6px 2px; font-size: calc(18 * var(--u)); margin: 0; } .at-tool { width: 26px; height: 21px; }
   .at-slip { --x: 20; --y: 580; --w: 350; } .words .at-slip .states { display: flex !important; } .words .at-slip .state { display: flex; gap: 6px; align-items: baseline; } .words .at-slip dd { font-size: calc(17 * var(--u)); } .at-slip .result, .at-slip .says { min-height: calc(42 * var(--u)) !important; margin-top: calc(11 * var(--u)) !important; line-height: 1.28 !important; }
-  #inferscale .room-name { --x: 12; --y: 0; --w: 280; text-align: left; font-size: calc(50 * var(--u)); } #inferscale .room-who { --x: 272; --y: 24; --w: 104; } #inferscale .lede { --x: 20; --y: 68; --w: 350; font-size: calc(15.5 * var(--u)); line-height: 1.2; }
+  #inferscale .room-name { --x: 12; --y: 2; --w: 280; text-align: left; font-size: calc(50 * var(--u)); } #inferscale .room-who { --x: 272; --y: 24; --w: 104; } #inferscale .lede { --x: 20; --y: 68; --w: 350; font-size: calc(15.5 * var(--u)); line-height: 1.2; }
   .is-rows { --x: 20; --y: 256; --w: 350; } .words .is-rows { display: flex !important; } .words .is-rows dd { font-size: calc(18 * var(--u)); }
   .is-rail { --x: 10; --y: 498; --w: 370; } .words .is-rail .half { flex-direction: row; justify-content: center; gap: 8px; min-height: calc(58 * var(--u)); padding: calc(12 * var(--u)) 6px 2px; font-size: calc(18 * var(--u)); } .is-run { --x: 10; --y: 562; --w: 370; } .words .is-run .board { min-height: calc(56 * var(--u)); padding-top: calc(12 * var(--u)); font-size: calc(21 * var(--u)); }
   .is-note { --x: 20; --y: 630; --w: 350; } .is-note .result, .is-note .says { min-height: calc(40 * var(--u)) !important; line-height: 1.25 !important; font-size: calc(16 * var(--u)) !important; } .words .is-note .stub { min-height: 0; }
-  #neurofin .room-name { --x: 12; --y: 0; --w: 240; font-size: calc(50 * var(--u)); } #neurofin .room-who { --x: 246; --y: 5; --w: 134; font-size: calc(14 * var(--u)); line-height: 1.16; } #neurofin .lede { --x: 12; --y: 57; --w: 366; font-size: calc(16 * var(--u)); line-height: 1.25; }
+  #neurofin .room-name { --x: 12; --y: 3; --w: 240; font-size: calc(50 * var(--u)); } #neurofin .room-who { --x: 238; --y: 3; --w: 142; font-size: max(15px, calc(15 * var(--u))); line-height: 1.12; } #neurofin .lede { --x: 12; --y: 57; --w: 366; font-size: calc(16 * var(--u)); line-height: 1.25; }
   .nf-sort { --x: 8; --y: 484; --w: 184; } .nf-plan { --x: 198; --y: 484; --w: 184; } .nf-day { --x: 8; --y: 536; --w: 374; } .words :is(.nf-sort, .nf-plan, .nf-day) .board { min-height: max(44px, calc(48 * var(--u))); padding: calc(10 * var(--u)) 4px 0; font-size: calc(18 * var(--u)); } .nf-sort .at-tool { display: none; }
   .nf-slip { --x: 22; --y: 595; --w: 346; } .words .nf-slip .states { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } /* (on the phone the page itself shows both: the slips, and the sum under the jar) */ .nf-slip .result, .nf-slip .says { min-height: calc(60 * var(--u)) !important; margin-top: 0 !important; line-height: 1.25 !important; font-size: calc(16 * var(--u)) !important; } .words .nf-slip .stub { min-height: 0; }
   #fleetright .room-name { --x: 14; --y: 2; --w: 360; font-size: calc(49 * var(--u)); } #fleetright .room-who { --x: 272; --y: 24; --w: 104; text-align: right; } #fleetright .lede { --x: 12; --y: 334; --w: 366; font-size: calc(16 * var(--u)); line-height: 1.26; }

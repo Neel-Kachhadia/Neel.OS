@@ -27,7 +27,7 @@ const collect = (p: Page) => p.evaluate(() => {
   const seen = new Set<Element>();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement!; if (!el.checkVisibility()) continue; /* (the menu's closed route) */ if (!n.textContent!.trim() || seen.has(el)) continue; seen.add(el);
-    if (el.closest('.sr, .tier-l, [aria-hidden="true"]:not(.ticker):not(.tag):not(.titlecard):not(.l-face), .l-ext, .l-out, script, style, option, .srcline')) continue;
+    if ((el.closest('.states')?.clientWidth ?? 9) <= 1) continue; /* (the phone shows those two in the painting itself: NeuroFin) */ if (el.closest('.sr, .tier-l, [aria-hidden="true"]:not(.ticker):not(.tag):not(.titlecard):not(.l-face), .l-ext, .l-out, script, style, option, .srcline')) continue;
     const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
     let vis = true; for (let a: Element | null = el; a; a = a.parentElement) { const s = getComputedStyle(a); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.5) { vis = false; break; } } if (!vis) continue;
     // topmost at its centre? (text covered by the nav or a panel is not what the visitor reads)

@@ -20,7 +20,7 @@ const VARIANTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, h
 // the first screen's phone painting is the top 42% of the screen (the words stand on their own panel below it)
 // rooms that fill the screen are one tall painting on a phone, scrolled through (globals.css .whole)
 const SIZE = { kavachpay: { phone: { height: 900 } }, bharatterminal: { phone: { height: 900 } }, fleetright: { phone: { height: 900 } }, artc: { phone: { height: 900 } }, inferscale: { phone: { height: 900 } }, neurofin: { phone: { height: 900 } } };
-const CROP = { intro: { phone: () => [0, 170, 390, 380] } };
+const CROP = { intro: { phone: () => [0, 224, 390, 330] } };
 // encode quality per scene and layer (default .78 at 1x, .82 at 2x): BharatTerminal's cast carries the board's chalked prices and its
 // scene the painted headings, which compress poorly; both are encoded a little harder to keep the scene in its Still budget (KavachPay's too, since its hanging sign was lettered; `fore` likewise for the foreground layer)
 const QUALITY = { bharatterminal: { cast: [.45, .6], sky: [.5, .6], scene: [.74, .8] }, kavachpay: { cast: [.5, .6], sky: [.55, .65], scene: [.64, .68] }, artc: { sky: [.6, .68], scene: [.72, .74] } };

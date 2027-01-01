@@ -100,10 +100,10 @@ body { padding-bottom: var(--foot); }
 /* the painting's quality, set by the reader: the last line of the page */
 .effects { position: relative; z-index: 3; padding: 14px 5vw 18px; background: var(--ink); color: var(--paper); } .effects .setting { --thumb: var(--brass); max-width: 340px; } html:not(.js) .effects { display: none; }
 
-/* ---------- the open ledger: one working book on a painted timber desk ---------- */
+/* ---------- the open ledger: it lies on the stone sill of a lit shop window, further down the same wall; the window's light falls across it in hard bars ---------- */
 .desk:focus { outline: none; box-shadow: none; }
-.desk { position: relative; z-index: 2; padding: 34px 6.1vw 72px; scroll-margin-top: 0; background: var(--grain), repeating-linear-gradient(90deg, #15100C 0 3px, #0000 3px 25vw), repeating-linear-gradient(0deg, #3A2A1F 0 118px, #33241B 118px 121px, #402E22 121px 240px, #2B1E17 240px 243px); }
-.book { position: relative; max-width: 1264px; margin: 0 auto; background: var(--paper); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.desk { --bar: repeating-linear-gradient(164deg, #0000 0 210px, #6B5A30 210px 560px, #0000 560px 640px); position: relative; z-index: 2; padding: 34px 6.1vw 72px; scroll-margin-top: 0; background: linear-gradient(90deg, #13231C 0 8px, #CDAE62 8px 2.3vw, #13231C 2.3vw calc(2.3vw + 6px), #A9853F calc(2.3vw + 6px) calc(2.3vw + 9px), #0000 calc(2.3vw + 9px)), repeating-linear-gradient(0deg, #13231C 0 7px, #0000 7px 290px) 0 0 / 2.3vw 100% no-repeat, var(--grain), var(--bar), #1D444C; }
+.book { position: relative; max-width: 1264px; margin: 0 auto; background: repeating-linear-gradient(164deg, #CBD7C4 0 170px, #DCE5D5 170px 520px, #CBD7C4 520px 600px), var(--paper); box-shadow: 16px 18px 0 #10201D; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 /* the leaves under it: three cut paper edges, stepped */
 .book::before { content: ''; position: absolute; inset: 0 -12px -12px; z-index: -1; background: linear-gradient(var(--paper), var(--paper)) 4px 0 / calc(100% - 8px) calc(100% - 8px) no-repeat, linear-gradient(#A9B8A6, #A9B8A6) 3px 0 / calc(100% - 6px) calc(100% - 7px) no-repeat, linear-gradient(#C3D1BC, #C3D1BC) 1px 0 / calc(100% - 2px) calc(100% - 4px) no-repeat, linear-gradient(#93A493, #93A493) 0 0 / 100% calc(100% - 3px) no-repeat, #B4C3AF; }
 /* the spine: oxblood binding between two ink rules */
@@ -119,7 +119,11 @@ body { padding-bottom: var(--foot); }
 .sums { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; } .sum { display: flex; flex-direction: column; padding: 4px 0 6px; } .sum p:first-child { flex: 1; line-height: 1.4; }
 .sum .big { font: 400 44px/1.1 var(--display); font-variant-numeric: lining-nums; border-bottom: 5px double var(--ink); padding: 6px 0 4px; margin-bottom: 8px; white-space: nowrap; } .sum .big small { font-size: 20px; }
 .lines-list { list-style: none; padding: 0; scroll-margin-top: 150px; } .lines-list li { max-width: none; border-bottom: 1px solid var(--rule); padding: 5px 0 6px; line-height: 1.4; }
-.lines-list a { font-weight: 600; display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin: -10px 10px -10px 0; } .lines-list small { display: block; font-size: var(--t4); color: var(--teal); }
+.lines-list a { font-weight: 600; display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin: -10px 10px -10px 0; } .book .lines-list li { position: relative; } .book .lines-list a::after { content: ''; position: absolute; inset: 0 -48px 0 -8px; } .book .lines-list li:has(a:hover, a:focus-visible) { background: #0001; }
+/* each project's cloth tab, out over the edge of the page: it lifts under the pointer or the keyboard */
+.book .lines-list li::after { content: ''; position: absolute; right: -76px; top: 8px; width: 40px; height: 34px; background: var(--grain), var(--tab, var(--oxblood)); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%); transition: translate .16s cubic-bezier(.3, 1.5, .5, 1); } .book .lines-list li:nth-child(3n + 2) { --tab: var(--ticker); } .book .lines-list li:nth-child(3n) { --tab: var(--teal); }
+.book .lines-list li::before { content: ''; position: absolute; right: -76px; top: 8px; width: 40px; height: 34px; background: #10201D; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%); opacity: 0; } .book .lines-list li:has(a:hover, a:focus-visible)::after { translate: -3px -7px; } .book .lines-list li:has(a:hover, a:focus-visible)::before { opacity: .55; }
+.lines-list small { display: block; font-size: var(--t4); color: var(--teal); }
 .src { font-size: var(--t4); font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; white-space: nowrap; }
 .contact-row { display: flex; flex-wrap: wrap; gap: 0 22px; padding: 0; list-style: none; } .contact-row a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .copy-row { margin-top: 14px; } .js .copy-row[hidden] { display: block !important; visibility: hidden; } /* (its room is kept: nothing below moves when it appears) */
@@ -127,7 +131,7 @@ body { padding-bottom: var(--foot); }
 @media (max-width: 899px) {
   .desk { padding: 26px 12px 56px; scroll-margin-top: 0; } .plain .desk { padding-top: 34px; }
   .book { display: block; } .book::before { inset: 0 -6px -8px; } .book::after { left: 14px; width: 6px; background: none; border-color: var(--oxblood); }
-  .clip { left: 44%; }
+  .clip { left: 44%; } .desk { background-size: auto, 0 0, auto, auto, auto; } .book { box-shadow: none; } .book .lines-list li::after, .book .lines-list li::before { right: -16px; width: 22px; } .book .lines-list a::after { inset-inline: -8px -16px; } .book .lines-list li { padding-right: 16px; }
   .leaf { padding: 26px 16px 20px 34px; } .leaf + .leaf { padding: 0 16px 34px 34px; } .leaf + .leaf section:first-child h2 { margin-top: 10px; }
   .entry { grid-template-columns: 1fr; } .sums { display: block; } .sum + .sum { margin-top: 14px; } .scene-intro + .desk { padding-top: 34px; } .scene-intro + .desk .leaf:first-of-type { padding-top: 48px; }
 }
