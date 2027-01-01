@@ -20,7 +20,7 @@ for (const q of ['', '?tier=lite']) {
 
 test('a still picture gives way to the living scene when motion starts, and comes back up to date when it stops', async ({ page }) => {
   test.setTimeout(90000);
-  await page.goto('/?tier=lite#fleetright'); const st = page.locator('#fleetright > .stage'), still = st.locator('.still'), tier = (t: string) => page.evaluate((t) => (window as any).__engine.setTier(t), t);
+  await page.goto('/?tier=lite#fleetright'); const st = page.locator('#fleetright .stage'), still = st.locator('.still'), tier = (t: string) => page.evaluate((t) => (window as any).__engine.setTier(t), t);
   await expect(still).toBeVisible({ timeout: 20000 });
   await page.mouse.move(200, 200); await page.mouse.move(220, 210);
   await tier('mid'); await expect(st).toHaveAttribute('data-gl', 'on', { timeout: 30000 }); await expect(still).toBeHidden();

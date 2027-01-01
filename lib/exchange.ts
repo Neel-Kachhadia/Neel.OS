@@ -64,7 +64,10 @@ export function drawHall(x: CanvasRenderingContext2D, G: Hall, P: (p: number[]) 
   // a row with a guess in it is stamped right across
   for (let r = 0; r < 6; r++) { const g = s.tiles.some((q, i) => q.row === r && q.col > 2 && (s.board[i].guessed && s.board[i].shown !== null || s.board[i].job?.guessed)); if (g) { const a = G.cols[3][0] - (big ? 14 : 3), c = G.cols[5][1] + (big ? 10 : 2); cut(x, box([a, G.rows[r] + 2, c, G.rows[r + 1] - 3]), OX); const [X, Y] = p((G.cols[5][0] + G.cols[5][1]) / 2, (G.rows[r] + G.rows[r + 1]) / 2); letter(x, 'GUESSED', X, Y + 1 * k, (big ? (r ? 30 : 42) : r ? 13 : 15) * k, W, (G.cols[5][1] - G.cols[5][0]) * k * 0.98); } }
   // a row with nothing left to show is one clean gap, all the way to the wall's end; the duster opens it
-  for (let r = 0; r < 6; r++) if (s.gap[r] > 0.01) { const w = s.clerk.sweep?.row === r ? s.clerk.sweep : null, a = G.cols[3][0] - (big ? 18 : 4), z = big ? 1470 : 420, e = w ? G.cols[3][0] + (G.cols[5][1] - G.cols[3][0]) * (w.dir > 0 ? w.p : 1 - w.p) : 0, [x0, x1] = w ? (w.dir > 0 ? [a, e] : [e, z]) : [a, z], y0 = G.rows[r] + (r ? 1 : 3), y1 = G.rows[r + 1] - (r ? 1 : 3); x.globalAlpha = s.gap[r]; cut(x, box([x0, y0, x1, y1]), '#07110E', false); cut(x, box([x0, y0, x1, y0 + (y1 - y0) * 0.07]), '#050B09', false); x.globalAlpha = 1; }
+  for (let r = 0; r < 6; r++) if (s.gap[r] > 0.01) { const w = s.clerk.sweep?.row === r ? s.clerk.sweep : null, a = G.cols[3][0] - (big ? 18 : 4), z = big ? 1470 : 420, e = w ? G.cols[3][0] + (G.cols[5][1] - G.cols[3][0]) * (w.dir > 0 ? w.p : 1 - w.p) : 0, [x0, x1] = w ? (w.dir > 0 ? [a, e] : [e, z]) : [a, z], y0 = G.rows[r] + (r ? 1 : 3), y1 = G.rows[r + 1] - (r ? 1 : 3); x.globalAlpha = s.gap[r]; cut(x, box([x0, y0, x1, y1]), '#07110E', false); cut(x, box([x0, y0, x1, y0 + (y1 - y0) * 0.07]), '#050B09', false);
+    // what the duster leaves: soft streaks of chalk dust, fading toward the end of his sweep
+    const n = big ? 4 : 2, step = (z - a) / n; for (let i = 0; i < n; i++) { const q0 = a + step * i, q1 = q0 + step * 1.15; if (q0 < x0 - 2 || q1 > x1 + step * 0.3) continue; x.globalAlpha = s.gap[r] * (0.5 - i * 0.08); drawSprite(x, box([q0, y0 + 2, Math.min(q1, x1), y1 - 2]), smudgeSprite(CHALK, step * 1.15 / (y1 - y0), r * 7 + i + 2)); }
+    x.globalAlpha = 1; }
   s.tiles.forEach((q, i) => {
     const c = cell(q); if (!c) return; const b = s.board[i], j = b.job, w = box(c), as = (c[2] - c[0]) / (c[3] - c[1]), sh = Math.min(192, Math.ceil((c[3] - c[1]) * k / 16) * 16), guess = (v: BoardTile | NonNullable<BoardTile['job']>) => v.guessed;
     if (q.col === 5 && (b.guessed || j?.guessed)) return; // (the stamp stands there)
@@ -89,7 +92,7 @@ export function drawHall(x: CanvasRenderingContext2D, G: Hall, P: (p: number[]) 
   // the brokers in front: bidding, arms up, heads turning to each other; when the board goes blank every head goes up to the gap
   x.save(); { const [, y] = p(0, G.cutY); x.beginPath(); x.rect(-50, -50, 1e5, y + 50); x.clip(); }
   const g = p(s.gaze[0], s.gaze[1]), one = big ? 5 : -1;
-  G.crowd.forEach((d, i) => { const h = ease(Math.max(0, Math.min(1, s.hush * 1.5 - (i % 4) * 0.16))), idle = Math.sin(t * 0.7 + i * 2.1), bid = (1 - h) * Math.max(0, Math.sin(t * 0.9 + i * 1.7)) ** 0.5, [X, Y] = p(d.x, G.base), to = Math.max(-1, Math.min(1, (s.gaze[0] - d.x) / (big ? 420 : 120)));
-    broker(x, X, Y, d.h * k, d, { look: (Math.abs(idle) > 0.35 ? Math.sign(idle) * 0.85 : idle) * (1 - h) + to * 0.9 * h, up: 0.15 + 0.85 * h, arm: i === one && h > 0 ? h : bid, point: i === one && h > 0 ? g : undefined, t }); });
+  G.crowd.forEach((d, i) => { const h = ease(Math.max(0, Math.min(1, s.hush * 1.5 - (i % 4) * 0.16))), idle = Math.sin(t * 0.7 + i * 2.1), bid = (1 - h) * Math.max(0, Math.sin(t * 0.9 + i * 1.7)) ** 0.5, [X, Y] = p(d.x, G.base - (big ? 24 : 0)), to = Math.max(-1, Math.min(1, (s.gaze[0] - d.x) / (big ? 420 : 120)));
+    broker(x, X, Y, d.h * k * (big ? 0.86 : 1), d, { look: (Math.abs(idle) > 0.35 ? Math.sign(idle) * 0.85 : idle) * (1 - h) + to * 0.9 * h, up: 0.15 + 0.85 * h, arm: i === one && h > 0 ? h : bid, point: i === one && h > 0 ? g : undefined, t }); });
   x.restore();
 }

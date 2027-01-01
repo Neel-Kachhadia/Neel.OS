@@ -22,3 +22,8 @@ for (const [id, steps] of Object.entries(DO)) test(`${id}: every press changes t
   }
   await expect(room.locator('.sim')).toHaveText('A simulation');
 });
+test('fleetright: a lit window goes dark when it is pressed itself', async ({ page }) => {
+  test.setTimeout(process.env.CI ? 120000 : 60000); await open(page, 'fleetright'); const lit = page.locator('#fleetright .state', { hasText: 'Rooms lit' }).locator('dd');
+  const at = await page.evaluate(() => { const r = document.querySelector('#fleetright .stage')!.getBoundingClientRect(), e = (window as any).__engine.stages.find((s: any) => s.scene === 'fleetright'), ph = matchMedia('(max-aspect-ratio: 1/1)').matches, [x, y] = e.map.p(ph ? [32, 109] : [127, 235]); return [r.left + x, r.top + y]; });
+  await page.mouse.click(at[0], at[1]); await expect(lit).toHaveText('23 of 24'); await page.mouse.click(at[0], at[1]); await expect(lit).toHaveText('23 of 24');
+});

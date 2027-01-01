@@ -2,7 +2,7 @@
 // clear of the menu, at every size Neel named; the phone's room is one tall painting. KavachPay's dial starts empty.
 import { test, expect, type Page } from '@playwright/test';
 
-const WHOLE: Record<string, RegExp[]> = { kavachpay: [/^Send both/, /^Revoke/, /^Try both/], bharatterminal: [/^Cut the feed/, /^Guess/, /^Refuse the next/] }, SIZES = { desktop: [[1024, 740], [1440, 810], [1920, 1080], [2560, 1400]], phone: [[390, 844], [360, 740]] } as const;
+const WHOLE: Record<string, RegExp[]> = { kavachpay: [/^Send both/, /^Revoke/, /^Try both/], bharatterminal: [/^Cut the feed/, /^Guess/, /^Refuse the next/], fleetright: [/^Find the/, /^Close a/, /^Inspect/] }, SIZES = { desktop: [[1024, 740], [1440, 810], [1920, 1080], [2560, 1400]], phone: [[390, 844], [360, 740]] } as const;
 const open = async (p: Page, id: string) => { await p.goto('about:blank'); await p.goto(`/?tier=mid#${id}`); await p.mouse.move(2, 2); await expect(p.locator(`#${id} [data-stage]`)).toHaveAttribute('data-loaded', 'on', { timeout: 30000 }); await p.waitForTimeout(400); };
 
 for (const [id, presses] of Object.entries(WHOLE)) test(`${id}: no panel; its words are whole, apart and clear of the menu at every size, in every state`, async ({ page }, info) => {

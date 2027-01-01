@@ -9,7 +9,7 @@ const SIM = 'Simulated · synthetic costs';
 
 export const fleetright = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
-  alt: 'Painted street at dusk: the Fleet Lodge, a five-storey Art Deco lodging house with two wings of rooms around a stair tower, a reception window on the left, an inspector\'s booth by the door and a tariff board on the right.',
+  alt: 'Painted street at dusk in 1950s Bombay: the whole front of the Fleet Lodge, roof to pavement. Two wings with four floors of lit windows stand on either side of a stair tower, where an inspector waits on a balcony beside a switch with four floor handles. A red canopy hangs over the bright door, with a porter under it.',
   caseNo: 'Case No. 3',
   question: ['How many rooms', 'is just enough?'],
   sentence: 'FleetRight plans how many servers a service needs, and a separate checker refuses any plan that breaks the rules.',
