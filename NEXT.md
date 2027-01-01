@@ -28,14 +28,14 @@ Done and pushed (`8cd92e9` to `451115d`):
 - C. The last screen says: "the people are traced from MakeHuman figures".
 
 Missing:
-1. CI on `451115d` must be green (see PROGRESS.md for its result). Repair old tests that still expect the scroll to move people.
+1. CI on `451115d` is **red**: 341 passed, three tests fail (PROGRESS.md, CHECKPOINT, part 5: two old ones that expect exactly 7 pavement walkers, one new one that is too strict for the phone's queue).
 2. BharatTerminal on a phone: after "Refuse the next fetch" the clerk may be busy with the top row and no row goes blank before the fetch succeeds (seen twice). The press then shows nothing. Idea: after a refusal he finishes his figure and goes to the run-out rows first. Do not change the simulation's clock.
 3. FleetRight on a phone: when floor 1 is the one closed, the inspector stands in front of the sign PASSED. Older than this round.
 4. Still pictures (reduced motion, no WebGL) are not baked again after the changes: `scripts/export-placeholders.mjs`, then look at them.
 5. Speed table for the phone: only ARTC and BharatTerminal measured with the table; the test covers the rest.
 6. Watch a recording of every stop and room at real speed. Not done; only stills were looked at.
 
-**Very next step:** read the CI result of the newest run on `site-next`, repair what is red, then points 2 and 3 above. Then tick stage 1, send Neel the preview link and start stage 3 before stage 2, because of 10 January.
+**Very next step:** repair the three red tests, then points 2 and 3 above. Then tick stage 1, send Neel the preview link and start stage 3 before stage 2, because of 10 January.
 
 ## Asked for later (Neel, after the big prompt)
 

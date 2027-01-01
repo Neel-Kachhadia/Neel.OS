@@ -1,5 +1,138 @@
 # PROGRESS
 
+## CHECKPOINT, 2 January 2027, 00:50 IST (branch `site-next`)
+
+### 1. Where we are
+The site is one painted world: first screen, ledger, six tram stops, six full-screen rooms, last screen. Neel's big work order of 12 stages is in NEXT.md, and only stage 1 (bugs) has been started. Stage 1 is written and pushed, but not ticked: a few points are missing (NEXT.md, "Stage 1 in detail"). Nothing of this is on the live site, which still shows the much older version of 14 December 2026. Work has stopped here because Neel asked for a checkpoint; go on when he says so.
+
+### 2. Branches
+All are pushed, and GitHub has the same last commit as this PC. There are no stashes. Worktrees: `D:\Neel.OS` (`anime-film`), `D:\Neel.OS-site` (`site-next`), `D:\Neel.OS-bazaar` (`bazaar-atmosphere`, old).
+
+| Branch | Last commit | What is in it | Merged | Tests | Preview |
+|---|---|---|---|---|---|
+| **`site-next`** | newest: `git log -1`; last code commit `451115d` | the big round, stage 1 | no | **red**: 341 passed, 5 failed (3 tests), [run 53181126288](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53181126288) on `451115d` | https://neel-belq21sdv-kachhadianeel155-9935s-projects.vercel.app (`451115d`) |
+| `site-full-world` | `64cadfc` | six full-screen rooms, real bodies, rain. Contained in `site-next` | no | green, [run 53143396880](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53143396880) | https://neel-24vq46t3r-kachhadianeel155-9935s-projects.vercel.app |
+| `site-portfolio-2` | `caa1330` | the round before. Contained in `site-next` | no | green, run 53019661803 | https://neel-5lw2c0617-kachhadianeel155-9935s-projects.vercel.app |
+| `main` | `1e41d5f` | the live site, 14 Dec 2026 | is main | red, run 49334869814 | live, see 3 |
+| `anime-film` | `fe5c3dc` | opening film "The Stamp That Stopped", one shot of ten; its own checkpoint is in its PROGRESS.md | no | not run | https://neel-ciu6f5g7y-kachhadianeel155-9935s-projects.vercel.app |
+| `book-film-free` | `7b5b756` | nine film ideas, two rough films. In `anime-film` | no | not run | not checked |
+| `book-film` | `e289530` | the film "The Book That Wouldn't Shut" (`/lab/book`) | no | not run on GitHub | not checked |
+| `film-second` | `dea4171` | the film before that (`/lab/third-witness`) | no | not run on GitHub | not checked |
+| `film-rupee` | `8d154cb` | an older film | no | red on `072984f`, the last run | not checked |
+| `film-loader` | `8d2c44b` | an older film and loader | no | red on `1a1ce3d`, the last run | not checked |
+| `two-stories`, `prototype-feel`, `loader` | `6ea76fc`, `19b1948`, `e8af602` | December trials (1950 and today side by side, and others) | no | red, green, green | not checked |
+| `bazaar-atmosphere`, `cast-artc`, `cast-bharatterminal`, `cast-fleetright`, `cast-kavachpay`, `fix-tram-door`, `hero-credits`, `hero-fit`, `tram-platform` | see `git branch -v` | old work | yes, in `main` | not checked | not checked |
+
+A preview link asks for a Vercel login (answer 302 without one): Neel can open it, strangers can't.
+
+### 3. The live site right now
+https://neelkachhadia.vercel.app (https://neel-os.vercel.app leads there), from `main`, `1e41d5f`. Opened and looked at on 2 January: the old film poster ("in THE DALAL STREET LEDGER"), dark menu at the top right, rooms as a picture beside a pale panel, Stock Register, credits, "Case closed". No error on the page. /ledger and /resume answer. **It still names the KavachPay team members one by one; the new branch says only "Built by a team of four".**
+
+### 4. What works, what is broken or weak
+**Works** (seen in pictures and tests on `451115d`): first screen, ledger, résumé, all six stops, all six rooms with their events, the last screen. All walking people keep the speed limit.
+
+Speeds on a desktop, the highest of slow, normal and very fast scrolling at 30, 60 and 144 Hz (body heights a second; full tables in jury/checkpoint-2027-01-02/speed-*.txt):
+
+| Who | Before (`64cadfc`) | After (`451115d`) |
+|---|---|---|
+| The Investigator to the door | 63.2 | 0.7 |
+| The Investigator inside the tram | 5.8 | 0.7 |
+| Passer-by | 29.5 | 0.7 |
+| Runner (BharatTerminal) | 28.0 | 0.8 |
+| Porter (FleetRight) | 18.7 | 0.7 |
+| Telegraph clerk (ARTC) | 6.9 | 0.7 |
+| Boy (NeuroFin) | 4.3 | 0.7 |
+| People on the pavement | 0.3 | 0.6 |
+| The street, screen widths a second | 1.7 | 0.3 (phone 0.5) |
+| Planted foot slides, px in one picture | 0.3 | 0.0 |
+
+Strides a second: before up to 113, now at most 1.4 (limit in the order: about 1 walking). Phone: table for ARTC and BharatTerminal only, same values.
+
+**Broken or weak, most important first**
+
+| Fault | Where | How to see it | Tried | Best guess |
+|---|---|---|---|---|
+| "Refuse the next fetch" can pass without one blank row | BharatTerminal, phone | `#bharatterminal` at 390x844, press it, wait 6 s | nothing yet | lib/bharatterminal-sim.ts `createBoard`: the clerk is slower now and busy with the top row; the refusal lasts only 4 s. Let him take run-out rows first after a refusal; leave the clock alone |
+| The inspector covers the word PASSED | FleetRight, phone, when floor 1 is closed | press "Inspect the plan" first thing | nothing yet | lib/lodge.ts puts the sign on the closed floor; on floor 1 it should hang one floor higher |
+| PAID is cut off | KavachPay, phone | press "Send both payments" | left for stage 12 | the phone painting ends too high |
+| A circle opens the rooms | every stop | scroll past the arrival | left for stage 4 | lib/engine.ts `stop()`, `--iris` |
+| Still pictures are older than the code | reduced motion and no WebGL | `/?tier=lite` | not baked again | `scripts/export-placeholders.mjs` |
+| The ledger is flat and cut by the sill | first page, /ledger | look | left for stage 7 | |
+| People overlap, signs hidden, small words | InferScale and NeuroFin, phone | look | left for stage 12 | |
+| Old simple figures | tram passengers, conductor, balcony brokers | look at any stop | left for stage 2 | |
+| Nobody has watched the new movement as a recording at real speed | all stops | | only stills were looked at | |
+| A phone on its side makes room text small | all rooms | | | |
+
+### 5. Tests
+- **GitHub, whole suite:** run [53181126288](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53181126288) on `451115d`: **red**, 341 passed, 20 or so skipped, 5 failed. Three different tests, none of them chance:
+  1. doors.spec "a walker passing behind the tram shows in the platform opening...", both sizes, and 2. motion.spec "walkers behind the tram are never left out...", both sizes: they expect exactly 7 pavement walkers in every picture. Since stage 1 there are 11 along the whole street, and those off screen are not drawn (lib/street.ts, the `continue` after `gaitOf(P, `walker...`)`). On this evidence the tests are old, not the street: change them to "a walker who is on screen is never missing in the next picture". Check by eye that nobody vanishes on screen.
+  3. pace.spec "inferscale's room", phone only: "somebody walked" got 0.06 body heights, the test wants 0.3. Best guess: in the narrow phone queue people stand so close that the meter mixes them up, or a place in the queue is that short. Look first, then lower the number for the phone.
+  The later commits change only text and pictures and were pushed without a run.
+- **On this PC, on the code of `451115d` (1 and 2 January):** bharatterminal-sim.spec: 13 of its 14 old tests in one run, then after a repair to the clerk 5 of them again and the 3 new ones, all passing; not all 17 in one run here · pace.spec: the four rooms, the page's own scrolling, ARTC's street on both sizes · motion.spec, the four rewritten tests, on both sizes · lines.spec for 1440 wide, 390 and 360 · press.spec BharatTerminal. Not run here: pace.spec for the other streets to the end (my own time limit stopped them), everything else.
+- **Sometimes fail without reason** (slow graphics on GitHub): motion.spec and tram.spec, doors.spec where they wait for a frame; containment.spec lite on a phone (from older rounds; none of them did so in the last run). Look at the message before running again.
+
+### 6. Decisions
+**Neel:** full screen for all six rooms; the wooden sill as the menu; MPFB 2.0.18 and the MakeHuman assets may be downloaded, nothing else; movement data only from CMU, Quaternius, 100STYLE; no AI pictures on the site; no sound; KavachPay only "Built by a team of four"; the internship line word for word; stage 7 or 8 is left out if it is not as good as BharatTerminal; no jury for plain bugs.
+**The jury:** people as cut outlines of real bodies; the order of the five rooms; all votes in JURY.md.
+**Claude alone, Neel may overrule:** walking at 0.68 and never over 0.8 heights a second; the tram waits while the Investigator steps down; the exchange clerk takes 2.8 s to wipe a row (1.1 before), because he has to hold on; the note after a refusal, "A fetch succeeded. The clerk chalks the prices back in." [DRAFT]; the credit "the people are traced from MakeHuman figures" [DRAFT].
+**Rejected by Neel, don't suggest again:** the terminal desktop, the observatory, glossy paint or dye looks, marble and gold, white or indigo palettes, a picture beside a form, pop-ups, the circle transition, the ledger as the front page, a 3D look, an entry gate or loader, asking strangers for tests.
+
+### 7. Questions waiting for Neel
+1. **Merge `site-next` to the live site?** Recommendation: yes, once stage 1 is ticked and its run is green. The live site is weeks old and names KavachPay's team members.
+2. **Which first screen?** Both judges give the new one 8.5 or more on a desktop. Recommendation: keep the new one (it is what the branch shows).
+3. **Stage 3 before stage 2?** Recommendation: yes, because of 10 January.
+4. **The two new sentences marked [DRAFT] in 6.** Recommendation: keep both.
+5. **The opening film** has its own questions in PROGRESS.md on `anime-film`. Recommendation: after the big round.
+
+### 8. Only on this PC, not in git
+| Path | Size | What for | How to get it again |
+|---|---|---|---|
+| `C:\people-work\` | 760 MB | workshop for the people: `dl\` (MPFB 2.0.18, MakeHuman assets, 312 MB), `blender-user\` (370 MB, both installed), `people\out\` (renders of the 8 newest people), my meter results and test pictures. All scripts are in git, `scripts/people` | download both again (links in SOURCES.md), install into Blender, run `scripts/people/run.sh` |
+| `D:\Neel.OS\art\film-second\raw\mocap\` | 603 MB | movement data: CMU, and what the films used | mocap.cs.cmu.edu and the links in art/film-second/MOTION.md (branch `film-second`) |
+| `D:\Neel.OS\art\*\raw\`, `film\pictures\`, `film\work\`, `film\out\` | about 3.3 GB | films: painted pictures, recordings, frames | list with "can it be made again" at the end of film/README.md, branch `anime-film`. **The painted pictures can't be made again** |
+| `D:\Neel.OS\review\`, `mockups\tmp\`, `mockups\shots\`, `.shots\` | 700 MB, 5.5 GB, 239 MB, 21 MB | old recordings and test pictures | not needed; contents not checked |
+| `D:\Neel.OS\neel-os\`, `neel-os.zip` | 719 MB, 193 MB | the old project, kept private by .gitignore | private archive repo Neel.OS-archive; not checked that it is complete |
+| `D:\Neel.OS-site\.shots\` | 68 MB | pictures and briefs of the last rounds | not needed, words are in JURY.md |
+| `C:\Users\Neel\AppData\Local\Temp\claude\s\470461677439` and `...\182082855335` | 43 MB, 1.2 GB | the jury's picture sheets and briefs as sent | Windows may clear them; words are in JURY.md, final pictures in jury/final |
+| `D:\Neel.OS\.claude\skills\` | 7 MB | borrowed skills for films | by hand; not needed for the site |
+| Programs | | Blender 5.2, Node 24 on GitHub, Python 3.14 with numpy and Pillow, Codex CLI 0.180.0, gh | their own pages |
+
+### 9. How to start
+```
+git clone https://github.com/Neel-Kachhadia/Neel.OS.git && cd Neel.OS && git switch site-next   # on this PC: cd /d/Neel.OS-site
+npm ci
+npm run build && npx next start -p 3100        # the site on http://localhost:3100 (npm run dev while writing)
+npx tsc --noEmit -p .
+npx playwright install chromium                # once
+npx playwright test tests/press.spec.ts --project=desktop-1440 --workers=1
+gh run list --branch site-next --limit 3 ; gh run watch <id>
+GPU=1 node scripts/checkpoint-shots.mjs http://localhost:3100 .shots/now            # every screen, both sizes
+GPU=1 node scripts/room-shot.mjs http://localhost:3100 .shots/bt bharatterminal phone "Refuse the next" 3 6
+GPU=1 node scripts/arrival-shot.mjs http://localhost:3100 .shots/artc artc desktop 2 5 8
+node --experimental-strip-types --no-warnings scripts/pace-table.mjs http://localhost:3100 .shots/pace.json artc phone
+```
+Recording: scripts/record.mjs is older than these rooms, not checked. Playwright's `recordVideo` in a headless context works without a window.
+**ChatGPT for the jury:** brief in a file, pictures as JPG, then
+`codex exec --skip-git-repo-check --sandbox read-only -c model_reasoning_effort=high -o answer.md -i 1.jpg -i 2.jpg - < brief.md` (uses Neel's own sign-in; never touch the login; a new call for every step).
+**Gemini for the jury:** the Claude in Chrome tools, https://gemini.google.com/app, one tab of our own, "Turn on temporary chat", choose "Deeper analysis", attach brief and pictures with the file tool, send, wait about a minute, copy the answer word for word. Never accept terms, never change settings. No video there, only stills.
+
+### 10. Traps
+- The worktree at `D:\Neel.OS` is the film branch. The site is in `D:\Neel.OS-site`.
+- Don't put a time limit around Playwright: it kills the browser and the message says "page crashed".
+- A comment with `//` inside one of the long one-line functions swallows the rest of the line (cost one wrong measurement).
+- `scripts/export-placeholders.mjs` strips imports: in lib files it loads, never rename an import.
+- `pack.py` writes into `D:/Neel.OS-site/public/people`; without `+` it replaces the whole room.
+- `bvh.py` would overwrite the boy's new run in `walks.json`.
+- `C:\people-work\before\node_modules` is a link to the real node_modules: never delete that folder with everything in it before removing the link.
+- Each push cancels the running tests of the same branch; commits that change only text get `[skip ci]`.
+- Graphics without a real card misrepresent the look: take pictures with `GPU=1`.
+- The preview needs a Vercel login; test against localhost.
+
+### 11. The first 3 steps of the next session
+1. `cd /d/Neel.OS-site`, read CLAUDE.md, NEXT.md and this checkpoint, then `gh run list --branch site-next --limit 3`. The run on `451115d` is red: repair the three tests named in 5, run only doors.spec, motion.spec and pace.spec here (`--workers=1`, one project at a time), push, wait for green.
+2. Repair the two phone faults at the top of the table in 4: in `lib/bharatterminal-sim.ts` (after a refusal, run-out rows first) with a test that at least one row is blank before the fetch succeeds, and in `lib/lodge.ts` (the sign one floor higher when floor 1 is closed). Bake the still pictures again. Look at both on 390x844.
+3. Push, wait for green, tick stage 1 in NEXT.md, send Neel the preview link with the speed table, and start stage 3: check the dates for 2027 (Makar Sankranti, Republic Day) against the Government of Maharashtra list. `lib/festivals.ts` already holds a small table used by NeuroFin's calendar; grow that one. The text for the jury is ready at the end of JURY.md.
+
 ## One living world (branch `site-full-world`, from `site-portfolio-2`, 1 Jan 2027)
 
 Neel's brief: the site must feel like one world, not a picture beside a form. Every idea, comment, vote and score of the round table (ChatGPT, Gemini, Claude): JURY.md. Not merged.

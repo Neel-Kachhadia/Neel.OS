@@ -4,7 +4,7 @@ Build of commit `451115d`, production build on this PC, headless Chrome on the r
 
 | Picture | Desktop | Phone |
 |---|---|---|
-| first | good; the strip of the ledger at the foot looks cut off | good; no people to be seen |
+| first | good; the strip of the ledger at the foot looks cut off | good; the two people of the desktop picture are missing |
 | open-ledger | weak: a résumé on flat paper, cut by the sill (stage 7 replaces it) | weak: the same |
 | ledger | weak: plain, last lines hidden by the sill until you scroll | weak: long, plain |
 | resume | good: plain and quick to read | good |
