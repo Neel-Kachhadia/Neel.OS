@@ -27,4 +27,4 @@ export const CASES = [
 ].map((c) => ({ role: '', closed: undefined as { f: ReturnType<typeof fig>; cls: string; say?: string } | undefined, ...c, caseNo: `Case No. ${c.no}`, project: PROJECTS.find((p) => p.slug === c.slug)! }));
 
 /** The last screen (components/EndCard.tsx). */
-export const ending = { closing: 'I build backends that stay correct under load.', credit: 'Everything painted here is drawn in code. Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta (Ek Type), SIL Open Font License.' };
+export const ending = { closing: 'I build backends that stay correct under load.', credit: 'Everything painted here is drawn in code; the people are traced from MakeHuman figures. Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta (Ek Type), SIL Open Font License.' };

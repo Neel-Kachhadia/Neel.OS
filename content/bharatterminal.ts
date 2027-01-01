@@ -8,7 +8,7 @@ const TICK = part('bt.tick.ttl', '15–60 s'), CHAIN = part('bt.chain.ttl', '15 
 const DPAPI = part('bt.dpapi', 'Windows Credential Manager / DPAPI');
 const TTL = 'Design statement · a typical cache time, not a measurement';
 
-export type BtState = 'live' | 'live-guess' | 'cut-wait' | 'cut-blank' | 'cut-guess' | 'limited-blank' | 'limited-guess' | 'back' | 'back-guess';
+export type BtState = 'live' | 'live-guess' | 'cut-wait' | 'cut-blank' | 'cut-guess' | 'limited-blank' | 'limited-guess' | 'both-blank' | 'both-guess' | 'refilled' | 'refilled-guess' | 'back' | 'back-guess';
 
 export const bharatterminal = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
@@ -28,6 +28,10 @@ export const bharatterminal = {
     'cut-guess': ['The top row now shows guesses that look like prices. BharatTerminal\'s rule forbids this.'] as Seg[],
     'limited-blank': ['The exchange refuses the fetches. The other rows run out and stay blank until one succeeds.'] as Seg[],
     'limited-guess': ['The exchange refuses the fetches. The other rows run out and are filled with guesses, stamped so.'] as Seg[],
+    'both-blank': ['The feed is cut and the exchange refuses the fetches. Every row runs out and stays blank.'] as Seg[],
+    'both-guess': ['The feed is cut and the exchange refuses the fetches. Every row runs out and is filled with guesses, stamped so.'] as Seg[],
+    refilled: ['A fetch succeeded. The clerk chalks the prices back in.'] as Seg[],
+    'refilled-guess': ['A fetch succeeded. The clerk replaces the guesses with real prices.'] as Seg[],
     back: ['The feed is back. Real prices fill the blanks.'] as Seg[],
     'back-guess': ['The feed is back. Real prices replace the guesses, which had drifted from them.'] as Seg[],
   } satisfies Record<BtState, Seg[]>,

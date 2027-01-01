@@ -125,7 +125,7 @@ export function createSim(inp: SimInput) {
     view() {
       const ts = tiles(), k = liveTick();
       return {
-        t, session: OPEN + t * speed, feed, mode, limited: t < limitedUntil, limitedLeft: Math.max(0, limitedUntil - t),
+        t, session: OPEN + t * speed, feed, mode, limited: t < limitedUntil, refused: t < limitedUntil || !polls.at(-1)?.ok, limitedLeft: Math.max(0, limitedUntil - t),
         spotExpired: !k, chainExpired: !sheetLive(), sinceCut: t - cutAt, sinceBack: t - backAt,
         tiles: ts, blanks: ts.filter((x) => x.text === null).length, guesses: ts.filter((x) => x.guessed).length,
         tape: ticks.slice(-14).map((x) => ({ ...x, left: Math.max(0, 1 - (t - x.t) / tickTtl) })),
@@ -141,16 +141,21 @@ export function createSim(inp: SimInput) {
 
 /** How long a figure takes to chalk (s): 0.6 s, a little longer for a longer figure, at most 1 s. */
 export const chalkTime = (s: string) => Math.min(1, 0.6 + 0.06 * Math.max(0, s.length - 3));
-export const WIPE = 0.3, FADE = 0.25;
+export const WIPE = 0.7, FADE = 0.25;
 /** The one board clerk (an exchange employee) on his rolling ladder, and where it stands: 2, between LAST and CHANGE, for both; 3, at the
- *  right end, for AT (and to rest); 1.5, left of LAST, one end of a sweep. PREV is yesterday's close, painted up before the session. */
+ *  right end, for AT (and to rest); 1.5, left of LAST, one end of a sweep. PREV is yesterday's close, painted up before the session.
+ *  One of his hands never leaves the rail, so the other reaches less than half his height: REACH is where the ladder stands while his
+ *  chalk is at a figure's left end and at its right end, and it rolls from one to the other as he writes or dusts. */
 export const LADDERS = [{ slot: 2, cols: [3, 4] }, { slot: 3, cols: [5] }] as const;
 /** He brings a figure up to date by hand only now and then, as boards were (the busiest prices rewritten every half hour or so):
  *  one figure, then a rest of 20-40 s. A figure that has gone blank (its time ran out) he chalks again as soon as he can. */
 export const PACE: [number, number] = [20, 40];
-const CLIMB = 0.9, WALK = 1.2; // ladder shares a second; stands a second along the rail (he rides, so both at once)
+export const REACH: Record<number, [number, number]> = { 3: [1.717, 1.987], 4: [2, 2.31], 5: [2.71, 2.927] };
+const CLIMB = 0.38, WALK = 0.52; // ladder shares a second (at most 0.9 of his height); stands a second along the rail (1.3 heights: lib/pace HURRY). He rides, so both at once
 /** A row whose time has run out goes in one pass of the duster, from one end to the other (s); each column's share of the way. */
-export const SWEEP = 1.1; const ENDS = [1.5, 3], SPAN: Record<number, [number, number]> = { 3: [0, 0.31], 4: [0.41, 0.72], 5: [0.75, 1] };
+export const SWEEP = 2.8; const ENDS = [1.5, 3], SPAN: Record<number, [number, number]> = { 3: [0, 0.31], 4: [0.41, 0.72], 5: [0.75, 1] };
+/** How far along the row his duster is at share p of a pass: it runs just ahead of him, so it is done a little before the ladder stands. */
+export const dusted = (p: number) => Math.min(1, p * 1.13);
 
 export type BoardTile = {
   /** what is chalked up now (null: blank or a haze); for a guess, its GUESSED stamp shows with it */
@@ -198,6 +203,8 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
     const blank = (i: number) => view[i].text !== null && B[i].shown === null, stale = (i: number) => view[i].text !== null && B[i].shown !== null && !(view[i].text === B[i].shown && view[i].guessed === B[i].guessed);
     // a guess must show as guessed, and guessing switched on or off changes a figure at once: those are urgent too
     const urgent = (i: number) => expired(i) || blank(i) || (stale(i) && view[i].guessed !== B[i].guessed);
+    // (a figure he is already chalking may be finished though the price has moved on meanwhile, as long as its source still vouches for the tile)
+    const lags = (i: number) => { const j = B[i].job, v = view[i]; return !!j && j.kind === 'chalk' && j.to !== null && !j.guessed && v.text !== null && !v.guessed && v.col !== 4; };
     const wants = (i: number) => expired(i) || blank(i) || stale(i);
     // reduced motion: a quick crossfade in place, one figure at a time, at the same pace
     if (reduced) {
@@ -207,7 +214,7 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
     } else if (clerk.sweep) {
       // one pass: the ladder rolls from end to end and every figure it passes goes under the duster
       const c = clerk, w = clerk.sweep; w.p = Math.min(1, w.p + dt / SWEEP); c.pos = ENDS[0] + (ENDS[1] - ENDS[0]) * (w.dir > 0 ? w.p : 1 - w.p); c.going = w.dir;
-      for (const i of w.tiles) { const b = B[i], [a, z] = SPAN[view[i].col], at = w.dir > 0 ? w.p : 1 - w.p; if (!b.job) continue; b.job.p = Math.max(0, Math.min(1, w.dir > 0 ? (at - a) / (z - a) : (z - at) / (z - a))); if (b.job.p >= 1) { b.shown = null; b.wiped = t; b.job = null; } }
+      for (const i of w.tiles) { const b = B[i], [a, z] = SPAN[view[i].col], at = w.dir > 0 ? dusted(w.p) : 1 - dusted(w.p); if (!b.job) continue; b.job.p = Math.max(0, Math.min(1, w.dir > 0 ? (at - a) / (z - a) : (z - at) / (z - a))); if (b.job.p >= 1) { b.shown = null; b.wiped = t; b.job = null; } }
       if (w.p >= 1) { c.sweep = null; c.tile = -1; }
     } else {
       const c = clerk; c.going = 0;
@@ -215,7 +222,7 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
       if (c.tile >= 0) { const b = B[c.tile], j = b.job, v = view[c.tile];
         if (!j) { if (!wants(c.tile)) c.tile = -1; }
         // (a figure half chalked when its source changes is dusted off by hand too, never dropped)
-        else if (j.to !== v.text || j.guessed !== v.guessed) { if (j.kind === 'chalk') b.job = { kind: 'wipe', p: 0, was: j.to, to: v.text, guessed: v.guessed, up: v.up, dur: WIPE }; else { j.to = v.text; j.guessed = v.guessed; j.up = v.up; } } }
+        else if ((j.to !== v.text || j.guessed !== v.guessed) && !lags(c.tile)) { if (j.kind === 'chalk') b.job = { kind: 'wipe', p: 1 - j.p, was: j.to, to: v.text, guessed: v.guessed, up: v.up, dur: WIPE, dir: -1 }; else { j.to = v.text; j.guessed = v.guessed; j.up = v.up; } } }
       if (c.tile < 0) {
         // blanks first (nearest), then, once his rest is over, the next figure to bring up to date
         let best = -1, d = Infinity, isRoutine = false;
@@ -231,12 +238,13 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
       else {
         const i = go, b = B[i], v = view[i], foot = feet[v.row], row = view.flatMap((q, k) => (q.row === v.row && SPAN[q.col] && !B[k].job && expired(k) ? [k] : [])), pass = due >= 0 || row.length > 1;
         // the ladder rolls along its rail and he climbs as it goes; for a pass he starts from the nearer end
-        const slot = due >= 0 ? ENDS[0] : pass ? (Math.abs(c.pos - ENDS[0]) < Math.abs(c.pos - ENDS[1]) ? ENDS[0] : ENDS[1]) : slotOf(v.col), far = slot - c.pos, rise = foot - c.up;
+        // (a figure is dusted from its right end to its left, then chalked from its left end to its right)
+        const end = Math.abs(c.pos - ENDS[0]) < Math.abs(c.pos - ENDS[1]) ? ENDS[0] : ENDS[1], old0 = c.tile >= 0 && !b.job && old(i) ? mate[i] : i, slot = pass ? end : b.job ? c.pos : REACH[view[old0].col][B[old0].shown !== null ? 1 : 0], far = slot - c.pos, rise = foot - c.up;
         if (Math.abs(far) > 1e-3 || Math.abs(rise) > 1e-3) { const m = Math.min(Math.abs(far), WALK * dt), n = Math.min(Math.abs(rise), CLIMB * dt); c.pos += Math.sign(far) * m; c.walked += m; c.up += Math.sign(rise) * n; c.going = Math.abs(far) > 1e-3 ? Math.sign(far) : 0; }
         else if (c.tile >= 0 && row.length > 1 && !b.job) { const dir = c.pos > 2 ? -1 : 1; c.sweep = { row: v.row, p: 0, dir, tiles: row }; for (const k of row) { const q = B[k]; q.job = { kind: 'wipe', p: 0, was: q.shown, to: null, guessed: q.guessed, up: q.up, dur: SWEEP, dir }; log.push({ t, tile: k, kind: 'wipe', routine: false }); } }
-        else if (c.tile >= 0 && !b.job && old(i)) { const m = mate[i], q = B[m]; then = i; c.tile = m; q.job = { kind: 'wipe', p: 0, was: q.shown, to: null, guessed: q.guessed, up: q.up, dur: WIPE }; log.push({ t, tile: m, kind: 'wipe', routine: c.routine }); } // (the old CHANGE comes off first)
+        else if (c.tile >= 0 && !b.job && old(i)) { const m = mate[i], q = B[m]; then = i; c.tile = m; q.job = { kind: 'wipe', p: 0, was: q.shown, to: null, guessed: q.guessed, up: q.up, dur: WIPE, dir: -1 }; log.push({ t, tile: m, kind: 'wipe', routine: c.routine }); } // (the old CHANGE comes off first)
         else if (c.tile >= 0 && !b.job && (v.text !== null || b.shown !== null)) {
-          b.job = b.shown !== null ? { kind: 'wipe', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: WIPE } : { kind: 'chalk', p: 0, was: null, to: v.text, guessed: v.guessed, up: v.up, dur: chalkTime(v.text ?? '') };
+          b.job = b.shown !== null ? { kind: 'wipe', p: 0, was: b.shown, to: v.text, guessed: v.guessed, up: v.up, dur: WIPE, dir: -1 } : { kind: 'chalk', p: 0, was: null, to: v.text, guessed: v.guessed, up: v.up, dur: chalkTime(v.text ?? '') };
           log.push({ t, tile: i, kind: b.job.kind, routine: c.routine });
         }
       }
@@ -245,11 +253,12 @@ export function createBoard(tiles: Tile[], rm = false, feet: readonly number[] =
       const j = b.job; if (!j || clerk.sweep) return;
       if (j.kind !== 'fade' && clerk.tile !== i) { b.job = null; return; }
       j.p = Math.min(1, j.p + dt / j.dur);
+      if (j.kind !== 'fade') { const [l, r] = REACH[view[i].col], q = j.kind === 'wipe' ? 1 - j.p : j.p, to = l + (r - l) * q; clerk.going = Math.sign(to - clerk.pos); clerk.walked += Math.abs(to - clerk.pos); clerk.pos = to; }
       if (j.p < 1) return;
       if (j.kind === 'wipe') { b.shown = null; b.wiped = t; b.job = null; if (then >= 0 && mate[then] === i) { clerk.tile = then; then = -1; } return; } // dusted: he chalks it at once (it is a blank now, and he is there)
       b.job = null; if (clerk.tile === i) { clerk.tile = -1; if (clerk.routine) clerk.rest = t + PACE[0] + (PACE[1] - PACE[0]) * rnd(); }
       if (j.to === null) { b.shown = null; b.wiped = t; return; }
-      const v = view[i]; if (v.text === j.to && v.guessed === j.guessed) { b.shown = j.to; b.guessed = j.guessed; b.up = j.up; b.until = v.until; }
+      const v = view[i]; if ((v.text === j.to && v.guessed === j.guessed) || (j.kind === 'chalk' && j.to !== null && !j.guessed && v.text !== null && !v.guessed && v.col !== 4)) { b.shown = j.to; b.guessed = j.guessed; b.up = j.up; b.until = v.until; }
     });
   }
   return { tiles: B, clerk, clerks: [clerk], step, log };
