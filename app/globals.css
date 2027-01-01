@@ -37,7 +37,7 @@ main { position: relative; z-index: 1; }
 /* the first screen: the words on the painting's calm wall, the open ledger's top edge already showing under it */
 .scene-intro > .stage { height: calc(100vh - 68px - var(--foot)); height: calc(100svh - 68px - var(--foot)); min-height: 560px; }
 .first { position: absolute; z-index: 3; left: 5vw; top: clamp(20px, 3.4svh, 60px); width: min(42vw, 1080px); color: var(--paper); --n: min(8.2vw, 13.6vh); }
-.sign { position: relative; padding-top: calc(var(--n) * .5); } .sign > :not(svg) { position: relative; } .lamp { position: absolute; top: 0; left: 16%; width: calc(var(--n) * .66); } .lamp + .lamp { left: 68.5%; }
+.sign { position: relative; padding-top: calc(var(--n) * .5); } .sign > :not(svg) { position: relative; } .lamp { position: absolute; top: calc(var(--n) * -.12); left: 24%; width: calc(var(--n) * .84); } .lamp + .lamp { left: 66%; }
 .first-title { font: 400 clamp(18px, 1.25vw, 28px)/1.3 var(--display); }
 .first-name { font: 400 var(--n)/.92 var(--display); margin: 2px 0 calc(var(--n) * .14) -.03em; white-space: nowrap; color: #F4EBCB; text-shadow: .012em .012em 0 var(--ink), .024em .024em 0 var(--ink), .036em .036em 0 var(--ink), .05em .05em 0 var(--ink); } .first-name span { display: block; }
 .first-role { font: 600 clamp(22px, 1.8vw, 34px)/1.3 var(--body); } .first-promise { font: 400 clamp(18px, 1.4vw, 26px)/1.5 var(--body); margin: 20px 0 8px; }
@@ -52,7 +52,7 @@ main { position: relative; z-index: 1; }
 }
 html.rm :is(.passing-move, .bulb, .first-name, .first-name span), html.rm .scene-intro [data-l=cast] img { animation: none; }
 @keyframes pass-street { 0% { visibility: visible; transform: scale(.14); } 12.5% { transform: scale(.25); } 25% { transform: scale(.4); } 37.5% { transform: scale(.62); } 50% { transform: scale(.94); } 62.5% { transform: scale(1.4); } 75% { transform: scale(2.05); } 87.5% { transform: scale(2.95); } 99% { visibility: visible; } 100% { visibility: hidden; transform: scale(4.2); } }
-@keyframes pass-wall { 0% { visibility: visible; transform: translateX(392px); } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateX(-580px); } }
+@keyframes pass-wall { 0% { visibility: visible; transform: translateX(392px); } 99% { visibility: visible; } 100% { visibility: hidden; transform: translateX(-760px); } }
 @keyframes name-lit { 0%, 99% { color: var(--paper); } }
 @keyframes lamp-on { 0%, 99% { fill: #0000; } }
 @keyframes roll-in { from { transform: scale(.34); } }
@@ -99,7 +99,7 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
   /* on the phone the wall with the name stands across the foot of the street, its coping lit */
   .first { --n: min(17.2vw, 11.6vh); position: relative; left: auto; top: auto; width: auto; margin-top: -10px; padding: 12px 20px 0; isolation: isolate; overflow: clip; }
   .first::before, .first::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--grain), #1D444C; } .first::after { z-index: -1; height: 8px; bottom: auto; background: #A9B89A; border-bottom: 3px solid var(--ink); }
-  .passing-street { display: none; } .sign > .passing-wall { display: block; z-index: -1; inset: calc(var(--n) * .3) -20px auto; width: calc(100% + 40px); height: calc(100% - var(--n) * .42); } .scene-intro [data-l=cast] img { transform-origin: 41% 54.5%; }
+  .passing-street { display: none; } .sign > .passing-wall { display: block; z-index: -1; inset: calc(var(--n) * .46 + 24px) -20px auto; width: calc(100% + 40px); height: auto; } .scene-intro [data-l=cast] img { transform-origin: 41% 54.5%; }
   .sign { padding-top: calc(var(--n) * .46); } .first-title { font-size: 16px; } .first-name { margin-bottom: 6px; } .first-role { font-size: 20px; } .first-promise { font-size: clamp(16px, 4.5vw, 20px); line-height: 1.35; margin: 8px 0 6px; } .first-facts { font-size: 16px; margin-bottom: 14px; line-height: 1.35; }
   .first .boards { flex-direction: row; flex-wrap: nowrap; gap: 10px; } .first .board { width: auto; flex: 1 1 0; font-size: 18px; }
   .room-name { font-size: 40px; } .room-who { margin: 2px 0 4px; } .lede { line-height: 1.38; }

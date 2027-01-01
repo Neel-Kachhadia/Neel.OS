@@ -10,7 +10,7 @@ const ON: Record<string, Q[]> = {
   topi: [[0.345, 0.69], [0.4, 0.86], [0.64, 0.85], [0.69, 0.66]], turban: [[0.31, 0.655], [0.32, 0.79], [0.44, 0.9], [0.6, 0.885], [0.73, 0.78], [0.71, 0.61]], hat: [[0.19, 0.68], [0.36, 0.72], [0.41, 0.88], [0.6, 0.88], [0.66, 0.72], [0.84, 0.67], [0.66, 0.64], [0.36, 0.66]],
   bun: [[0.66, 0.59], [0.71, 0.615], [0.77, 0.59], [0.785, 0.53], [0.75, 0.475], [0.69, 0.465], [0.64, 0.5]], paper: [[0, 0.08], [0.03, 0.5], [0.24, 0.46], [0.21, 0.06]], bare: [],
 };
-const DECKS: [number, number, (string | null)[]][] = [[-0.8, -0.5, ['turban', null, 'topi', 'bun', 'paper', null, 'hat', 'bare']], [-0.3, -0.02, [null, 'hat', 'bun', 'bare', null, 'topi', 'paper', 'turban']]];
+const DECKS: [number, number, (string | null)[]][] = [[-0.84, -0.5, ['turban', null, 'topi', 'bun', 'paper', null, 'hat', 'bare']]]; // (the upper deck only: the light crosses the big name and the bare wall, never the small print)
 const pts = (q: Q[]) => q.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' ');
 
 /** `at(u, h)`: where a point of the tram's side falls on the wall; u along it, h its height */
@@ -30,7 +30,7 @@ export const PassingStreet = () => (
   </svg>
 );
 export const PassingWall = () => (
-  <svg className="passing passing-wall" viewBox="0 0 390 210" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g className="passing-move"><Side at={(u, h) => [u * 70, (h + 0.82) * 252]} /></g></svg>
+  <svg className="passing passing-wall" viewBox="0 0 390 92" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><g className="passing-move"><Side at={(u, h) => [u * 92, (h + 0.84) * 270]} /></g></svg>
 );
 /** a shop lamp over the painted name: on once the tram has gone by (the letters themselves take its light: app/globals.css) */
 export const Lamp = () => (
