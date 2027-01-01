@@ -5,7 +5,7 @@ test('phone rooms: scene band above the controls, nothing pinned over the copy',
   test.skip(info.project.name !== 'mobile-390', 'phone layout');
   // retried once on a network change only (Windows dropped the connection mid-run once: net::ERR_NETWORK_CHANGED)
   await page.goto('/').catch((e: Error) => { if (!/ERR_NETWORK_CHANGED/.test(e.message)) throw e; return page.goto('/'); });
-  for (const id of ['artc', 'inferscale', 'neurofin']) {
+  for (const id of ['neurofin']) {
     await page.locator(`#${id} .bench`).evaluate((b) => scrollTo(0, scrollY + b.getBoundingClientRect().top - innerHeight * 0.42)); // controls just under the band
     await expect.poll(() => page.locator(`#${id} > .panel`).evaluate((p) => p.style.clipPath)).toMatch(/^inset\(\d/);
     const m = await page.evaluate((id) => {

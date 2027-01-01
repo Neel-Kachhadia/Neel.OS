@@ -11,7 +11,7 @@ import { isSimInput } from '../content/inferscale';
 
 test('ARTC: a copy sent after the short delay answers first; one answer either way', () => {
   const c = stall('copy', artcSimInput), w = stall('wait', artcSimInput);
-  expect([c.by, w.by, c.copies, w.copies]).toEqual(['A3', 'A2', 1, 0]); expect(c.ms).toBeLessThan(w.ms); expect(c.marks).toBeLessThan(w.marks);
+  expect([c.by, w.by, c.copies, w.copies]).toEqual(['A3', 'A2', 1, 0]); expect(c.ms).toBeLessThan(w.ms); expect([c.mins, w.mins], 'whole minutes, one for each normal answer').toEqual([Math.floor((artcSimInput.hedgeMs + artcSimInput.p50) / artcSimInput.p50), Math.floor(artcSimInput.stallMs / artcSimInput.p50)]);
 });
 test('InferScale: chat first serves every chat before any batch job, keeps each kind in order, and its price shows', () => {
   expect(served('fifo')).toEqual(CAME.map((_, i) => i)); const s = served('sawds').map((i) => CAME[i]); expect(s.lastIndexOf('chat')).toBeLessThan(s.indexOf('batch')); expect([...served('sawds')].sort()).toEqual([...served('fifo')].sort());

@@ -19,7 +19,7 @@ export const isSimInput = {
 
 export const inferscale = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
-  alt: 'Painted newsroom: a copy desk with a rack marked CHAT and BATCH, a teleprinter printing four lines of copy at once, a "held over" basket, and an edition board with a clock on the back wall. In the foreground, the night editor\'s desk with a typewriter and a spike.',
+  alt: 'Painted pressroom in 1950s Bombay: a cast-iron rotary press fills the right, a pressman at its handwheel. Six people queue across the floor, some with a short card marked CHAT, some with a long folded job. At the left hangs the front page it prints, its headline still empty.',
   caseNo: 'Case No. 2',
   question: ['The case of the', 'late first word'],
   sentence: 'InferScale decides which AI request the GPU serves next; one policy starts answers sooner but finishes fewer of them.',

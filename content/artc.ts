@@ -15,11 +15,11 @@ const attempts = part('artc.attempts', 'at most two active attempts and three to
 
 export const artc = {
   /** the painting's description (its alt text; [DRAFT] in COPY_REVIEW.md where new) */
-  alt: 'Painted street scene: the Central Telegraph Exchange, its rooftop hoarding reading “Telegrams · Trunk calls · Day & night”, with three counters, A1, A2 and A3, under striped awnings. A queue waits at A2 and runs out across the pavement; a news stand, a lamp post and a bicycle stand in the foreground.',
+  alt: 'Painted street at dusk in 1950s Bombay: the front of a brick telegraph office. Its big middle window, counter A2, has a striped shutter; a boy with a telegram leans on the counter. Counter A1 is beside it, and across a narrow lane stands the kiosk of counter A3. A slate over the lane counts how long a customer has waited, and two customers look on.',
   caseNo: 'Case No. 1',
   question: ['Who held up', 'request #4,812?'],
   sentence: 'When one server stalls, ARTC sends a backup request to another and keeps whichever answer arrives first.',
-  caption: ['A healthy counter answers in the typical time of the one-hour run; the stalled one takes the time from the one exploratory trial. The chalk marks grow with the square root of the wait, so that 1 ms and 154 ms both fit on one slate.'] as Seg[],
+  caption: ['A healthy counter answers in the typical time of the one-hour run; the stalled one takes the time from the one exploratory trial. On the slate, one minute stands for one normal answer.'] as Seg[],
   // the case, closed: the final beat after the interaction
   verdict: ['Counter A2 held up request #4,812.', 'A copy sent to A3 answered first.'],
   // one figure per card, each shown once
