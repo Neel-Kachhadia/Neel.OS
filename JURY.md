@@ -1110,3 +1110,95 @@ Pictures as judged: [rain, desktop](jury/rain/2-judged-desktop.jpg), [rain, phon
 > STOP: Leave the core color palette, cut-paper poster framing, tram silhouette, and overall layout architecture of the case stops alone.
 
 **Result: new, both judges, for both.** Repaired after this: the signs are held by fingers; the boy lifts ANSWER with the arm away from his face; PAID and REFUSED are in front of the press and of the shutter; on the phone a smaller paper roll and a wider awning; stronger reflections of the doors and the tram. Not done: the sack carrier and the newspaper boy can still pass close to each other.
+
+# The final scores
+
+Every screen as it stood at `c631b11`, desktop and phone, before and after a press. Final pictures at all five sizes, taken after the last repairs: [jury/final](jury/final). Desktop / phone:
+
+| Screen | ChatGPT | Gemini |
+|---|---|---|
+| First screen | 9.1 / 8.3 | 8.5 / 8.0 |
+| Ledger | 8.3 / 8.1 | 7.5 / 6.5 |
+| ARTC | 9.0 / 8.6 | 8.5 / 7.5 |
+| InferScale | 8.7 / 8.3 | 8.0 / 7.0 |
+| FleetRight | 8.6 / 8.2 | 8.5 / 7.0 |
+| KavachPay | 9.3 / 8.8 | 8.0 / 7.0 |
+| BharatTerminal | 9.1 / 8.4 | 8.0 / 7.0 |
+| NeuroFin | 8.5 / 8.0 | 8.0 / 6.5 |
+| **Whole site** | **8.8 / 8.3** | **8.0 / 7.0** |
+
+The aim was 8.5 from both. ChatGPT reaches it for the whole site on desktop only. Gemini does not.
+
+## ChatGPT
+
+> SCORES out of 10 — desktop / phone
+>
+> First screen — 9.1 / 8.3
+> Ledger — 8.3 / 8.1
+> ARTC — 9.0 / 8.6
+> InferScale — 8.7 / 8.3
+> FleetRight — 8.6 / 8.2
+> KavachPay — 9.3 / 8.8
+> BharatTerminal — 9.1 / 8.4
+> NeuroFin — 8.5 / 8.0
+> WHOLE SITE — 8.8 / 8.3
+>
+> **ONE WORLD**
+>
+> It feels like one place, especially because the counters, machinery, signs and people actually participate in explaining the software.
+>
+> **SAME LAYOUT**
+>
+> No two desktop rooms share a complete layout. On phones, ARTC and InferScale share the same basic arrangement of illustration, two choices and cream explanation panel, although their illustrations remain distinct.
+>
+> **5 SECONDS**
+>
+> Neel Kachhadia, a Mumbai backend and AI engineer who builds reliable systems. I remember the red double-decker tram coming down the deserted street beneath the clock tower.
+>
+> **WORST FIVE**
+>
+> 1. **FleetRight — result, central scoreboard.** It says 10 rooms are lit, but I can count only seven illuminated windows. Change the counter to show seven available rooms and three closed rooms.
+> 2. **InferScale — results on the paper roll.** “Printed less” hides the actual trade-off. Show the amount printed under each policy using the simulation’s figures.
+> 3. **All six rooms — bottom of the explanation panel.** Technical evidence is too easy to miss for someone hiring an engineer. Add a visible “View code ↗” link beside “How it works.”
+> 4. **First screen, phone — name over the passenger silhouettes.** The dark heads and window divisions compete with the lettering. Give the entire name an uninterrupted teal background.
+> 5. **NeuroFin, phone — expense slips and final totals.** The tiny lettering makes the most important information the hardest to read. Stack the three categories vertically with larger figures.
+>
+> **WHAT KEEPS IT BELOW 9**
+>
+> The art direction is exceptional, but several simulations communicate their theatrical outcome more clearly than the engineering achievement behind it.
+
+## Gemini
+
+> SCORES:
+> First screen: 8.5 / 8.0
+> Ledger: 7.5 / 6.5
+> ARTC: 8.5 / 7.5
+> InferScale: 8.0 / 7.0
+> FleetRight: 8.5 / 7.0
+> KavachPay: 8.0 / 7.0
+> BharatTerminal: 8.0 / 7.0
+> NeuroFin: 8.0 / 6.5
+> WHOLE SITE: 8.0 / 7.0
+>
+> ONE WORLD: It feels like one place you are inside—a single Bombay poster-and-tram world where every project is a simulated room rather than a picture beside a form.
+>
+> SAME LAYOUT: No two of the six rooms share one layout—ARTC is a ticket-counter arcade, InferScale is a cinema-reel queue, FleetRight is a multi-floor building grid, KavachPay is a bank-hall mandate/vault scene, BharatTerminal is a stock-board ladder, and NeuroFin is a four-column ledger-and-festival board.
+>
+> 5 SECONDS: Neel Kachhadia, a Mumbai backend and AI engineer whose work is shown through simulations, and the one image that sticks is the red-and-cream BEST tram crossing the poster street on the first screen.
+>
+> WORST FIVE:
+>
+> Phone Ledger, the right-hand column ("Two proven numbers" / "Corrupted plans that FleetRight's own checker refused"): the second proof number and its bar are clipped/cut off at the bottom edge of the card, so make the mobile ledger stack vertically or tighten card padding so both numbers and bars fit in full.
+>
+> Phone NeuroFin (both states), the top-right badge ("Team entry, Amazon 10,000 AI Ideas Challenge") and the "Goals" / "This month" headers: the text crowds and clips at the edges on narrow screens, so move the team badge onto its own clean subtitle row on mobile and allow wrapping with breathing room.
+>
+> Desktop and phone Ledger, the "Two proven numbers" / "About me" / bottom bar area: the "About me" line sits cramped against the bottom nav strip and the tiny README links are barely legible, so add vertical floor margin above the bottom bar and raise the link contrast/size.
+>
+> Desktop FleetRight (before state), the top-left status block ("Rooms 24 of 24 / Guests 24 / Plan not checked"): the labels are tiny and low-contrast against the dark wall, so increase type size and give the readout a crisp cream plaque like the other rooms.
+>
+> Phone BharatTerminal, the micro-ticker strip above "TISCO" and the "Other prices fetched" controls: the horizontal strip compresses into unreadable noise on narrow widths, so hide or collapse the decorative top strip on phone viewports and stack the secondary fetch buttons cleanly.
+>
+> WHAT KEEPS IT BELOW 9: Mobile cramming and edge clipping—especially on the Ledger and NeuroFin—breaks the poster craft just when the simulations are doing their best work.
+
+**Repaired after these scores, not scored again:** FleetRight's counter now says "Rooms planned" (10 rooms are planned, 7 stay lit when a floor is closed: ChatGPT was right that "Rooms lit" was wrong); NeuroFin's team line has its own row on the phone; the phone's ticker is larger and less crowded.
+**Not done:** the ledger is not cut off, it is a page that scrolls; InferScale keeps "less" because the run is a simulation and a percentage would look like a measured result; a code link stands behind "How it works"; the passengers behind the name on the phone stay until Neel has chosen a first screen.

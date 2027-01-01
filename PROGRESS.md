@@ -12,6 +12,9 @@ Neel's brief: the site must feel like one world, not a picture beside a form. Ev
 - **People (done):** real MakeHuman bodies dressed for 1950 to 1960, drawn from their outlines in our own code (lib/person.ts, public/people, scripts/people). ChatGPT chose the outlines; Gemini named the small pictures but for the outlines' reason. In all rooms, the street, the first screen and the stills.
 - **Rain (done):** lib/rain.ts: one wind, three distances, awning with a dry strip, puddles, the red tram given back by the road; everybody covered. Reduced motion: a still wet street. The street stands a little higher, so the whole tram shows above the sill at every stop.
 - **Part 5, faults (done before):** KavachPay's needle starts empty; InferScale's peg reads FULL ROLL whichever order is chosen; BharatTerminal's CHANGE is worked out from the LAST on the board; FleetRight's line keeps clear of PASSED; /resume has what is hard, built with, proven number, and Save as PDF.
+- **Final scores (1 Jan 2027), desktop / phone:** whole site ChatGPT 8.8 / 8.3, Gemini 8.0 / 7.0. All screens in JURY.md, pictures at five sizes in jury/final. The aim (8.5 from both) is not reached by Gemini, nor on phones.
+- **Waits for Neel:** which first screen (both judges now score the new one 8.5 or more on desktop); the merge.
+- **Still weak:** phones (small words on InferScale's signs and NeuroFin's slips, empty paper under the notices on tall phones); hands at small size; the conductor, the seated passengers in the tram and the brokers on the balcony are still the old simple figures; only the walks are recorded movement, every gesture is posed; the sack carrier can pass close to the newspaper boy; the first stop runs at about 35 frames a second just after loading on a wide screen; no test on a real phone.
 - **Known and open:** a phone on its side makes the room's text small.
 
 ## Portfolio interface, six room events, the power cut (branch `site-portfolio-2`, 31 Dec 2026)
