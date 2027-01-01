@@ -4,7 +4,7 @@ import { EDUCATION, EXPERIENCE, NAME, PROMISE, ROLE } from '@/content/facts';
 import { Board, Says } from './Board';
 import { Painting } from './Painting';
 import { IntroLife } from './IntroLife';
-import { Lamp, Lamps, PassingStreet, PassingWall } from './Passing';
+import { Lamp, PassingStreet, PassingWall } from './Passing';
 
 const ALT = 'Painted street scene: Dalal Street at dusk in the 1950s, a red double-deck tram at its stop with the conductor on the platform, an Art Deco exchange tower with a clock behind it.';
 
@@ -17,9 +17,8 @@ export function Intro({ m }: { m: Manifest }) {
         <div className="cam" /><IntroLife />
       </div>
       <div className="first">
-        <PassingWall />
         <div className="sign">
-          <Lamps /><Lamp /><Lamp />
+          <PassingWall /><Lamp /><Lamp />
           <p className="first-title">The Dalal Street Ledger</p>
           <h1 id="intro-h" className="first-name">{NAME.split(' ')[0]} <span>{NAME.split(' ').slice(1).join(' ')}</span></h1>
           <p className="first-role">{ROLE}</p>
