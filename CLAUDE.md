@@ -1,5 +1,7 @@
 # Neel Kachhadia portfolio — The Dalal Street Ledger
 
+**The website's current work (2 January 2027) is not on this branch.** It is on `site-next`, on this PC in `D:\Neel.OS-site`: read CLAUDE.md, NEXT.md and the CHECKPOINT at the top of PROGRESS.md there. This branch holds only the opening film.
+
 Branch `main` (fresh history, 2026-12-05). Earlier directions are kept only as tags in the private Neel.OS-archive repo: terminal desktop (`archive/rice`), paint/indigo waterworks (`archive/paint`). Do not revive them.
 Task list and current status: **PROGRESS.md** (read it first in a new session, update it as you go).
 
