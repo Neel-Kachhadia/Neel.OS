@@ -9,8 +9,8 @@ import { test, expect, type Page } from '@playwright/test';
 //  - Scale: everyone standing at a depth is the height of the others at that depth, within 10% (children and seated people aside).
 //    (Children: the errand boys and messenger boys, drawn with `child`.) Depth is the feet's height in the picture; the room's ground gives each depth its height (a line fitted through everyone standing).
 //    (The reception clerk was half a traveller's height, and the inspector smaller still, in front of the travellers by the booth.)
-// (FleetRight's and NeuroFin's people are drawn by lib/actor at fixed feet)
-const ROOMS = ['artc', 'inferscale', 'kavachpay', 'bharatterminal'];
+// (FleetRight's and NeuroFin's people are drawn by lib/actor at fixed feet; BharatTerminal's are a clerk on a ladder and brokers cut at the shoulders)
+const ROOMS = ['artc', 'inferscale', 'kavachpay'];
 type F = { x: number; y: number; h: number; walk: boolean; sit: boolean; kind: string };
 type W = Window & { __feet?: unknown[]; __engine?: any };
 
@@ -31,6 +31,7 @@ async function figures(page: Page, room: string, ms: number): Promise<{ fs: F[];
 }
 test.describe('walkers walk on the ground', () => {
   for (const room of ROOMS) test(`${room}: every walker's feet are on the floor its people stand on`, async ({ page }) => {
+    test.skip(room === 'kavachpay' && page.viewportSize()!.width < 600, 'nobody walks there on a phone: the two runners stand (lib/actor)');
     test.setTimeout(90000);
     await open(page, room);
     const { fs, anchors: A } = await figures(page, room, 4000);

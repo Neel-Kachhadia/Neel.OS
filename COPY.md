@@ -63,7 +63,7 @@ For each room I give a headline plus two alternates, so you can pick by letter.
 
 ## 6. BharatTerminal
 - **Headline** [DRAFT]: (a) **A market day, kept local** · (b) Research that stays home · (c) Missing data stays missing
-- **Sentence** [DRAFT]: BharatTerminal is a desktop research terminal for Indian markets that keeps your data and keys on your own machine.
+- **Sentence** [DRAFT]: BharatTerminal shows Indian market data, and leaves a gap when data is missing.
 - **Link:** "How it works"
 - **Prompt:** "Drag through the day"
 - **Simulation line:** A simulation of how BharatTerminal works. The price path is invented, not market data.

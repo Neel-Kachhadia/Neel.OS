@@ -26,6 +26,6 @@ test('a link to a case lands with its name, sentence and first board on screen',
 test('who made what: solo or team, in the words decided', async ({ page }) => {
   await page.goto('/');
   for (const id of ['artc', 'inferscale', 'fleetright', 'bharatterminal']) await expect(page.locator(`#${id} .room-who`)).toHaveText('Solo project');
-  await expect(page.locator('#kavachpay .room-who')).toHaveText('Built by a team of four'); await expect(page.locator('#kavachpay .how')).toContainText('Built together by Neel Kachhadia, Arnav Bhandari, Kalp Rambhia and NASHG80.');
+  await expect(page.locator('#kavachpay .room-who')).toHaveText('Built by a team of four'); await expect(page.locator('#kavachpay .after')).toContainText('Built together by Neel Kachhadia, Arnav Bhandari, Kalp Rambhia and NASHG80.');
   await expect(page.locator('#neurofin .room-who')).toHaveText('Team entry, Amazon 10,000 AI Ideas Challenge');
 });

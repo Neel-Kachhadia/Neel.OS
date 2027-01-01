@@ -13,10 +13,10 @@ export function Board({ children, stop, href, onClick, off, className = '', ...a
 }
 
 /** A choice: two joined halves, the chosen one green and underlined. */
-export function Choice<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: ({ v: T; name: string } & Aim)[] }) {
+export function Choice<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: ({ v: T; name: string; /** what it is in the room, drawn on the half */ icon?: ReactNode } & Aim)[] }) {
   return (
     <span className="choice" role="group" aria-label={label}>
-      {options.map(({ v, name, ...a }) => <button type="button" key={v} className="half" aria-pressed={value === v} {...aim(a)} onClick={() => onChange(v)}>{name}</button>)}
+      {options.map(({ v, name, icon, ...a }) => <button type="button" key={v} className="half" aria-pressed={value === v} {...aim(a)} onClick={() => onChange(v)}>{icon}{name}</button>)}
     </span>
   );
 }

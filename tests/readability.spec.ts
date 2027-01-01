@@ -26,7 +26,7 @@ const collect = (p: Page) => p.evaluate(() => {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const seen = new Set<Element>();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    const el = n.parentElement!; if (!n.textContent!.trim() || seen.has(el)) continue; seen.add(el);
+    const el = n.parentElement!; if (!el.checkVisibility()) continue; /* (the menu's closed route) */ if (!n.textContent!.trim() || seen.has(el)) continue; seen.add(el);
     if (el.closest('.sr, .tier-l, [aria-hidden="true"]:not(.ticker):not(.tag):not(.titlecard):not(.l-face), .l-ext, .l-out, script, style, option, .srcline')) continue;
     const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
     let vis = true; for (let a: Element | null = el; a; a = a.parentElement) { const s = getComputedStyle(a); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.5) { vis = false; break; } } if (!vis) continue;
@@ -44,7 +44,7 @@ const collect = (p: Page) => p.evaluate(() => {
     let bg: number[] | null = null, layers: number[][] = [];
     for (let a: Element | null = el; a; a = a.parentElement) { if (a.matches('.stage, .scene-intro')) break; const c = rgb(getComputedStyle(a).backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] >= 1) { bg = [0, 0, 0]; break; } if (a === document.documentElement) { bg = [0, 0, 0]; } }
     if (cut) bg = null; if (bg) { bg = [255, 255, 255]; for (const c of layers.reverse()) bg = bg.map((v, i) => v * (1 - c[3]) + c[i] * c[3]); }
-    out.push({ text: n.textContent!.trim().slice(0, 40), px, large: large || !!letter, fg: rgb(cs.color), bg, rect: ((g) => { g.selectNodeContents(n!); const q = g.getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; })(document.createRange()), letter });
+    out.push({ text: n.textContent!.trim().slice(0, 40), px, large: large || !!letter, fg: rgb(cs.color), bg, rect: ((g) => { g.selectNodeContents(n!); const q = g.getBoundingClientRect(), e = q.height > px * 1.3 ? px * 0.22 : 0; return [q.left, q.top + e, q.width, q.height - 2 * e]; /* (the letters, not the font's empty space over and under them) */ })(document.createRange()), letter });
   }
   return out;
 });

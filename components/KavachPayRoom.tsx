@@ -81,7 +81,7 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content & { nam
       <div className="kp-receipt">
         <Says />
         <p className="result" role="status" aria-live="polite">{result}</p>
-        <p className="stub kp-stub"><span className="sim">A simulation</span><a href="#kavachpay-how" data-how="">How it works</a></p>
+        <p className="stub"><span className="sim">A simulation</span><a href="#kavachpay-how" data-how="">How it works</a></p>
       </div>
     </Whole>
   );

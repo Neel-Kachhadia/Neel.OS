@@ -337,6 +337,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     x.strokeStyle = css(IRON_HI); x.lineWidth = 1.2; // the low sun along each wheel's lower rim (dull iron)
     for (const ax of axles) { x.beginPath(); x.arc(ax, T.axleY, T.r * 0.95, Math.PI * 0.3, Math.PI * 0.85); x.stroke(); }
     x.drawImage(P.truck, T.truck - T.half, T.bottom, 2 * T.half, P.truck.height / s);
+    x.fillStyle = css(mix(K.ink, K.teal, 0.3)); x.fillRect(T.left - T.ov + 4 + rock, T.rt + bob - 0.6, T.front - T.left + T.ov - 4, 2.2); // (under the seam where the roof meets the side)
     x.drawImage(P.tram, P.tx + rock, P.ty + bob, P.tram.width / s, P.tram.height / s);
   } else sketchTram(x, P, T, rock, bob);
   const ends = [T.F(1.04, T.rt)], rt = T.rt + bob, mv = (p: number[]) => [p[0] + rock, p[1] + bob];

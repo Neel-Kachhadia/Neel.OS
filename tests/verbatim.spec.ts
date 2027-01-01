@@ -28,7 +28,7 @@ test('BharatTerminal board: figures change by hand (wiped, then chalked), never 
     const B = (window as any).__btBoard; let prev = B.tiles.map((t: any) => t.shown), chalked = 0, maxHands = 0; const swaps: string[] = []; const t0 = performance.now();
     const f = () => { const now = B.tiles.map((t: any) => t.shown);
       now.forEach((s: string | null, i: number) => { if (prev[i] !== null && s !== null && s !== prev[i]) swaps.push(`${i}: ${prev[i]} -> ${s}`); if (prev[i] === null && s !== null) chalked++; });
-      maxHands = Math.max(maxHands, B.tiles.filter((t: any) => t.job && t.job.kind !== 'fade').length); prev = now;
+      maxHands = Math.max(maxHands, B.clerk.sweep ? 1 : B.tiles.filter((t: any) => t.job && t.job.kind !== 'fade').length); prev = now;
       if (performance.now() - t0 < 14000) requestAnimationFrame(f); else ok({ swaps, chalked, maxHands }); };
     requestAnimationFrame(f); }));
   expect(r.swaps, 'no figure swapped in an instant').toEqual([]);

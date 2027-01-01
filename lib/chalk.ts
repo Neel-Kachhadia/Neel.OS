@@ -23,15 +23,15 @@ const grainCanvas = () => {
   return (grain = g);
 };
 
-const SH = 64, LIMIT = 160, cache = new Map<string, HTMLCanvasElement>();
+const TALL = 64, LIMIT = 160, cache = new Map<string, HTMLCanvasElement>();
 // new sprites allowed this frame: a frame that would make many (the room's first frame, 24 option prices refetched at once) spreads
 // them over the next few frames instead of one long task; the caller keeps showing the tile's last sprite meanwhile
 let budget = Infinity;
 export const chalkBudget = (n: number) => { budget = n; };
-export type ChalkOpts = { k?: number; seed?: number; rub?: number; jit?: number };
+export type ChalkOpts = { k?: number; seed?: number; rub?: number; jit?: number; /** drawn this tall (px): a big figure on a big screen stays sharp */ sh?: number };
 /** A sprite of `s` in chalk, SH px high and `aspect` times as wide (cached, least recently used out); null when this frame's budget is spent. */
-export function chalkSprite(s: string, col: string, aspect: number, { k = 0.66, seed = 0, rub = 0.5, jit = 1 }: ChalkOpts = {}): HTMLCanvasElement | null {
-  const a = Math.round(aspect * 4) / 4, key = `${s}|${col}|${a}|${k}|${seed}|${rub}`, hit = cache.get(key);
+export function chalkSprite(s: string, col: string, aspect: number, { k = 0.66, seed = 0, rub = 0.5, jit = 1, sh: SH = TALL }: ChalkOpts = {}): HTMLCanvasElement | null {
+  const a = Math.round(aspect * 4) / 4, key = `${s}|${col}|${a}|${k}|${seed}|${rub}|${SH}`, hit = cache.get(key);
   if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
   if (budget <= 0) return null; budget--;
   const w = Math.max(8, Math.round(SH * a)), cv = document.createElement('canvas'); cv.width = w; cv.height = SH; const x = cv.getContext('2d')!;
@@ -54,7 +54,7 @@ export function chalkSprite(s: string, col: string, aspect: number, { k = 0.66, 
 /** A wiped tile: the chalk rubbed into a haze with a cloth, a few soft swipes (no lettering left). */
 export function smudgeSprite(col: string, aspect: number, seed: number) {
   const a = Math.round(aspect * 4) / 4, key = `~smudge|${col}|${a}|${seed % 3}`, hit = cache.get(key); if (hit) return hit;
-  const w = Math.max(8, Math.round(SH * a)), cv = document.createElement('canvas'); cv.width = w; cv.height = SH; const x = cv.getContext('2d')!;
+  const SH = TALL, w = Math.max(8, Math.round(SH * a)), cv = document.createElement('canvas'); cv.width = w; cv.height = SH; const x = cv.getContext('2d')!;
   x.strokeStyle = col; x.lineCap = 'round';
   for (let j = 0; j < 4; j++) { const r = (n: number) => rnd('smudge', seed % 3, j * 4 + n); x.globalAlpha = 0.05 + r(0) * 0.05; x.lineWidth = SH * (0.3 + r(1) * 0.15);
     x.beginPath(); x.moveTo(w * 0.08, SH * (0.3 + j * 0.13)); x.bezierCurveTo(w * 0.35, SH * (0.2 + r(2) * 0.5), w * 0.65, SH * (0.3 + r(3) * 0.5), w * 0.92, SH * (0.35 + j * 0.1)); x.stroke(); }

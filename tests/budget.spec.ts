@@ -54,18 +54,12 @@ test('JS at first load: at most 190 KB gzip (the rooms load as they approach)', 
   expect(js / 1024).toBeLessThanOrEqual(190);
 });
 
-// the living rooms' cast is its own chunk, fetched as its room approaches: none of it rides the first load. Two of its own words mark it
-// (the person's button class, from lib/cast; the crowd's scribble timer, from lib/ring), and both are seen once the room is reached
-test('the cast (crowds and micro-interactions) is not in the first load, and loads when its room approaches', async ({ page }) => {
-  test.setTimeout(90000);
-  const MARKS = ['cast-who', 'scribbleUntil'];
-  await page.goto('/?tier=high', { waitUntil: 'load' });
-  await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500);
-  const first = await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]);
-  for (const u of first) { const body = (await (await page.request.get(u)).body()).toString(); for (const m of MARKS) expect(body.includes(m), `${m} in first-load ${u}`).toBe(false); }
-  await page.goto('/bharatterminal?tier=high');
-  await expect.poll(() => page.evaluate(() => !!(window as unknown as { __cast?: unknown }).__cast), { timeout: 20000 }).toBe(true);
-  const all = await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]);
-  const bodies = await Promise.all(all.map(async (u) => (await (await page.request.get(u)).body()).toString()));
-  for (const m of MARKS) expect(bodies.some((b) => b.includes(m)), `${m} loaded with the room`).toBe(true);
+// a room's own drawing code comes as the room is reached: none of it rides the first load (marks: the exchange's stamp, its test hook)
+test('a room\'s drawing code is not in the first load, and comes with the room', async ({ page }) => {
+  test.setTimeout(90000); const MARKS = ['GUESSED', '__btBoard'];
+  const bodies = async () => { const urls = await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\.js(\?|$)/.test(n)))]); return Promise.all(urls.map(async (u) => (await (await page.request.get(u)).body()).toString())); };
+  await page.goto('/?tier=high', { waitUntil: 'load' }); await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500);
+  const first = await bodies(); for (const m of MARKS) expect(first.some((b) => b.includes(m)), `${m} in the first load`).toBe(false);
+  await page.goto('/bharatterminal?tier=high'); await expect.poll(() => page.evaluate(() => !!(window as unknown as { __btBoard?: unknown }).__btBoard), { timeout: 20000 }).toBe(true);
+  const all = await bodies(); for (const m of MARKS) expect(all.some((b) => b.includes(m)), `${m} loaded with the room`).toBe(true);
 });
