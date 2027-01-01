@@ -34,7 +34,7 @@ export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content & { na
   const n = count(lodge.lit), people = (g: number) => `${g} ${g === 1 ? 'guest has' : 'guests have'} no bed`;
   const result = verdict ? (verdict.ok ? 'Passed. The inspector checked every rule again: every guest has a bed even if any one floor closes.' : verdict.homeless ? `Refused. If floor ${verdict.floor + 1} closes, ${people(verdict.homeless)}.` : 'Refused. Every room is in one wing, so losing that wing would leave no room at all.')
     : lodge.plan === 'all' ? `Each room is one server, with three beds. All ${ROOMS} are lit for ${GUESTS} guests, far more than they need.` : lodge.plan === 'fewest' ? `${n} rooms are enough for ${GUESTS} guests, with some spare in case a floor closes.` : `You closed a room. ${n} ${n === 1 ? 'is' : 'are'} left. Will the inspector agree?`;
-  const states: [string, string][] = [['Rooms planned', `${n} of ${ROOMS}`], ['Guests', String(GUESTS)], ['Plan', verdict ? (verdict.ok ? 'passed' : 'refused') : 'not checked']];
+  const states: [string, string][] = [['Rooms kept', `${n} of ${ROOMS}`], ['Guests', String(GUESTS)], ['Plan', verdict ? (verdict.ok ? 'passed' : 'refused') : 'not checked']];
   return (
     <Whole id="fleetright" m={m} alt={c.alt} c={c as never}>
       <div className="fr-front" aria-hidden="true" onClick={press} />

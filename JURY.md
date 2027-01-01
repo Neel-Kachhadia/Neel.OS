@@ -1200,5 +1200,5 @@ The aim was 8.5 from both. ChatGPT reaches it for the whole site on desktop only
 >
 > WHAT KEEPS IT BELOW 9: Mobile cramming and edge clipping—especially on the Ledger and NeuroFin—breaks the poster craft just when the simulations are doing their best work.
 
-**Repaired after these scores, not scored again:** FleetRight's counter now says "Rooms planned" (10 rooms are planned, 7 stay lit when a floor is closed: ChatGPT was right that "Rooms lit" was wrong); NeuroFin's team line has its own row on the phone; the phone's ticker is larger and less crowded.
+**Repaired after these scores, not scored again:** FleetRight's counter now says "Rooms kept" (10 rooms are kept in the plan, 7 stay lit when a floor is closed: ChatGPT was right that "Rooms lit" was wrong); NeuroFin's team line has its own row on the phone; the phone's ticker is larger and less crowded.
 **Not done:** the ledger is not cut off, it is a page that scrolls; InferScale keeps "less" because the run is a simulation and a percentage would look like a measured result; a code link stands behind "How it works"; the passengers behind the name on the phone stay until Neel has chosen a first screen.
