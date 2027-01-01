@@ -53,7 +53,9 @@ test('walking: planted feet stay put, everyone faces the way they move, the Inve
   for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 60); await page.waitForTimeout(90); }
   await page.waitForTimeout(400);
   for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -60); await page.waitForTimeout(90); }
-  await page.waitForTimeout(900);
+  // (the glide ends after a number of drawn frames: without a graphics card, at 10 frames a second, that takes over a second. He must come to a stand, and stay so)
+  await expect.poll(() => page.evaluate(() => (window as any).__rec.at(-1)?.log.find((e: Entry) => e.k === 'feet:inv')?.b[6]), { timeout: 5000 * SLOW }).toBe(0);
+  await page.waitForTimeout(300);
   const frames = await stopRec(page);
   const r = checkFeet(frames);
   expect(r.planted, 'planted feet were seen').toBeGreaterThan(20);

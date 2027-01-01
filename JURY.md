@@ -738,3 +738,375 @@ N3. An open account book lies across the counter, seen from above. On desktop th
 | NeuroFin | N2 | N3, with N1's line | N3 | **N3**: the open book from above, the jar on it, the shortfall written large |
 
 Side by side: a wall, a house front, a shutter on a pavement, a tall sheet beside a machine, a book seen from above, and the bank's counter. No two can swap.
+
+
+# The five rooms: the real screenshots, judged
+
+Each room was judged once by ChatGPT and once by Gemini, from screenshots before and after a press (desktop and phone). Word for word. Pictures: [jury/rooms](jury/rooms). These pictures were taken before the new people; what was repaired afterwards has no new score here.
+
+## BharatTerminal
+
+### ChatGPT
+
+> SCORE desktop: 7.6 / phone: 7.1 (out of 10, for a visitor who wants to know in 5 seconds: what is this project, what can I press, what happened)
+>
+> 5 SECONDS: BharatTerminal displays Indian market prices, and cutting the feed makes the latest TISCO quote disappear instead of inventing a replacement.
+>
+> BEST: The enormous TISCO row makes the missing data immediately visible on both screens.
+>
+> WORST FIVE:
+> 1. Desktop and phone, lower left. The knife switch is a tiny illustration inside a conventional button. Make the lever itself the dominant pressable object.
+> 2. Both after shots, top row. The perfectly black rectangle looks like a rendering failure. Give the wiped band faint chalk residue and an uneven leading edge.
+> 3. Both screens, “Refuse the next fetch.” Technical language obscures the difference between the two actions. Rename it “Miss one update” and identify which prices it affects.
+> 4. Desktop, brokers beneath the controls. Their reaction barely registers between shots. Turn several heads toward TISCO, expose cheek profiles and angle their chins upward.
+> 5. Phone, cream notice above the menu. Too much empty paper while the board and people are compressed. Shorten the notice and give that height to the exchange floor.
+>
+> PEOPLE: Desktop after, the raised arm beneath “Other prices” appears detached from its owner. The clerk’s bent leg looks awkwardly folded against the ladder. Phone brokers are too small to read their gaze.
+>
+> SAME LAYOUT?: No. The wall-sized board and spectators establish a trading floor. The horizontal control strip is the only strong resemblance.
+
+### Gemini
+
+> SCORE desktop: 6.5 / phone: 5.5
+> 5 SECONDS: A 1950s Bombay stock board lets you cut the live feed and watch the clerk wipe the top row instead of guessing missing prices.
+> BEST: The rolling-ladder clerk wiping the top row into a real chalk gap.
+> WORST FIVE:
+>
+> Thin white line from "Feed cut" to TISCO (BT2, BT4) — anchor it to the ladder rail or remove it.
+>
+> Missing red GUESSED state in the pair (BT1–BT4) — show one "Guess a price" capture or state cue.
+>
+> Repeating top ticker strip (BT1–BT4) — trim duplicate scrips so it stops competing with the headline.
+>
+> "Refuse the next fetch" box (BT1–BT4) — link it to the missing-data rule or fold it away.
+>
+> Phone stack separation (BT3, BT4) — keep the brokers directly under the board before the controls.
+> PEOPLE: No severe break; the pointing broker's arm (BT2) and clerk's grip on the ladder (BT1–BT4) are stiff.
+> SAME LAYOUT?: Yes; a wide data board over a horizontal control bar and bottom strip still reads like a front-facing teller counter.
+
+## FleetRight
+
+### ChatGPT
+
+> SCORE desktop: 7.7 / phone: 6.6
+>
+> 5 SECONDS: FleetRight plans server capacity, and I can close hotel rooms to see whether the plan survives a floor failure.
+>
+> BEST: The three stranded guests with suitcases make the cost of a rejected plan visible.
+>
+> WORST FIVE:
+> 1. Both, red canopy. The essential connection between rooms and servers is missing. Say “Each room is one server. Each holds three guests.” Keep the project explanation.
+> 2. Both, starting message below the controls. “That is far more than they need” gives no reason to keep spare rooms. Explain that any one floor must be able to close.
+> 3. Phone, below the hotel. The figures, buttons, explanation and menu form four stacked strips. Put the figures on the hotel itself and give the controls more breathing room.
+> 4. Phone, after inspection. The gold wire runs across the message canopy and around the figures. Shorten it by moving the switch to the pavement beside the controls.
+> 5. Both, darkened second floor. The floor number is practically invisible on the inspector’s switchboard. Put a readable “Floor 2” directly on the blackout strip.
+>
+> PEOPLE: The inspector’s forearms merge into the white rectangle he holds. The yellow-shirted guest’s raised hand looks detached at phone size. Separate both silhouettes.
+>
+> SAME LAYOUT?: No. The repeated occupied windows, central balcony and pavement establish a building immediately. The phone’s horizontal controls come closest to the share market layout.
+
+### Gemini
+
+> SCORE desktop: 6.0 / phone: 4.5
+> 5 SECONDS: A lodging-house server simulator where closing rooms triggers a balcony inspection that refuses plans leaving guests without beds.
+> BEST: Guests holding cases under the canopy while the tower reads REFUSED.
+> WORST FIVE:
+>
+> Wire cutting across the controls and canopy (FR2, FR4) — route it along the tower edge or drop it.
+>
+> Split REFUSED/3-guests banner (FR4) — keep both lines on one unbroken board.
+>
+> Crowded figures under the canopy (FR4) — space the guests and bellhop so cases clear the legs.
+>
+> Unclear window click affordance (FR1–FR4) — add a crisp focus/hover edge on lit windows.
+>
+> Clipped roof blocks at top right (FR1, FR2) — align them flush with the cornice.
+> PEOPLE: No severe break; the tiny figures are rigid, with the raised arm in FR2/FR4 reading slightly blobby.
+> SAME LAYOUT?: Yes; left controls, center readout, and bottom bar echo the quote-board and counter rhythm.
+
+## ARTC
+
+### ChatGPT
+
+> SCORE desktop: 7.2 / phone: 6.5 (out of 10)
+>
+> 5 SECONDS: ARTC races a backup server against a slow one, and I can choose whether to send the backup, but I might miss what starts the demonstration.
+>
+> BEST: The slate changing from green 5 to red 137 makes the cost of waiting immediately visible.
+>
+> WORST FIVE:
+> 1. Above A2, “Stall counter A2” looks like permanent shop signage, especially on phone. Give it a projecting brass handle and a visible pressed position.
+> 2. Inside A3, the hanging A3 sign completely covers the clerk’s face before the press. Remove the duplicate sign and close the striped shutter over the entire window.
+> 3. Centre of A2, STOP overwhelms telegram 4,812. Make the telegram visible before the press, then trap its upper edge beneath the shutter. Stamp STOP directly onto it.
+> 4. The slate lacks a baseline. Add “Normal reply: 1 minute” beneath the number so visitors understand whether 5 is fast.
+> 5. Below the pavement on phone, the two choices look like navigation tabs and lose their desktop instruction. Restore “When a counter is slow” above them and tighten the empty space below the explanation.
+>
+> PEOPLE: In image 2, the ANSWER sheet obscures the white-clad customer’s face and part of the boy’s head. Raise it. The customers’ hanging arms look stiff, particularly the white-clad man’s wrists.
+>
+> SAME LAYOUT?: Yes. The frontal counter composition resembles the bank. Let A2’s enormous striped shutter and the boy’s unobstructed horizontal route dominate the architecture.
+
+### Gemini
+
+> SCORE desktop: 8.2 / phone: 7.4
+> 5 SECONDS: ARTC sends a backup request when counter A2 stalls, you can press "Send a backup" or "Just wait" and "Stall counter A2", and A3 answered in 5 minutes while A2 waited 137.
+> BEST: The STOP shutter crashing over A2 with the boy holding ANSWER on the pavement makes the race-to-cancel mechanic unmistakable.
+> WORST FIVE:
+>
+> Lower-left control card (AR1–AR5): "Send a backup" and "Just wait" look like underlined status links rather than tactile buttons; add a recessed frame and pressed fill.
+>
+> Phone AR4 street: ANSWER sits over the boy's head while the telegram 4,812 floats across A2's sill; anchor both to clear ledges.
+>
+> Counter A2 above 4,812 (AR2, AR4): the clerk's red tie pokes awkwardly under the tilted card; lower the card or hide the clerk behind the shutter.
+>
+> Phone AR3–AR4 controls: switching modes flips the green/cream pill polarity, which reads like a toggle rather than a choice; keep one active-press treatment.
+>
+> Bottom-right sill (AR1–AR5): ARTC -> InferScale underlines InferScale only, making the next-room link ambiguous; underline the arrow or style as a pill.
+> PEOPLE: No—the boy's raised arm in AR2/AR4/AR5 is stiff and slightly high, and the clerk's eyes in A3 look tiny, but poses read.
+> SAME LAYOUT?: Yes—front-facing counters, a slate/board, and a bottom sill echo the bank counter and quote-board rooms.
+
+## InferScale
+
+### ChatGPT
+
+> SCORE desktop: 7.8 / phone: 7.1 (out of 10)
+>
+> 5 SECONDS: I can change which AI requests go first, run the press and see whether faster replies cost output.
+>
+> BEST: The enormous green HELLO versus the cramped HELLO AT LAST makes waiting visible without explaining latency.
+>
+> WORST FIVE:
+> 1. Desktop, lower right. “Run the queue” sits above and apart from the policy selector. Put the selector immediately above the run button, as on phone.
+> 2. Both, centre of idle paper. “NO WORD YET” is barely legible and wastes the strongest space. Darken it to 4.5:1 and enlarge it.
+> 3. Both, beneath the output ruler. “Printed less” leaves the size of the loss unclear. Show the actual output percentage alongside “less.”
+> 4. Phone, middle right. The press is cropped to three little wheels, losing its identity and connection to the title. Give the wheels more width and retain the large paper reel.
+> 5. Phone, left edge after Chat first. The first rejected person and sign are cut off. Compress the queue spacing so both rejected people remain visible.
+>
+> PEOPLE: Yes. Desktop, far right, the operator’s lower hand looks detached against the long sheet. On phone, the two central long-job holders merge into their paper. Separate elbows, wrists and sheet edges with clearer silhouettes.
+>
+> SAME LAYOUT?: No. The asymmetric printed sheet, exposed rotating wheels and sideways queue distinguish it. Phone comes closest to the quote board because the machinery recedes and the controls stack beneath the display.
+
+### Gemini
+
+> SCORE desktop: 7.8 / phone: 7.1
+> 5 SECONDS: InferScale schedules GPU requests, you can pick "In order" or "Chat first" and press "Run the queue", and "Chat first" prints HELLO fast but turns away 2 of 12.
+> BEST: HELLO scaling across the broadsheet against TURNED AWAY tags in the queue immediately shows the latency-vs-throughput trade-off.
+> WORST FIVE:
+>
+> Lower-right controls (IS1–IS2): In order and Chat first sit inside the Run the queue frame with Who is served next below; separate policy tabs from the run trigger.
+>
+> Phone IS4 queue: the left TURNED AWAY sign clips at the edge; add horizontal padding or stack smaller tags.
+>
+> Broadsheet progress bar (IS2, IS4): red ticks sit next to FULL ROLL without a numeric label; add a short caption so less is verifiable.
+>
+> Press reels (IS1–IS4): white callout struts cut across the gears and read like UI hairlines; darken or remove the struts.
+>
+> Missing IS5 state: without the In order result screen, the squeezed HELLO AT LAST payoff is unverified; render the post-run roll in QA.
+> PEOPLE: No—the white-coated clerk's raised arm under CHAT in IS1/IS3 is cramped against the placard, and the handshake in IS2/IS4 is tight, not broken.
+> SAME LAYOUT?: Yes—a wide street queue beside a tall machine shares the telegraph-office pavement and counter-front rhythm.
+
+## NeuroFin
+
+### ChatGPT
+
+> SCORE desktop: 7.4 / phone: 6.2 (out of 10)
+>
+> 5 SECONDS: NeuroFin sorts my expenses and lets me see whether I have saved enough for a festival.
+>
+> BEST: The scattered slips becoming three tidy columns makes sorting immediately understandable.
+>
+> WORST FIVE:
+> 1. Desktop 5, Goals column. “Gifts and sweets Rs. 100” sits above an empty jar marked Rs. 0. Distinguish the planned expense from money actually set aside.
+> 2. Desktop 2 and phone 4, beneath the jar. “Plan for the festival” still looks available after festival day. Disable it when the result appears. Before that, label it “Put aside Rs. 100.”
+> 3. Phone 4, sorted slips. The lettering is tiny, especially “Gifts and sweets.” Give each slip two lines, with the amount below the name.
+> 4. Desktop 2 and phone 4, explanatory note. It repeats the shortfall without demonstrating NeuroFin’s promised advice. Give a concrete next step, such as “Put aside Rs. 100 twice more.”
+> 5. Phone 4, line running from the calendar around the Sort button. It looks like a stray wire and suggests the wrong connection. Remove it. The calendar change and red result already explain the action.
+>
+> PEOPLE: The hand at bottom centre in 1, 3 and 5 looks like a clenched wooden mitten. Separate the thumb and forefinger around the pencil and clarify the wrist.
+>
+> SAME LAYOUT?: No. The overhead ruled book, loose slips and jar distinguish it from the frontal rooms. The phone comes closest to the quote board because the controls sit underneath.
+
+### Gemini
+
+> SCORE desktop: 6.5 / phone: 5.5
+>
+> 5 SECONDS: A team finance simulator that sorts expense slips into an account book, adds Rs. 100 toward a festival goal, and shows whether you are short on festival day.
+>
+> BEST: The tactile slip-to-ledger sorting state transition and clear Makar Sankranti shortfall verdict.
+>
+> WORST FIVE:
+>
+> Unsorted heap overlap (1, 3): Slips in the center-left pile collide and clip text; stack with slight offsets and crisp borders so every label reads cleanly.
+>
+> Contradictory goal state after sorting (5): "Goals" already shows "Gifts and sweets Rs. 100" and text says "Rs. 100 for goals," yet "Put by" still reads Rs. 0; keep Rs. 0 until "Plan" runs.
+>
+> Pencil hand breaks the "no people" rule (1, 3, 5): The cutout hand pointing at the ledger violates the jury brief; remove it and use a flat ledger rule or arrow.
+>
+> Mobile button/callout crowding & connector lines (4): "Sort the expenses" and "Plan for the festival" sit cramped with a stray wire line above them; give them clean full-width spacing and drop the wire.
+>
+> Inconsistent button states (2, 4): "Sort the expenses" looks disabled/faded while remaining clickable; lock or visually mark completed actions clearly.
+>
+> PEOPLE: Yes — a hand holding a red pencil at bottom-center of the left ledger page (1, 3, 5) and center-bottom above the buttons (3).
+>
+> SAME LAYOUT?: No — the full-bleed ruled account book with four columns and zero street/facade framing is distinct from a front bank counter, quote board, lodging front, telegraph pavement, or printing queue.
+
+# The start and the ledger: judged
+
+Pictures: [jury/start](jury/start).
+
+## ChatGPT, first look
+
+> OLD OR NEW: First screen — OLD. The wall belongs to the name, and the tram owns the street. The new lighting competes with both.
+> Ledger — NEW. The cloth tabs give the projects a physical presence and a clearer invitation to click.
+>
+> SCORE first screen desktop: 7.1 / phone: 5.8. SCORE ledger: 7.6 (out of 10)
+>
+> 5 SECONDS: Neel Kachhadia, a backend and AI engineer in Mumbai who builds systems that withstand load. I remember the red double-decker tram approaching beneath the clock tower.
+>
+> WORST FIVE:
+> 1. **Picture 5, phone biography.** Passenger silhouettes and window frames cut through practically every line. Confine the passing projection to the name area.
+> 2. **Pictures 3 and 6, behind the name.** The two enormous mustard cones look like mountains. Narrow the beams, vary their lengths and let the wall texture show through.
+> 3. **Picture 2, left wall.** The projection looks like a second, solid tram embedded in the building. Remove its enclosing dark polygon. Project only windows and silhouettes.
+> 4. **Picture 8, across both pages.** Repeated diagonal bands suggest reflections on glass. Keep one continuous shaft of light with a single direction and consistent width.
+> 5. **Picture 8, right edge.** The teal tabs disappear into the teal surround. Give every tab a contrasting folded underside and a more pronounced lift on hover.
+>
+> PEOPLE: Picture 5, lower-right passenger has a disjointed-looking head and bun. The middle passenger’s chin merges into the shoulder. Redraw both profiles with distinct noses, chins and necks. Picture 3, the pedestrian beside the left rail has awkwardly thin, splayed legs.
+
+## ChatGPT, second look after repairs
+
+> OLD OR NEW: First screen NEW. The name finally commands the wall and competes with the tram. Ledger NEW. The cloth tabs give the projects a visible invitation to explore.
+>
+> SCORE first screen desktop: 8.3 / phone: 7.4. SCORE ledger: 7.6 (out of 10)
+>
+> 5 SECONDS: Neel Kachhadia, a Mumbai backend and AI engineer who builds reliable systems under load. I remember the red double-decker tram approaching beneath the clock tower.
+>
+> WORST FIVE:
+> 1. Picture 5, behind “Kachhadia.” The enormous passenger silhouettes swallow the letterforms. Shrink the projection, separate the heads and preserve 4.5:1 contrast throughout the animation.
+> 2. Picture 2, behind the surname and internship. The projected windows look like another building attached to the wall. Align their perspective more convincingly with the tram and keep them clear of the smaller text.
+> 3. Pictures 5–6, immediately below the street. The horizontal divider makes the phone feel like two separate illustrations. Carry the wall texture and architectural edges into the name panel.
+> 4. Picture 8, right edge. The lifted green tab barely distinguishes itself from the resting tabs. Give it a more pronounced upward fold and a distinct underside.
+> 5. Picture 8, behind the ledger. The broad ochre diagonal reads as an abstract stripe. Establish a visible window jamb and sill that explain where the light enters.
+>
+> PEOPLE: Picture 5, right-hand projected passenger. The overlapping profiles form one malformed, apparently double-headed figure. Picture 2, upper-left projected passenger has an awkwardly angular head and neck. Simplify both silhouettes. The permanent street figures look intact.
+
+## Gemini
+
+> OLD OR NEW: First screen: OLD — the new light-and-shadow overlay destroys legibility and looks like sloppy sticker paste. Ledger: NEW — the lifted cloth tabs add real affordance without hurting the page. SCORE first screen desktop: 5.5 / phone: 4.5. SCORE ledger: 7.5 (out of 10). 5 SECONDS: Person: Neel Kachhadia, Mumbai backend/AI engineer. Remembered picture: 1 (cleanest) or 8 (the lifted cloth tabs). WORST FIVE: 2, 3, 5, 6 (behind "Neel Kachhadia" and body copy): hard-edged silhouette cutouts collide with text — mask light rays to the wall/sill and keep a dark scrim behind type. / 5 (upper/middle text block): silhouettes cut across "The Dalal Street Ledger" and "Neel" — pin the light sweep to a separate street-wall layer above the sill, never over text. / 4, 5, 6 (mobile vertical stack): the tram art eats the top half and pushes the ledger/menu sill down — crop/scale the tram tighter and reduce vertical padding. / 2, 3 (top edge above the wall): two tiny lamp icons sit like tacked-on brackets — integrate them onto the wall seam with real downward cones. / 8 (right margin cloth tabs): colored tabs crowd the right edge and clip "NeuroFin" — tighten tab width and give the right column breathing room. PEOPLE: Yes, in 2 and 5: the shadow-cutout figures behind the name and bio are headless/cropped, awkwardly overlapping, and read as broken stamps rather than passengers in profile.
+
+**Result.** Ledger: new, all agree. First screen: the jury is split (ChatGPT new, Gemini old). By the rule nobody is forced; Neel decides. The light was made calmer after Gemini's words and was not judged again.
+
+# People: the test on one figure
+
+A is the old figure, B the new body drawn as cut outlines in code, C the new body as small pictures. The judges were not told which was which. Pictures: [jury/people](jury/people).
+
+## ChatGPT
+
+> **WINNER: B.** His weight shifts convincingly, his clothes have volume, and the satchel moves with his body. The broken paper texture ties him to the painting better than C, while his anatomy is far more convincing than A’s.
+>
+> **SCORE**
+>
+> | Figure | Body | Hands | Face | Fit with painting | Overall |
+> |---|---:|---:|---:|---:|---:|
+> | A | 5 | 4 | 6 | 8 | 5.8 |
+> | B | 9 | 6 | 7 | 9 | 7.8 |
+> | C | 9 | 6 | 7 | 7 | 7.3 |
+>
+> **WORST FIVE THINGS ABOUT B**
+>
+> 1. **His cap hides his expression.** Raise the brim slightly and expose one dark eye.
+> 2. **His gripping hand looks like a lump.** Cut a clear notch between the thumb and curled fingers.
+> 3. **His hanging hand looks limp and misshapen.** Straighten the wrist and simplify the fingers into two distinct shapes.
+> 4. **His pushing hand falls too low on the phone.** Raise the extended forearm until the fist points directly at the payment window instead of covering RESERVED.
+> 5. **His shirt has too many little shadow shapes.** Combine them into three broad planes of cream, ochre and olive.
+>
+> **STYLE**
+>
+> B belongs to the painting, although the shirt folds and chin still feel slightly traced from a photograph. C looks more digitally finished. A has the strongest cut-paper simplicity but sacrifices too much anatomy.
+>
+> One rule would help B most. **Every shadow must look like a shape someone could cut out with scissors.**
+>
+> **PERIOD**
+>
+> Nothing looks obviously out of place. The khaki shorts, short-sleeved shirt and leather shoulder bag sell the period well. The tall peaked cap makes him read slightly more like a uniformed postal employee than a general messenger.
+>
+> **OTHER PEOPLE**
+>
+> 1. **Keep the same degree of simplification.** The woman behind him already looks unusually crude beside B. Give everyone equally considered faces, hands and clothing folds.
+> 2. **Make each person's occupation and intention readable in silhouette.** The clerk should look seated and authoritative, the messenger hurried, the waiting woman patient. Check this at phone size.
+>
+> **Technical verdict:** If B is the code-drawn version, ship it. If C is the code-drawn version, give C B’s paper texture and ship that. The small visual difference does not justify ten times the weight and losing the claim that everything is drawn in code.
+
+## Gemini
+
+> WINNER: C. C keeps the cleaner, flatter, more cohesive cut-paper silhouette and crisp cap of the poster while fixing A's rubbery arm-stretch and keeping the "drawn in code" claim intact. B and C look nearly identical in the images, so C wins on the technical trade-off (23 KB code vs. 250 KB images, no dropped claim). SCORE (body, hands, face, fit with the painting): A: 4, 4, 5, 4 B: 7, 6, 7, 7 C: 7, 6, 7, 8 WORST FIVE about C, each with one exact fix: Claw-like fist in the "after" pose -> redraw as a flat, two-tone cut-paper hand silhouette with a clear thumb/slip angle. Stiff, boxy torso in the "before" pose -> add a subtle weight shift and natural shoulder slope. Bag strap cuts awkwardly across the chest and shirt -> align strap width and edge contrast to match the painted background. Harsh dark jawline/ear edge in profile -> soften to a single flat shadow shape matching the clerk. Tiny phone-view leg/foot crop -> anchor both feet cleanly on the floor line at small scale. STYLE: C leans slightly traced/vector-clean compared with the toothier painted clerk, though closer than A. One rule: lock every figure to the same coarse paper-grain overlay and two-stop edge bevel as the background. PERIOD: Yes—the messenger's cap shape, khaki shirt, shorts, and satchel read plausibly for 1950s–1960s Bombay, though the strap hardware and collar read slightly generic rather than municipal/postal-specific. OTHER PEOPLE: Identical edge texture and opacity across all foreground and background figures so nobody pops out as a separate layer. Consistent limb proportions and hand silhouettes across poses so motion reads as choreography, not stretching.
+
+**Result: B.** ChatGPT and Claude chose B. Gemini wrote C, but for the reason that C is the small version drawn in code, and that one is B. So "Everything painted here is drawn in code" stays true. Claude ran the test and knew which figure was which.
+
+# People everywhere, and the rain: judged
+
+Pictures as judged: [rain, desktop](jury/rain/2-judged-desktop.jpg), [rain, phone](jury/rain/3-judged-phone.jpg), [four rooms](jury/people/5-judged-rooms.jpg).
+
+## ChatGPT
+
+> **RAIN: NEW.** The wet road, puddle rings and streaks against the dark sky give the street real depth and weather. The desktop feels like a Bombay monsoon, but the phone crops away much of the shelter and the human activity that sells it.
+>
+> **SCORE — Desktop 9/10 · Phone 7.5/10**
+>
+> **PEOPLE: NEW.** The old figures look like wooden pegs beside the new ones, especially around the shoulders, knees and heads. The clothes and faces belong beautifully in the painting, but several hands still look like separate scraps of paper.
+>
+> **SCORE — 8/10**
+>
+> | Bodies | Hands | Faces | Variety | Fit with painting |
+> |---|---|---|---|---|
+> | 8.5 | 5.5 | 8 | 8 | 9 |
+>
+> **WORST FIVE**
+>
+> 1. **Picture 4, newspaper hall, bottom left.** Several hands appear to float on the LONG placards, especially the first man and the man in blue. Draw a continuous forearm leading to fingers curled around the lower edge of each board.
+> 2. **Picture 3, both phone rain screens.** The giant paper roll gets more attention than the people sheltering from the storm. Reduce the roll by a quarter and bring the striped awning farther across the screen.
+> 3. **Picture 4, telegraph office, ANSWER messenger.** His raised forearm runs straight through his face, making his nose and wrist look joined. Move the elbow outward and raise the sign above his cap.
+> 4. **Picture 4, bank, man holding PAID.** His hanging hand crosses the receipt beneath his gripping hand and looks like an extra wrist. Put the hanging arm behind the receipt.
+> 5. **Picture 2, second moment, right end of the awning.** The sack-covered walker and the white-shirted newspaper boy merge into one body with too many legs. Separate their walking paths by one body width.
+>
+> **BROKEN**
+>
+> - **Hands and faces:** The LONG placards, PAID receipt and ANSWER messenger described above.
+> - **Feet:** Picture 4, bank street, far-right man in white. His trailing foot looks detached from his trouser leg.
+> - **Rain cover:** Nobody clearly uncovered. The people beneath the awning are sheltered, although the bright rain streaks across their bodies weaken that impression.
+>
+> **PERIOD**
+>
+> No obvious period error in the streets or clothing. The caps, turbans, saris, short trousers, satchels, tram and shopfronts work together. The modern computing language is an intentional part of the portfolio.
+>
+> **STOP**
+>
+> Leave the rain density, sky, puddles, tram reflections, palette, paper grain, billboard lettering and two-tone people alone. Keep the bank vault, printing machinery and telegraph counters. Fix the grips, awkward overlaps and phone composition, then move on.
+
+## Gemini
+
+> RAIN: NEW — The new rain stop in Pictures 2 and 3 adds angled rain streaks, moving figures/umbrellas between frames, visible road puddles, and a striped awning over the sidewalk. However, reflections from the lit doors and red tram on the wet road, puddle rings, and a clear dry strip under the awning are barely readable at this resolution.
+>
+> SCORE of the new rain stop out of 10: desktop 6, phone 5.
+>
+> PEOPLE: NEW — The figures in Pictures 3 and 4 now read as fuller bodies with two-tone cut-paper shading and 1950s-style Bombay clothing rather than flat cutouts. Resolution limits close inspection of fine features, and small scale still makes some street figures look stiff.
+>
+> SCORE of the new people out of 10: 6.
+>
+> WORST FIVE things across all pictures, most harmful first:
+>
+> Picture 2 & 3 (rain stop frames) — wet-road reflections and puddle rings: reflections are too faint/low-contrast; strengthen warm door and red tram reflections on the wet asphalt.
+>
+> Picture 2 (desktop rain stop) — awning fringe and wind cues: gusts and fringe lift are hard to see; add a subtle angled fringe edge and matching wind-tilted umbrellas.
+>
+> Picture 3 (phone rooms) — dense text and UI controls over artwork: small labels crowd the cut-paper scenes; increase type contrast and tighten spacing around controls.
+>
+> Picture 1 (resume/ledger thumbnails) — low-res text blocks: body copy is illegible at overview size; render crisp typographic previews or larger crops.
+>
+> Picture 4 (KavachPay / ARTC / InferScale) — repetitive figure stances: standing clerks and bystanders share similar poses; vary arm angles and head turns slightly.
+>
+> BROKEN: None clearly confirmed at this resolution; small-scale hands, feet, and faces on the street and tram are too low-res to verify cleanly, and no figure is clearly uncovered in the rain frames (though edge figures near the tram in Picture 2 are partially obscured).
+>
+> PERIOD: Nothing blatantly out-of-period is confirmed in the visible scenes; 1950s–1960s Bombay cues (tram, banking hours, Devanagari accents, attire) fit the poster style, though modern UI labels ("AI agents", "GPU", "Chat") sit in the simulation chrome.
+>
+> STOP: Leave the core color palette, cut-paper poster framing, tram silhouette, and overall layout architecture of the case stops alone.
+
+**Result: new, both judges, for both.** Repaired after this: the signs are held by fingers; the boy lifts ANSWER with the arm away from his face; PAID and REFUSED are in front of the press and of the shutter; on the phone a smaller paper roll and a wider awning; stronger reflections of the doors and the tram. Not done: the sack carrier and the newspaper boy can still pass close to each other.
