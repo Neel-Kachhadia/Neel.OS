@@ -28,9 +28,8 @@ test('the menu is the low wooden sill, along the whole foot of the screen', asyn
   expect(s.h).toBeLessThanOrEqual(page.viewportSize()!.width < 600 ? 88 : 56); expect(Math.abs(s.foot)).toBeLessThan(1); expect(s.w).toBe(0);
 });
 
-for (const id of ROOMS) test(`${id}: no sign or title under the navbar, at its stop and in the room`, async ({ page }, info) => {
+for (const id of ROOMS) test(`${id}: no sign or title under the navbar, at its stop and in the room`, async ({ page }) => {
   test.setTimeout(60000);
-  const phone = info.project.name === 'mobile-390';
   await page.goto('/');
   // the stop: the tram at the case's building, its title board on the signboard
   await at(page, id, 0.2); await page.waitForTimeout(500);

@@ -23,8 +23,8 @@ export function NeuroFinRoom({ m, c }: { m: Manifest; c: typeof Content & { name
     return () => engine.setPainter('neurofin', null);
   }, [at]);
 
-  const done = st.put >= NEED;
-  const result = st.day ? (done ? `It is ${fest}. The plan had put the whole amount by.` : st.put ? `It is ${fest}. Rs. ${st.put} was put by, so the list is Rs. ${short(st.put)} short.` : `It is ${fest}, and nothing was put by for it.`)
+  const done = st.put >= NEED, left = short(st.put) / MONTHLY, more = `${['', 'One more month', 'Two more months', 'Three months'][left]} of Rs. ${MONTHLY} would cover it.`;
+  const result = st.day ? (done ? `It is ${fest}. The plan had put the whole amount by.` : st.put ? `It is ${fest}. Rs. ${st.put} was put by, so the list is Rs. ${short(st.put)} short. ${more}` : `It is ${fest}, and nothing was put by for it. ${more}`)
     : st.put ? `The plan sets aside festival money separately from everyday spending and savings. Rs. ${st.put} of Rs. ${NEED} so far.` : st.sorted ? `Every expense has its kind: Rs. ${total('spending').toLocaleString('en-IN')} spent, Rs. ${total('savings')} saved, Rs. ${total('goals')} for goals.` : 'A month of expenses lies in one heap.';
   const states: [string, string][] = [['Expenses', st.sorted ? 'sorted' : 'one heap'], ['Put by', `Rs. ${st.put} of ${NEED}`]];
   return (
@@ -33,8 +33,8 @@ export function NeuroFinRoom({ m, c }: { m: Manifest; c: typeof Content & { name
       <p className="room-who">{c.who}</p>
       <p className="lede">{c.sentence}</p>
       <div className="nf-sort"><Board to="neurofin:ledger" says="Each expense goes under its own kind." off={st.sorted ? 'The expenses are sorted already.' : undefined} onClick={() => set({ sorted: true }, 'sort')}><Stamp />Sort the expenses</Board></div>
-      <div className="nf-plan"><Board to="neurofin:lid" says={`One month’s Rs. ${MONTHLY} goes into the goals jar.`} off={done ? 'The whole amount is put by.' : undefined} onClick={() => set({ put: st.put + MONTHLY, day: false }, 'plan')}>Plan for the festival</Board></div>
-      <div className="nf-day"><Board to="neurofin:calendar" says={st.day ? 'Back to this month, with an empty jar.' : `The calendar turns to ${fest}.`} onClick={() => (st.day ? set({ day: false, put: 0 }, 'back') : set({ day: true }, 'day'))}>{st.day ? 'Start again' : 'See the festival day'}</Board></div>
+      <div className="nf-plan"><Board to="neurofin:lid" says={`One month’s Rs. ${MONTHLY} goes into the goals jar.`} off={done ? 'The whole amount is put by.' : st.day ? 'The festival is here. Start again first.' : undefined} onClick={() => set({ put: st.put + MONTHLY, day: false }, 'plan')}>Plan for the festival</Board></div>
+      <div className="nf-day"><Board to="neurofin:calendar" via={2} says={st.day ? 'Back to this month, with an empty jar.' : `The calendar turns to ${fest}.`} onClick={() => (st.day ? set({ day: false, put: 0 }, 'back') : set({ day: true }, 'day'))}>{st.day ? 'Start again' : 'See the festival day'}</Board></div>
       <div className="nf-slip">
         <dl className="states">{states.map(([k, v]) => <div key={k} className="state"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <Says />
