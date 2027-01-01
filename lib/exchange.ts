@@ -64,9 +64,9 @@ export function drawHall(x: CanvasRenderingContext2D, G: Hall, P: (p: number[]) 
       stand(x, men.clerk, pose, X + (hd ? off(hd[0] - (X + face * h0[0] / 1000 * H), H * 0.15) : 0), Y + (hd ? off(hd[1] - (Y - h0[1] / 1000 * H), H * 0.06) : 0) + (moving ? Math.sin(t * 20) * 0.004 * H : 0), H, { face, shadow: false }); } }
   // the brokers in front: bidding, arms up, heads turning to each other; when the board goes blank every head goes up to the gap
   x.save(); { const [, y] = p(0, G.cutY); x.beginPath(); x.rect(-50, -50, 1e5, y + 50); x.clip(); }
-  const g = p(s.gaze[0], s.gaze[1]), one = big ? 5 : -1;
+
   G.crowd.forEach((d, i) => { const h = ease(Math.max(0, Math.min(1, s.hush * 1.5 - (i % 4) * 0.16))), idle = Math.sin(t * 0.7 + i * 2.1), bid = (1 - h) * Math.max(0, Math.sin(t * 0.9 + i * 1.7)) ** 0.5, [X, Y] = p(d.x, G.base - (big ? 24 : 0)), to = Math.max(-1, Math.min(1, (s.gaze[0] - d.x) / (big ? 420 : 120)));
-    if (!men) return; const look = (Math.abs(idle) > 0.35 ? Math.sign(idle) * 0.85 : 0) * (1 - h) + to * h, side = look < -0.3 ? 'l' : look > 0.3 ? 'r' : 'c', H = d.h * k * (big ? 0.86 : 1) / 0.29, arm = d.arm && bid > 0.72, pose = i === one && h > 0.5 ? 'point' : h > 0.5 ? `u${side}` : arm ? 'bid' : side;
-    stand(x, men[`b${d.who}`], pose, X, Y + H * (big ? (d.arm ? 0.755 : 0.71) : 0.745) /* (clear of the boards' words and of the plate that says the prices are invented) */, H, { face: i === one && h > 0.5 && g[0] < X ? -1 : d.arm === -1 && arm ? -1 : 1, shadow: false, col: d.col }); });
+    if (!men) return; const look = (Math.abs(idle) > 0.35 ? Math.sign(idle) * 0.85 : 0) * (1 - h) + to * h, side = look < -0.3 ? 'l' : look > 0.3 ? 'r' : 'c', H = d.h * k * (big ? 0.86 : 1) / 0.29, arm = d.arm && bid > 0.72, pose = h > 0.5 ? `u${side}` : arm ? 'bid' : side;
+    stand(x, men[`b${d.who}`], pose, X, Y + H * (big ? (d.arm ? 0.755 : 0.71) : 0.745) /* (clear of the boards' words and of the plate that says the prices are invented) */, H, { face: d.arm === -1 && arm ? -1 : 1, shadow: false, col: d.col }); });
   x.restore();
 }

@@ -45,7 +45,7 @@ export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content & { na
       <div className="fr-bells side" role="group" aria-label={`${c.name}: the simulation's controls`}>
         <Board to="fleetright:house" says="The desk puts out every room it can do without." onClick={() => set(fewest(), null, 'find')}><Bell />Find the fewest rooms</Board>
         <Board to="fleetright:window" says="Puts out one more room. You can also press any lit window." off={n ? undefined : 'Every room is dark already.'} onClick={() => shut()}><Pane />Close a room</Board>
-        <Board to="fleetright:handle" says="The inspector darkens a whole floor to test the plan." onClick={() => set(lodge, inspect(lodge), 'inspect')}><Cap />Inspect the plan</Board>
+        <Board to="fleetright:handle" via={3} says="The inspector darkens a whole floor to test the plan." onClick={() => set(lodge, inspect(lodge), 'inspect')}><Cap />Inspect the plan</Board>
       </div>
       <div className="fr-notice">
         <Says />
