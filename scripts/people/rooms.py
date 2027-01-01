@@ -1,5 +1,5 @@
 from cast import *
-import sys
+import sys, os, re
 C={}  # name -> (room, character, frames, tracing coarseness)
 def add(room,name,c,fr,eps=1.5): C[room+'-'+name]=(room,c,fr,eps)
 def F(n,**p): q={**STAND,**p}; fl=q.pop('flip',0); az=q.pop('az',None); d={"name":n,"pose":q}; (d.update(flip=1) if fl else 0); (d.update(az=az) if az is not None else 0); return d
@@ -46,11 +46,13 @@ add('fleetright','insp',insp,[F('stand',**{**ST,'nod':-6}),F('w1',**{**ST,'handr
 add('fleetright','porter',who('kurta',2,{'age':.6,'weight':.6},hat='turban',tash=1.4,col=dict(coat='#7B1F24',legs='#D5DFCE',hat='#7B1F24')),[F('a'),F('look',nod=8,look=-26)],3)
 G=[who('kurta',0,{'age':.75},hat='topi',col=dict(coat='#D5DFCE',legs='#3E4F49',hat='#F2F4EA')),who('shirt',1,{'age':.3,'height':.58},col=dict(coat='#CDAE62',legs='#13231C')),who('sari',3,{'gender':0,'age':.45,'height':.4},hair='braid01',col=dict(skirt='#7B1F24',pallu='#CDAE62',blouse='#1F4B55')),who('suit',2,{'age':.6,'weight':.75},hat='round',hair='short04',tash=1,col=dict(coat='#8FA9A6',legs='#24352D',shirt='#E9ECE0',tie='#7B1F24',hat='#13231C')),who('sari',1,{'gender':0,'age':.7,'weight':.65,'height':.38},hair='bob01',col=dict(skirt='#1F4B55',pallu='#D5DFCE',blouse='#7B1F24')),who('dhoti',0,{'age':.55,'weight':.4},hat='turban',tash=1.2,col=dict(coat='#E3E7D8',legs='#E9ECE0',hat='#A9853F'))]
 CS=dict(handr=[.06,.4,.12],gripr=.9,side=6,shrugr=-6)
-for i,c in enumerate(G): add('fleetright',f'g{i}',c,both([F('case',**CS),F('up',**{**CS,'handl':[.14,.9,.08],'nod':-10,'look':-24})]),3.2)
+for i,c in enumerate(G): add('fleetright',f'g{i}',c,both([F('case',**CS),F('up',**{**CS,'handl':[.14,.9,.08],'nod':-10,'look':-24})])+gait('walk',8,**CS),3.2)
 # --- BharatTerminal: the clerk on the ladder reaches anywhere on a row; the brokers' backs
 ck=who('shirt',0,{'age':.45,'weight':.38,'height':.5},hat='round',tash=1,sleeve=.85,sole=1,col=dict(coat='#E3E7D8',legs='#5A4A2A',hat='#16231E'))
-LD=dict(footr=[-.05,0],footl=[.06,.12],toel=4,handl=[.1,.74,.1],gripl=.9)
-add('bharatterminal','clerk',ck,both([F('ride',**{**LD,'handr':[.1,.66,.1],'gripr':.9,'nod':4})]+[F(f'r{i}{j}',**{**LD,'hip':[-.02-.03*i,-.015 if v>.6 else -.07],'lean':max(0,-4+i*12+(16 if v<.6 else 0)-(8 if v>1 else 0)),'handr':[u,v,.06],'gripr':.75,'nod':(-20 if v>.95 else -6 if v>.75 else 12),'look':-6}) for i,u in enumerate((.12,.27,.42)) for j,v in enumerate((.5,.66,.82,.98,1.1))]),3)
+# one hand always on the ladder's rail (.15 in front of him, where lib/exchange.ts draws it); the other writes or dusts at r<forward><row>, down to the lowest row from the ledge
+LD=dict(footr=[-.05,0],footl=[.06,.12],toel=4,gripl=.95)
+RW=[(.17,dict(hip=[-.05,-.24],lean=26,nod=18,handl=[.15,.62,.1])),(.38,dict(hip=[-.03,-.1],lean=15,nod=16,handl=[.15,.76,.1])),(.57,dict(hip=[-.02,-.02],lean=5,nod=12,handl=[.15,.98,.11])),(.74,dict(hip=[-.02,-.015],lean=1,nod=0,handl=[.15,1.02,.11])),(.88,dict(hip=[-.02,-.01],lean=-1,nod=-12,handl=[.15,.64,.1]))]
+add('bharatterminal','clerk',ck,both([F('ride',**{**LD,'handl':[.15,.96,.11],'handr':[.1,.5,.11],'gripr':.8,'nod':4})]+[F(f'r{i}{j}',**{**LD,**q,'hip':[q['hip'][0]-.02*i,q['hip'][1]],'lean':q['lean']+i*5,'handr':[u,v,.06],'gripr':.75,'look':-6}) for i,u in enumerate((.1,.2,.3,.4)) for j,(v,q) in enumerate(RW)]),3)
 BR=[who('kurta',0,{'weight':.6},hat='topi',col=dict(coat='#D5DFCE',hat='#F2F4EA',legs='#D5DFCE')),who('suit',1,{'weight':.7,'age':.7},hat='round',hair='short04',col=dict(coat='#1F4B55',legs='#1F4B55',hat='#16231E')),who('shirt',3,{'age':.35},hair='short04',col=dict(coat='#C9D3BE',legs='#24352D')),who('kurta',2,{'age':.6,'weight':.45},hat='turban',col=dict(coat='#8A6B35',legs='#D5DFCE',hat='#7B1F24')),who('shirt',0,{'age':.75,'weight':.8},hair='short04',col=dict(coat='#DDE4D4',legs='#24352D',hair='#8C8C84'))]
 BB=dict(handr=[.0,.5,.12],handl=[.0,.5,.12],tilt=0,side=0,footr=[0,0],footl=[0,0],lean=2,az=270)
 for i,c in enumerate(BR): add('bharatterminal',f'b{i}',c,[F('c',**{**BB,'look':0}),F('l',**{**BB,'look':48}),F('r',**{**BB,'look':-48}),F('ul',**{**BB,'nod':-26,'look':34}),F('uc',**{**BB,'nod':-30,'look':0}),F('ur',**{**BB,'nod':-26,'look':-34}),F('bid',**{**BB,'handr':[.1,.9,.2],'gripr':0,'look':-14,'nod':-10}),F('point',**{**BB,'handr':[.24,1.02,.06],'gripr':.2,'look':10,'nod':-26})],2.2)
@@ -71,4 +73,4 @@ small('inv',inv)
 if __name__=='__main__':
     want=sys.argv[1:]; 
     for n,(room,c,fr,eps) in C.items():
-        if not want or room in want or n in want: c=dict(c); c['eps']=eps; emit(n,c,fr); print(n,len(fr))
+        if not want or room in want or n in want: c=dict(c); c['eps']=eps; fr=[f for f in fr if re.fullmatch(os.environ.get('ONLY','.*'),f['name'])]; emit(n,c,fr); print(n,len(fr))

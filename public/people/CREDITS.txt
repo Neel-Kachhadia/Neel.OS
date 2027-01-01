@@ -1,3 +1,4 @@
 The people on this site are outlines made for it from MakeHuman bodies and clothes (MPFB and the MakeHuman system assets, CC0).
-Their walks and runs come from: The 100STYLE Dataset - Ian Mason, https://www.ianxmason.com/100style/, CC BY 4.0,
+The running boy's stride was made from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, free to use; created with
+funding from NSF EIA-0196217). The other walks and runs come from: The 100STYLE Dataset - Ian Mason, https://www.ianxmason.com/100style/, CC BY 4.0,
 https://creativecommons.org/licenses/by/4.0/ (changed: eight steps of a cycle taken, arms and heads posed again).

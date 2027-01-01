@@ -23,6 +23,7 @@ Bodies built, dressed, posed and lit by us in Blender (scripts/people); the site
 | What | Used for | Licence |
 |---|---|---|
 | [MPFB 2.0.18](https://extensions.blender.org/add-ons/mpfb/) and the [MakeHuman system assets](https://files.makehumancommunity.org/) | The bodies, ages and faces; hair bob01, braid01, short02, short04; clothes male_casualsuit01, male_elegantsuit01, male_worksuit01, shoes03, fedora01 | Bodies and assets CC0 (each file says so); the add-on itself GPL, not shipped |
+| [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/) | The errand boy's run in ARTC: one cycle of clip 104_54 (credit also in public/people/CREDITS.txt) | Free to use, credit asked |
 | [The 100STYLE Dataset - Ian Mason](https://www.ianxmason.com/100style/) | Five walks and runs, eight steps of each (credit also in public/people/CREDITS.txt) | CC BY 4.0 |
 | Made by us | Kurta, dhoti, sari and blouse, raincoat, topi, turban, side cap, peaked cap, sack hood, bag, glasses, moustaches; every gesture that is not a walk or a run | Ours |
 
