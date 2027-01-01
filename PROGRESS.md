@@ -1,6 +1,6 @@
 # PROGRESS
 
-## CHECKPOINT, 2 January 2027, 00:50 IST (branch `site-next`)
+## CHECKPOINT, 2 January 2027, 00:25 IST (branch `site-next`)
 
 ### 1. Where we are
 The site is one painted world: first screen, ledger, six tram stops, six full-screen rooms, last screen. Neel's big work order of 12 stages is in NEXT.md, and only stage 1 (bugs) has been started. Stage 1 is written and pushed, but not ticked: a few points are missing (NEXT.md, "Stage 1 in detail"). Nothing of this is on the live site, which still shows the much older version of 14 December 2026. Work has stopped here because Neel asked for a checkpoint; go on when he says so.
