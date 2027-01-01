@@ -65,7 +65,7 @@ test('jumps: the room goes live first, and a control pressed right after a Cases
   await toCase(page, 'fleetright');
   await page.locator('#fleetright').getByRole('button', { name: 'Find the fewest rooms' }).click();
   expect(await page.evaluate(() => 'fleetright' in (window as any).__rooms.live), 'pressed before the room was live').toBe(false);
-  await expect(page.locator('#fleetright .state', { hasText: 'Rooms lit' }).locator('dd')).not.toHaveText('24 of 24', { timeout: 10000 });
+  await expect(page.locator('#fleetright .state', { hasText: 'Rooms planned' }).locator('dd')).not.toHaveText('24 of 24', { timeout: 10000 });
   await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('fleetright')!).getPropertyValue('--iris')))).toBe(1);
   expect(await early(page)).toEqual([]);
 });

@@ -28,8 +28,8 @@ export function drawHall(x: CanvasRenderingContext2D, G: Hall, P: (p: number[]) 
   const p = (a: number, b: number): XY => P([a, b]) as XY, box = ([a, b, c, d]: Box): XY[] => [p(a, b), p(c, b), p(c, d), p(a, d)], big = G.clerk > 150;
   const men = folk('bharatterminal');
   // the ticker's tape along the top of the board: it runs while ticks come in, and stands when they stop
-  { const [y0, y1] = G.tape, step = big ? 118 : 74, n = Math.ceil((big ? 1460 : 410) / step) + 2, off = s.run % step; cut(x, box([-20, y0, big ? 1460 : 410, y1]), '#E9ECE0'); const tk = s.tape.length ? s.tape : null, base = Math.floor(s.run / step);
-    if (tk) for (let i = 0; i < n; i++) { const q = tk[((tk.length - 1 - ((i + 1000 - base) % tk.length)) + tk.length) % tk.length], [X, Y] = p(i * step - off, (y0 + y1) / 2); letter(x, `TISCO ${q.price.toFixed(2)}`, X + step * k * 0.44, Y + 0.5 * k, (big ? 16 : 10.5) * k, s.live ? INK : '#5C6A5F', step * k * 0.86); } }
+  { const [y0, y1] = G.tape, step = big ? 118 : 104, n = Math.ceil((big ? 1460 : 410) / step) + 2, off = s.run % step; cut(x, box([-20, y0, big ? 1460 : 410, y1]), '#E9ECE0'); const tk = s.tape.length ? s.tape : null, base = Math.floor(s.run / step);
+    if (tk) for (let i = 0; i < n; i++) { const q = tk[((tk.length - 1 - ((i + 1000 - base) % tk.length)) + tk.length) % tk.length], [X, Y] = p(i * step - off, (y0 + y1) / 2); letter(x, `TISCO ${q.price.toFixed(2)}`, X + step * k * 0.44, Y + 0.5 * k, (big ? 16 : 12.5) * k, s.live ? INK : '#5C6A5F', step * k * 0.86); } }
   // the board's figures
   const cell = (q: Tile): Box | null => { const c = G.cols[q.col]; return c ? [c[0], G.rows[q.row] + (q.row ? 2 : 6), c[1], G.rows[q.row + 1] - (q.row ? 2 : 8)] : null; };
   let hand: XY | null = null;
