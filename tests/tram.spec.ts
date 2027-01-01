@@ -94,6 +94,9 @@ const diff = (p: Page, a: string, b: string, skip = false) => p.evaluate(([a, b,
   const out = (i: number) => { const px = (i / 4) % cw, py = Math.floor(i / 4 / cw); return boxes.some(([l, t, r, bt, d]) => px >= (l - 3) * d && px <= (r + 3) * d && py >= (t - 3) * d && py <= (bt + 3) * d); };
   let n = 0; for (let i = 0; i < A.length; i += 4) if ((A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2]) && !out(i)) n++; return n / (A.length / 4); }, [a, b, skip] as const);
 
+// the scroll's glide ends after a number of drawn frames, many on a slow machine: keep a frame only once two in a row are the same picture
+const settle = (p: Page, id: string) => expect.poll(async () => { await keep(p, id, 'a'); await keep(p, id, 'b'); return diff(p, 'a', 'b'); }, { message: 'the picture stands still', timeout: 15000 }).toBe(0);
+
 test('the arrival runs by scroll and reverses on scroll up', async ({ page }) => {
   test.setTimeout(120000); // (a full picture at every mark, both ways: slow on CI's software GL)
   await page.addInitScript(() => { (window as any).__streetLog = true; });
@@ -104,7 +107,7 @@ test('the arrival runs by scroll and reverses on scroll up', async ({ page }) =>
   await expect.poll(() => ready(id), { timeout: 20000 }).toBe(true); // this stop's painting, past its crossfade
   await at(page, id, 0.2); await expect.poll(() => arrive(page, id)).toBeLessThan(0.002);
   const marks = [0.3, 0.45, 0.6, 0.8] as const;
-  for (const k of marks) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await keep(page, id, `down${k}`); }
+  for (const k of marks) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await settle(page, id); await keep(page, id, `down${k}`); }
   // moves: the arrival's moving parts from the draw log (the body settling, the Investigator) more than a pixel,
   // and the frame with them (on phones they are small: a share-of-pixels threshold cannot tell them from noise)
   const who = (n: string) => page.evaluate((n) => (window as any).__who[n] as number[], n), moved = (a: number[], b: number[]) => (a.length !== b.length ? Infinity : Math.max(0, ...a.map((v, i) => Math.abs(v - b[i]))));
@@ -116,7 +119,7 @@ test('the arrival runs by scroll and reverses on scroll up', async ({ page }) =>
   await at(page, id, 0.88);
   // on the way up the same frame (a few scattered pixels of canvas resampling noise allowed: under 0.2%), everyone in the same place;
   // the Investigator walks back facing the way he goes, so his own box is left out of the pixel comparison
-  for (const k of [...marks].reverse()) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await keep(page, id, `up${k}`); expect(await diff(page, `down${k}`, `up${k}`, true), `at ${k} on the way up (all but the Investigator, who now faces back)`).toBeLessThan(0.002); expect(moved(await who(`down${k}`), await who(`up${k}`)), `at ${k} on the way up: everything in the same place`).toBeLessThan(0.5); }
+  for (const k of [...marks].reverse()) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await settle(page, id); await keep(page, id, `up${k}`); expect(await diff(page, `down${k}`, `up${k}`, true), `at ${k} on the way up (all but the Investigator, who now faces back)`).toBeLessThan(0.002); expect(moved(await who(`down${k}`), await who(`up${k}`)), `at ${k} on the way up: everything in the same place`).toBeLessThan(0.5); }
   expect(await iris(page, id)).toBe(0); // the iris waits for the arrival
   await at(page, id, 1.2); await expect.poll(() => iris(page, id)).toBeCloseTo(0.5, 2);
 });
