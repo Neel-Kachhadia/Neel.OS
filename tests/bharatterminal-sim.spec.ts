@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { HALL, runTape, type Tape } from '../lib/exchange';
 import { createSim, createBoard, seconds, clock, chalkTime, SPEED, SCRIPS, WIPE, FADE, PACE, type Tile } from '../lib/bharatterminal-sim';
 import { bharatterminal } from '../content/bharatterminal';
 
@@ -181,4 +182,36 @@ test('the numbers of a row always fit: whenever LAST and CHANGE stand together, 
     for (const f of F) for (let i = 0; i < f.b.length; i++) if (f.tiles[i].col === 4) { const c = f.b[i].shown, l = f.b[i - 1].shown, p = f.b[i - 2].shown; if (c === null || l === null || p === null) continue; together++; values.add(c); if (Math.abs(num(l) - num(p) - num(c)) > 1e-6) bad.push(`${name}${rm ? ', reduced' : ''} at ${f.t.toFixed(2)}: PREV ${p}, LAST ${l}, CHANGE ${c}`); }
     expect(bad.slice(0, 5)).toEqual([]); expect(together).toBeGreaterThan(1000); expect(values.size).toBeGreaterThan(2);
   }
+});
+
+test('the newest price on the ticker\'s paper is the LAST on the board, whenever the board shows one; it runs like paper and never jumps', () => {
+  let seen = 0, changes = 0; const bad: string[] = [];
+  for (const [big, script] of [[true, () => {}], [false, () => {}], [true, (s: ReturnType<typeof make>, t: number) => { if (t > 20 && t < 20.02) s.set({ feed: 'cut' }); if (t > 34 && t < 34.02) s.set({ feed: 'live' }); if (t > 50 && t < 50.02) s.rateLimit(); }], [true, (s: ReturnType<typeof make>, t: number) => { s.set({ mode: 'guess' }); if (t > 20 && t < 20.02) s.set({ feed: 'cut' }); if (t > 34 && t < 34.02) s.set({ feed: 'live' }); }]] as const) {
+    const s = make(); s.advance(6); const board = createBoard(s.view().tiles), T: Tape = { run: 0, at: [] }, wide = big ? 1440 : 390, i0 = s.view().tiles.findIndex((x) => x.row === 0 && x.col === 3); let was = '';
+    for (let f = 0; f < 120 * 60; f++) {
+      const t = 6 + f / 60; script(s, t); s.advance(t); const v = s.view(), run = T.run; board.step(v.tiles, s.t); const b = board.tiles[i0]; runTape(T, big, b, v.tape.map((k) => k.price), 1 / 60, v.feed === 'live' ? (big ? 52 : 26) / 60 : 0);
+      if (f && T.run - run > 230 / 60 + 1e-6) bad.push(`at ${t.toFixed(1)}: the paper jumps ${(T.run - run).toFixed(1)} px`);
+      if (v.feed !== 'live' || b.shown === null || b.job || b.guessed || v.sinceBack < 1) continue; seen++; if (b.shown !== was) { changes++; was = b.shown; }
+      const on = T.at.filter((q) => q.x - T.run < wide - 30); if (on[on.length - 1].price.toFixed(2) !== b.shown) bad.push(`at ${t.toFixed(1)}: ${on[on.length - 1].price} on the paper, ${b.shown} on the board`);
+    }
+  }
+  expect(bad.slice(0, 5)).toEqual([]); expect(seen).toBeGreaterThan(9000); expect(changes, 'prices did change').toBeGreaterThan(5);
+});
+
+test('the clerk: no faster than a hurry along the rail, and the figure he works on is always within reach of the hand that is not on it', () => {
+  const bad: string[] = [];
+  for (const G of [HALL.desktop, HALL.phone]) {
+    const px = (pos: number) => (pos < 2 ? G.stand[0] + (G.stand[1] - G.stand[0]) * (pos - 1.5) * 2 : G.stand[1] + (G.stand[2] - G.stand[1]) * (pos - 2)), s = make(); s.advance(6); const board = createBoard(s.view().tiles), C = board.clerk; let x = px(C.pos), up = C.up, worked = 0;
+    for (let f = 0; f < 150 * 60; f++) {
+      const t = 6 + f / 60; if (f === 60 * 40) s.set({ feed: 'cut' }); if (f === 60 * 60) s.set({ feed: 'live' }); if (f === 60 * 90) s.rateLimit(); s.advance(t); const v = s.view(); board.step(v.tiles, s.t); const q = px(C.pos);
+      const roll = Math.abs(q - x) * 60 / G.clerk, climb = Math.abs(C.up - up) * 60 * (G.foot - G.rail) / G.clerk; if (roll > 1.45 || climb > 0.9) bad.push(`at ${t.toFixed(1)}: rolls ${roll.toFixed(2)}, climbs ${climb.toFixed(2)} heights a second`); x = q; up = C.up;
+      const i = C.tile, j = i >= 0 ? board.tiles[i].job : null; if (!j || C.sweep) continue; worked++; const c = G.cols[v.tiles[i].col], at = c[0] + (c[1] - c[0]) * (j.kind === 'wipe' ? 1 - j.p : j.p); if (Math.abs(at - q) / G.clerk > 0.56) bad.push(`at ${t.toFixed(1)}: reaches ${(Math.abs(at - q) / G.clerk).toFixed(2)} (column ${v.tiles[i].col}, ${j.kind} ${j.p.toFixed(2)})`);
+    }
+    expect(bad.slice(0, 5)).toEqual([]); expect(worked, 'he did work').toBeGreaterThan(200);
+  }
+});
+
+test('refused is refused until a fetch succeeds: the state and the rows agree', () => {
+  const s = make(); s.advance(10); expect(s.view().refused).toBe(false); s.rateLimit(); expect(s.view().refused, 'at once').toBe(true);
+  let back = 0; for (let t = 10; t < 30; t += 0.05) { s.advance(t); const v = s.view(); if (v.tiles.some((x) => x.row > 0 && x.text === null)) expect(v.refused, `at ${t.toFixed(2)}: rows are blank`).toBe(true); if (!v.refused) { back ||= t; expect(v.tiles.every((x) => x.text !== null)).toBe(true); } } expect(back).toBeGreaterThan(13);
 });
