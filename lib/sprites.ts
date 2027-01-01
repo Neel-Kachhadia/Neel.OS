@@ -275,21 +275,6 @@ export function figure(x: CanvasRenderingContext2D, figs: Figs, key: string | un
   x.save(); x.translate(X, Y); if ((w.face ?? 1) * (f.face ?? 1) < 0) x.scale(-1, 1); x.scale(s, s * breath);
   x.drawImage(im, fr * fw, 0, fw, fh, -fw * ax, -fh * ay, fw, fh); x.restore();
 }
-/**
- * The painting's people, drawn live so they breathe (lib/sprites person). `each` may move one (dx in image px), change its pose,
- * fade it (alpha) or hide it; a seated clerk is clipped at his counter's sill so the counter stays in front of him.
- */
-export function crowd(x: CanvasRenderingContext2D, people: Anchor[] | undefined, P: (p: number[]) => [number, number], k: number, t: number, each?: (a: Anchor, i: number) => (Partial<Who> & { dx?: number; alpha?: number; hide?: boolean }) | void, figs?: Figs) {
-  people?.forEach((a, i) => {
-    const o = each?.(a, i) ?? {}; if (o.hide || o.alpha === 0) return;
-    const [X, Y] = P([a.x + (o.dx ?? 0), a.y]);
-    x.save(); if (o.alpha !== undefined) x.globalAlpha = o.alpha;
-    if (a.clip !== undefined) { const [, cy] = P([a.x, a.clip]); x.beginPath(); x.rect(X - a.h * k, cy - a.h * k * 2, a.h * k * 2, a.h * k * 2); x.clip(); }
-    figure(x, figs, a.fig ?? a.role, X, Y, a.h * k, { kind: a.kind, pose: a.pose, face: a.face, cloth: a.cloth, cloth2: a.cloth2, skin: a.skin, t, seed: i, ...o });
-    x.restore();
-  });
-}
-
 /** Squash and stretch after an impact at time t0: a decaying wobble (sx, sy), area kept. */
 export function squash(t: number, t0: number, amt = 0.35): [number, number] {
   const a = t - t0; if (a < 0 || a > 1.2) return [1, 1];

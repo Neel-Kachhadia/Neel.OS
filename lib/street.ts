@@ -327,7 +327,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   for (const [fx, fy, h, w, lift] of noPeople ? [] : c.figs) {
     const b = fig(fx, fy, h); P.log?.push({ k: 'walker', b: [...b, -1] });
     // the newsboy's evening paper: held up by its foot in his hand (drawn first: his fingers over it)
-    if (lift !== undefined) { const G: [number, number] = [fx - h * 0.2, fy - h * (0.66 + 0.3 * lift)], pw = h * 0.36; flutter(x, G[0], G[1], pw, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C'); const d = person(x, fx, fy, h, { ...w, grip: G }); P.log?.push({ k: 'paper', b: [...d.near, G[0] - pw / 2, G[1], G[0] + pw / 2, G[1]] }); }
+    if (lift !== undefined) { const pose: Who = lift > 0.5 ? { ...w, grip: [fx - h * 0.2, fy - h * (0.66 + 0.3 * lift)] } : { ...w, pose: 'hold' }, G = person(x, fx, fy, h, pose).near, pw = h * 0.36; flutter(x, G[0], G[1], pw, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C'); const d = person(x, fx, fy, h, pose); P.log?.push({ k: 'paper', b: [...d.near, G[0] - pw / 2, G[1], G[0] + pw / 2, G[1]] }); }
     else papers(P, out(fx, fy, h, w, 9));
     if (P.dest.kind === 'hotel' && w.seed === 81) { x.fillStyle = css(mix(K.brass, K.ox, 0.35)); x.fillRect(fx - h * 0.3, fy - h * 1.27, h * 0.6, h * 0.25); x.fillStyle = css(K.ink); for (const q of [-0.2, 0.14]) x.fillRect(fx + h * q, fy - h * 1.27, h * 0.05, h * 0.25); edge(x, [fx - h * 0.3, fy - h * 1.27], [fx + h * 0.3, fy - h * 1.27], RIM, 2); } // the trunk on his head
     P.log?.push({ k: 'person', b });
@@ -474,11 +474,12 @@ function saloon(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tr
       // a reader holds his paper up by its lower edge (his near hand on it)
       const d = person(x, px, py, h, p.act === 'read' ? { ...who, grip: [px + p.who.face! * h * 0.12, py - h * 0.615] } : who); papers(P, d);
       if (p.act === 'read') { // the newspaper held up, its near page turning now and then (busy stops, by the clock)
-        const f = p.who.face!, turn = t ? cl(((t + p.sway * 3) % 9) / 0.7) : 1, flip = Math.cos(Math.PI * sm(turn)), L = px + f * h * 0.06, R2 = px + f * h * 0.34, mid = (L + R2) / 2;
-        const pg = (l: number, r: number, c: RGB) => { x.fillStyle = css(c); x.beginPath(); x.moveTo(l, py - h * 0.94); x.lineTo(r, py - h * 0.95); x.lineTo(r, py - h * 0.62); x.lineTo(l, py - h * 0.61); x.closePath(); x.fill(); };
+        const f = p.who.face!, turn = t ? cl(((t + p.sway * 3) % 9) / 0.7) : 1, flip = Math.cos(Math.PI * sm(turn)), L = d.near[0] - f * h * 0.06, R2 = L + f * h * 0.28, mid = (L + R2) / 2,
+        ny = d.near[1] + h * 0.005; // its foot is where his hand is
+        const pg = (l: number, r: number, c: RGB) => { x.fillStyle = css(c); x.beginPath(); x.moveTo(l, ny - h * 0.33); x.lineTo(r, ny - h * 0.34); x.lineTo(r, ny - h * 0.01); x.lineTo(l, ny); x.closePath(); x.fill(); };
         pg(L, R2, mix(mix(K.paper, SHADE, 0.45), K.brass, 0.1)); pg(mid, mid + (R2 - mid) * flip, mix(mix(K.paper, SHADE, 0.35), K.brass, 0.1));
         x.globalAlpha = 0.5; pg(L + f * h * 0.03, L + f * h * 0.12, mix(K.ink, SHADE, 0.4)); x.globalAlpha = 1;
-        P.log?.push({ k: 'paper', b: [...d.near, L, py - h * 0.94, R2, py - h * 0.95, R2, py - h * 0.62, L, py - h * 0.61] });
+        P.log?.push({ k: 'paper', b: [...d.near, L, ny - h * 0.33, R2, ny - h * 0.34, R2, ny - h * 0.01, L, ny] });
       }
       P.log?.push({ k: 'passenger', b: [...fig(px, py, h), i] });
     }
@@ -656,7 +657,7 @@ function cast(P: Painted, a: number, slide: number, rock: number, busy: boolean)
   const reach = sm(cl(e / 0.35)) * (1 - sm(cl((e - 0.5) / 0.3))), tuck = sm(cl((e - 0.85) / 0.15)); if (tel) P.log?.push({ k: 'handover', b: [ho, e, a] });
   const back = tel ? paced(P, 'clerk-back', ho >= 0.999 && a > 0.9 ? 1 : 0, 0.5) : 0, enter = tel ? paced(P, 'enter', back >= 0.999 ? B(0.92, 1) : 0, 0.6) : 0;
   const iX = dX - dw * 0.6, iY = g + U * 0.02, hI = hP;
-  const clerkX = (hc: number) => { const c0 = dX + dw * 0.9, c1 = Math.min(c0, iX + (hI + hc) * 0.3); return c0 + (c1 - c0) * sm(B(0.7, 0.77)) * (1 - sm(back)); };
+  const clerkX = (hc: number) => { const c0 = dX + dw * 0.9, c1 = Math.min(c0, iX + (hI + hc) * 0.17); return c0 + (c1 - c0) * sm(B(0.7, 0.77)) * (1 - sm(back)); };
   // where the two hands meet: halfway between them, a little below the shoulders
   const meet = (hc: number): [number, number] => { const cx = clerkX(hc); return [(cx + iX) / 2, ((gp - hc * 0.66) + (iY - hI * 0.66)) / 2]; };
   const lerp2 = (p: number[], q: number[], u: number): [number, number] => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
@@ -693,7 +694,7 @@ function cast(P: Painted, a: number, slide: number, rock: number, busy: boolean)
   if (tel) { const hc = U * 0.145, cx = clerkX(hc), gt = gaitOf(P, 'clerk', cx - slide, gp, hc, -1, true, true);
     figs.push([cx, gp, hc, { kind: 'shirt', cloth: MANILA, cloth2: '#1F4B55', skin: SKIN[2], seed: 31, ...gt.who, pose: gt.walking ? 'walk' : 'stand', lean: 0.08 * reach, ...(ho > 0 && !gt.walking ? { grip: clerkHand(cx, hc) } : {}), chit: e < 0.42 ? '#D5DFCE' : undefined }]); }
   if (k === 'newspaper') { const A = awning(P.stop), l = A.l + slide + U * 0.05, room = dX - dw * 1.15 - l, n = Math.max(1, Math.min(4, Math.floor(room / (U * 0.085)))); // they wait for the rain and the paper, close to the wall
-    for (let i = 0; i < n; i++) figs.push([l + (n > 1 ? (room * i) / (n - 1) : 0), gp + U * 0.004 * (i % 2), U * (0.142 + 0.006 * ((i * 2) % 3)), { kind: (['jacket', 'sari', 'kurta', 'shirt'] as const)[i], cloth: ['#3E4F49', '#1F4B55', '#D5DFCE', '#C9B78A'][i], cloth2: ['#3E4F49', '#A9853F', '#1F4B55', '#13231C'][i], skin: SKIN[i], seed: 90 + i, face: i === 1 ? -1 : 1, pose: i === 2 ? 'read' : 'stand' }]); }
+    for (let i = 0; i < n; i++) figs.push([l + (n > 1 ? (room * i) / (n - 1) : 0), gp + U * 0.004 * (i % 2), U * (0.131 + 0.004 * ((i * 2) % 3)), { kind: (['jacket', 'sari', 'kurta', 'shirt'] as const)[i], cloth: ['#3E4F49', '#1F4B55', '#D5DFCE', '#C9B78A'][i], cloth2: ['#3E4F49', '#A9853F', '#1F4B55', '#13231C'][i], skin: SKIN[i], seed: 90 + i, face: i === 1 ? -1 : 1, pose: i === 2 ? 'read' : 'stand' }]); }
   if (k === 'newspaper') figs.push([dX + dw * 1.0, gp, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#7B1F24', skin: SKIN[3], seed: 41, face: -1, pose: 'talk' }, sm(B(0.5, 0.7))]);
   if (k === 'exchange' && a > 0.74) { const u = sm(B(0.74, 1)), rx = dX + U * 0.5 * u, gt = gaitOf(P, 'runner', rx - slide, 0, U * 0.145, 1, true); figs.push([rx, g + U * 0.03 * u + U * 0.004, U * 0.145, { kind: 'shirt', cloth: '#D5DFCE', cloth2: '#13231C', skin: SKIN[0], seed: 51, ...gt.who, pose: gt.walking ? 'walk' : 'stand', chit: '#D5DFCE' }]); }
   if (k === 'shop' && a > 0.6) { const u = sm(B(0.6, 0.74)), bx = dX + dw * 0.5 * u, gt = gaitOf(P, 'boy', bx - slide, 0, U * 0.12, -1, true, u >= 1); figs.push([bx, g + U * 0.004 + U * 0.008 * u, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#175C39', skin: SKIN[1], seed: 61, ...gt.who, pose: gt.walking ? 'walk' : 'talk' }]); }

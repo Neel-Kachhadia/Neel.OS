@@ -33,9 +33,9 @@ test('doors: nobody drawn under a building door; an open platform, no tram door;
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
   const at = (id: string, k: number) => page.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
-  const frameLog = (id: string) => page.evaluate((id) => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
-    const e = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|')); ok(e?.[1].log ?? []);
-  }))), id) as Promise<Entry[]>;
+  // (the first ride's street comes with its code: wait until it has drawn a frame)
+  const frameLog = (id: string) => page.evaluate((id) => new Promise((ok) => { const t0 = performance.now(), look = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const e = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|')); if (!e?.[1].log?.length && performance.now() - t0 < 15000) look(); else ok(e?.[1].log ?? []); })); look(); }), id) as Promise<Entry[]>;
   const conductorOn = (log: Entry[], where: string) => {
     const plat = log.find((e) => e.k === 'platform')!.b, cd = log.filter((e) => e.k === 'conductor'), hand = log.find((e) => e.k === 'conductor-hand')!.b, grabs = log.filter((e) => e.k === 'grab');
     expect(cd.length, `${where}: the conductor`).toBe(1);

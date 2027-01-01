@@ -9,9 +9,9 @@ import { test, expect, type Page } from '@playwright/test';
 //  - Scale: everyone standing at a depth is the height of the others at that depth, within 10% (children and seated people aside).
 //    (Children: the errand boys and messenger boys, drawn with `child`.) Depth is the feet's height in the picture; the room's ground gives each depth its height (a line fitted through everyone standing).
 //    (The reception clerk was half a traveller's height, and the inspector smaller still, in front of the travellers by the booth.)
-// (ARTC's, InferScale's and FleetRight's people are drawn by lib/actor at fixed feet, NeuroFin has one hand; BharatTerminal's are a clerk on a ladder and brokers cut at the shoulders)
-const ROOMS = ['kavachpay'];
-type F = { x: number; y: number; h: number; walk: boolean; sit: boolean; kind: string };
+// (NeuroFin has one hand; BharatTerminal's are a clerk on a ladder and brokers cut at the shoulders; the heights by depth are KavachPay's, the only room with people at several depths)
+const ROOMS = ['artc', 'inferscale', 'fleetright', 'kavachpay'];
+type F = { x: number; y: number; h: number; walk: boolean; sit: boolean; kind: string; low: number };
 type W = Window & { __feet?: unknown[]; __engine?: any };
 
 async function open(page: Page, room: string) {
@@ -26,28 +26,21 @@ async function figures(page: Page, room: string, ms: number): Promise<{ fs: F[];
   await page.evaluate(() => { (window as W).__feet = []; });
   await page.waitForTimeout(ms);
   return page.evaluate((room) => { const w = window as W, s = w.__engine.stages.find((x: any) => x.scene === room), k = s.map.k, [ox, oy] = s.map.p([0, 0]);
-    const fs = (w.__feet as any[]).filter((f) => f[0] === room).map(([, X, Y, h, walk, sit, kind]) => ({ x: (X - ox) / k, y: (Y - oy) / k, h: h / k, walk, sit, kind }));
+    const fs = (w.__feet as any[]).filter((f) => f[0] === room).map(([, X, Y, h, walk, sit, kind, low]) => ({ x: (X - ox) / k, y: (Y - oy) / k, h: h / k, walk, sit, kind, low }));
     w.__feet = undefined; return { fs, anchors: s.vr.anchors, H: (s.vr.size ?? [0, 900])[1] as number }; }, room);
 }
-test.describe('walkers walk on the ground', () => {
-  for (const room of ROOMS) test(`${room}: every walker's feet are on the floor its people stand on`, async ({ page }) => {
-    test.skip(room === 'kavachpay' && page.viewportSize()!.width < 600, 'nobody walks there on a phone: the two runners stand (lib/actor)');
+test.describe('everybody stands on the ground', () => {
+  for (const room of ROOMS) test(`${room}: every sole is on the floor, standing or walking`, async ({ page }) => {
     test.setTimeout(90000);
-    await open(page, room);
-    const { fs, anchors: A } = await figures(page, room, 4000);
-    // the floor: from the farthest person standing in the painting to the nearest (the cut-outs and the code's own standing figures)
-    const ground = [...((A.people ?? []) as { y: number; h: number }[]), ...fs.filter((f) => !f.walk && !f.sit)];
-    expect(ground.length, 'people standing in the room').toBeGreaterThan(0);
-    const top = Math.min(...ground.map((g) => g.y - g.h * 0.25)), bottom = Math.max(...ground.map((g) => g.y + g.h * 0.6));
-    for (const f of fs.filter((f) => f.walk)) {
-      expect(f.y, `a walker's feet at (${f.x.toFixed(0)}, ${f.y.toFixed(0)}) are above the floor (from ${top.toFixed(0)})`).toBeGreaterThanOrEqual(top);
-      expect(f.y, `a walker's feet at (${f.x.toFixed(0)}, ${f.y.toFixed(0)}) are below the floor (to ${bottom.toFixed(0)})`).toBeLessThanOrEqual(bottom);
-    }
+    await open(page, room); const { fs } = await figures(page, room, 3000);
+    expect(fs.length, 'people in the room').toBeGreaterThan(0);
+    // (a hair of the painting's own unevenness; a step in the air only while he walks or runs)
+    for (const f of fs) { expect(f.low, `a person at (${f.x.toFixed(0)}, ${f.y.toFixed(0)}): his lowest sole is under the floor`).toBeGreaterThan(-0.03); expect(f.low, `a person at (${f.x.toFixed(0)}, ${f.y.toFixed(0)}): his lowest sole is in the air`).toBeLessThan(f.walk ? 0.12 : 0.02); }
   });
 });
 
 test.describe('everyone at a depth is the same height', () => {
-  for (const room of ROOMS) test(`${room}: each standing person is within 10% of the height of his depth`, async ({ page }) => {
+  for (const room of ['kavachpay']) test(`${room}: each standing person is within 10% of the height of his depth`, async ({ page }) => {
     test.skip(room === 'kavachpay' && page.viewportSize()!.width < 600, 'only the two runners stand there (lib/actor, one height)'); test.setTimeout(90000);
     await open(page, room);
     const { fs } = await figures(page, room, 2500);

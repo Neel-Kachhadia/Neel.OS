@@ -657,7 +657,7 @@ function kavachpay() {
     fill(x, q(ka, ky, kc, ky + lh), mix(K.oxblood, K.ink, .25), { dens: 8, cell: 2 }); edge(x, [ka, ky], [kc, ky], mix(K.oxblood, K.paper, .3), 2); }
   // the others in the hall (the site moves them); the event's two runners are the site's own, their places baked for the still views
   const cp = G.near, P = PORT ? []
-    : [[492, 676, 206, { kind: 'sari', pose: 'stand', face: 1, cloth: K.oxblood, cloth2: mix(K.brass, K.paper, .3), skin: SKIN[3], role: 'bench.0' }], [1350, 690, 168, { kind: 'kurta', pose: 'sit', face: -1, skin: SKIN[1], light: 'side', role: 'peon' }]];
+    : [[492, 676, 206, { kind: 'sari', pose: 'stand', face: 1, cloth: K.oxblood, cloth2: mix(K.brass, K.paper, .3), skin: SKIN[3], role: 'bench.0' }], [1350, 690, 224, { kind: 'kurta', pose: 'stand', face: -1, skin: SKIN[1], light: 'side', role: 'peon' }]];
   // the teller behind the press (the site draws him; baked here for the still views)
   { const [ta, , tc, td] = G.win; ANCH.teller = PORT ? [(ta + tc) / 2, td - 9, 57] : [(ta + tc) / 2, td - 17, 108]; const who = window.PEOPLE?.folk('kavachpay')?.teller, [X, Y, th] = ANCH.teller, h2 = th / .415, c = cast.x; if (who) { c.save(); c.beginPath(); c.rect(X - h2, Y - h2, 2 * h2, h2); c.clip(); window.PEOPLE.stand(c, who, 'c', X, Y + h2 * .585, h2, { shadow: false }); c.restore(); } }
   (PORT ? [[58, 654, 262], [332, 654, 262]] : [[580, 786, 416], [1080, 786, 416]]).forEach(([X, Y, h], i) => P.push([X, Y, h, { kind: 'boy', face: i ? -1 : 1, cloth: i ? '#8FA9A6' : '#D8CBA0', cloth2: i ? K.oxblood : K.teal, skin: SKIN[i ? 0 : 1], role: `queue.${i}`, clip: cp }]));

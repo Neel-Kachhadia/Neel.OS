@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
 import { LIMIT, send, spent, STEP, type Fate } from '@/lib/kavachpay-clamp';
 import type { kavachpay as Content } from '@/content/kavachpay';
-import { dust, fan, type Pt } from '@/lib/sprites';
+import { dust, fan, type Pt, figure, type Figs } from '@/lib/sprites';
 import { cut, ease, land, letter, part, type XY } from '@/lib/actor';
 import { folk, stand, withPeople } from '@/lib/person';
 import { spring, step } from '@/lib/spring';
@@ -26,7 +26,7 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content & { nam
       if (A.fan) { const [fx, fy, fr] = A.fan as Pt, [FX, FY] = P([fx, fy]); fan(x, FX, FY, fr * k, now); }
       (A.dust as Pt[] | undefined)?.forEach(([a, b, rx0, ry0], i) => { const [X, Y] = P([a, b]); dust(x, X, Y, rx0 * k, ry0 * k, now + i * 7, 10, '#E8E2C4', 1.6 * k); });
       // two who wait behind: she looks up when the press falls
-      (A.people as { role?: string; x: number; y: number; h: number }[]).forEach((a) => { const q = a.role === 'bench.0' ? who.lady : a.role === 'peon' ? who.peon : null; if (q) { const [X, Y] = P([a.x, a.y]); stand(x, q, F && ph(300, 320) >= 1 && ph(3000, 3100) < 1 ? 'up' : 'a', X, Y, a.h * k, { face: a.role === 'peon' ? -1 : 1 }); } });
+      (A.people as { role?: string; x: number; y: number; h: number }[]).forEach((a) => { const q = a.role === 'bench.0' ? who.lady : a.role === 'peon' ? who.peon : null; if (q) { const [X, Y] = P([a.x, a.y]), figs = A.figures as Figs; if (figs?.[a.role!]) figure(x, figs, a.role, X, Y, a.h * k); else stand(x, q, F && ph(300, 320) >= 1 && ph(3000, 3100) < 1 ? 'up' : 'a', X, Y, a.h * k, { face: a.role === 'peon' ? -1 : 1 }); } });
       const won = !!F?.[0].ok, shut = off ? land(part(now, at.revoke, 60, 350)) : at.restore ? 1 - ease(part(now, at.restore, 60, 350)) : 0;
       // the limit's dial: how much of the mandate is used. Empty at first; it climbs toward the red when an amount is reserved, before anything is paid; with no mandate nothing is allowed and it stands in the red
       { const [dx, dy, dr, A0, A1] = A.dial as number[], [X, Y] = P([dx, dy]), R = dr * k, used = off ? 1.12 : won ? spent(F!) / LIMIT * (ph(560, 600) > 0 ? 1 : 0) : 0; ndl.target = used; if (dt === 9) { ndl.x = used; ndl.v = 0; } else step(ndl, dt); (window as unknown as { __needle?: number }).__needle = ndl.x; const a = A0 + (A1 - A0) * Math.max(-0.03, ndl.x), n = [-Math.sin(a), Math.cos(a)], tip: XY = [X + Math.cos(a) * R * 0.72, Y + Math.sin(a) * R * 0.72], b: XY = [X - Math.cos(a) * R * 0.14, Y - Math.sin(a) * R * 0.14];
