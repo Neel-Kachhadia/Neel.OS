@@ -10,6 +10,7 @@ import { type Tier, override, hints, fromHints, down, governor, rendererOf, soft
 import type { Painted } from './street';
 import { log as rooms } from './rooms';
 import { manifest } from './manifests';
+import { decked } from './festivals';
 
 /** Screens of scroll once the stop is on screen: the end of the tram ride, the arrival (tram stops, the Investigator walks to the door),
  *  then the iris opening on the door (globals.css: scroll-margin; Room focusRoom). */
@@ -442,7 +443,7 @@ class Engine {
     const ride = St.rideOf(s.tram.x * U, W), arrive = s.came, moving = !snap && (s.tram.v !== 0 || (arrive > 0 && arrive < 1));
     if (s.arrive !== arrive) { s.arrive = arrive; s.section.style.setProperty('--arrive', arrive.toFixed(4)); }
     // redrawn when the ride or the arrival moves, while it paints in, and every frame while people walk
-    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && St.fading(P)) && !P.settling && !moving) return; s.streetKey = key;
+    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !((busy || decked.on) && t) && !(fade && P.ready && St.fading(P)) && !P.settling && !moving) return; s.streetKey = key;
     const dpr = Math.min(devicePixelRatio, this.tier === 'high' ? 1.5 : 1);
     if (!this.street) { this.street = document.createElement('canvas'); this.streetX = this.street.getContext('2d')!; }
     const c = this.street; if (c.parentElement !== iEl) { iEl.prepend(c); this.stages.forEach((x) => { if (x !== s) x.streetKey = ''; }); }

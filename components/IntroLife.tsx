@@ -5,12 +5,15 @@ import { C, birds } from '@/lib/sprites';
 import { tramCar } from '@/lib/tram';
 import { ride as scrollBy } from '@/lib/pace';
 import { start } from '@/lib/ui';
+import { today } from '@/lib/festivals';
 
 /** The first screen's own life: the tram at its stop, its conductor looking out for passengers, now and then birds across the dusk.
  *  (Its roll to the stop as the page opens is CSS on the painted still, app/globals.css: WebGL wakes at the first interaction.) */
 export function IntroLife() {
   useEffect(() => {
     const stop = start(); let t0 = -1;
+    // a festival's own day in India: its street is fetched and hung out (on any other day nothing of it is even loaded)
+    const fest = today(location.search); let down = () => {}, gone = false; if (fest.length) import('@/lib/festive').then((m) => { if (!gone) down = m.hang(fest); }, () => {});
     engine.setPainter('intro', (sx, map: Mapper, _dt, A, clock) => {
       if (t0 < 0) t0 = clock;
       const now = clock - t0, P = (p: number[]) => map.p(p) as number[];
@@ -36,7 +39,7 @@ export function IntroLife() {
     ride?.addEventListener('click', go); ride?.setAttribute('data-glide', '');
     // a click that came before this (held by the head script, app/layout.tsx): ride now
     const w = window as unknown as { __ride?: number }; if (w.__ride) { delete w.__ride; glide(); }
-    return () => { stop(); off(); engine.setPainter('intro', null); ride?.removeEventListener('click', go); };
+    return () => { gone = true; down(); stop(); off(); engine.setPainter('intro', null); ride?.removeEventListener('click', go); };
   }, []);
   return null;
 }

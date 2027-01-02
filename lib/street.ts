@@ -9,6 +9,7 @@ import { css, dabs, DARK, edge, grain, hex, IRON, IRON_HI, IRON_LO, K, LIT, mix,
 import { ADS } from './ads';
 import { go, WALK, WALK_MAX, type Go } from './pace';
 import { people } from './person';
+import { decked } from './festivals';
 import { awning, cover, gust, shower, umbrella, wet } from './rain';
 import { basket, event, facade, fore, LOOKS, stopOf, type Look, type Stop } from './arrivals';
 export { grain };
@@ -71,7 +72,7 @@ export type Painted = { look: Look; stop: Stop; W: number; H: number; s: number;
   /** the tram's body frame (CSS px; its canvas runs a little lower, to the rail, for the end face's base) */
   th: number;
   /** where the tram's body canvas sits on screen (CSS px, before the springs rock it); its running gear, painted once */
-  tx: number; ty: number; wheel?: HTMLCanvasElement; truck?: HTMLCanvasElement;
+  tx: number; ty: number; /** its trolley pole, from the wire to the roof: x, y, x, y */ pole?: number[]; wheel?: HTMLCanvasElement; truck?: HTMLCanvasElement;
   /** painted once with the street: the tram door's leaf (and its folded, shaded state), the building door's leaf (and shaded),
    *  the doorway's light and its spill on the pavement */
   dleaf?: HTMLCanvasElement; dleafD?: HTMLCanvasElement; dlight?: HTMLCanvasElement; spill?: HTMLCanvasElement;
@@ -106,7 +107,7 @@ export function prepare(W: number, H: number, kind: Kind, busy: boolean, stop: n
   for (let i = 0, bx = fr; bx < W * 1.1 && i < 40; i++) { const sd = 77 + stop * 991 + i * 137, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx, r: bx + bw, t: g - H * (0.42 + r() * 0.3) * look.tall, g, u: U, seed: sd, lit, vp, shade }); bx += bw; }
   const dest: Bld = { l: fl, r: fr, t: kind === 'bank' || kind === 'shop' || kind === 'newspaper' ? board.b + U * 0.05 : Math.max(H * 0.06, board.t - H * 0.05), g, u: U, seed: 5 + stop, lit, kind, vp, shade, wall: look.wall };
   const P: Painted = { look, stop: undefined as unknown as Stop, W, H, s, X0, F0, U, g, row, dest, far, bg: cv(W * s, H * s), farC: cv((W * 1.05 - F0) * s, H * s), near: cv((W * 1.1 - X0) * s, H * s), tram: cv(1, 1), th: U * 0.36, tx: 0, ty: 0, door: [(fl + fr) / 2, g - U * 0.11], ready: false, readyAt: 0, dt: 0, clock: 0, snap: true, done: false };
-  { const G = tramGeo(P), pad = G.h * 0.08; P.th = G.h; dest.door = G.bdoor; P.stop = stopOf(kind, fl, fr, g, U, W, G.bdoor, board, G.rt - G.dy - G.deck[4]); P.door = [G.bdoor, g - U * 0.11]; P.tx = G.edgeL - pad; P.ty = G.top - G.h * 0.4; P.tram = cv((Math.max(G.front + G.lg, G.F(1.04, G.top)[0]) + pad - P.tx) * s, (G.rail + 2 - P.ty) * s); }
+  { const G = tramGeo(P), pad = G.h * 0.08; P.th = G.h; dest.door = G.bdoor; P.stop = stopOf(kind, fl, fr, g, U, W, G.bdoor, board, G.rt - G.dy - G.deck[4]); P.door = [G.bdoor, g - U * 0.11]; P.pole = [G.poleTop[0] - G.h * 1.1, H * 0.09, G.poleTop[0], G.poleTop[1]]; P.tx = G.edgeL - pad; P.ty = G.top - G.h * 0.4; P.tram = cv((Math.max(G.front + G.lg, G.F(1.04, G.top)[0]) + pad - P.tx) * s, (G.rail + 2 - P.ty) * s); }
   document.fonts?.load(`400 ${Math.round(U * 0.02)}px Rozha`).catch(() => {}); // the destination box is lettered in the display face
   const gen = paint(P, busy, stop);
   const done = () => { P.ready = true; P.readyAt = performance.now(); };
@@ -305,6 +306,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     x.globalAlpha = k;
     x.drawImage(P.bg, 0, 0, W, H);
     x.drawImage(P.farC, F0 + slide * 0.45, 0, P.farC.width / s, H);
+    decked.on?.sky(x, P, slide, t); // (a festival's own day: lib/festive)
     x.drawImage(P.near, X0 + slide, 0, P.near.width / s, H);
     x.globalAlpha = 1;
   }
@@ -321,6 +323,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   P.log?.push({ k: 'fade', b: [k] });
   // people on the pavement, in front of the doors: the walkers (busy streets; a little faster than the street slides), then the cast.
   // Foreground layers (people, the tram) are code-drawn or painted whole, so they stay fully opaque while the street crossfades.
+  if (!noPeople) decked.on?.pavement(x, P, slide, t);
   if (busy && !noPeople) {
     for (let j = 0; j < 8; j++) { const i = j % 7;
       // each walks at its own pace along the pavement (the street slides under them as the tram rides); the stride by ground distance

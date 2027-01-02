@@ -1218,3 +1218,393 @@ The aim was 8.5 from both. ChatGPT reaches it for the whole site on desktop only
 - 2.9, the open book on the booking clerk's desk in a shaft of light (voted for by Gemini): close to the office; read it again before stage 7.
 - 3.1, 3.4, 3.5, 3.9, one vote each, on how people are drawn: read them before stage 2.
 - 4.6 and 4.3, one vote each, on rain: read them before stage 5.
+
+
+# Stage 3: the festival street (2 January 2027)
+
+Two rounds. Round 1: everyone alone, then every idea to everyone without names. Round 2: the judges look at real screenshots of what was built (jury/festivals).
+
+## Round 1a, alone
+
+Brief (to both):
+> You are one of three equal members of a round table for the portfolio of Neel Kachhadia, a B.Tech student in Mumbai, backend and AI engineer. The attached pictures are real screenshots of today's site: one painted world, Bombay in the 1950s, flat ink, no glow. The task: on a festival day, in India's date, the street celebrates; on every other day nothing shows. First two days: Makar Sankranti (kites over the roofs) and Republic Day, 26 January (flags). Fixed: the painted style, colours, fonts, the wooden menu, the layout, the words, the simulations. Gods, holy texts and prayer are never a button or a joke. One small line on the paper by the tram names the festival in one true sentence. Think alone. Give three different ideas for each day: what a visitor sees in the first two seconds, what moves, what the light does, what it must not do, and how it reads on a phone of 390 x 844. Say what in the period (1945 to 1965) supports each idea and what you are not sure of. Then name the weakest of your own ideas. Do not praise.
+>
+> Pictures: 1 first screen, 2 a tram stop, 3 the NeuroFin room, 4 the same three on a phone. Answer in plain words, under 900 words. Use no tools.
+
+**ChatGPT:**
+> I would let the people of Bombay celebrate. The visitor happens to be passing through.
+>
+> Use the date in India, with Makar Sankranti entered separately for each year and Republic Day fixed to 26 January. Outside those dates, remove every festival detail. Keep the celebrations outdoors, including when the ledger opens into NeuroFin.
+>
+> # Makar Sankranti
+>
+> ### 1. Two kites, one good wind
+>
+> **First two seconds.** A vermilion kite hangs above the vanishing point. A smaller mustard kite climbs into view beside the clock tower.
+>
+> **Movement and light.** The red kite pulls sideways, dips and recovers. The yellow one holds its ground. A change of angle reveals the slightly paler reverse of the paper. The evening sky stays exactly as painted.
+>
+> **Restraint.** No looping figure eights, long ribbon tails or strings crossing Neel’s name. At the tram stop, keep the kites above the electric wires.
+>
+> **Phone.** Both fit inside the opening 250-pixel street painting. One disappears briefly behind the clock tower.
+>
+> **Period.** The kite-flying sequence in the Hindi film *Bhabhi* (1957) gives a contemporary reference for shape and movement. I am less certain about the colours most common in Bombay.
+>
+> ### 2. The boy on the terrace
+>
+> **First two seconds.** Above the tram stop, a boy in a white shirt holds a kite over his head. Another child stands several paces back with a wooden reel.
+>
+> **Movement and light.** He lets go. The kite catches, falls a little, then rises. His white sleeve catches the same light as the building cornice. The children settle back into the painting.
+>
+> **Restraint.** Nobody waves at the visitor. No exaggerated running, rooftop peril or invitation to play.
+>
+> **Phone.** Put the children on the roof immediately above the case board. Their silhouettes need to read without facial detail. The kite rises into the narrow space between the clouds.
+>
+> **Period.** Bombay’s flat-roofed residential buildings and shared terraces give the scene a basis. The building in this particular stop appears institutional. I cannot establish that children would have had access to its roof.
+>
+> ### 3. The kite seller going home
+>
+> **First two seconds.** A man walks beside the tram carrying a broad fan of paper kites. Brick red, faded yellow, indigo and cream. A single kite is already flying far above him.
+>
+> **Movement and light.** The bundle rocks with his stride. The loose paper corners tremble independently. Thin bamboo ribs show through the sheets facing the sun.
+>
+> **Restraint.** No stall, price board, sales pitch or interaction. Let him walk out of view.
+>
+> **Phone.** He passes through the foreground of the stop, below the case board, briefly obscuring part of the tram.
+>
+> **Period.** Bombay’s pavement traders and handmade paper-and-bamboo kites belong to the period. The precise way a travelling kite seller carried his stock needs a photographic reference.
+>
+> # Republic Day
+>
+> ### 1. The flag above the office
+>
+> **First two seconds.** A single Indian flag flies from a tall staff on the roof of the tram-stop building. There is a smaller, distant flag on the opening street.
+>
+> **Movement and light.** A slow fold travels from the staff to the free edge. Occasionally the cloth opens enough to reveal the navy Ashoka Chakra. The white band takes the existing daylight.
+>
+> **Restraint.** Preserve the flag’s proportions, colours and 24-spoke wheel. No spotlight, dramatic unfurling or permanent stiff breeze.
+>
+> **Phone.** Place the staff off-centre above the case board. Keep the entire flag visible against the sky.
+>
+> **Period.** India adopted the present flag in July 1947. Government buildings provide a credible setting for a Republic Day flag display from 1950 onward. The identity of this particular building is uncertain.
+>
+> ### 2. A street of open windows
+>
+> **First two seconds.** Three windows along the street have small flags on outward-facing staffs. Someone has opened a pair of shutters that are usually closed.
+>
+> **Movement and light.** The nearest flag stirs first. The next catches the same breeze a moment later. One newly opened window reveals a dark room with a narrow rectangle of sunlight.
+>
+> **Restraint.** Leave most windows alone. No tricolour wash across the buildings or strings of decorative national flags.
+>
+> **Phone.** Two flags on the clock building survive the tight crop. At the stop, use the windows on either side of the board.
+>
+> **Period.** Shuttered windows and closely spaced street frontages suit mid-century Bombay. I am uncertain how widespread private household flag displays were under the conventions of the 1950s.
+>
+> ### 3. The school procession
+>
+> **First two seconds.** A small procession of schoolchildren in white passes the waiting tram. The child in front carries the national flag upright.
+>
+> **Movement and light.** Their steps are almost in time. One child hurries to close a gap. The white uniforms alternate between sunlight and building shade.
+>
+> **Restraint.** No military spectacle, confetti, anthem or compulsory pause.
+>
+> **Phone.** Four children cross the lower street in single file. The flag stays clear of the case title and overhead wires.
+>
+> **Period.** School assemblies and organised civic celebrations fit early Republic Day observances. Local uniforms and the route of a Bombay school procession need verification.
+>
+> # The paper by the tram
+>
+> Keep the existing destination and add one small printed line beneath it.
+>
+> - **Makar Sankranti** — “Mumbai flies kites for Makar Sankranti.”
+> - **Republic Day** — “India’s first Republic Day was 26 January 1950.”
+>
+> # Weakest idea
+>
+> **The boy on the terrace.** The building’s use is doubtful, the phone leaves little headroom, and the launch requires a visitor to watch a sequence. The two airborne kites communicate the occasion in a single still frame.
+
+**Gemini:**
+> Makar Sankranti
+> 1. Roofline kites in the upper sky
+>
+> First 2 seconds: Three small flat-ink kites sit above the far rooflines in the open sky band above the clock tower.
+>
+> Movement: Slow lateral drift with a tiny string-tug pause; none cross the text or tram.
+>
+> Light: Matte ochre, vermilion, and cream paper tones under the same flat sky; no rim light or glow.
+>
+> Must not do: Must not loop, dive into the headline, or add sparkles.
+>
+> 390 x 844: Only one kite stays in the narrow top sliver of the first screen and tram-stop view; on NeuroFin it does not appear.
+>
+> Period support: Rooftop kite flying across Bombay terraces in mid-January.
+>
+> Uncertain: Whether the upper sky on the tram stop leaves enough room without colliding with overhead wires.
+>
+> 2. Newspaper slip on the tram-stop bench
+>
+> First 2 seconds: A folded news-sheet tucked beside the tram stop reads: "Makar Sankranti brings kites over the roofs."
+>
+> Movement: Still, except for a single edge settle when the page first loads.
+>
+> Light: Newsprint grey and dark ink matching the painted board; no highlight.
+>
+> Must not do: Must not turn into a modal, a filter, or a religious note.
+>
+> 390 x 844: Stacks cleanly beneath the stop card only if it does not push the bottom wooden bar off-screen.
+>
+> Period support: Evening editions and street notices posted near BEST stops.
+>
+> Uncertain: Whether the screenshots actually render a bench with paper on the stop view.
+>
+> 3. Distant kite silhouettes past the telegraph poles
+>
+> First 2 seconds: Two tiny dark-ink diamond shapes sit past the utility poles on the horizon.
+>
+> Movement: A brief, dampened sway every few seconds.
+>
+> Light: Flat slate-charcoal, dimmer than the foreground tram.
+>
+> Must not do: Must not animate spooling reels or turn into a mini-game.
+>
+> 390 x 844: Clips off the sides in the cropped mobile stop frame.
+>
+> Period support: Dense wire lines and open sky horizons in postwar Bombay.
+>
+> Uncertain: Whether viewers read tiny diamonds as kites rather than wire artifacts.
+>
+> Republic Day (26 January)
+> 1. Roof-mast pennants above the stone facades
+>
+> First 2 seconds: Small saffron, white, and green cloth pennants hang from existing roof poles behind the parapet.
+>
+> Movement: Gentle, short breeze flutter; no snapping whips.
+>
+> Light: Desaturated mineral pigments matching the sandstone and slate walls; no sheen.
+>
+> Must not do: Must not drape across the typography or replace the wooden menu.
+>
+> 390 x 844: Tightens to one mast on the first screen; hidden on the ledger sheet.
+>
+> Period support: Civic bunting on public buildings after 1950.
+>
+> Uncertain: Exact pole placement on the pictured facades.
+>
+> 2. Tram-side notice slip by the boarding step
+>
+> First 2 seconds: The small paper note by the tram reads: "Republic Day puts flags along the street."
+>
+> Movement: Static after initial placement.
+>
+> Light: Aged cream paper and black type, flat against the curb.
+>
+> Must not do: Must not add slogans, audio, or interactive badges.
+>
+> 390 x 844: Fits as a single line above the bottom strip if font size stays locked.
+>
+> Period support: Municipal notices and tram-route slips in the 1950s.
+>
+> Uncertain: Whether "by the tram" is visible in the mobile NeuroFin panel.
+>
+> 3. Window-ledge bunting in the background row
+>
+> First 2 seconds: Short triangular flags sit along one upper window ledge opposite the tram.
+>
+> Movement: Barely perceptible micro-shift, then rest.
+>
+> Light: Muted, chalky paint values with zero drop shadow.
+>
+> Must not do: Must not cover windows or alter the NeuroFin numbers.
+>
+> 390 x 844: Mostly cropped out on the phone first screen.
+>
+> Period support: Neighborhood street dressing on January 26.
+>
+> Uncertain: Readability at small scale without looking like noise.
+>
+> Weakest Idea
+>
+> Makar Sankranti #3 (distant kite silhouettes past the telegraph poles). Against dense overhead wires and mobile cropping
+> , small flat diamonds are too easy to misread as line clutter or fail to appear at all.
+
+**Claude:** Makar Sankranti: a fight in the sky, five or six kites with their lines running to small people on two roofs, now and then one is cut (F); a torn kite in the tram wire (G). Republic Day: a correct flag on the roof of the stop's building and a smaller one down the first street (H); rows of small bulbs along public buildings (M); a child at the stop with a paper flag (N). Weakest: F, too much at once.
+
+## Round 1b, all ideas without names
+
+> Same round table, same site, same four pictures. Below is every idea from all three members, without names. Do not say which are yours and do not vote for your own. The street on the first screen and at every stop is seen at dusk; the buildings, tram and sky are one painting, and live things can be drawn over the sky, on roofs and on walls. Rules that stay: only on the festival's own day; nothing crosses a name, a sign or a number; no glow, no sparkles, no pop-up; the layout and the words stay; nothing may be historically false.
+>
+> MAKAR SANKRANTI
+> A. Two kites over the vanishing point: a red one pulls, dips, recovers, a yellow one holds its ground.
+> B. A boy on a terrace lets a kite go, another holds the reel.
+> C. A kite seller walks by with a broad fan of paper kites on his shoulder.
+> D. Three small flat kites above the far roofs, slow drift with a tiny tug.
+> E. Tiny dark kites far off past the telegraph poles.
+> F. A fight in the sky: five or six kites at different depths, their lines running down to small people on two roofs. Now and then two lines cross, one kite is cut and sinks behind the houses, and the people on the winning roof throw up their arms.
+> G. One torn paper kite hangs in the tram wire, its tail moves in the wind, a boy on the pavement looks up at it.
+>
+> REPUBLIC DAY
+> H. One correct Indian flag on a tall staff on the roof of the stop's building, a slow fold runs through the cloth; a smaller one far down the first street.
+> I. Three windows with small flags on slanted staffs, the breeze reaches them one after the other.
+> J. Four schoolchildren in white walk past in single file, the first carries the flag.
+> K. Small cloth pennants in saffron, white and green on existing roof poles.
+> L. Triangular bunting along one upper ledge.
+> M. Rows of small electric bulbs along the edges of the big buildings, as public buildings were lit on 26 January, flat dots of paint, no glow.
+> N. A child on a grown-up's shoulders at the stop holds a small paper flag.
+>
+> THE LINE ON THE PAPER BY THE TRAM (one true sentence)
+> O. "Mumbai flies kites for Makar Sankranti." P. "Makar Sankranti brings kites over the roofs." Q. "Today is Makar Sankranti, the day of kites." R. "India's first Republic Day was 26 January 1950." S. "Republic Day puts flags along the street." T. "Today is Republic Day: India's constitution took effect on 26 January 1950."
+>
+> Answer in under 500 words: 1) for each day the two or three ideas to build together and why, best first; 2) which ideas are wrong, false for the period or disrespectful, and why; 3) one line for each day; 4) the one thing most likely to look cheap when it is drawn in code, and how to avoid it; 5) for the phone, what to keep and what to drop. Use no tools. Do not praise.
+
+**ChatGPT:**
+> I can’t verify authorship from the anonymous list, so count no formal vote from me. These are build recommendations, in priority order.
+>
+> ## 1. What to build
+>
+> **Makar Sankranti**
+>
+> 1. **A — The two competing kites.** The opening street already leads the eye towards the patch of sky between the buildings. Give the red kite an impatient rhythm and the yellow one a steadier pull.
+> 2. **B — The two boys on a terrace.** They explain the movement overhead. One leans back as the kite climbs, the other pays out the line. Keep their silhouettes small.
+> 3. **G — The stranded kite.** Reserve this for one stop. It gives the festival a little aftermath and makes use of the existing tram wires.
+>
+> **Republic Day**
+>
+> 1. **M — The building lights.** Dusk makes this the natural choice. Follow the actual cornices and setbacks of the architecture. Use widely spaced, warm ivory dots.
+> 2. **N — The child on shoulders.** Place the pair among the existing pedestrians at one stop. The small flag gives the lights their meaning.
+>
+> ## 2. What to reject or qualify
+>
+> - **F:** Historically plausible, visually overcrowded. The crossing lines compete with the telegraph wires, and the victory gestures risk looking like a cartoon.
+> - **D and E:** Too distant to distinguish reliably from birds or marks in the paint.
+> - **H and I:** Historically sensitive at dusk. The customary flag protocol of the period called for lowering the national flag at sunset, subject to exceptions. Avoid permanent rooftop displays in an evening scene.
+> - **K and L:** Generic decoration. Never cut the national flag into pennants or use it as bunting. Separate plain coloured cloth is a different matter.
+> - **J:** Plausible, but a marching school procession reads more naturally as a morning observance.
+> - **N:** Preserve the flag’s proportions, saffron uppermost and navy Ashoka Chakra. Keep it upright and clear of surrounding objects.
+>
+> ## 3. The paper by the tram
+>
+> **P.** “Makar Sankranti brings kites over the roofs.”
+>
+> **R.** “India’s first Republic Day was 26 January 1950.”
+>
+> P avoids the period-name question surrounding Bombay. R supplies a precise historical fact.
+>
+> ## 4. The biggest risk
+>
+> **The kite strings.** Perfectly straight, continuously visible vector lines will look pasted onto the painting. Use muted, broken hairlines with shallow wind-dependent curves. Let sections disappear against darker paint. Give each kite unequal, irregular pauses.
+>
+> ## 5. Phone
+>
+> **Sankranti:** Keep the two kites in the opening sky. At the stop, keep only the stranded kite. Drop the rooftop figures and long strings.
+>
+> **Republic Day:** Keep one short run of bulbs and the child at the stop. Drop distant flags and secondary decorations.
+>
+> Leave the ledger, NeuroFin simulation and navigation untouched.
+
+**Gemini:**
+> 1) Ideas to build together (best first)
+>
+> Makar Sankranti: A, D, C. A gives clear focal motion over the vanishing point without crossing text; D anchors the far roofs quietly; C adds human scale at street level.
+>
+> Republic Day: H, I, N. H sets civic authority on the roof and deep street; I adds sequential wind along facades; N grounds the stop in people rather than fixtures.
+>
+> 2) Wrong, historically false, or disrespectful
+>
+> E: Too small against telegraph poles and wires; reads as noise.
+>
+> F: Multi-actor fight, lines, drops, and arm-throws risk crossing signs/numbers and turning a festival into slapstick.
+>
+> G: Snagged kite on a tram wire is a hazard/joke reading, not celebration.
+>
+> B: Terraces are not clearly visible as staging grounds in the painted frames.
+>
+> K & L: Generic pennants/bunting can drift into off-period or vague decor; L crowds ledges.
+>
+> M: Electric bulb outlines on dusk facades risk reading as neon/glow or UI dots.
+>
+> J: Unverified school-uniform/march framing in this layout; risks crowding the street.
+>
+> 3) One line by the tram
+>
+> Makar Sankranti: P ("Makar Sankranti brings kites over the roofs.") — matches the visual rule and date without claiming a universal city habit.
+>
+> Republic Day: S ("Republic Day puts flags along the street.") — accurate, present-tense, and brief.
+>
+> 4) Most likely to look cheap in code, and how to fix it
+>
+> Linear kite/flag sine-wave tweening. Rigid harmonic motion looks like CSS debug demos. Use damped control points, clamped angles, and stepped/quantized frame updates matching the flat-ink dusk paint.
+>
+> 5) Phone (390 x 844): keep vs. drop
+>
+> Keep: One roof flag (H) or one high kite (A/D) in the open sky strip, plus the single tram-side line (P/S) where layout allows.
+>
+> Drop: Multi-kite battles (F), wire snags (G), bulb rows (M), side-clipped horizon marks (E), and any secondary street figures that crowd narrow columns.
+
+**What was built from it:** A and D (both judges for A), B as two boys behind the parapet of the house beside the stop, H, N (both judges), M only at the one stop that is after dark. Left out: C (no photograph of how a seller carried his kites), E, F, I, J, K, L. The flag and sunset (ChatGPT): right, so the flag flies only where the sun is still up; at the hotel, after dark, the building has its lights out instead. The line for Makar Sankranti is P (both); for Republic Day R, because it is a fact and not only a description.
+
+## Round 2, the built street
+
+> The round table looks at what was built, for the portfolio of Neel Kachhadia, a B.Tech student in Mumbai, backend and AI engineer. Real screenshots. Picture 1: today's ordinary first screen. 2: an ordinary tram stop. 3: the street on Makar Sankranti (first screen and three stops; in the rain nobody flies a kite, one hangs torn on the tram's wire). 4: the street on Republic Day (first screen and three stops; the flag flies by daylight; at the stop that is after dark there is no flag on the roof, the building has a row of bulbs; a child holds a paper flag). 5: the phone, three screens for each day. Kites and flags move slowly in the real thing.
+> Look only, use no tools. For each day, desktop and phone apart, give a score out of 10 for: does it feel like the same painting; do you understand the day within two seconds; is it respectful and true to Bombay of 1945 to 1965; does it stay out of the way of the name, the signs and the buttons. Then the three worst things you can actually see, each with the place and one concrete repair. Say if anything looks cheaper than the ordinary street. Under 350 words. Do not praise.
+
+**ChatGPT:**
+> ### Scores
+>
+> | Day | Same painting | Day clear in 2s | Period & respect | Stays out of way |
+> |---|---:|---:|---:|---:|
+> | Sankranti · Desktop | 8 | 7 | 9 | 9 |
+> | Sankranti · Phone | 8 | 6 | 9 | 9 |
+> | Republic Day · Desktop | 7 | 9 | 8 | 9 |
+> | Republic Day · Phone | 7 | 9 | 8 | 9 |
+>
+> The tricolour identifies a national celebration immediately, but distinguishing Republic Day from Independence Day still depends on the caption. Sankranti is less immediately legible, particularly on the phone.
+>
+> ### Three worst visible problems
+>
+> **1. The flags look digitally pasted on.**
+> Republic Day, particularly the first desktop screen and the phone’s first stop. The saturated saffron, clean white and smooth shading sit awkwardly against the distressed paint of the buildings. The chakra also looks unusually heavy.
+>
+> **Repair** — Give the cloth the street’s grain, soften its tonal transitions and render the chakra with finer strokes while preserving the flag’s correct colours and proportions.
+>
+> **2. The torn kite reads as a red scrap.**
+> Sankranti, rainy stop, especially on the phone. Its attachment to the overhead wire is difficult to decipher. The intended little story disappears at that scale.
+>
+> **Repair** — Catch one visibly broken spar directly against the wire and leave a recognisable half-diamond hanging below it, with a short trailing thread.
+>
+> **3. The festival captions feel like educational annotations.**
+> Both days, particularly the phone. “India’s first Republic Day was 26 January 1950” sounds like a textbook fact inserted into a functioning tram ticket. The repeated sentence also consumes valuable space.
+>
+> **Repair** — Replace the explanatory sentences with period-style ticket stamps reading **14 JAN · MAKAR SANKRANTI** and **26 JAN · REPUBLIC DAY**.
+>
+> ### Does anything look cheaper?
+>
+> Yes. The flags look cheaper than the ordinary street’s hand-painted architecture. The festival captions also make the ticket feel more like a contemporary website component. The kites have a smaller version of the same finish problem, particularly the yellow ones.
+
+**Gemini:**
+> Scores (out of 10: painting / 2s read / 1945–65 & respect / clearance)
+>
+> Makar Sankranti — Desktop: 7 / 8 / 5 / 8
+>
+> Makar Sankranti — Phone: 6 / 7 / 5 / 7
+>
+> Republic Day — Desktop: 7 / 9 / 7 / 8
+>
+> Republic Day — Phone: 7 / 8 / 7 / 8
+>
+> Three worst visible problems
+>
+> Kites flying in rain at Case No. 2 (Makar Sankranti desktop bottom-left, phone frame 3): Slanted rain streaks and umbrellas run across the frame while kites stay aloft
+> . Repair: Disable kite layers whenever the rain/Case No. 2 weather state is active; keep only the grounded stop.
+>
+> Tiny, low-contrast paper-note line (bottom strip on both days, desktop and phone): The festival sentence sits compressed in the cream route bar, hard to read at a glance
+> . Repair: Lock a single crisp line in a dedicated paper slip with fixed padding and no wrap.
+>
+> Flag/bulb mismatch and missing flag on Republic Day stops (desktop stops 2–4, phone frame 6): Roof flags vanish or swap unpredictably across stops, and the tall stop frame clips the mast near the top edge
+> . Repair: Place one roof mast per building with a clamped camera top margin; omit bulbs unless actually rendered.
+>
+> Cheaper than the ordinary street?
+>
+> Yes, on Makar Sankranti
+> . Rain + kites + umbrellas reads as a pasted layer collision rather than the flat dusk painting.
+
+**What was changed after it:** flags and kites are now painted with the street's own brush strokes, the flag's colours a little quieter, the wheel finer. The torn kite is gone (ChatGPT could not read it, Gemini took it for a kite flying in the rain): on the rainy stop nobody flies anything. The line is its own piece of the paper, with more room. Kept against the judges: the sentence (Neel asked for one true sentence, not a stamp) and no flag at the hotel after dark. The judges did not see the repaired pictures: two rounds are the most per stage.

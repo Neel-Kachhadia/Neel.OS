@@ -1,5 +1,15 @@
 # PROGRESS
 
+## STAGE 3: BUILT, WAITS FOR NEEL'S OK TO GO LIVE (2 January 2027, evening, branch `site-next`, not on `main`)
+- On 14 January (Makar Sankranti) kites fly over the first screen and the stops, two boys on a roof hold one; in the rain (InferScale) nobody flies one. On 26 January (Republic Day) the flag flies on the first screen and the stops, a mother and a child with a paper flag stand on the pavement; at the hotel, after dark, the building has bulbs instead of a flag. One true sentence stands on the paper by the tram, on the street only, never in the rooms.
+- `lib/festivals.ts` is the one table (dates with sources); `lib/festive.ts` draws, and is fetched only on the day. Look at it with `/?day=2027-01-14` and `/?day=2027-01-26`. Tests: tests/festivals.spec.ts (midnight in India seen from Mumbai, London and New York; an ordinary day loads nothing).
+- **Question for Neel: 14 or 15 January?** The Government of Maharashtra's list does not name Makar Sankranti. The central list for offices in Maharashtra says 14 January; by his order that one counts, so it is 14. The Mumbai panchang (drikpanchang.com) says 15 January, because the sun crosses at 9.14 in the evening of the 14th. Changing it is one date in two places of lib/festivals.ts.
+- Pictures: jury/festivals. Every word of the jury: end of JURY.md. Recordings (this PC only): review/festivals-2027-01-02.
+- Weak: on a phone only one kite or one flag at a stop; BharatTerminal's stop runs at about 29 pictures a second on full motion while recording on this PC.
+
+## MERGED TO MAIN ONE TIME, 2 January 2027
+`56a67a2`, a normal merge with Neel's OK, live at https://neelkachhadia.vercel.app. The live site was checked on both sizes with `scripts/live-check.mjs`: all well, all pictures looked at. Recordings of the six stops (this PC only): review/stops-2027-01-02.
+
 ## STAGE 1 IS DONE, 2 January 2027, evening (branch `site-next`)
 Newer than the checkpoint below; where they differ, this counts.
 - Stage 1 is finished and green on GitHub ([run 53292952054](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53292952054), `a1d9759`). What was repaired: NEXT.md, "Stage 1 in detail".
