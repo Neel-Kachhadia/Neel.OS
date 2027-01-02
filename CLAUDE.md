@@ -71,3 +71,7 @@ Money: falling-cash animations, dollar signs, stock-photo trading screens.
 - If the café (part 8) is not as good as BharatTerminal, leave it out and tell Neel.
 - Commits as Neel Kachhadia <kachhadianeel155@gmail.com>, no AI attribution. No force-push, no push to main. Merges: part 1 once, when finished and green (Neel's OK, 2 January 2027); every other one only after asking. Never ask strangers for tests.
 - Write to Neel in short, simple words. Lead with what was done and what is needed. Keep PROGRESS.md current.
+
+## People's drawings and the published address (2 January 2027)
+- After any change in `public/people/`: `python scripts/people/pin.py` for walks, then `node scripts/people/still.mjs` (tests/feet.spec.ts fails otherwise).
+- `WAITS` in lib/festivals.ts keeps the festivals off the published address until Neel says yes.
