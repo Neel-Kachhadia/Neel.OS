@@ -6,6 +6,7 @@
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
 import { ARRIVE, IRIS, RIDE, go, life, slice } from './pace';
 import { spring, step } from './spring';
+import { moving } from './person';
 import { type Tier, override, hints, fromHints, governor, rendererOf, software, STEPS } from './tier';
 import type { Painted } from './street';
 import { log as rooms } from './rooms';
@@ -183,7 +184,7 @@ class Engine {
 
   setTier(t: Tier, manual = true) {
     if (t !== 'lite' && !this.gl && this.woke) { this.initGL(); if (!this.gl || (!manual && software(rendererOf(this.gl)))) t = 'lite'; }
-    this.tier = t; this.manual = manual; this.saving = 0; this.gov.reset(t); this.stages.forEach((s) => { s.calm = false; }); document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
+    moving(t !== 'lite'); this.tier = t; this.manual = manual; this.saving = 0; this.gov.reset(t); this.stages.forEach((s) => { s.calm = false; }); document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
     // a load still in flight for the old tier is dropped (gen), and the old tier's textures are freed
     this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; delete s.el.dataset.loaded; if (s.near) this.load(s); });
     this.apply(); this.listeners.forEach((cb) => cb(t)); this.flushGpu();
@@ -433,9 +434,9 @@ class Engine {
     // the door opens on a ready room: a room's code loads 2.5 screens ahead (lib/rooms.tsx), so only a jump into the iris itself can
     // reach it first; until the painter is registered (3 s at most, if its code never comes) the street holds at the closed door.
     // A jump that lands in the room (raw >= 1) skips the arrival as before: the room at once, its figures as its code arrives.
-    const t0 = rooms.open[s.scene], waiting = raw < 1 && !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
+    const t0 = rooms.open[s.scene], waiting = (raw < 1 || s.late) && !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
     // whoever is faster than his connection stands before the closed door until the room's painting has come; then it opens by itself
-    const blank = !s.shown(), to = waiting || blank ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw)); if (blank && raw > 0) s.late = true; else if (!blank && (s.iris < 0 || s.iris >= to)) s.late = false;
+    const blank = !s.shown(), to = waiting || blank ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw)); if (sec.bottom < 0) s.late = false; else if (blank && raw > 0) s.late = true; else if (!blank && !waiting && (s.iris < 0 || s.iris >= to)) s.late = false;
     const iris = s.late && !blank ? Math.min(to, Math.max(0, s.iris) + dt * 3) : to;
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); if (s.whole) s.section.toggleAttribute('data-open', iris > 0.5); }
     if (top >= vh || sec.bottom < 0 || iris >= 1) { s.seen = false; s.past = top < vh; } // (off screen: the next visit starts afresh, or finds it all done)

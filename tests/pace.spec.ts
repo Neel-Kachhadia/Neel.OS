@@ -12,7 +12,7 @@ for (const id of STOPS) test(`${id}'s street: everybody within his limit, no foo
   test.setTimeout(90000 * CI); await go(page); const top: Record<string, number> = {};
   for (const [name, speed] of Object.entries(SPEEDS)) for (const hz of [30, 60, 144]) {
     const r = await playStop(page, id, speed, hz, hz === 60), at = `${name}, ${hz} Hz`, inv = r.people.find((p) => p.id === 'inv');
-    expect(r.people.length, `${at}: people were seen`).toBeGreaterThan(2); expect(inv?.walked ?? 0, `${at}: the Investigator walked to the door`).toBeGreaterThan(0.5);
+    expect(r.people.length, `${at}: people were seen (${r.people.map((p) => p.id)})`).toBeGreaterThanOrEqual(id === 'fleetright' ? 2 : 3); /* (the lodge's quiet street: its porter and the Investigator, who counts once) */ expect(inv?.walked ?? 0, `${at}: the Investigator walked to the door`).toBeGreaterThan(0.5);
     for (const p of r.people) { const hurries = p.id === 'inv'; // (to the door in under three seconds; everybody else walks)
       expect.soft(p.top, `${at}: ${p.id}, heights a second`).toBeLessThanOrEqual((hurries ? HURRY_MAX : WALK_MAX) + 0.01); expect.soft(p.strides, `${at}: ${p.id}, strides a second`).toBeLessThanOrEqual(hurries ? STRIDES.run : 1.45);
       expect.soft(p.slide, `${at}: ${p.id}, a planted foot slid (px)`).toBeLessThanOrEqual(0.5); top[p.id] = Math.max(top[p.id] ?? 0, p.top);

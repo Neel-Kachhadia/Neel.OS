@@ -4,6 +4,7 @@
 // outlines and its shaded ones, and where the hands, the head and the feet are. Units: 1000 is his height; the feet stand at 0.
 import { cut, dark, type XY } from './actor';
 import { life } from './pace';
+import { fromHints, hints, override } from './tier';
 type Pose = { l: [string, number[][], number[][]][]; h: number[] };
 /** A walk's measures, read from its own drawings (scripts/people/pin.py), in the same units, each per foot (near, far). s: how far he gets in
  *  one full cycle; mid: the moment (0..1) the foot stands right under him; half: how long it is down, either side of that; then for each
@@ -17,8 +18,14 @@ const got = new Map<string, Crowd>(), asked = new Map<string, Promise<Crowd>>();
 const unfold = (c: Crowd): Crowd => { for (const w of Object.values(c)) for (const q of Object.values(w.p)) for (const [, lit, dark] of q.l) for (const r of [...lit, ...dark]) for (let i = 2; i < r.length; i++) r[i] += r[i - 2]; return c; };
 /** The people of a room, once they are here. */
 export const folk = (room: string): Crowd | undefined => { const c = got.get(room); if (c) return c; const baked = (globalThis as { __people?: Record<string, Crowd> }).__people?.[room]; if (baked) got.set(room, unfold(baked)); return baked; };
+/** In the Still version nobody walks, so it gets the standing drawings only (public/people/still, a quarter of the size); once the visitor turns
+ *  movement on, the rest follows and takes their place. */
+const MOVERS = ['street', 'artc', 'inferscale', 'fleetright'], few = new Set<string>(); let calm = typeof window !== 'undefined' && (override() ?? fromHints(hints())) === 'lite';
+const ask = (room: string, still: boolean) => fetch(`/people/${still ? 'still/' : ''}${room}.json`).then((r) => { if (!r.ok) throw new Error(`people/${room}: ${r.status}`); return r.json() as Promise<Crowd>; }).then((j) => { const c = got.get(room); if (!c) got.set(room, unfold(j)); else if (!still) Object.assign(c, unfold(j)); return got.get(room)!; });
 /** Asks for them (once). */
-export const people = (room: string): Promise<Crowd> => { let p = asked.get(room); if (!p) { const q = folk(room); p = q ? Promise.resolve(q) : fetch(`/people/${room}.json`).then((r) => { if (!r.ok) throw new Error(`people/${room}: ${r.status}`); return r.json() as Promise<Crowd>; }).then((j) => { got.set(room, unfold(j)); return j; }); asked.set(room, p); p.catch(() => asked.delete(room)); } return p; };
+export const people = (room: string): Promise<Crowd> => { let p = asked.get(room); if (!p) { const q = folk(room), still = calm && MOVERS.includes(room); if (still) few.add(room); p = q ? Promise.resolve(q) : ask(room, still); asked.set(room, p); p.catch(() => asked.delete(room)); } return p; };
+/** The pictures move (or hold still) from now on. */
+export const moving = (on: boolean) => { calm = !on; if (on) for (const room of few) { few.delete(room); ask(room, false).catch(() => few.add(room)); } };
 export type At = { near: XY; far: XY; head: XY };
 /** Somebody walking: which drawings (w, u under an umbrella, b with a basket), how far he has come and how long the whole way is (body
  *  heights): his steps are made a little longer or shorter so that he sets off and arrives with his feet together. Or (`ph`, `s`): how

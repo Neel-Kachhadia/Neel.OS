@@ -3,6 +3,7 @@
 // canvas that only listens, so this is quick and the same on every machine.)
 import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
+import { still } from '../scripts/people/still.mjs';
 import { folk, last, stand, type Crowd } from '../lib/person';
 
 const no = () => {}, paper = Object.assign(Object.fromEntries(['beginPath', 'moveTo', 'lineTo', 'closePath', 'fill', 'stroke', 'save', 'restore', 'ellipse', 'fillRect'].map((k) => [k, no])), { createPattern: () => null }) as unknown as CanvasRenderingContext2D;
@@ -28,4 +29,8 @@ for (const [r, who, as] of walks) test(`${r}: ${who} (${as}): the shoe that carr
     const q = walk(r, who, as, face, of, step, 150); expect(q.stood, 'planted shoes were seen').toBeGreaterThan(20);
     expect.soft(q.worst[0], `facing ${face}, ${of ?? 'on'} heights, ${step} a picture, sideways (px at 150 px tall): ${q.where}`).toBeLessThanOrEqual(0.5); expect.soft(q.worst[1], `facing ${face}, up and down: ${q.where}`).toBeLessThanOrEqual(0.5);
   }
+});
+
+test('the Still version has the same people, without their movement', () => {
+  for (const r of rooms) { const want = still(JSON.parse(readFileSync(`public/people/${r}.json`, 'utf8'))); if (!want) continue; expect(readFileSync(`public/people/still/${r}.json`, 'utf8') === JSON.stringify(want), `${r}: run node scripts/people/still.mjs`).toBe(true); }
 });
