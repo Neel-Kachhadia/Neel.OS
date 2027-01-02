@@ -1,5 +1,13 @@
 # PROGRESS
 
+## STAGE 1 IS DONE, 2 January 2027, evening (branch `site-next`)
+Newer than the checkpoint below; where they differ, this counts.
+- Stage 1 is finished and green on GitHub ([run 53292952054](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53292952054), `a1d9759`). What was repaired: NEXT.md, "Stage 1 in detail".
+- Neel's answers (word for word in NEXT.md, "Asked for later"): merge to `main` one time after stage 1 is green; the new first screen; stage 3 before stage 2; both lines OK; the film after the big round; **no other merge without his OK**.
+- Decided by Claude, Neel may overrule: the clerk wipes a row in 2.6 s; the tram's last run is 0.17 of a screen (phone 0.24), at most 0.62 of the street's measure a second; 8 walkers on a street instead of 11.
+- `scripts/live-check.mjs <address> <folder>` looks at the whole published site on both sizes (first screen, stops, rooms before and after a press, /ledger, /resume, PDF, links, power cut). `scripts/stops-record.mjs` records the stops at three speeds.
+- Still weak: a growing circle opens the rooms (stage 4); at normal speed the Investigator is still on his way when the room opens; passengers, conductor and balcony brokers are old simple figures (stage 2); the ledger is flat (7); small words, crowded people and empty paper on phones (12); the clerk's ladder passes other rows while he works; nobody has tried it on a real phone.
+
 ## CHECKPOINT, 2 January 2027, 00:25 IST (branch `site-next`)
 
 ### 1. Where we are

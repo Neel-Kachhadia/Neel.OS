@@ -3,9 +3,9 @@
 Neel's prompt, word for word, below the line. Read it again before every stage. Tick a stage only when its tests, push and preview link are done.
 `site-phone` and `site-atmosphere` were never started, so there was nothing of them to keep.
 
-## Progress (2 Jan 2027, checkpoint)
+## Progress (2 Jan 2027, evening)
 
-- [ ] **Stage 1, bugs: STARTED, nearly done.** See below.
+- [x] **Stage 1, bugs: done** (2 January 2027; green on GitHub: [run 53292952054](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53292952054) on `a1d9759`). See below.
 - [ ] Stage 2, the last old figures: open
 - [ ] Stage 3, festival calendar and the first two days: open. **Must be ready by 10 January 2027**
 - [ ] Stage 4, entering a room: open (the growing circle is still there, lib/engine.ts `stop()`, `--iris`)
@@ -27,15 +27,14 @@ Done and pushed (`8cd92e9` to `451115d`):
 - B. Newest price on the paper = LAST on the board, with a test. No line through PRICES INVENTED, and the line test now checks painted words in every room. State, note and board agree after "Refuse the next fetch". The clerk has one hand on the ladder's rail.
 - C. The last screen says: "the people are traced from MakeHuman figures".
 
-Missing:
-1. CI on `451115d` is **red**: 341 passed, three tests fail (PROGRESS.md, CHECKPOINT, part 5: two old ones that expect exactly 7 pavement walkers, one new one that is too strict for the phone's queue).
-2. BharatTerminal on a phone: after "Refuse the next fetch" the clerk may be busy with the top row and no row goes blank before the fetch succeeds (seen twice). The press then shows nothing. Idea: after a refusal he finishes his figure and goes to the run-out rows first. Do not change the simulation's clock.
-3. FleetRight on a phone: when floor 1 is the one closed, the inspector stands in front of the sign PASSED. Older than this round.
-4. Still pictures (reduced motion, no WebGL) are not baked again after the changes: `scripts/export-placeholders.mjs`, then look at them.
-5. Speed table for the phone: only ARTC and BharatTerminal measured with the table; the test covers the rest.
-6. Watch a recording of every stop and room at real speed. Not done; only stills were looked at.
-
-**Very next step:** repair the three red tests, then points 2 and 3 above. Then tick stage 1, send Neel the preview link and start stage 3 before stage 2, because of 10 January.
+Finished on 2 January (`f860477`, `a1d9759`):
+1. The three red tests. The walker tests now say: whoever is on screen is never missing in the next picture. The phone queue: the people do walk (0.87 body heights); the meter mixed up two who crossed, so it now follows each one by who they are. The limit in the test is the same as before.
+2. BharatTerminal: the clerk rests at the edge with his ladder; every number is readable. After "Refuse the next fetch" a whole row always goes blank before the next fetch succeeds (1,416 presses tried in the simulation, none without); the clock is unchanged; tests added.
+3. FleetRight on a phone: with floor 1 closed the sign hangs on two boards, the inspector stands between them.
+4. KavachPay on a phone: the PAID slip is whole.
+5. The tram: at a normal scroll it now stands and its sign is read about 1 to 1.9 s before the room opens (test added). At a very fast scroll it stays behind, as ordered in A.
+6. The still pictures are baked again and looked at. All six stops recorded at three speeds on both sizes and watched as strips of pictures.
+7. Found on the way: an error when the power was cut while a room was still loading. Repaired, with a test.
 
 ## Asked for later (Neel, after the big prompt)
 
