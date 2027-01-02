@@ -207,7 +207,7 @@ class Engine {
     const layersP = gpu ? Promise.all(bins.map((ls) => Promise.all(ls.map((l) => loadImg(url(l.src)))))) : Promise.resolve([]);
     if (gpu) {
       // surface layers, binned by depth into far / mid / front / fore (each bin composited once); each texture is uploaded in its own idle moment
-      const gl = this.gl as never, made: Texture[] = [], drop = () => made.forEach((t) => this.gl!.deleteTexture(t.texture as unknown as WebGLTexture));
+      const gl = this.gl as never, made: Texture[] = [], drop = () => made.forEach((t) => this.gl?.deleteTexture(t.texture as unknown as WebGLTexture)); // (after a power cut there is no context left to delete from)
       const tex = (image: ImageBitmap | HTMLImageElement | HTMLCanvasElement | ImageData) => { const t = new Texture(gl, { image: image as never, generateMipmaps: false, flipY: false }); t.update(); made.push(t); return t; };
       // a large layer goes up in strips, one per idle moment: a whole 2x layer in one texImage2D blocks the main thread for ~100 ms
       const strips = async (image: ImageBitmap | HTMLCanvasElement): Promise<Texture | null> => {

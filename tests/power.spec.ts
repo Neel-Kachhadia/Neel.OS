@@ -48,3 +48,13 @@ test('still pictures: the switch goes straight to dark and back', async ({ page 
   await expect(page.locator('.end-state')).toHaveText(/Graphics are off/); expect((await gl(page)).seen).toBe(0);
   await page.locator('#contact .board').click(); await expect(page.locator('.end-state')).toHaveText('Dalal Street is back.'); expect((await gl(page)).seen).toBeGreaterThan(0);
 });
+
+test('the power may be cut while a room is still loading: no error, and the room loads once the power is back', async ({ page }) => {
+  test.setTimeout(process.env.CI ? 120000 : 60000); const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?tier=mid'); await page.mouse.move(40, 300); await page.mouse.wheel(0, 60); await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0 && (window as any).__engine.gl);
+  // (cut as soon as its first picture is up as a texture, with the others still to come)
+  const cut = await page.evaluate(async () => { const E = (window as any).__engine, s = E.stages.find((q: any) => q.scene === 'neurofin'), gl = E.gl, real = gl.texSubImage2D.bind(gl); let first: () => void; const up = new Promise<void>((ok) => { first = ok; }); gl.texSubImage2D = (...a: unknown[]) => { real(...a); first(); }; void E.load(s); await up; const ok = await E.cut(); await new Promise((r) => setTimeout(r, 1500)); return { ok, off: document.documentElement.dataset.power, loaded: s.loaded }; });
+  expect(cut).toEqual({ ok: true, off: 'off', loaded: false });
+  expect(await page.evaluate(() => (window as any).__engine.restore('intro'))).toBe(true); expect(await page.evaluate(async () => { const E = (window as any).__engine, s = E.stages.find((q: any) => q.scene === 'neurofin'); void E.load(s); for (let i = 0; i < 300 && !s.loaded; i++) await new Promise((r) => setTimeout(r, 50)); return s.loaded; })).toBe(true);
+  expect(errors).toEqual([]);
+});
