@@ -29,6 +29,17 @@ Bodies built, dressed, posed and lit by us in Blender (scripts/people); the site
 
 Dress and the rains were checked against photographs of Bombay 1945 to 1965 found through an image search; looked at only, none saved or copied: messengers in khaki with a side cap or turban, a bag on a strap and sandals; street crowds mostly in white with dhotis and topis; in the rains dark shining ground, black umbrellas, light clothes.
 
+## Surfaces for the desk corner (part 3 D), Poly Haven, all CC0, fetched 2 January 2027
+Only their light and dark and their roughness are used, under our own colours (scripts/office/corner.py); the 2k pictures stay outside git (C:/people-work/assets/tex). All furniture and things are built by us.
+
+| Name | Author | Page | Used for |
+|---|---|---|---|
+| blue_plaster_weathered | Amal Kumar | https://polyhaven.com/a/blue_plaster_weathered | limewash walls, the house across the street |
+| painted_plaster_wall | Amal Kumar | https://polyhaven.com/a/painted_plaster_wall | ceiling, wear on the cement tiles |
+| damaged_plaster | Amal Kumar | https://polyhaven.com/a/damaged_plaster | the clay pot |
+| wood_table_worn | Dimitrios Savva, Rico Cilliers | https://polyhaven.com/a/wood_table_worn | teak, shutters |
+| brown_leather | Rob Tuytel | https://polyhaven.com/a/brown_leather | desk top, cloth of the ledgers |
+
 ## Thrown out
 - Female fruit sellers in Bombay 1945, a railway van of about 1938, a Miami bank hall 1952, an Amsterdam exchange boardroom 1959: free, but they fix nothing here.
 - Bombay Stock Exchange 1946 (Google Arts & Culture) and a Times of India photo: not free to use.

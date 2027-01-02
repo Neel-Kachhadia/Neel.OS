@@ -1625,3 +1625,21 @@ Looked at 1920x1080 with the graphics card on and the sound off, and at 390x844,
 | Where it stands still to read | At the office's first view and over the open folder: about 5 % of the scroll with almost the same camera. | Longer and really still: our rule from part 1, a screen and a half with no movement of the picture, words as real text. |
 | Saving power | First small extras go, then sharpness; shadows are never switched off because that stutters. | Already so since part 1 (lib/tier.ts). Kept for the arcade and the office. |
 | What is weak, and we do better | Very dark, small grey typewriter words. At 52 to 58 % there was an almost black screen. Nobody is there: an empty office. On the phone the room is gone; it is a page of papers. The usual detective things: cork board, red string, magnifying glass, "classified". | Bright Bombay daylight, words of 16 px and more. A friendly person who walks ahead and looks back. The same walk on the phone. No dark cut between places. None of those things. |
+
+
+# Part 3D: the desk corner in both ways (2 January 2027)
+
+Page: `/studio` (not linked, not indexed). Pictures: jury/corner. Measured on this PC (RTX 4060 Laptop), not on a real phone.
+
+| | 1: painted layers | 2: small real 3D |
+|---|---|---|
+| Light and material | the same light | the same light; coloured window glass is better |
+| Our painted style | yes | yes; the brush marks lie on the walls and stay there while one walks |
+| Walking through it | like sliding cards: dark shadows come loose behind the calendar, the switch and the shelf; the desk never turns | like a room: everything turns and covers as it should |
+| On the phone | only a cut-out of the picture | its own view, the whole desk is seen |
+| Milliseconds a picture, processor slowed 4 times, desktop and phone size | 3.4 and 3.4 | 3.3 and 3.3 |
+| Size sent | 350 KB | 681 KB (184 KB of it the shapes, packed) |
+
+**Claude's choice: way 2.** The three questions: as rich as the other site? Not yet in the number of things, yes in light and colour. Still our painted style? Yes. Clearly Bombay? Yes. So by the order's own rule the answer is not three times yes until the first one is.
+**Still missing, in one sentence:** the room is too tidy and a little too flat in the dark corners; it needs about fifteen more small worn things (wall clock, ceiling fan, telephone, typewriter, bag on a hook, glass of tea with tea in it), lettering on paper, and a second brush pass on wood and brass.
+Not judged by ChatGPT or Gemini yet.

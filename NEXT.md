@@ -6,7 +6,7 @@ Below the line is Neel's order, word for word. **It is the only valid one.** It 
 
 - [x] Part 1, repair the live site: **done and live** since 2 January 2027, merge `a2c3e49` (the one merge Neel allowed unasked; every other one: ask first)
 - [ ] Part 2, me (Neel as the Investigator): open. His looks are in "Asked for later", point 3
-- [ ] Part 3, the quality bar: **in work**. Done: A, the study (end of JURY.md; the hard flick and the way back not looked at yet). Next: the desk corner in Blender, two ways
+- [ ] Part 3, the quality bar: **in work**. Done: A, the study (JURY.md; the hard flick and the way back not looked at yet); D, the desk corner in both ways, at `/studio` (Claude's choice: way 2, waits for Neel). **Take `app/studio` and `public/studio` out before any merge to main**
 - [ ] Part 4, the intro: open
 - [ ] Part 5, walking from case to case: open
 - [ ] Part 6, me in every room: open
