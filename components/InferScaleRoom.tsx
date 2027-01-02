@@ -47,7 +47,7 @@ export function InferScaleRoom({ m, c, input }: { m: Manifest; c: typeof IS & { 
         <p className="at-q" aria-hidden="true">Who is served next</p>
         <Choice label="Who is served next" value={order} onChange={choose} options={[{ v: 'fifo', name: 'In order', icon: <Line />, to: 'inferscale:hand', says: 'The operator takes whoever came first.' }, { v: 'sawds', name: 'Chat first', icon: <Jump />, to: 'inferscale:hand', says: 'The operator takes short chat questions before long jobs.' }]} />
       </div>
-      <div className="is-run left"><Board to="inferscale:carriage" says="The machine starts printing for the queue." onClick={run}>Run the queue</Board></div>
+      <div className="is-run left"><Board event to="inferscale:carriage" says="The machine starts printing for the queue." onClick={run}>Run the queue</Board></div>
     </Whole>
   );
 }

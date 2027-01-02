@@ -23,6 +23,6 @@ def who(kind,skin=1,body=None,hair='short02',**k):
 STAND={"hip":[-0.01,-0.012],"lean":1,"tilt":3,"side":-4,"footr":[0.03,0],"footl":[-0.05,0,0.01],"toel":18,"handr":[0.02,0.47,0.13],"handl":[0.03,0.47,0.13],"gripr":0.35,"gripl":0.35,"nod":2,"look":-16}
 def emit(name,c,frames): c=dict(c); c['frames']=frames; c['out']=f'{S}/people/out/{name}'; json.dump(c,open(f'{S}/people/jobs/{name}.json','w')); return name
 
-WK=json.load(open(S+'/people/walks.json'))
-def gait(kind='walk',n=8,**o): # the recorded cycle, with what he carries laid over it
-    P=WK[kind]['poses']; return [{"name":f"w{i}","pose":{**P[round(i*8/n)%8],"gripr":.4,"gripl":.4,"look":-14,**o}} for i in range(n)]
+WK=json.load(open(S+'/people/walks24.json')) # gait24.py: every cycle at 24 moments
+def gait(kind='walk',n=24,**o): # the recorded cycle, with what he carries laid over it
+    P=WK[kind]['poses']; return [{"name":f"w{i}","pose":{**P[round(i*24/n)%24],"gripr":.4,"gripl":.4,"look":-14,**o}} for i in range(n)]

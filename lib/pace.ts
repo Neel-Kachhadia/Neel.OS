@@ -8,6 +8,9 @@ export const STRIDES = { walk: 1.25, run: 1.6 };
 export const SLICE = 0.1;
 export const slice = (dt: number) => Math.max(0, Math.min(SLICE, dt));
 
+/** The clock of everybody who stands (s; 0: nothing moves, reduced motion and still pictures): the engine sets it, lib/person breathes by it. */
+export const life = { t: 0 };
+
 /** Something that has gone x of its way and goes at v now. */
 export type Go = { x: number; v: number };
 /** Moves `o` on toward `to`, no faster than `top`, gathering speed at `up` and braking at `down` (per second, each second), so that it

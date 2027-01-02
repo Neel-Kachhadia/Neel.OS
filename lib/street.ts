@@ -3,12 +3,12 @@
 // Painted in the code painter's language: form-following dabs over paper, the intro's dusk palette, a low sun from behind-left with
 // warm rims, a slight perspective (side faces toward the vanishing point), period figures from lib/sprites. Panoramas are painted
 // once per stop in idle slices as the stop approaches; each frame only places them and walks the figures.
-import { person, flutter, along, feetAt, SKIN, STRIDE, type Who, type Drawn } from './sprites';
+import { person, flutter, strideOf, SKIN, type Who, type Drawn } from './sprites';
 
 import { css, dabs, DARK, edge, grain, hex, IRON, IRON_HI, IRON_LO, K, LIT, mix, R, rect, RIM, rnd, seed, SHADE, WALLS, type Box, type Poly, type RGB } from './brush';
 import { ADS } from './ads';
-import { go, WALK, WALK_MAX, type Go } from './pace';
-import { people } from './person';
+import { go, life, WALK, WALK_MAX, type Go } from './pace';
+import { last, people } from './person';
 import { decked } from './festivals';
 import { awning, cover, gust, shower, umbrella, wet } from './rain';
 import { basket, event, facade, fore, LOOKS, stopOf, type Look, type Stop } from './arrivals';
@@ -68,7 +68,7 @@ export const rideOf = (slide: number, W: number) => 1 - cl(slide / (W * runIn(W)
 /** The tram: 0.62 U a second at most (about 25 km/h against the people on the pavement), a heavy start, a longer braking. */
 export const TRAM = { top: 0.62, up: 0.7, down: 0.5 };
 
-export type Painted = { look: Look; stop: Stop; W: number; H: number; s: number; X0: number; F0: number; bg: HTMLCanvasElement; farC: HTMLCanvasElement; near: HTMLCanvasElement; tram: HTMLCanvasElement; door: number[]; ready: boolean; readyAt: number; U: number; g: number; row: Bld[]; dest: Bld; far: number[][];
+export type Painted = { look: Look; stop: Stop; W: number; H: number; s: number; X0: number; F0: number; bg: HTMLCanvasElement; farC: HTMLCanvasElement; near: HTMLCanvasElement; tram: HTMLCanvasElement; door: number[]; ready: boolean; /** paints on for so many ms; true once the stop is whole */ work: (ms: number) => boolean; U: number; g: number; row: Bld[]; dest: Bld; far: number[][];
   /** the tram's body frame (CSS px; its canvas runs a little lower, to the rail, for the end face's base) */
   th: number;
   /** where the tram's body canvas sits on screen (CSS px, before the springs rock it); its running gear, painted once */
@@ -82,8 +82,8 @@ export type Painted = { look: Look; stop: Stop; W: number; H: number; s: number;
   adPx?: number; adBox?: number[]; adLines?: number;
   /** the ad's lettering box (CSS px) and its board and lettering colours (RGB, RGB), for the tests */
   adText?: number[]; adCol?: number[];
-  /** how each moving figure last stood (gaitOf), so it turns the way it moves and its stride runs by distance */
-  mo?: Map<string, Track>;
+  /** who walks along the pavement (walkers): each at his own pace, keeping his distance */
+  peds?: Ped[];
   /** the passengers riding this stop's tram (seeded per stop: the same every visit) */
   pax?: Pax[];
   /** someone drawn this frame is still settling from a walk into standing: draw the next frame too */
@@ -92,27 +92,24 @@ export type Painted = { look: Look; stop: Stop; W: number; H: number; s: number;
   pace?: Map<string, number>; ways?: Map<string, Go>; legs?: Leg[]; leg?: { i: number; o: Go };
   /** the engine's word on this frame: the time it stands for (s), the time all told, everything at its place at once (reduced motion,
    *  Still, tests), the arrival long over (the visitor comes back out of the room) */
-  dt: number; clock: number; snap: boolean; done: boolean };
+  dt: number; clock: number; /** how far the street stands to the right this frame (px) */ at: number; snap: boolean; done: boolean; /** the device needs help: half of those who walk by leave, off the screen */ few?: boolean };
 const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
-const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 120 }) : setTimeout(f, 16));
 
-/** Start painting one stop's panoramas in idle slices (never a long task); `ready` turns true when done. */
+/** Lays one stop out; its panoramas are painted by `work`, a few ms at a time (lib/engine: all six in idle time, the nearest first). */
 export function prepare(W: number, H: number, kind: Kind, busy: boolean, stop: number, board: Box): Painted {
-  const U = Math.min(H, W * 0.9), X0 = -W * (runIn(W) + 0.15), F0 = -W * (runIn(W) * 0.45 + 0.08), s = Math.min(devicePixelRatio || 1, 2, 4096 / (W * 1.1 - X0)), g = W < 700 ? (H - 88) * 0.885 : (H - 56) * 0.84 /* (the road ends above the menu's sill) */, vp = [W / 2, H * 0.5], look = LOOKS[kind];
-  // the layout is decided at once (cheap), so the quick sketch and the painting agree and the crossfade does not jump
+  const U = Math.min(H, W * 0.9), X0 = -W * (runIn(W) + 0.15), F0 = -W * (runIn(W) * 0.45 + 0.08), s = Math.min(devicePixelRatio || 1, 1.5, 4096 / (W * 1.1 - X0), Math.max(1, Math.sqrt(3e6 / (W * H)))) /* (as sharp as the street is ever shown, lib/engine; all six are kept) */, g = W < 700 ? (H - 88) * 0.885 : (H - 56) * 0.84 /* (the road ends above the menu's sill) */, vp = [W / 2, H * 0.5], look = LOOKS[kind];
   const far: number[][] = [];
   for (let i = 0, bx = F0; bx < W * 1.05; i++) { const r = rnd(7 + stop * 13 + i * 173), bw = U * (0.16 + r() * 0.16), bh = H * (0.3 + r() * 0.24); far.push([bx, bw, bh, 7 + stop * 13 + i * 173]); bx += bw; }
   const pad = Math.max(U * 0.06, 16), wide = W >= 700, fl = wide ? board.l - pad - U * look.wide[0] : Math.min(board.l - pad, W * 0.02), fr = wide ? Math.min(W * 0.97, board.r + pad + U * look.wide[1]) : Math.max(board.r + pad, W * 0.975), lit = look.lit, shade = look.shade, row: Bld[] = [];
   for (let i = 0, bx = fl; bx > X0 && i < 60; i++) { const sd = 31 + stop * 997 + i * 131, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx - bw, r: bx, t: g - H * (0.42 + r() * 0.3) * look.tall, g, u: U, seed: sd, lit, vp, shade }); bx -= bw; }
   for (let i = 0, bx = fr; bx < W * 1.1 && i < 40; i++) { const sd = 77 + stop * 991 + i * 137, r = rnd(sd), bw = U * (0.3 + r() * 0.25); row.push({ l: bx, r: bx + bw, t: g - H * (0.42 + r() * 0.3) * look.tall, g, u: U, seed: sd, lit, vp, shade }); bx += bw; }
   const dest: Bld = { l: fl, r: fr, t: kind === 'bank' || kind === 'shop' || kind === 'newspaper' ? board.b + U * 0.05 : Math.max(H * 0.06, board.t - H * 0.05), g, u: U, seed: 5 + stop, lit, kind, vp, shade, wall: look.wall };
-  const P: Painted = { look, stop: undefined as unknown as Stop, W, H, s, X0, F0, U, g, row, dest, far, bg: cv(W * s, H * s), farC: cv((W * 1.05 - F0) * s, H * s), near: cv((W * 1.1 - X0) * s, H * s), tram: cv(1, 1), th: U * 0.36, tx: 0, ty: 0, door: [(fl + fr) / 2, g - U * 0.11], ready: false, readyAt: 0, dt: 0, clock: 0, snap: true, done: false };
+  const P: Painted = { look, stop: undefined as unknown as Stop, W, H, s, X0, F0, U, g, row, dest, far, bg: cv(W * s, H * s), farC: cv((W * 1.05 - F0) * s, H * s), near: cv((W * 1.1 - X0) * s, H * s), tram: cv(1, 1), th: U * 0.36, tx: 0, ty: 0, door: [(fl + fr) / 2, g - U * 0.11], ready: false, work: () => true, dt: 0, clock: 0, at: 0, snap: true, done: false };
   { const G = tramGeo(P), pad = G.h * 0.08; P.th = G.h; dest.door = G.bdoor; P.stop = stopOf(kind, fl, fr, g, U, W, G.bdoor, board, G.rt - G.dy - G.deck[4]); P.door = [G.bdoor, g - U * 0.11]; P.pole = [G.poleTop[0] - G.h * 1.1, H * 0.09, G.poleTop[0], G.poleTop[1]]; P.tx = G.edgeL - pad; P.ty = G.top - G.h * 0.4; P.tram = cv((Math.max(G.front + G.lg, G.F(1.04, G.top)[0]) + pad - P.tx) * s, (G.rail + 2 - P.ty) * s); }
   document.fonts?.load(`400 ${Math.round(U * 0.02)}px Rozha`).catch(() => {}); // the destination box is lettered in the display face
   const gen = paint(P, busy, stop);
-  const done = () => { P.ready = true; P.readyAt = performance.now(); };
-  const step = () => { const end = performance.now() + 9; try { while (performance.now() < end) if (gen.next().done) return done(); } catch (e) { console.error('[street]', e); return done(); } ric(step); };
-  ric(step); return P;
+  P.work = (ms) => { const end = performance.now() + ms; try { while (!P.ready && performance.now() < end) if (gen.next().done) P.ready = true; } catch (e) { console.error('[street]', e); P.ready = true; } return P.ready; };
+  return P;
 }
 
 function* paint(P: Painted, busy: boolean, stop: number) {
@@ -294,46 +291,38 @@ const CLOTH = ['#D5DFCE', '#1F4B55', '#7B1F24', '#C9B78A', '#175C39'];
  *  Back to front: the street and its buildings (with the doorway) · the building door's leaves · its light · the Investigator while he
  *  steps in (in the doorway, the wall hiding what is past its jambs) · everyone on the pavement · the tram (wheels behind its truck
  *  frame, under its body) · the Investigator on its platform (behind the dash), then on the step, the road and the pavement. */
-export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number, t: number, busy: boolean, fade = true, a = 0): number[] {
-  const { W, H, s, X0, F0, U, g } = P, slide = slideOf(ride, W), rock = a > 0 && a < 0.16 ? U * 0.006 * Math.sin((a / 0.16) * Math.PI * 2) * (1 - a / 0.16) : 0;
+export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number, t: number, busy: boolean, a = 0): number[] {
+  const { W, H, s, X0, F0, U, g } = P, slide = slideOf(ride, W); life.t = t;
   P.log = typeof window !== 'undefined' && (window as unknown as { __streetLog?: boolean }).__streetLog ? [] : undefined;
-  P.settling = false;
-  // never a blank frame: until the painting is ready (a fast scroll can outrun the idle slices) a quick flat sketch of the same
-  // street stands in, and the painting crossfades over it (a cut when motion is reduced or on the Still tier)
-  const k = !P.ready ? 0 : fade ? Math.min(1, (performance.now() - P.readyAt) / 400) : 1;
-  if (k < 1) sketch(x, P, slide, ride);
-  if (k > 0) {
-    x.globalAlpha = k;
-    x.drawImage(P.bg, 0, 0, W, H);
-    x.drawImage(P.farC, F0 + slide * 0.45, 0, P.farC.width / s, H);
-    decked.on?.sky(x, P, slide, t); // (a festival's own day: lib/festive)
-    x.drawImage(P.near, X0 + slide, 0, P.near.width / s, H);
-    x.globalAlpha = 1;
-  }
-  const c = cast(P, ride, a, slide, rock, busy), bob = a > 0 && a < 0.16 ? U * 0.004 * Math.sin((a / 0.16) * Math.PI * 3) * (1 - a / 0.16) : 0, T = tramAt(P, rock, bob);
+  P.at = slide; P.settling = false; last.on = !!P.log;
+  // the tram rises on its springs once he has stepped off it, and settles
+  const sq = P.snap ? cl((a - 0.35) / 0.3) : paced(P, 'settle', a >= 0.35 ? 1 : 0, 0.9), rock = U * 0.004 * Math.sin(sq * Math.PI * 2) * (1 - sq);
+  x.drawImage(P.bg, 0, 0, W, H);
+  x.drawImage(P.farC, F0 + slide * 0.45, 0, P.farC.width / s, H);
+  decked.on?.sky(x, P, slide, t); // (a festival's own day: lib/festive)
+  x.drawImage(P.near, X0 + slide, 0, P.near.width / s, H);
+  const c = cast(P, ride, a, slide, rock, busy), bob = -U * 0.003 * Math.sin(sq * Math.PI * 3) * (1 - sq), T = tramAt(P, rock, bob);
   // the platform's open front: the street shows through it, and whoever walks behind the tram shows there too, hidden only where the
   // dash, the poles, the conductor and the bulkhead are drawn in front (window.__streetNoPeople, tests only: nobody on the pavement)
   const noPeople = typeof window !== 'undefined' && !!(window as unknown as { __streetNoPeople?: boolean }).__streetNoPeople;
-  const rain = P.ready && P.dest.kind === 'newspaper', sign = [P.stop.B.l + slide, P.stop.B.t, P.stop.B.r + slide, P.stop.B.b];
+  const rain = P.dest.kind === 'newspaper', sign = [P.stop.B.l + slide, P.stop.B.t, P.stop.B.r + slide, P.stop.B.b];
   if (rain) wet(x, P.stop, W, H - (W < 700 ? 88 : 56), slide, t, { l: 0, r: T.pd + U * 0.02, y: g + U * 0.1 }, sign);
-  if (P.ready) event(x, P.stop, slide, a, t);
+  event(x, P.stop, slide, a, t);
   /** anyone out in the rain: under an umbrella that leans with the gusts, the holder with it */
-  const out = (px: number, py: number, h: number, w: Who, i: number) => { if (w.wet !== 'umbrella') return person(x, px, py, h, w); x.save(); x.translate(px, py); x.rotate(0.05 * gust(t ? t + i * 0.13 : 0)); x.translate(-px, -py); const d = person(x, px, py, h, w); umbrella(x, d.near, h, w.face ?? 1, t, i); x.restore(); return d; };
+  const out = (px: number, py: number, h: number, w: Who, i: number) => { if (w.wet !== 'umbrella') return person(x, px, py, h, w); const d = person(x, px, py, h, w), [u, v] = d.near; x.save(); x.translate(u, v); x.rotate(0.05 * gust(t ? t + i * 0.13 : 0)); x.translate(-u, -v); umbrella(x, d.near, h, w.face ?? 1, t, i); x.restore(); return d; };
+  /** the tests' measure: where the drawn soles of somebody who moves are on the ground (the street's own), and how far his walk has come */
+  const feet = (fx: number, h: number, w: Who) => { if (!P.log || !w.id) return; const [n, f] = last.walking ? last.marks : []; P.log.push({ k: `feet:${w.id}`, b: [(n?.[0] ?? 0) - slide, n ? n[2]! : 0, (f?.[0] ?? 0) - slide, f ? f[2]! : 0, w.face ?? 1, last.walking ? last.cycles : 0, last.walking ? 1 : 0, fx - slide, 0, h, n?.[1] ?? 0, f?.[1] ?? 0] }); };
   buildingDoor(x, P, a, slide, c.entering ? c.me : undefined);
-  P.log?.push({ k: 'fade', b: [k] });
   // people on the pavement, in front of the doors: the walkers (busy streets; a little faster than the street slides), then the cast.
   // Foreground layers (people, the tram) are code-drawn or painted whole, so they stay fully opaque while the street crossfades.
   if (!noPeople) decked.on?.pavement(x, P, slide, t);
   if (busy && !noPeople) {
-    for (let j = 0; j < 8; j++) { const i = j % 7;
-      // each walks at its own pace along the pavement (the street slides under them as the tram rides); the stride by ground distance
-      // (spread over the whole length the tram runs, so nobody comes or goes on screen)
-      const dir = j % 3 ? 1 : -1, all = W * (1.4 + runIn(W)), gx = (((((j * 0.37 + 0.11) % 1) * all + dir * t * U * PED * 0.55) % all) + all) % all - W * (0.2 + runIn(W)), wx = gx + slide, h = U * PED * (0.98 + (i % 3) * 0.02), wy = g + U * 0.042;
-      const b = fig(wx, wy, h), gt = gaitOf(P, `walker${j}`, gx, wy, h, dir, true); if (wx < -h || wx > W + h) continue;
+    for (const q of pedestrians(P, t, c.me && a >= 0.45 && !c.entering ? c.me : undefined)) { const { j, h, y: wy, dir } = q, i = j % 7, gx = q.x0 + dir * q.o.x * h, wx = gx + slide; if (wx < -h || wx > W + h) continue;
+      const b = fig(wx, wy, h), gt = { who: { face: dir, id: `walker${j}`, go: q.o.v > 0 || P.snap ? { d: q.o.x } : undefined } as Who };
       P.log?.push({ k: 'walker', b: [...b, i, j] });
       const kd = P.dest.kind, white = kd === 'exchange' && i % 3 !== 2; // the brokers' white, the rain's umbrellas, loads carried on the head
       const load = (kd === 'shop' || kd === 'bank') && i % 3 === 2, soaked = kd === 'newspaper';
-      out(wx, wy, h, { kind: white || (soaked && KINDS[i] === 'boy') ? 'kurta' : KINDS[i], pose: 'walk', ...gt.who, cloth: white ? '#E2E8DA' : CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t, load, ...(soaked ? { wet: i % 7 === 4 ? 'sack' : 'umbrella' } : {}) }, i); if (load) basket(x, wx, wy, h);
+      out(wx, wy, h, { kind: white || (soaked && KINDS[i] === 'boy') ? 'kurta' : KINDS[i], pose: gt.who.go ? 'walk' : 'stand', ...gt.who, cloth: white ? '#E2E8DA' : CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t, load, ...(soaked ? { wet: i % 7 === 4 ? 'sack' : 'umbrella' } : {}) }, i); feet(wx, h, gt.who); if (load) basket(x, wx, wy, h);
       P.log?.push({ k: 'person', b });
     }
   }
@@ -341,7 +330,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     const b = fig(fx, fy, h); P.log?.push({ k: 'walker', b: [...b, -1] });
     // the newsboy's evening paper: held up by its foot in his hand (drawn first: his fingers over it)
     if (lift !== undefined) { const pose: Who = lift > 0.5 ? { ...w, grip: [fx - h * 0.2, fy - h * (0.66 + 0.3 * lift)] } : { ...w, pose: 'hold' }, G = person(x, fx, fy, h, pose).near, pw = h * 0.36; flutter(x, G[0], G[1], pw, h * 0.3, a * 9, 2, '#D5DFCE', '#13231C'); const d = person(x, fx, fy, h, pose); P.log?.push({ k: 'paper', b: [...d.near, G[0] - pw / 2, G[1], G[0] + pw / 2, G[1]] }); }
-    else papers(P, out(fx, fy, h, w, 9));
+    else { papers(P, out(fx, fy, h, w, 9)); feet(fx, h, w); }
     if (P.dest.kind === 'hotel' && w.seed === 81) { x.fillStyle = css(mix(K.brass, K.ox, 0.35)); x.fillRect(fx - h * 0.3, fy - h * 1.27, h * 0.6, h * 0.25); x.fillStyle = css(K.ink); for (const q of [-0.2, 0.14]) x.fillRect(fx + h * q, fy - h * 1.27, h * 0.05, h * 0.25); edge(x, [fx - h * 0.3, fy - h * 1.27], [fx + h * 0.3, fy - h * 1.27], RIM, 2); } // the trunk on his head
     P.log?.push({ k: 'person', b });
   }
@@ -350,18 +339,17 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   // test only (tests/doors.spec.ts): everything behind the tram as one flat fill, to show that nothing of it shows inside the tram
   if (typeof window !== 'undefined' && (window as unknown as { __streetPlain?: boolean }).__streetPlain) { x.fillStyle = '#ff00ff'; x.fillRect(0, 0, W, H); }
   // the tram holds at the left (the camera rides it): its truck on the near rail, the wheels turning with the distance run (still once
-  // it stops); the body over it on its springs, rocking as it settles. Fully opaque always: the painting once ready, until then the
-  // sketch's flat inks (nothing behind it shows through during the crossfade)
+  // it stops); the body over it on its springs, rocking as it settles. Fully opaque always
   edge(x, [T.poleTop[0] + rock, T.poleTop[1] + bob], [T.poleTop[0] + rock - T.h * 1.1, H * 0.09], K.ink, 2); edge(x, [0, H * 0.09], [W, H * 0.09], mix(K.ink, K.teal, 0.3), 1.5);
   const axles = [T.truck - T.wb / 2, T.truck + T.wb / 2], turn = -slide / T.r;
-  if (P.ready && P.wheel && P.truck) {
+  if (P.wheel && P.truck) {
     for (const ax of axles) { x.save(); x.translate(ax, T.axleY); x.rotate(turn); x.drawImage(P.wheel, -T.r, -T.r, 2 * T.r, 2 * T.r); x.restore(); }
     x.strokeStyle = css(IRON_HI); x.lineWidth = 1.2; // the low sun along each wheel's lower rim (dull iron)
     for (const ax of axles) { x.beginPath(); x.arc(ax, T.axleY, T.r * 0.95, Math.PI * 0.3, Math.PI * 0.85); x.stroke(); }
     x.drawImage(P.truck, T.truck - T.half, T.bottom, 2 * T.half, P.truck.height / s);
     x.fillStyle = css(mix(K.ink, K.teal, 0.3)); x.fillRect(T.left - T.ov + 4 + rock, T.rt + bob - 0.6, T.front - T.left + T.ov - 4, 2.2); // (under the seam where the roof meets the side)
     x.drawImage(P.tram, P.tx + rock, P.ty + bob, P.tram.width / s, P.tram.height / s);
-  } else sketchTram(x, P, T, rock, bob);
+  }
   const ends = [T.F(1.04, T.rt)], rt = T.rt + bob, mv = (p: number[]) => [p[0] + rock, p[1] + bob];
   P.log?.push({ k: 'tram', b: [T.left + rock, T.rt + bob, T.front + rock, T.bottom + bob] }, { k: 'rail', b: [0, T.rail, W, T.rail] },
     { k: 'roof', b: [T.left - T.ov + rock, rt, T.front + rock, rt] }, { k: 'roof-end', b: [T.front + rock, rt, ends[0][0] + rock, ends[0][1] + bob] },
@@ -382,9 +370,9 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   P.log?.push({ k: 'size', b: [T.h] });
   for (const w of T.windows) P.log?.push({ k: 'window', b: [w[0] + rock, T.Y(0.21) + bob, w[1] + rock, T.Y(0.43) + bob] });
   for (const ax of axles) P.log?.push({ k: 'wheel', b: [ax - T.r, T.axleY - T.r, ax + T.r, T.axleY + T.r] });
-  // the bulkhead door: shut while the tram rides and arrives, open as he comes out (0.18-0.24), shut after him (0.38-0.44); the grab
+  // the bulkhead door, shut (he is out on the platform before the tram stops); the grab
   // pole by the bulkhead stands in front of it
-  const Ba = (a0: number, a1: number) => cl((a - a0) / (a1 - a0)), dOpen = sm(Ba(0.18, 0.24)) * (1 - sm(Ba(0.38, 0.44))), dq = bulkheadDoor(x, T, dOpen);
+  const Ba = (a0: number, a1: number) => cl((a - a0) / (a1 - a0)), dOpen = 0, dq = bulkheadDoor(x, T, dOpen);
   grab(x, T.plat[0] + T.h * 0.03, T.plat[1], T.plat[3], T.gw);
   P.log?.push({ k: 'bulkhead-door', b: [Math.min(dq[0][0], dq[3][0]), Math.min(dq[0][1], dq[1][1]), Math.max(dq[1][0], dq[2][0]), Math.max(dq[2][1], dq[3][1]), dOpen] });
   // (window.__streetNoRider, tests only: the conductor and the Investigator left out, so a test can see the platform's inside)
@@ -393,7 +381,7 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   // grab pole at the open side and his body leaning out from it, his weight on the pole; his feet stay planted on the floor. Riding,
   // he sways a little with the car (12.5 deg +-1.2); stopped, he straightens a little (10.5); as the Investigator comes out of the
   // bulkhead door and steps down past him he leans out further (up to 14) to make room
-  const pass = sm(Ba(0.17, 0.24)) * (1 - sm(Ba(0.41, 0.46))), riding = a <= 0;
+  const pass = sm(Ba(0.1, 0.24)) * (1 - sm(Ba(0.41, 0.46))), riding = a <= 0;
   const leanDeg = (riding ? 12.5 + 1.2 * Math.sin(t * 1.9 + slide / (U * 0.5)) : 10.5) * (1 - pass) + 14 * pass, lean = (leanDeg * Math.PI) / 180;
   const grip: [number, number] = [T.poleX, T.plat[3] - T.hC * 0.8];
   let ch: [number, number] = grip; if (!hide) onPlatform(x, T, () => { ch = person(x, T.cond, T.plat[3], T.hC, { ...CONDUCTOR, lean, grip }).near; });
@@ -403,34 +391,35 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
     { k: 'conductor-body', b: [Math.min(ch[0], T.cond - T.hC * 0.09) - T.hC * 0.02, T.plat[3] - T.hC, reachR, T.plat[3]] });
   // the passengers behind the saloon's glass, and the Investigator among them in the window by the bulkhead until he gets up (0.1)
   // and walks to the bulkhead door (0.2); only he gets off: the others ride on with the tram
-  saloon(x, P, T, rock, bob, a, slide, busy ? t : 0, hide);
-  // then out: in the doorway (only what is in the door shows), on the platform (through its open side), on the step, the road
+  saloon(x, P, T, rock, bob, slide, busy ? t : 0);
+  // the Investigator: on the platform while it rides (through its open side), then on the step, the road and the pavement
   if (c.me && !c.entering && !hide) { const [fx, fy, h, w] = c.me;
-    if (c.stage === 0) { x.save(); x.beginPath(); dq.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.clip(); onPlatform(x, T, () => person(x, fx, fy, h, w)); x.restore(); }
-    else if (c.stage === 1) onPlatform(x, T, () => person(x, fx, fy, h, w)); else papers(P, person(x, fx, fy, h, w));
+    if (c.stage === 1) onPlatform(x, T, () => person(x, fx, fy, h, w)); else papers(P, person(x, fx, fy, h, w)); feet(fx, h, w);
     P.log?.push({ k: 'investigator', b: fig(fx, fy, h) }, { k: 'inv-stage', b: [c.stage] }, { k: 'inv-pose', b: [w.face ?? 1, w.lean ?? 0, a] });
     const f = w.face ?? 1; P.log?.push({ k: 'inv-body', b: [f > 0 ? fx - h * 0.11 : fx - h * 0.16, fy - h, f > 0 ? fx + h * 0.16 : fx + h * 0.11, fy] }); }
-  if (P.ready) fore(x, P.stop, W, H, c.cycle, t); if (rain) shower(x, P.stop, W, H - (W < 700 ? 88 : 56), t, sign);
+  fore(x, P.stop, W, H, c.cycle, t); if (rain) shower(x, P.stop, W, H - (W < 700 ? 88 : 56), t, sign);
   return [P.door[0] + slide, P.door[1]];
 }
 /** One leg of the arrival's script: from a to a, in so many seconds, or over so many body heights at a walk. */
 type Leg = [from: number, to: number, secs: number, dist?: number];
-/** The Investigator's way from his seat to the room, leg by leg (drawn in saloon() and cast()): what is walked takes as long as it is far. */
-function legsOf(P: Painted): Leg[] {
-  const T = tramGeo(P), { U, g } = P, h = T.hR, dw = Math.max(U * 0.1, 34), [wl, wr] = T.windows[T.windows.length - 1], dX = P.door[0], tel = P.dest.kind === 'telegraph', WE = tel ? 0.76 : 0.82;
-  const way = [[T.oc + U * 0.04, g + U * 0.165], [(T.oc + dX) / 2, g + U * 0.06], [dX - dw * 0.6, g + U * 0.02]], far = Math.hypot(way[1][0] - way[0][0], way[1][1] - way[0][1]) + Math.hypot(way[2][0] - way[1][0], way[2][1] - way[1][1]);
-  const walks: Leg[] = [[0, 0.03, 0.3], [0.03, 0.2, 0, ((wr - wl) / 2 + h * 0.35) / h], [0.2, 0.24, 0.2], [0.24, 0.3, 0.3], [0.3, 0.36, 0.4], [0.36, 0.41, 0.45], [0.41, 0.45, 0.65], [0.45, WE, 0, far / h]];
-  return [...walks, ...(tel ? [[0.76, 0.78, 0.5], [0.78, 0.9, 1], [0.9, 1, 0.5]] as Leg[] : [[0.82, 0.84, 0.35], [0.84, 1, 0, (dw * 0.6) / h]] as Leg[])];
+/** The Investigator's way from the platform to the room: he is off as soon as it stands (a beat), two steps down (one full cycle of his
+ *  walk), then straight to the door and in, briskly. The whole of it is under three seconds. */
+const HASTE = 1.1;
+const legsOf = (P: Painted): Leg[] => { const q = wayIn(P); return [[0, 0.24, 0.12], [0.24, 0.45, 0.84], [0.45, 1, 0, (q.x1 - q.x0) / q.h]]; };
+/** Where he goes, on the ground (CSS px): the platform, its step, the road, the doorway; the road's line to the door, as the height at each x. */
+function wayIn(P: Painted) {
+  const T = tramGeo(P), { U, g } = P, h = T.hR, ox = T.oc - h * 0.06, x0 = ox + U * 0.067, x1 = P.door[0], y0 = g + U * 0.165, y1 = g + U * 0.004;
+  return { h, ox, x0, x1, lv: [T.bottom, T.stepY, y0], y: (x: number) => y0 + (y1 - y0) * cl((x - x0) / (x1 - x0)) ** 1.5 };
 }
 /** The arrival `dt` on from a. It only ever goes forward: the scroll starts it (lib/engine stop), and can't hurry it or wind it back. */
 export function advance(P: Painted, a: number, dt: number) {
   if (a >= 1) return 1; const L = (P.legs ??= legsOf(P)), i = L.findIndex((q) => a < q[1] - 1e-9); if (i < 0) return 1; const [a0, a1, secs, dist] = L[i];
   if (!dist) return Math.min(a1, a + (dt * (a1 - a0)) / secs);
   if (P.leg?.i !== i) P.leg = { i, o: { x: ((a - a0) / (a1 - a0)) * dist, v: 0 } };
-  const o = go(P.leg.o, dist, WALK, 2.4, 2.4, dt); return o.x >= dist ? a1 : a0 + ((a1 - a0) * o.x) / dist;
+  const o = go(P.leg.o, dist, HASTE, 6, 4, dt); return o.x >= dist ? a1 : a0 + ((a1 - a0) * o.x) / dist;
 }
 /** The stop from its beginning again (off screen), or as it is once the arrival is over. */
-export function rewind(P: Painted, done: boolean) { P.done = done; P.leg = undefined; P.pace = P.ways = P.mo = undefined; }
+export function rewind(P: Painted, done: boolean) { P.done = done; P.leg = undefined; P.pace = P.ways = P.peds = undefined; }
 /** Somebody's walk of `dist` body heights, begun when `on` first turns true and never unwalked: how much of it is behind them (0..1).
  *  `script`: the same by the arrival's place, for a frame that is set up at once. */
 function way(P: Painted, id: string, on: boolean, script: number, dist: number, top = WALK, up = 2.4) {
@@ -444,39 +433,36 @@ function paced(P: Painted, id: string, to: number, secs: number) {
 }
 /** For tests: every paper a figure holds, with the hand holding it (lib/sprites Drawn). */
 function papers(P: Painted, d: Drawn) { for (const q of d.papers) P.log?.push({ k: 'paper', b: [...q.hand, ...q.poly.flat()] }); }
-/** How a figure last moved (per stop, per figure): its ground position, the way it faced, and when it last moved. */
-type Track = { x: number; y: number; face: number; moved: number; ph: number };
-/** A figure's walk from how it actually moved since its last frame (gx: its position on the ground, CSS px): it faces the way it
- *  moves, never walking backwards; the cycle runs by ground distance, one stride per STRIDE body heights, so each planted foot stays
- *  put; when it stops it settles into standing, feet together, within ~0.12 s. `rest`: the way it faces once settled (its script's).
- *  `stride` false: it moves but does not stride (stepping down off the tram, toward us). */
-function gaitOf(P: Painted, id: string, gx: number, gy: number, h: number, rest: number, stride: boolean, turn = false) {
-  const mo = (P.mo ??= new Map()), now = P.clock, o = mo.get(id), dx = o ? gx - o.x : 0;
-  const tr: Track = o ?? { x: gx, y: gy, face: rest, moved: -1e9, ph: (rest * gx) / (STRIDE * h) };
-  // a step of more than a fifth of the screen is a jump (a walker coming round again, a stop re-entered), not movement
-  const jump = Math.abs(dx) > P.W * 0.2;
-  // the cycle advances by the distance walked (always forward: it faces the way it goes), one cycle per STRIDE body heights
-  // (under 9 px a second, the last creep of a walk, counts as standing)
-  if (stride && !jump && Math.abs(dx) > Math.min(0.15, P.dt * 9)) { tr.face = Math.sign(dx); tr.moved = now; tr.ph += Math.abs(dx) / (STRIDE * h); }
-  if (!stride) tr.moved = -1e9;
-  tr.x = gx; tr.y = gy; mo.set(id, tr);
-  const g = Math.max(0, 1 - (now - tr.moved) / 0.12); if (g > 0) P.settling = true;
-  if (g <= 0 && turn) tr.face = rest; // settled: it turns only where its script turns it (to watch, to talk)
-  const face = tr.face, phase = tr.ph, f = feetAt(phase, g);
-  // for the tests: its feet on the ground (CSS px), which is planted, its facing, phase and gait, where it is and how far it moved
-  P.log?.push({ k: `feet:${id}`, b: [gx + face * h * f.near.u, f.near.down ? 1 : 0, gx + face * h * f.far.u, f.far.down ? 1 : 0, face, phase, g, gx, jump ? 0 : dx, h] });
-  return { who: { face, phase, gait: g } as Who, walking: g > 0, face, phase, gait: g };
+/** Somebody's walk as it is drawn: how far he has come of how far he goes (body heights); standing before and after it. */
+const walks = (id: string, u: number, dist: number, face: number, still = face): Who => (u > 0 && u < 1 ? { id, face, pose: 'walk', go: { d: u * dist, of: dist } } : { id, face: still, pose: 'stand' });
+
+/** One of those who walk along the pavement: his way begins at x0 (on the ground, CSS px) and o.x body heights of it are done. */
+type Ped = { j: number; dir: number; y: number; h: number; x0: number; o: Go; pace: number; step: number; gone?: boolean };
+/** They walk in two files, each in its own direction, at their own pace; whoever comes up behind somebody waits behind him, and the
+ *  Investigator, who crosses to his door, is let past. Nobody stops in the middle of a step. */
+function pedestrians(P: Painted, t: number, me?: Fig): Ped[] {
+  const { W, U, g } = P, all = W * (1.4 + runIn(W)), lo = -W * (0.2 + runIn(W)), place = (v: number) => lo + ((((v - lo) % all) + all) % all), x = (q: Ped) => q.x0 + q.dir * q.o.x * q.h;
+  const all8 = (P.peds ??= Array.from({ length: 8 }, (_, j): Ped => { const dir = j % 3 ? 1 : -1, file = j % 3 ? (j - 1 - Math.floor(j / 3)) / 5 : j / 9, h = U * PED * (0.98 + ((j % 7) % 3) * 0.02); return { j, dir, y: g + U * (dir > 0 ? 0.03 : 0.047), h, x0: place(lo + ((file + 0.09 + (dir > 0 ? 0 : 0.07) + 0.05 * ((j * 0.37) % 1)) % 1) * all), o: { x: 0, v: 0 }, pace: 0.58 + 0.03 * ((j * 3) % 5), step: strideOf({ kind: KINDS[j % 7] }) / 2 }; }));
+  const hidden = (q: Ped) => { const X = x(q) + P.at; return X < -q.h || X > W + q.h; }; for (const q of all8) if (!!q.gone !== !!(P.few && q.j > 3) && hidden(q)) q.gone = !q.gone; const A = all8.filter((q) => !q.gone);
+  if (P.snap || !t) { for (const q of A) { q.o.x = t * q.pace; q.o.v = 0; const X = x(q), Z = place(X); if (Z !== X) q.x0 += Z - X; } return A; }
+  const way = me && wayIn(P);
+  for (const q of A) { let room = 9; const X = x(q);
+    for (const o of A) if (o !== q && o.dir === q.dir) room = Math.min(room, ((((x(o) - X) * q.dir) % all + all) % all) / q.h - 0.95);
+    if (me && way && me[1] > q.y - U * 0.012) { let cx = way.x0; while (cx < way.x1 && way.y(cx) > q.y) cx += 2; const far = ((cx - X) * q.dir) / q.h; if (far > 0.35) room = Math.min(room, far - 0.8); } // (where his way crosses this file)
+    const to = Math.max(q.o.x, Math.floor((q.o.x + Math.max(0, room)) / q.step + 1e-6) * q.step), stop = Math.ceil((q.o.x + (q.o.v * q.o.v) / 4) / q.step - 1e-6) * q.step;
+    go(q.o, Math.max(to, q.o.v > 0 ? stop : 0), q.pace, 1.6, 2.4, P.dt); const Y = x(q), Z = place(Y); if (Z !== Y) q.x0 += Z - Y; }
+  return A;
 }
 
 /** One passenger: which window, where across it (0..1), height (as the Investigator's), seated, and what they are doing. */
 type Pax = { win: number; u: number; h: number; sit: boolean; act: 'stand' | 'read' | 'strap'; who: Who; sway: number };
 const PAX_KINDS: Who['kind'][] = ['shirt', 'kurta', 'jacket', 'sari', 'shirt', 'kurta', 'jacket', 'boy'];
-/** The passengers for this stop (seeded by its building: each stop always the same): 5-8 across the saloon's windows but the
- *  Investigator's, one or two to a window; seated and standing, varied heights and headwear, one reading a newspaper, one on a strap. */
+/** The passengers for this stop (seeded by its building: each stop always the same): 5-8 across the saloon's windows,
+ *  one or two to a window; seated and standing, varied heights and headwear, one reading a newspaper, one on a strap. */
 function paxOf(P: Painted, n: number): Pax[] {
   if (P.pax) return P.pax;
   const kinds = Object.keys(KIND_SEED), R = rnd(1 + KIND_SEED[P.dest.kind ?? 'shop'] * 977 + kinds.length), out: Pax[] = [];
-  const wins = n - 1, total = Math.min(8, Math.max(5, wins + 1 + Math.floor(R() * 3)));
+  const wins = n, total = Math.min(8, Math.max(5, wins + Math.floor(R() * 3)));
   const per = Array(wins).fill(1); for (let k = wins; k < total; k++) { let i = Math.floor(R() * wins); for (let j = 0; j < wins && per[i] >= 2; j++) i = (i + 1) % wins; per[i]++; }
   const reader = Math.floor(R() * total), strap = (reader + 1 + Math.floor(R() * (total - 1))) % total;
   let m = 0;
@@ -493,10 +479,9 @@ const KIND_SEED: Record<string, number> = { telegraph: 1, newspaper: 2, hotel: 3
 const dim = (c: string) => css(mix(mix(hex(c), SHADE, 0.66), K.brass, 0.1));
 
 /** The saloon's windows: the passengers as soft figures against the lit saloon, behind tinted glass (they sway as the tram moves; the
- *  reader turns a page now and then), and the Investigator in the window by the bulkhead in full colour, a little brighter, until he
- *  gets up (0.03) and walks along the saloon to the bulkhead door (0.2), at a walking pace (his stride does the easing). */
-function saloon(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tramAt>, rock: number, bob: number, a: number, slide: number, t: number, hide: boolean) {
-  const y0 = T.Y(0.2) + bob, y1 = T.Y(0.42) + bob, n = T.windows.length, pax = paxOf(P, n), hI = T.hR, Ba = (a0: number, a1: number) => cl((a - a0) / (a1 - a0));
+ *  reader turns a page now and then). */
+function saloon(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tramAt>, rock: number, bob: number, slide: number, t: number) {
+  const y0 = T.Y(0.2) + bob, y1 = T.Y(0.42) + bob, n = T.windows.length, pax = paxOf(P, n), hI = T.hR;
   // the tram's sway: with the run (the distance slid) while it rides, and its rock as it settles
   const swayOf = (p: Pax) => Math.sin(slide / (P.U * 0.35) + p.sway) * hI * 0.012 * cl(slide / (P.W * 0.05)) + rock * 1.4;
   for (const [i, [wl, wr]] of T.windows.entries()) {
@@ -524,15 +509,6 @@ function saloon(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tr
     const lv = (y1 - y0) * 0.2; x.fillStyle = css(mix(K.paper, LIT, 0.25)); x.fillRect(w0, y0, w1 - w0, lv); for (let q = 1; q < 4; q++) edge(x, [w0, y0 + (lv * q) / 3], [w1, y0 + (lv * q) / 3], mix(K.paper, K.ink, 0.5), 1);
     x.restore();
     edge(x, [w0, (y0 + y1) / 2], [w1, (y0 + y1) / 2], mix(K.paper, K.ink, 0.45), 1.2);
-  }
-  if (a < 0.2 && !hide) {
-    const [wl, wr] = T.windows[n - 1], w0 = wl + rock, w1 = wr + rock, sx = (w0 + w1) / 2 + ((w1 - w0) / 2 + hI * 0.35) * Ba(0.03, 0.2), sy = y0 + (y1 - y0) * 0.18 + hI;
-    const gt = gaitOf(P, 'inv-saloon', sx - rock, sy, hI, 1, true); // (along the saloon's floor: the tram's rock is not his walking)
-    x.save(); x.beginPath(); x.rect(w0, y0, w1 - w0, y1 - y0); x.clip();
-    person(x, sx, sy, hI, { ...INV, ...gt.who, pose: gt.walking ? 'walk' : 'stand', cloth: css(mix(hex(INV.cloth!), K.paper, 0.15)), cloth2: css(mix(hex(INV.cloth2!), RIM, 0.2)) });
-    x.globalAlpha = 0.06; x.fillStyle = css(LIT); x.fillRect(w0, y0, w1 - w0, y1 - y0); x.globalAlpha = 1; x.restore();
-    edge(x, [w0, (y0 + y1) / 2], [w1, (y0 + y1) / 2], mix(K.paper, K.ink, 0.45), 1.2);
-    P.log?.push({ k: 'investigator-saloon', b: fig(sx, sy, hI) }, { k: 'saloon-window', b: [w0, y0, w1, y1] });
   }
 }
 
@@ -571,7 +547,7 @@ function tramGeo(P: Painted) {
   // the bulkhead door (u across the bulkhead, from its corner at plat[0], as the front end's F): the Investigator comes out of it, onto
   // the platform at oc and down onto the step there; the conductor stands behind the dash, his hand on the grab pole at the open side
   const bd = [0.0, 0.2], oc = plat[0] + fw * (bd[0] + bd[1]) / 2, gw = Math.max(1.8, h * 0.016), poleX = pd - gw;
-  const hR = U * 0.145 * (W < 600 ? 1.3 : 1.15), hC = U * PED, cond = poleX + hC * 0.13, stepY = bottom + h * 0.04; // his pavement size throughout
+  const hR = U * 0.145 * (W < 600 ? 1.3 : 1.15), hC = U * PED, cond = poleX + hC * 0.13, stepY = bottom + h * 0.15; // his pavement size throughout
   const w0 = left + h * 0.07, w1 = plat[0] - h * 0.07, n = Math.max(5, Math.min(6, Math.floor((w1 - w0 + h * 0.07) / (h * 0.37)))), wg = h * 0.07, ww = (w1 - w0 - wg * (n - 1)) / n;
   const windows = Array.from({ length: n }, (_, i) => [w0 + i * (ww + wg), w0 + i * (ww + wg) + ww]);
   // the truck: its frame most of the saloon's length (82%), centred under it, the axles 55% of it apart
@@ -667,9 +643,8 @@ function truckArt(x: CanvasRenderingContext2D, G: ReturnType<typeof tramGeo>) {
 }
 
 // ---------- the arrival (Part C): the scroll starts it, time plays it (advance), never backwards ----------
-// a 0-0.16 the tram settles (he rides in the saloon; the conductor on the platform) · 0.1-0.45 he walks to the bulkhead door, comes out
-// onto the platform and steps down · 0.45-0.82 crosses to the door
-// (on busy streets a passer-by steps aside) · 0.8-0.95 pushes it open, warm light across the pavement · steps in · then the iris (engine).
+// a 0-0.24 the tram stands, a beat · 0.24-0.45 he steps down: the platform, its step, the road · 0.45-1 to the door and in, without a stop;
+// the door is opened before he is there, warm light across the pavement · then the iris (engine).
 // One small touch per case. Reduced motion and Still: a = 1, one frame at the open door.
 const cl = (v: number) => Math.min(1, Math.max(0, v)), sm = (v: number) => v * v * (3 - 2 * v);
 /** the tram's conductor: khaki tunic and trousers, a dark cap, his ticket bag; one hand on the grab pole */
@@ -678,67 +653,36 @@ const MANILA = '#C9B78A', WOOD = mix(K.ox, K.ink, 0.45), INV: Who = { kind: 'jac
 type Fig = [number, number, number, Who, number?]; // feet x, y, height, look, the slip's lift (newsboy)
 const flat = (x: CanvasRenderingContext2D, l: number, t: number, r: number, b: number, c: RGB) => { x.fillStyle = css(c); x.fillRect(l, t, r - l, b - t); };
 /** How far the building door is open (0 shut, 1 open): the errand boy opens it at the shop, the runner at the exchange, else the Investigator. */
-const openOf = (k: Kind | undefined, a: number) => { const B = (a0: number, a1: number) => cl((a - a0) / (a1 - a0)); return sm(k === 'shop' ? B(0.62, 0.74) : k === 'exchange' ? B(0.7, 0.8) : B(0.8, 0.95)); };
+const openOf = (k: Kind | undefined, a: number) => { const B = (a0: number, a1: number) => cl((a - a0) / (a1 - a0)); return sm(k === 'shop' || k === 'exchange' ? B(0.2, 0.32) : B(0.5, 0.64)); };
 
 /** Who is on the pavement this frame: the cast by depth, and the Investigator (entering: he is in the doorway, stepping in). */
 function cast(P: Painted, ride: number, a: number, slide: number, rock: number, busy: boolean): { figs: Fig[]; me?: Fig; entering: boolean; stage: number; cycle: number } {
-  const { W, U, g } = P, k = P.dest.kind, B = (a0: number, a1: number) => cl((a - a0) / (a1 - a0));
-  const dX = P.door[0] + slide, dw = Math.max(U * 0.1, 34), T = tramAt(P, rock), y1 = T.plat[3], dc = T.oc;
-  const hP = T.hR, hR = hP, yR = g + U * 0.165; // one size throughout: riding, stepping down, on the pavement
-  const figs: Fig[] = [], gp = g + U * 0.012; let me: Fig | undefined, entering = false, stage = 4;
-  // the slip handed over at the telegraph office's door: eased and paced (at least ~1 s however fast the scroll), the slip always in a
-  // hand: the clerk's, then (from 0.42) the Investigator's, then tucked into his case file. e: the handover 0..1 (shaped by sm)
-  const tel = k === 'telegraph', WE = tel ? 0.76 : 0.82, ho = tel ? paced(P, 'handover', B(0.78, 0.9), 1.0) : 0, e = sm(ho);
-  const reach = sm(cl(e / 0.35)) * (1 - sm(cl((e - 0.5) / 0.3))), tuck = sm(cl((e - 0.85) / 0.15)); if (tel) P.log?.push({ k: 'handover', b: [ho, e, a] });
-  const hC = U * 0.145, cFar = Math.max(0, (dw * 1.5 - (hP + hC) * 0.17) / hC), given = ho >= 0.999 && a > 0.9; // (the clerk's steps to him and back)
-  const back = tel ? way(P, 'clerk-back', given, given ? 1 : 0, cFar) : 0, enter = tel ? way(P, 'enter', back >= 0.999, back >= 0.999 ? sm(B(0.92, 1)) : 0, (dw * 0.6) / hP) : 0, comes = tel ? way(P, 'clerk', a > 0.68, sm(B(0.7, 0.77)), cFar) : 0;
-  const iX = dX - dw * 0.6, iY = g + U * 0.02, hI = hP;
-  const clerkX = (hc: number) => { const c0 = dX + dw * 0.9, c1 = Math.min(c0, iX + (hI + hc) * 0.17); return c0 + (c1 - c0) * comes * (1 - back); };
-  // where the two hands meet: halfway between them, a little below the shoulders
-  const meet = (hc: number): [number, number] => { const cx = clerkX(hc); return [(cx + iX) / 2, ((gp - hc * 0.66) + (iY - hI * 0.66)) / 2]; };
-  const lerp2 = (p: number[], q: number[], u: number): [number, number] => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
-  const clerkHand = (cx: number, hc: number) => lerp2([cx - hc * 0.05, gp - hc * 0.5], meet(hc), reach);
-  const invHand = (fx: number, fy: number, h: number) => { const rest = [fx + h * 0.05, fy - h * 0.5], file = [fx + h * 0.07, fy - h * 0.67], M = meet(U * 0.145);
-    return e < 0.5 ? lerp2(rest, M, reach) : lerp2(M, file, sm(cl((e - 0.5) / 0.35))); };
-  if (a >= 0.24) {
-    const pk = (pts: number[][], u: number, h: number) => { const L = pts.slice(1).reduce((d, q, i) => d + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0), [px, py] = along(pts, u); return [px, py, (u * L) / (h * 0.85)]; };
-    // out of the bulkhead door (in its doorway 0.24-0.3), forward onto the platform's floor (0.3-0.36), down onto the step (0.36-0.41),
-    // then the road (0.41-0.45): beside the conductor, never through him
-    const ox = dc - hR * 0.06, door = [ox, T.F((T.bd[0] + T.bd[1]) / 2, T.bottom)[1]], plat = [ox, y1], stp = [ox, T.stepY], road = [dc + U * 0.04 + slide, yR]; // a little left of the door's middle: clear of the conductor's hand on the pole
-    const walk = [road, [(dc + slide + dX) / 2, g + U * 0.06], [dX - dw * 0.6, g + U * 0.02]];
-    let fx: number, fy: number, ph: number, h: number;
-    if (a < 0.45) { const legs: [number, number, number[], number[]][] = [[0.24, 0.3, door, door], [0.3, 0.36, door, plat], [0.36, 0.41, plat, stp], [0.41, 0.45, stp, road]];
-      stage = legs.findIndex(([, a1]) => a < a1); const [a0, a1, p, q] = legs[stage], u = sm(B(a0, a1));
-      fx = p[0] + (q[0] - p[0]) * u; fy = p[1] + (q[1] - p[1]) * u; ph = stage + u; h = hR; }
-    else if (a < WE) { const u = B(0.45, WE); [fx, fy, ph] = pk(walk, u, hR); h = hR + (hP - hR) * u; }
-    else { const u = tel ? enter : B(0.84, 1); fx = dX - dw * 0.6 + dw * 0.6 * u; fy = g + U * 0.02 - U * 0.016 * u; ph = u * 1.2; h = hP * (1 - 0.05 * u); entering = Math.abs(fx - dX) < dw * 0.25; }
-    const pushing = !tel && k !== 'shop' && k !== 'exchange' && a > 0.79 && a < 0.9; void ph;
-    // he faces the way he moves (scrolling back, he turns and walks back), his stride by distance; stopped, he stands. Out of the
-    // bulkhead door and down (the doorway, the platform, the step) he faces out toward the step and the road, moving toward us, not
-    // along: no stride, he steps down whole. At the building's door he faces it (right), leaning a little toward it
-    const gt = gaitOf(P, 'inv', fx - slide, fy, h, 1, stage >= 3, stage < 3 || a > WE - 0.02);
-    const lean = a >= WE && !gt.walking ? 0.1 * sm(B(WE, WE + 0.03)) + 0.05 * reach : 0;
-    me = [fx, fy, h, { ...INV, ...gt.who, pose: gt.walking ? 'walk' : pushing ? 'talk' : 'stand', lean, ...(tel && ho > 0 ? { grip: invHand(fx, fy, h), chit: e >= 0.42 ? '#D5DFCE' : undefined, tuck } : {}) }];
+  const { W, U, g } = P, k = P.dest.kind, B = (a0: number, a1: number) => cl((a - a0) / (a1 - a0)), dX = P.door[0] + slide, dw = Math.max(U * 0.1, 34), figs: Fig[] = [], gp = g + U * 0.012; void busy;
+  const q = wayIn(P), { h } = q; let me: Fig, entering = false, stage = 4;
+  if (a < 0.24) { stage = 1; me = [q.ox + slide * 0 + rock, q.lv[0], h, { ...INV, id: 'inv', face: 1, pose: 'stand' }]; }
+  else {
+    // down off the tram: one foot reaches for the step while the other stands on the platform, his weight comes after it; then the same to
+    // the road, and on. ph: how many cycles he has walked since he set off; each foot keeps the level it stands on until it lifts
+    const D = (q.x1 - q.x0) / h, N = Math.max(1, Math.round((D / 0.72) * 2) / 2), S0 = (q.x0 - q.ox) / h, u = B(0.24, 0.45), f = B(0.45, 1), ph = u + N * f, gx = u < 1 ? q.ox + (q.x0 - q.ox) * u : q.x0 + (q.x1 - q.x0) * f, H2 = 0.29, lin = (v: number, a0: number, a1: number) => sm(cl((v - a0) / (a1 - a0)));
+    const L = q.lv, step = (a0: number, a1: number, b0: number, b1: number) => L[0] + (L[1] - L[0]) * lin(ph, a0, a1) + (L[2] - L[1]) * lin(ph, b0, b1), Y = u < 1 ? step(0.02, 0.27, 0.5, 0.76) : q.y(gx), low = (v: number) => ((Y - v) / h) * 1000;
+    const near = ph < 0.5 - H2 + 0.5 ? L[0] + (L[2] - L[0]) * lin(ph, H2, 1 - H2) : null, far = ph < 1.5 - H2 ? step(0, 0.5 - H2, 0.5 + H2, 1.5 - H2) : null;
+    // (the road rises on the screen toward the door: each foot on the height of its own place)
+    const rise = u < 1 ? undefined : (d: number) => ((Y - q.y(gx + (d / 1000) * h)) / h) * 1000;
+    stage = u < 0.5 ? 2 : u < 1 ? 3 : 4; entering = a > 0.8 && gx > q.x1 - dw * 0.35; // (then the jambs hide what is past them)
+    me = [gx + slide, Y, h, { ...INV, id: 'inv', face: 1, pose: f >= 1 ? 'stand' : 'walk', go: f >= 1 ? undefined : { ph, s: u < 1 ? S0 : D / N, rise, level: near === null && far === null ? undefined : [near === null ? 0 : low(near), far === null ? 0 : low(far)] } }];
   }
-  if (busy && a > 0) { // the passer-by: walks in, steps back toward the shopfront to let the Investigator by, turns to watch
-    const d0 = dc + slide, xs = d0 + (dX - d0) * 0.7, w = way(P, 'passer', true, sm(B(0, 0.5)), 1.9), q = way(P, 'passer-aside', w >= 0.999 && a > 0.45, sm(B(0.5, 0.62)), 0.4), px = xs + U * 0.285 * (1 - w), py = g + U * 0.03 - U * 0.026 * q;
-    const hp = U * 0.15 - U * 0.01 * q, gt = gaitOf(P, 'passer', px - slide, py, hp, a > 0.72 ? 1 : -1, true, a > 0.62);
-    figs.push([px, py, hp, { kind: 'kurta', cloth: '#D5DFCE', cloth2: '#1F4B55', skin: SKIN[0], seed: 21, ...gt.who, pose: gt.walking ? 'walk' : 'stand', ...(k === 'newspaper' ? { wet: 'umbrella' } : {}) }]);
-  }
-  // the telegraph clerk with the Investigator's slip: he steps over to meet him at the door, holds it out, lets go once it is in the
-  // Investigator's hand (who tucks it into his case file), and steps back out of the doorway
-  if (tel) { const hc = hC, cx = clerkX(hc), gt = gaitOf(P, 'clerk', cx - slide, gp, hc, -1, true, true);
-    figs.push([cx, gp, hc, { kind: 'shirt', cloth: MANILA, cloth2: '#1F4B55', skin: SKIN[2], seed: 31, ...gt.who, pose: gt.walking ? 'walk' : 'stand', lean: 0.08 * reach, ...(ho > 0 && !gt.walking ? { grip: clerkHand(cx, hc) } : {}), chit: e < 0.42 ? '#D5DFCE' : undefined }]); }
+  // the telegraph clerk waits beside the door with the Investigator's telegram in his hand
+  if (k === 'telegraph') figs.push([dX + dw * 0.95, gp, U * 0.145, { kind: 'shirt', cloth: MANILA, cloth2: '#1F4B55', skin: SKIN[2], seed: 31, face: -1, pose: 'hold', chit: '#D5DFCE' }]);
   if (k === 'newspaper') { const A = awning(P.stop), l = A.l + slide + U * 0.05, room = dX - dw * 1.15 - l, n = Math.max(1, Math.min(4, Math.floor(room / (U * 0.085)))); // they wait for the rain and the paper, close to the wall
     for (let i = 0; i < n; i++) figs.push([l + (n > 1 ? (room * i) / (n - 1) : 0), gp + U * 0.004 * (i % 2), U * (0.131 + 0.004 * ((i * 2) % 3)), { kind: (['jacket', 'sari', 'kurta', 'shirt'] as const)[i], cloth: ['#3E4F49', '#1F4B55', '#D5DFCE', '#C9B78A'][i], cloth2: ['#3E4F49', '#A9853F', '#1F4B55', '#13231C'][i], skin: SKIN[i], seed: 90 + i, face: i === 1 ? -1 : 1, pose: i === 2 ? 'read' : 'stand' }]); }
   if (k === 'newspaper') figs.push([dX + dw * 1.0, gp, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#7B1F24', skin: SKIN[3], seed: 41, face: -1, pose: 'talk' }, sm(B(0.5, 0.7))]);
-  if (k === 'exchange' && a > 0.74) { const u = way(P, 'runner', true, sm(B(0.74, 1)), 0.5 / 0.145, WALK_MAX - 0.02), rx = dX + U * 0.5 * u, gt = gaitOf(P, 'runner', rx - slide, 0, U * 0.145, 1, true); figs.push([rx, g + U * 0.03 * u + U * 0.004, U * 0.145, { kind: 'shirt', cloth: '#D5DFCE', cloth2: '#13231C', skin: SKIN[0], seed: 51, ...gt.who, pose: gt.walking ? 'walk' : 'stand', chit: '#D5DFCE' }]); }
-  if (k === 'shop' && a > 0.6) { const u = way(P, 'boy', true, sm(B(0.6, 0.74)), (dw * 0.5) / (U * 0.12)), bx = dX + dw * 0.5 * u, gt = gaitOf(P, 'boy', bx - slide, 0, U * 0.12, -1, true, u >= 1); figs.push([bx, g + U * 0.004 + U * 0.008 * u, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#175C39', skin: SKIN[1], seed: 61, ...gt.who, pose: gt.walking ? 'walk' : 'talk' }]); }
+  if (k === 'exchange' && a > 0.3) { const d = 0.5 / 0.145, u = way(P, 'runner', true, sm(B(0.3, 0.8)), d, WALK_MAX - 0.02), rx = dX + U * 0.5 * u; figs.push([rx, gp, U * 0.145, { kind: 'shirt', cloth: '#D5DFCE', cloth2: '#13231C', skin: SKIN[0], seed: 51, ...walks('runner', u, d, 1), chit: '#D5DFCE' }]); }
+  if (k === 'shop' && a > 0.3) { const d = (dw * 0.75) / (U * 0.12), u = way(P, 'boy', true, sm(B(0.3, 0.6)), d), bx = dX + dw * 0.75 * u; figs.push([bx, gp, U * 0.12, { kind: 'boy', cloth: '#D5DFCE', cloth2: '#175C39', skin: SKIN[1], seed: 61, ...walks('boy', u, d, 1, -1) }]); }
   // the lodge's porter walks in with a trunk on his shoulder
-  if (k === 'hotel') { const u = way(P, 'porter', a > 0.02, sm(B(0.1, 0.7)), 2.2), bx = dX + U * 0.33 * (1 - u) + dw * 1.1, gt = gaitOf(P, 'porter', bx - slide, 0, U * 0.15, -1, true, u >= 1); figs.push([bx, g + U * 0.014, U * 0.15, { kind: 'shirt', cloth: '#7B1F24', cloth2: '#D5DFCE', skin: SKIN[2], seed: 81, hat: 'pheta', ...gt.who, pose: gt.walking ? 'walk' : 'stand' }]); }
+  if (k === 'hotel') { const u = way(P, 'porter', ride > 0.3, sm(cl((ride - 0.3) / 0.7)), 2.2), bx = dX + U * 0.33 * (1 - u) + dw * 1.1; figs.push([bx, g + U * 0.014, U * 0.15, { kind: 'shirt', cloth: '#7B1F24', cloth2: '#D5DFCE', skin: SKIN[2], seed: 81, hat: 'pheta', ...walks('porter', u, 2.2, -1) }]); }
   figs.sort((p, q) => p[1] - q[1]); // by depth; the Investigator goes over them all (passers-by step aside, never across him)
   // the telegraph boy on his bicycle: once the ride is under way he goes past the tram, and on
-  const cw = (W + U * 0.36) / (U * 0.18), cycle = tel ? 1.3 * way(P, 'cycle', ride > 0.25, cl(((ride - 0.25) / 0.75) * 0.554 + a * 1.231), cw * 1.3, 2.3, 1.2) : 2;
+  const cw = (W + U * 0.36) / (U * 0.18), cycle = k === 'telegraph' ? 1.3 * way(P, 'cycle', ride > 0.25, cl(((ride - 0.25) / 0.75) * 0.554 + a * 1.231), cw * 1.3, 2.3, 1.2) : 2;
   return { figs, me, entering, stage, cycle };
 }
 
@@ -749,10 +693,10 @@ function buildingDoor(x: CanvasRenderingContext2D, P: Painted, a: number, slide:
   const dX = P.door[0] + slide, dw = Math.max(U * 0.1, 34), dh = U * 0.22, o = openOf(k, a), dl = (dw / 2) * (1 - 0.85 * o), L = dX - dw / 2, Rt = dX + dw / 2;
   // (for tests: the doorway with its frame, and any awning on the case building's front)
   P.log?.push({ k: 'bld-doorway', b: [L - 5, g - dh - 6, Rt + 5, g] }); for (const w of P.dest.awn ?? []) P.log?.push({ k: 'awning', b: [w[0] + slide, w[1], w[2] + slide, w[3]] });
-  // the leaves fold back into the doorway (each hinged on its jamb); painted once (P.dleaf), the sketch's flat inks until then
+  // the leaves fold back into the doorway (each hinged on its jamb); painted once (P.dleaf)
   const leaves: [number, number, boolean][] = [[L, L + dl, false], [Rt - dl, Rt, true]];
   for (const [l, r, mirror] of leaves) {
-    if (P.ready && P.dleaf && P.dleafD) {
+    if (P.dleaf && P.dleafD) {
       x.save(); if (mirror) { x.translate(l + r, 0); x.scale(-1, 1); }
       x.drawImage(P.dleaf, l, g - dh, r - l, dh); if (o > 0) { x.globalAlpha = 0.85 * o; x.drawImage(P.dleafD, l, g - dh, r - l, dh); }
       x.restore();
@@ -765,18 +709,18 @@ function buildingDoor(x: CanvasRenderingContext2D, P: Painted, a: number, slide:
   }
   if (o > 0) { // the light: in the opening between the leaves, then across the pavement
     x.save(); x.beginPath(); x.rect(L + dl, g - dh, dw - 2 * dl, dh); x.clip(); x.globalAlpha = o;
-    if (P.ready && P.dlight) x.drawImage(P.dlight, L, g - dh, dw, dh); else flat(x, L, g - dh, Rt, g, mix(LIT, K.paper, 0.35));
+    if (P.dlight) x.drawImage(P.dlight, L, g - dh, dw, dh); else flat(x, L, g - dh, Rt, g, mix(LIT, K.paper, 0.35));
     x.restore(); P.log?.push({ k: 'door', b: [L + dl, g - dh, Rt - dl, g] });
-    x.globalAlpha = 0.7 * o; if (P.ready && P.spill) x.drawImage(P.spill, dX - dw * 1.05, g, dw * 2.1, U * 0.05); x.globalAlpha = 1;
+    x.globalAlpha = 0.7 * o; if (P.spill) x.drawImage(P.spill, dX - dw * 1.05, g, dw * 2.1, U * 0.05); x.globalAlpha = 1;
     P.log?.push({ k: 'door', b: [dX - dw * 1.05, g, dX + dw * 1.05, g + U * 0.05] });
   }
   if (k === 'bank') { // the brass grille slides aside before the door is pushed
-    const q = sm(B(0.62, 0.76)); x.save(); x.beginPath(); x.rect(L, g - dh, dw, dh); x.clip(); x.strokeStyle = css(mix(K.brass, K.paper, 0.15)); x.lineWidth = 2; x.beginPath();
+    const q = sm(B(0.36, 0.5)); x.save(); x.beginPath(); x.rect(L, g - dh, dw, dh); x.clip(); x.strokeStyle = css(mix(K.brass, K.paper, 0.15)); x.lineWidth = 2; x.beginPath();
     for (let i = 0; i <= 6; i++) { const gx = L + (dw * i) / 6 + q * dw; x.moveTo(gx, g - dh); x.lineTo(gx, g); x.moveTo(gx, g - dh); x.lineTo(gx + dw / 6, g - dh / 2); x.lineTo(gx, g); }
     x.stroke(); x.restore(); if (q < 1) P.log?.push({ k: 'door', b: [L, g - dh, Rt, g] });
   }
   if (me) { // stepping in: in front of the leaves, the wall hiding what of him is past the jambs; nobody else goes through
-    const [fx, fy, h, w] = me; x.save(); x.beginPath(); x.rect(L, 0, dw, g); x.rect(0, g, W, H - g); x.clip(); papers(P, person(x, fx, fy, h, w)); x.restore();
+    const [fx, fy, h, w] = me; x.save(); x.beginPath(); x.rect(L, 0, dw, g); x.rect(0, g, W, H - g); x.clip(); papers(P, person(x, fx, fy, h, w)); x.restore(); if (P.log && w.id && last.walking) { const [n, f] = last.marks; P.log.push({ k: 'feet:inv', b: [(n?.[0] ?? 0) - slide, n ? n[2]! : 0, (f?.[0] ?? 0) - slide, f ? f[2]! : 0, 1, last.cycles, 1, fx - slide, 0, h, n?.[1] ?? 0, f?.[1] ?? 0] }); }
     P.log?.push({ k: 'investigator-in', b: fig(fx, fy, h) });
   }
 }
@@ -805,42 +749,5 @@ function bulkheadDoor(x: CanvasRenderingContext2D, T: ReturnType<typeof tramAt>,
 function onPlatform(x: CanvasRenderingContext2D, T: ReturnType<typeof tramAt>, f: () => void) {
   const [p0, pt, p1, pb] = T.plat; x.save(); x.beginPath(); x.rect(p0, pt, T.pd - p0, pb - pt); x.rect(T.pd, pt, p1 - T.pd, T.dashTop - pt); x.clip(); f(); x.restore();
 }
-/** Is the painting still crossfading over the sketch (redraw every frame until it is not)? */
-export const fading = (P: Painted) => !P.ready || performance.now() - P.readyAt < 420;
-
-/** The quick stand-in: the same street in flat inks (the Still tier's language), cheap enough for any frame. */
-function sketch(x: CanvasRenderingContext2D, P: Painted, slide: number, ride: number) {
-  const { W, H, U, g } = P;
-  x.fillStyle = css(P.look.top); x.fillRect(0, 0, W, g * 0.5); x.fillStyle = css(mix(P.look.top, P.look.hor, 0.6)); x.fillRect(0, g * 0.5, W, g * 0.5 + 1);
-  x.fillStyle = css(mix(P.look.far[0], P.look.far[1], 0.4));
-  for (const [bx, bw, bh] of P.far) { const l = bx + slide * 0.45; if (l < W && l + bw > 0) x.fillRect(l, g - bh, bw - 2, bh); }
-  const win = new Path2D(), lit = new Path2D();
-  for (const b of [...P.row, P.dest]) {
-    const l = b.l + slide, r = b.r + slide; if (r < 0 || l > W) continue;
-    const wall = b.wall ?? WALLS[Math.abs(b.seed) % WALLS.length]; x.fillStyle = css(mix(wall, SHADE, P.look.shade * 0.75)); x.fillRect(l, b.t, r - l, g - b.t);
-    x.fillStyle = css(RIM); x.fillRect(l - U * 0.008, b.t, r - l + U * 0.016, 2.5);
-    const rr = rnd(b.seed);
-    for (let y = b.t + U * 0.05; y < g - U * 0.2; y += U * 0.1) for (let wx = l + U * 0.04; wx < r - U * 0.06; wx += U * 0.085) (rr() < b.lit ? lit : win).rect(wx, y, U * 0.04, U * 0.058);
-  }
-  x.fillStyle = css(DARK); x.fill(win); x.fillStyle = css(LIT); x.fill(lit);
-  const d = P.door[0] + slide, dw = Math.max(U * 0.1, 34), dh = U * 0.22; x.fillStyle = css(mix(LIT, K.ox, 0.25)); x.fillRect(d - dw / 2, g - dh, dw, dh);
-  x.fillStyle = css(mix(P.look.pave[0], P.look.pave[1], 0.5)); x.fillRect(0, g, W, U * 0.05); x.fillStyle = css(mix(P.look.road[0], P.look.road[1], 0.4)); x.fillRect(0, g + U * 0.05, W, H - g);
-  void ride;
-}
-/** The tram in the sketch's flat inks, until its painting is ready: the wheels, the truck's frame, the roof, the body, its front end. */
-function sketchTram(x: CanvasRenderingContext2D, P: Painted, T: ReturnType<typeof tramAt>, rock: number, bob: number) {
-  void P; x.fillStyle = css(mix(K.ink, K.teal, 0.3));
-  x.fillStyle = css(IRON_LO); for (const ax of [T.truck - T.wb / 2, T.truck + T.wb / 2]) { x.beginPath(); x.arc(ax, T.axleY, T.r, 0, 7); x.fill(); }
-  x.fillStyle = css(IRON); x.fillRect(T.truck - T.half, T.bottom, 2 * T.half, T.h * 0.03); x.fillRect(T.truck - T.half, T.frameB - T.h * 0.028, 2 * T.half, T.h * 0.028);
-  x.save(); x.translate(rock, bob);
-  const poly = (pts: number[][], c: RGB) => { x.fillStyle = css(c); x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.fill(); };
-  poly([[T.left - T.ov, T.Y(T.e)], [T.left - T.ov, T.rt], T.Rf(T.left, 1), T.Rf(T.front + T.ov * 0.3, 1), T.F(1.04, T.rt), T.F(1.04, T.Y(0.16)), [T.front, T.Y(T.e)]], mix(K.ink, K.teal, 0.3));
-  const [p0, pt] = [T.plat[0] - rock, T.plat[1] - bob], pd = T.pd - rock, dt = T.dashTop - bob;
-  x.fillStyle = css(mix(K.paper, K.ink, 0.15)); x.fillRect(T.left, T.Y(T.e), p0 - T.left, T.Y(0.425) - T.Y(T.e)); x.fillStyle = css(K.ox); x.fillRect(T.left, T.Y(0.425), p0 - T.left, T.bottom - T.Y(0.425));
-  x.fillStyle = css(mix(K.ink, K.teal, 0.3)); x.fillRect(p0, pt, T.front - p0, T.bottom - pt); x.fillStyle = css(K.ox); x.fillRect(pd, dt, T.front - pd, T.bottom - dt);
-  poly([T.F(0, dt), T.F(1, dt), T.F(1, T.bottom), T.F(0, T.bottom)], mix(K.ox, K.ink, 0.45));
-  x.restore();
-}
-
 /** Paint a whole generator at once (the poster draws on request, not during scrolling). */
 export function run<T>(gen: Generator<void, T>): T { let r = gen.next(); while (!r.done) r = gen.next(); return r.value; }

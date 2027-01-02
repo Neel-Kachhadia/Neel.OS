@@ -35,6 +35,7 @@ main { position: relative; z-index: 1; }
 .painting { transform-origin: 0 0; }
 
 /* the first screen: the words on the painting's calm wall, the open ledger's top edge already showing under it */
+/* (until the painting is there its words stand on the dusk, never on the page's pale ground) */ .scene-intro > .stage:not([data-gl=on]) { background: #1B3A40; }
 .scene-intro > .stage { height: calc(100vh - 68px - var(--foot)); height: calc(100svh - 68px - var(--foot)); min-height: 560px; }
 .first { position: absolute; z-index: 3; left: 5vw; top: clamp(20px, 3.4svh, 60px); width: min(42vw, 1080px); color: var(--paper); --n: min(8.2vw, 13.6vh); }
 .sign { position: relative; padding-top: calc(var(--n) * .5); } .sign > :not(svg) { position: relative; } .lamp { position: absolute; top: calc(var(--n) * -.12); left: 24%; width: calc(var(--n) * .84); } .lamp + .lamp { left: 66%; }
@@ -65,8 +66,6 @@ html.rm :is(.passing-move, .bulb, .first-name, .first-name span), html.rm .scene
    Panels, the Stock Register and the credits are sized by their text, so no intrinsic size would be exact for them: not contained. */
 .scene-room > .stage { content-visibility: auto; }
 /* the Cases menu, section URLs and hash links land in the opened room, never on the ride (engine: RIDE + ARRIVE + IRIS screens) */
-.js .scene-room { scroll-margin-top: calc(-250vh + 1px); scroll-margin-top: calc(-250svh + 1px); } /* a link lands with the room open and its words in place */
-@media (max-aspect-ratio: 1/1) { .js .scene-room { scroll-margin-top: -210vh; scroll-margin-top: -210svh; } }
 .iris, .titlecard { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .iris { background: var(--ink); }
 .js .iris { --r: calc(var(--iris, 0) * var(--iris, 0) * 92vmax); mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); -webkit-mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 75%), transparent var(--r), #000 calc(var(--r) + 1px)); }
@@ -111,10 +110,10 @@ html:not(.js) .iris, html:not(.js) .titlecard { display: none; }
 /* ---------- a room that fills the screen (components/Room.tsx Whole): the words stand on the painting. --u is one image px of its
    cover-fit (the same maths as .painting and lib/engine.ts layout); every box below is in image px of that room's painting.
    A screen wider than the painting makes the stage taller than the screen and it scrolls, as it always does on a phone. ---------- */
-.whole { display: block; } .whole > .hold { height: calc(165vh + max(100vh - var(--foot), 52vw)); height: calc(165svh + max(100svh - var(--foot), 52vw)); } html:not(.js) .whole > .hold { height: auto; }
+.whole { display: block; } /* (90: the ride, the arrival and the opening, lib/engine; then the finished room stands still for a screen and a half at least, and for two seconds at 700 px a second) */ .whole > .hold { height: calc(90vh + max(160vh, 1450px) + max(100vh - var(--foot), 52vw)); height: calc(90svh + max(160svh, 1450px) + max(100svh - var(--foot), 52vw)); } html:not(.js) .whole > .hold { height: auto; }
 .whole .stage { position: sticky; top: 0; height: max(100vh - var(--foot), 52vw); height: max(100svh - var(--foot), 52vw); content-visibility: auto; }
 .whole .iris { bottom: auto; height: 100vh; height: 100svh; }
-.js .whole.whole { scroll-margin-top: -155vh; scroll-margin-top: -155svh; }
+.js .whole.whole { scroll-margin-top: -95vh; scroll-margin-top: -95svh; }
 .words { position: absolute; inset: 0; z-index: 3; container-type: size; color: var(--ink); }
 .words > * { --u: max(100cqw / 1440, 100cqh / 900); position: absolute; margin: 0; left: calc(50cqw + (var(--x) - 720) * var(--u)); top: calc(50cqh + (var(--y) - 450) * var(--u)); width: calc(var(--w) * var(--u)); }
 .js .whole:not([data-open]) .words { pointer-events: none; }
@@ -175,7 +174,7 @@ html[data-power=off] .words { background: var(--celadon); } html[data-power=off]
 .fr-bells { --x: 58; --y: 650; --w: 344; display: grid; gap: calc(5 * var(--u)); } .words .fr-bells .board { min-height: max(44px, calc(50 * var(--u))); justify-content: flex-start; gap: calc(14 * var(--u)); padding: calc(2 * var(--u)) calc(14 * var(--u)) 0; font-size: calc(21 * var(--u)); text-align: left; } @media (min-aspect-ratio: 1/1) { .words .side .board.board::before, .words .side .board.board::after { clip-path: polygon(0 1px, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 1px calc(100% - 1px)); } } .fr-tool { flex: none; width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
 .fr-notice { --x: 1050; --y: 654; --w: 318; display: grid; } .fr-notice .result, .fr-notice .says { min-height: calc(106 * var(--u)) !important; line-height: 1.38 !important; } .words .fr-notice .stub { flex-direction: row; justify-content: space-between; align-items: center; }
 @media (max-aspect-ratio: 1/1) {
-  .whole > .hold { height: calc(165vh + max(100vh - var(--foot), 230.8vw)); height: calc(165svh + max(100svh - var(--foot), 230.8vw)); } .whole .stage { height: max(100vh - var(--foot), 230.8vw); height: max(100svh - var(--foot), 230.8vw); }
+  .whole > .hold { height: calc(90vh + max(160vh, 1450px) + max(100vh - var(--foot), 230.8vw)); height: calc(90svh + max(160svh, 1450px) + max(100svh - var(--foot), 230.8vw)); } .whole .stage { height: max(100vh - var(--foot), 230.8vw); height: max(100svh - var(--foot), 230.8vw); }
   .words > * { --u: max(100cqw / 390, 100cqh / 900); left: calc(50cqw + (var(--x) - 195) * var(--u)); }
   .words .room-name { font-size: calc(50 * var(--u)); } .words .room-who { font-size: calc(15 * var(--u)); } .words .states dt { font-size: calc(15 * var(--u)); } .words .states dd { font-size: calc(20 * var(--u)); }
   .words .board { min-height: calc(60 * var(--u)); font-size: calc(18 * var(--u)); line-height: 1.1; } .words .result, .words .says { font-size: calc(18 * var(--u)); line-height: 1.38; }

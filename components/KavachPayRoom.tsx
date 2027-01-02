@@ -81,7 +81,7 @@ export function KavachPayRoom({ m, c }: { m: Manifest; c: typeof Content & { nam
       <dl className="states kp-letter"><div className="state"><dt className="sr">Mandate</dt><dd>{revoked ? 'revoked' : 'in force'}</dd></div></dl>
       <div className="kp-revoke"><Board to="kavachpay:mandate" stop={!revoked} says={revoked ? 'The seal goes back on and the windows open.' : 'The mandate is stamped and every window shuts at once.'} onClick={mandate}>{revoked ? 'Put the mandate back' : 'Revoke the mandate'}</Board></div>
       <dl className="states kp-dial"><div className="state"><dt>Still allowed</dt><dd>{rs(left)}</dd></div></dl>
-      <div className="kp-send"><Board to="kavachpay:clamp" via={1} says={revoked ? 'Without a mandate, both will be refused.' : fate ? 'The mandate is full again, and both push their slips in together.' : 'Both runners push their slips in at the same moment.'} onClick={pay}>{revoked ? 'Try both anyway' : fate ? 'Send both again' : 'Send both payments'}</Board></div>
+      <div className="kp-send"><Board event to="kavachpay:clamp" via={1} says={revoked ? 'Without a mandate, both will be refused.' : fate ? 'The mandate is full again, and both push their slips in together.' : 'Both runners push their slips in at the same moment.'} onClick={pay}>{revoked ? 'Try both anyway' : fate ? 'Send both again' : 'Send both payments'}</Board></div>
       <div className="kp-receipt">
         <Says />
         <p className="result" role="status" aria-live="polite">{result}</p>

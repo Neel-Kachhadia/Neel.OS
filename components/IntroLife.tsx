@@ -1,6 +1,6 @@
 'use client';
 import { useEffect } from 'react';
-import { engine, type Mapper } from '@/lib/engine';
+import { engine, RIDE, type Mapper } from '@/lib/engine';
 import { C, birds } from '@/lib/sprites';
 import { tramCar } from '@/lib/tram';
 import { ride as scrollBy } from '@/lib/pace';
@@ -24,15 +24,15 @@ export function IntroLife() {
       const c = (now % 7) / 7, look = c < 0.12 ? c / 0.12 : c < 0.55 ? 1 : c < 0.67 ? 1 - (c - 0.55) / 0.12 : 0;
       tramCar(sx, q.slice(0, 4), q.slice(4, 8), [q[8], q[9]], { look });
     });
-    // "Ride the tram": glide to Case No. 1's stop, the end of its ride (20% of a screen past the section's top, lib/engine RIDE): the tram
-    // stopped, its doors open, the Investigator inside; his step-down plays as the visitor scrolls on (reduced motion: a jump). Focus
+    // "Ride the tram": glide to Case No. 1's stop, the end of its ride (lib/engine RIDE): the tram
+    // stopped, the Investigator on its platform; his step-down plays as the visitor scrolls on (reduced motion: a jump). Focus
     // stays on the board: the next Tab enters the page after it. Without JS, /#artc opens the room.
     const ride = document.querySelector<HTMLAnchorElement>('.ticket-ride'), sec = document.getElementById('artc');
     // The ride is the site's one automatic scroll (lib/pace): its time comes from the distance, and the visitor's own wheel, touch, key
     // or press ends it at once.
     let off = () => {};
     const glide = () => {
-      if (!sec) return; off(); const target = () => sec.getBoundingClientRect().top + scrollY + innerHeight * 0.2 + 2;
+      if (!sec) return; off(); const target = () => sec.getBoundingClientRect().top + scrollY + innerHeight * RIDE + 2;
       if (document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches) scrollTo({ top: target(), behavior: 'instant' }); else off = scrollBy(target, () => {});
     };
     const go = (e: MouseEvent) => { if (!sec || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); glide(); };

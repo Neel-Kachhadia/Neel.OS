@@ -6,8 +6,8 @@ type Aim = { to: string; says: string; via?: number };
 const aim = ({ to, says, via }: Aim) => ({ 'data-to': to, 'data-says': says, ...(via === undefined ? {} : { 'data-via': via }) });
 
 /** An action: something starts (ink board) or stops (paper board, oxblood edge). A link when it takes you somewhere. */
-export function Board({ children, stop, href, onClick, off, className = '', ...a }: Aim & { children: ReactNode; stop?: boolean; href?: string; onClick?: () => void; off?: string; className?: string }) {
-  const p = { className: `board${stop ? ' board-stop' : ''} ${className}`.trim(), ...aim(off ? { ...a, says: off } : a) };
+export function Board({ children, stop, event, href, onClick, off, className = '', ...a }: Aim & { children: ReactNode; stop?: boolean; /** the room's own event: it plays once by itself when the visitor has come to a stand there (lib/engine event) */ event?: boolean; href?: string; onClick?: () => void; off?: string; className?: string }) {
+  const p = { className: `board${stop ? ' board-stop' : ''} ${className}`.trim(), ...aim(off ? { ...a, says: off } : a), 'data-event': event ? '' : undefined };
   if (href) return <a {...p} href={href}>{children}</a>;
   return <button type="button" {...p} aria-disabled={off ? true : undefined} onClick={off ? undefined : onClick}>{children}</button>;
 }

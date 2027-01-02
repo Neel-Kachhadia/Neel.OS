@@ -15,7 +15,7 @@ export function Painting({ m, alt, eager }: { m: Manifest; alt: string; eager?: 
         return (
           <picture key={l.id} data-l={l.id}>
             {p && <source media="(max-aspect-ratio: 1/1)" srcSet={`${url(m.scene, p, '2')} 2x, ${url(m.scene, p, '1')} 1x`} />}
-            <img src={url(m.scene, l.src, '1')} srcSet={`${url(m.scene, l.src, '1')} 1x, ${url(m.scene, l.src, '2')} 2x`} alt={i === 0 ? alt : ''} aria-hidden={i === 0 ? undefined : true} loading={eager ? undefined : 'lazy'} fetchPriority={eager && i === 0 ? 'high' : undefined} decoding="async" />
+            <img src={url(m.scene, l.src, '1')} srcSet={`${url(m.scene, l.src, '1')} 1x, ${url(m.scene, l.src, '2')} 2x`} alt={i === 0 ? alt : ''} aria-hidden={i === 0 ? undefined : true} loading={eager ? undefined : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />
           </picture>
         );
       })}
