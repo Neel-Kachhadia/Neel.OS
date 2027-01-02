@@ -7,7 +7,7 @@ Neel's prompt, word for word, below the line. Read it again before every stage. 
 
 - [x] **Stage 1, bugs: done** (2 January 2027; green on GitHub: [run 53292952054](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53292952054) on `a1d9759`). See below.
 - [ ] Stage 2, the last old figures: open
-- [ ] Stage 3, festival calendar and the first two days: open. **Must be ready by 10 January 2027**
+- [x] Stage 3, festival calendar and the first two days: **built, green on GitHub** ([run 53296484818](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53296484818) on `4067e05`, 2 January 2027). **Not live: waits for Neel's OK** (PROGRESS.md, top). Stage 2 comes after that
 - [ ] Stage 4, entering a room: open (the growing circle is still there, lib/engine.ts `stop()`, `--iris`)
 - [ ] Stage 5, atmosphere: open
 - [ ] Stage 6, "How it works" is a page that turns: open
