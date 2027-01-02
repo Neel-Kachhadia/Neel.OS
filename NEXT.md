@@ -5,7 +5,7 @@ Below the line is Neel's order, word for word. **It is the only valid one.** It 
 ## Progress
 
 - [x] Part 1, repair the live site: **done and live** since 2 January 2027, merge `a2c3e49` (the one merge Neel allowed unasked; every other one: ask first)
-- [ ] Part 2, me (Neel as the Investigator): open. Waits for Neel's one line about his looks (asked on 2 January 2027)
+- [ ] Part 2, me (Neel as the Investigator): open. His looks are in "Asked for later", point 3
 - [ ] Part 3, the quality bar: **in work**. Done: A, the study (end of JURY.md; the hard flick and the way back not looked at yet). Next: the desk corner in Blender, two ways
 - [ ] Part 4, the intro: open
 - [ ] Part 5, walking from case to case: open
@@ -19,7 +19,32 @@ From the old round, done and live since 2 January 2027: its stage 1 (speeds, boa
 
 ## Asked for later
 
-Nothing yet.
+Neel's order of 2 January 2027, after part 1 went live, word for word:
+
+```
+ORDER: FIRST THE FIXES, THEN THE INTRO
+Save this word for word in NEXT.md under "Asked for later".
+
+1. Do the whole list "FIX NOW: THE INVESTIGATOR, AND THE CUTS BETWEEN SCENES", A to E. Start with
+   A, then C, D, B, E. Push after each letter, so I can see progress.
+2. When all five are done and every test is green: put the picture sheets into git under
+   jury/investigator and jury/between, send me the preview link and STOP. My reviewer tests it
+   again. Nothing goes live before I say yes.
+3. While you wait for my answer, start the intro:
+   - the desk corner in both ways (part 3 D), only this one corner
+   - 3 drawings of me (part 2). My looks: long hair, glasses, no beard, no moustache, broad and
+     heavy build, light brown skin, about 20. Calm and friendly, never a joke about my body.
+4. Then one rough intro I can walk through, simple shapes, flat colours, from the first picture
+   to the office: only timing, way, door and lamp. Then the 3 versions, I choose, then you paint
+   and build it.
+5. Festivals are finished by 11 January, in between.
+
+After every point write me 4 lines: what is new, where I can see it, what I must decide, what is
+next. If you need an answer, ask at once and go on with something else meanwhile.
+No merge without my OK. All other rules in NEXT.md stay the same.
+```
+
+**Open:** the list "FIX NOW: THE INVESTIGATOR, AND THE CUTS BETWEEN SCENES" (A to E) did not arrive with this order and is nowhere on this PC or on GitHub. Neel was asked for it at once. Put it here word for word when it comes; it goes before everything else.
 
 ---
 
