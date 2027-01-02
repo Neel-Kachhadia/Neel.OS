@@ -1,7 +1,7 @@
 // The festivals on the street (lib/festivals.ts, lib/festive.ts): on the day itself in India, wherever the visitor is, and never on
 // another day. The page's clock is set; `?day=` shows a day for testing.
 import { test, expect, type Page } from '@playwright/test';
-import { FESTIVALS, STREET, istDate, today } from '../lib/festivals';
+import { FESTIVALS, STREET, WAITS, istDate, today } from '../lib/festivals';
 
 const ids = (now: string) => today('', Date.parse(now)).map((f) => f.id);
 
@@ -40,6 +40,11 @@ for (const day of ['2027-01-14', '2027-01-26']) test(`${day}: the line is on the
   expect(await over()).toEqual({ words: true, inside: true, wide: true });
   await page.mouse.move(40, 300); await page.evaluate(() => { location.hash = 'artc'; }); await page.waitForFunction(() => parseFloat(document.getElementById('artc')!.style.getPropertyValue('--iris')) >= 1); await expect(line(page)).toBeHidden();
   expect(errors).toEqual([]);
+});
+test('the published address waits for its OK: an ordinary street, even on the day', async ({ page, baseURL }) => {
+  test.skip(!WAITS.length, 'the festivals are live');
+  await page.route(`http://${WAITS[0]}/**`, async (r) => { const u = new URL(r.request().url()), a = await page.request.get(baseURL + u.pathname + u.search); await r.fulfill({ response: a }); });
+  await page.clock.setFixedTime(new Date('2027-01-26T06:00:00Z')); await page.goto(`http://${WAITS[0]}/`); await expect(page.locator('h1')).toBeVisible(); await page.waitForLoadState('networkidle'); await expect(sheet(page)).toHaveCount(0); await expect(line(page)).toHaveCount(0);
 });
 test('reduced motion: the day is there and stands still', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/?day=2027-01-14'); await expect(sheet(page)).toHaveCount(1); await page.waitForTimeout(600);

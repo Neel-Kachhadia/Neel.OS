@@ -37,6 +37,10 @@ export function today(search = '', now = Date.now()): Festival[] {
   const day = new URLSearchParams(search).get('day') ?? istDate(now); return STREET.filter((f) => f.days.includes(day));
 }
 
+/** The published site waits for Neel's OK (order of 2 January 2027: only part 1 goes live unasked): there every day is an ordinary one until this
+ *  list is emptied. Previews and this PC show the festivals. */
+export const WAITS = ['neelkachhadia.vercel.app', 'neel-os.vercel.app'];
+
 /** The next festival on the list, today's included; days until it. Past the table's end, the last entry. */
 export function nextFestival(now = Date.now()) {
   const today = istDate(now), f = FESTIVALS.find(([d]) => d >= today) ?? FESTIVALS[FESTIVALS.length - 1];
