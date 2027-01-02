@@ -1608,3 +1608,20 @@ Brief (to both):
 > . Rain + kites + umbrellas reads as a pasted layer collision rather than the flat dusk painting.
 
 **What was changed after it:** flags and kites are now painted with the street's own brush strokes, the flag's colours a little quieter, the wheel finer. The torn kite is gone (ChatGPT could not read it, Gemini took it for a kite flying in the rain): on the rainy stop nobody flies anything. The line is its own piece of the paper, with more room. Kept against the judges: the sentence (Neel asked for one true sentence, not a stamp) and no flag at the hotel after dark. The judges did not see the repaired pictures: two rounds are the most per stage.
+
+---
+
+# Part 3A: what ayaanbagawan.in does, and how we do each point (2 January 2027)
+
+Looked at 1920x1080 with the graphics card on and the sound off, and at 390x844, 22 places from top to bottom; read README.md, parts of docs/DEVELOPMENT.md, lib/cameraPath.ts and lib/quality.ts. Not yet done: the hard flick and the way back. The repo and the pictures are outside git. Nothing of it is copied: no code, text, layout, camera path or look.
+
+| Question | His site | How we do it |
+|---|---|---|
+| Where the light comes from | Every room has a few lamps you can point at: one bulb in the corridor, a strip under the shelf, a desk lamp, the window. The light was calculated once in Blender and comes back warm from floor and desk. | The same order, our hour of the day: daylight and a low sun through arches and shutters, one enamel lamp at the desk. Calculated in Blender, painted in our inks. A green wall gives the white shirt and the papers a little green. |
+| Wood, metal, paper, plaster | By the shine, not by the colour: leather and the telephone have a narrow bright edge, paper has none and is the brightest thing, plaster shows its bumps where light grazes it. | The same rule as flat shapes: metal one hard light edge, polished teak a long soft one, paper none, limewash broken brush strokes where the light grazes. Each material gets its own stroke. |
+| Layers of depth | Four to five: door frame or desk edge close by, desk, chair, wall with board, street behind the blinds. | At least five in every view: arch or door frame, a thing on the near desk edge, the desk and me, wall with shelves, the street through the window. |
+| Things that say something about him | Name on the door, his projects as photos on the board, tools on the table, calendar with today's date. | Name on the glass over the door, six cloth ledgers with the six projects, the case file, a tram ticket, the wall calendar. Every thing leads to a true fact or it is not there. |
+| Why it is going in and not zooming | The camera really moves through a room: the door frame passes on both sides, near things move faster than far ones, the eye turns while walking, and the next room is seen through the gap before one is in it. | Walk at the height of the eyes behind me, pass the arch and the door frame, see the office through the opening door. Never only scale a picture. |
+| Where it stands still to read | At the office's first view and over the open folder: about 5 % of the scroll with almost the same camera. | Longer and really still: our rule from part 1, a screen and a half with no movement of the picture, words as real text. |
+| Saving power | First small extras go, then sharpness; shadows are never switched off because that stutters. | Already so since part 1 (lib/tier.ts). Kept for the arcade and the office. |
+| What is weak, and we do better | Very dark, small grey typewriter words. At 52 to 58 % there was an almost black screen. Nobody is there: an empty office. On the phone the room is gone; it is a page of papers. The usual detective things: cork board, red string, magnifying glass, "classified". | Bright Bombay daylight, words of 16 px and more. A friendly person who walks ahead and looks back. The same walk on the phone. No dark cut between places. None of those things. |
