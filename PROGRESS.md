@@ -11,7 +11,7 @@ What the visitor notices, measured on the live site of the day before and on thi
 | The room's event | only after a press | plays once by itself when the page rests; a press takes over at once |
 | Drawings in a stride | 8 | 24 |
 | A standing shoe moves, at most | not measured on the drawing | 0.5 px |
-| Tram stands to the door | over 3 s | 2.6 s (2.4) |
+| From the standing tram to the door | 8.0 s (7.6) | 2.6 s (2.4) |
 | 30 fresh loads, slow connection: painting missing after 4 s | 1 of 4 in Neel's test | 0 of 30 (0 of 30); there after 0.9 s, worst 2.0 s |
 | Saving power | dropped to still pictures in the middle of a scene | fewer extras, then a softer picture; still pictures only off the screen; comes back |
 
