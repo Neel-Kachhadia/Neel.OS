@@ -7,7 +7,7 @@ const ROOMS = { artc: ['Stall counter A2', 3.5], inferscale: ['Run the queue', 3
 const b = await launch(), bad = [], links = new Set(), SIZE = { desktop: { viewport: { width: 1440, height: 810 } }, phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } };
 const jobs = [];
 for (const [size, o] of Object.entries(SIZE)) {
-  const ctx = await b.newContext(o), shot = (p, n) => p.screenshot({ path: `${dir}/${size}-${n}.jpg`, type: 'jpeg', quality: 75 });
+  const ctx = await b.newContext(o); await ctx.addInitScript(() => { try { localStorage.setItem('dsf-auto', 'off'); } catch {} }); /* (the rooms' events play by themselves; here it is the press that is checked) */ const shot = (p, n) => p.screenshot({ path: `${dir}/${size}-${n}.jpg`, type: 'jpeg', quality: 75 });
   const open = async (path, what) => { const p = await ctx.newPage(); p.on('pageerror', (e) => bad.push(`${size} ${what}: page error ${e.message}`)); p.on('console', (m) => m.type() === 'error' && bad.push(`${size} ${what}: console ${m.text().slice(0, 160)}`)); p.on('response', (r) => r.status() >= 400 && bad.push(`${size} ${what}: ${r.status()} ${r.url()}`));
     const r = await p.goto(base + path); if (!r.ok()) bad.push(`${size} ${what}: answers ${r.status()}`); await p.mouse.move(2, 2); for (const h of await p.locator('a[href]').evaluateAll((a) => a.map((e) => e.href))) links.add(h); return p; };
   const wide = async (p, what) => { const d = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (d > 1) bad.push(`${size} ${what}: ${d} px wider than the screen`); };
