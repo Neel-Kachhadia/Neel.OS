@@ -41,6 +41,59 @@ Missing:
 
 - 2 January 2027: "CHECKPOINT: SAVE EVERYTHING, THEN STOP". A new session that knows nothing can continue, using only the repo. Save the work, the plan, the state, the jury, the pictures and the rules, prove it with a fresh clone, then stop and wait. Done; the result is at the top of PROGRESS.md. **After a checkpoint, go on only when Neel says so.**
 
+- 2 January 2027, the OK to go on, word for word:
+
+  > CONTINUE FROM THE CHECKPOINT (you are a new session and know nothing yet)
+  >
+  > START
+  > - Work only in D:\Neel.OS-site on branch site-next. D:\Neel.OS is the old film branch: do
+  >   not work there.
+  > - Read CLAUDE.md, the CHECKPOINT at the top of PROGRESS.md, all of NEXT.md and the end of
+  >   JURY.md. Run git fetch. The last commit should be 166b826 and the folder clean. If not,
+  >   tell me first and overwrite nothing.
+  > - This message is my OK to go on after the checkpoint. Save it word for word in NEXT.md
+  >   under "Asked for later", so it is not lost.
+  > - Tell me in at most 8 lines where we are and what comes next, then start without waiting.
+  >
+  > MY ANSWERS TO YOUR QUESTIONS
+  > 1. Merge site-next into main: YES, one time, after stage 1 is finished and every test on
+  >    GitHub is green. Normal merge, no force-push.
+  > 2. First screen: the new one.
+  > 3. Stage 3 before stage 2: yes.
+  > 4. Both draft lines are fine. Remove the [DRAFT] marks.
+  > 5. The film waits until after the big round.
+  >
+  > FINISH STAGE 1
+  > 1. Repair the three red tests. The two old walker tests should check: a walker who is on
+  >    screen is never missing in the next picture. For the phone queue, first look at what
+  >    really happens. Never make a test weaker only to get it green.
+  > 2. BharatTerminal, new fault: the clerk and his ladder stand in front of the LAST prices, on
+  >    desktop and phone. He may pass in front of a number only while he works on that row or
+  >    walks by. When he rests, the ladder stands at the edge and every number is readable.
+  > 3. BharatTerminal on the phone: after "Refuse the next fetch" at least one row must go blank
+  >    before the next fetch succeeds. Do not change the clock. Add a test.
+  > 4. FleetRight on the phone: the inspector never covers the sign, whichever floor is closed.
+  > 5. KavachPay on the phone: fix the cut PAID slip now, not in stage 12. It is the result of
+  >    the whole room and must not go live like this.
+  > 6. The tram may be too slow now: the street went from 1.7 to 0.3 screen widths a second.
+  >    Record all six stops at real speed with slow, normal and fast scrolling, desktop and
+  >    phone, and watch them. At normal scrolling the tram must arrive and the sign must be
+  >    readable before the room opens. If not, make the distance shorter or the tram a little
+  >    faster. People keep their speed limit.
+  > 7. Bake the still pictures again and look at them (/?tier=lite).
+  > 8. Push, wait for green on GitHub, tick stage 1.
+  >
+  > GO LIVE
+  > - Merge. Then check the live site itself on desktop and phone size: first screen, six stops,
+  >   six rooms before and after a press, /ledger, /resume, Save as PDF, all links, power cut.
+  > - If anything is broken, undo it with a normal revert and tell me.
+  > - Send me the live link, the recordings of the six stops and the list of what is still weak.
+  >
+  > THEN
+  > - Stage 3 (ready by 10 January), then stage 2, then 4 to 12 in order.
+  > - After stage 3 stop and ask me for the OK to go live with the festivals.
+  > - Everything in NEXT.md and CLAUDE.md stays the same. No other merge without my OK.
+
 ---
 
 THE DALAL STREET LEDGER: THE BIG ROUND

@@ -74,7 +74,7 @@ Strides a second: before up to 113, now at most 1.4 (limit in the order: about 1
 ### 6. Decisions
 **Neel:** full screen for all six rooms; the wooden sill as the menu; MPFB 2.0.18 and the MakeHuman assets may be downloaded, nothing else; movement data only from CMU, Quaternius, 100STYLE; no AI pictures on the site; no sound; KavachPay only "Built by a team of four"; the internship line word for word; stage 7 or 8 is left out if it is not as good as BharatTerminal; no jury for plain bugs.
 **The jury:** people as cut outlines of real bodies; the order of the five rooms; all votes in JURY.md.
-**Claude alone, Neel may overrule:** walking at 0.68 and never over 0.8 heights a second; the tram waits while the Investigator steps down; the exchange clerk takes 2.8 s to wipe a row (1.1 before), because he has to hold on; the note after a refusal, "A fetch succeeded. The clerk chalks the prices back in." [DRAFT]; the credit "the people are traced from MakeHuman figures" [DRAFT].
+**Claude alone, Neel may overrule:** walking at 0.68 and never over 0.8 heights a second; the tram waits while the Investigator steps down; the exchange clerk takes 2.8 s to wipe a row (1.1 before), because he has to hold on; the note after a refusal, "A fetch succeeded. The clerk chalks the prices back in." (OK by Neel, 2 January); the credit "the people are traced from MakeHuman figures" (OK by Neel, 2 January).
 **Rejected by Neel, don't suggest again:** the terminal desktop, the observatory, glossy paint or dye looks, marble and gold, white or indigo palettes, a picture beside a form, pop-ups, the circle transition, the ledger as the front page, a 3D look, an entry gate or loader, asking strangers for tests.
 
 ### 7. Questions waiting for Neel

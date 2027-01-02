@@ -58,13 +58,14 @@ export function* front(x: CanvasRenderingContext2D, b: Bld): Generator<void, num
   yield; return dx;
 }
 
-/** How far the tram still has to run when its stop comes on screen (screen widths): a few houses, slow enough to know them by. */
-const RUN_IN = 0.85;
+/** How far the tram still has to run when its stop comes on screen (screen widths): a house or two, slow enough to know them by, and short
+ *  enough that at a normal scroll (a screen a second) it stands, and its sign has been read, before the room opens (tests/motion.spec). */
+const runIn = (W: number) => (W < 700 ? 0.24 : 0.17);
 /** How far the destination still is to the right (CSS px), and back: the signboard rides the same offset. */
-export const slideOf = (ride: number, W: number) => (1 - ride) ** 2.2 * W * RUN_IN;
-export const rideOf = (slide: number, W: number) => 1 - cl(slide / (W * RUN_IN)) ** (1 / 2.2);
-/** The tram: 0.5 U a second at most (about 20 km/h against the people on the pavement), a heavy start, a longer braking. */
-export const TRAM = { top: 0.5, up: 0.34, down: 0.3 };
+export const slideOf = (ride: number, W: number) => (1 - ride) ** 2.2 * W * runIn(W);
+export const rideOf = (slide: number, W: number) => 1 - cl(slide / (W * runIn(W))) ** (1 / 2.2);
+/** The tram: 0.62 U a second at most (about 25 km/h against the people on the pavement), a heavy start, a longer braking. */
+export const TRAM = { top: 0.62, up: 0.7, down: 0.5 };
 
 export type Painted = { look: Look; stop: Stop; W: number; H: number; s: number; X0: number; F0: number; bg: HTMLCanvasElement; farC: HTMLCanvasElement; near: HTMLCanvasElement; tram: HTMLCanvasElement; door: number[]; ready: boolean; readyAt: number; U: number; g: number; row: Bld[]; dest: Bld; far: number[][];
   /** the tram's body frame (CSS px; its canvas runs a little lower, to the rail, for the end face's base) */
@@ -96,7 +97,7 @@ const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCal
 
 /** Start painting one stop's panoramas in idle slices (never a long task); `ready` turns true when done. */
 export function prepare(W: number, H: number, kind: Kind, busy: boolean, stop: number, board: Box): Painted {
-  const U = Math.min(H, W * 0.9), X0 = -W * (RUN_IN + 0.15), F0 = -W * (RUN_IN * 0.45 + 0.08), s = Math.min(devicePixelRatio || 1, 2, 4096 / (W * 1.1 - X0)), g = W < 700 ? (H - 88) * 0.885 : (H - 56) * 0.84 /* (the road ends above the menu's sill) */, vp = [W / 2, H * 0.5], look = LOOKS[kind];
+  const U = Math.min(H, W * 0.9), X0 = -W * (runIn(W) + 0.15), F0 = -W * (runIn(W) * 0.45 + 0.08), s = Math.min(devicePixelRatio || 1, 2, 4096 / (W * 1.1 - X0)), g = W < 700 ? (H - 88) * 0.885 : (H - 56) * 0.84 /* (the road ends above the menu's sill) */, vp = [W / 2, H * 0.5], look = LOOKS[kind];
   // the layout is decided at once (cheap), so the quick sketch and the painting agree and the crossfade does not jump
   const far: number[][] = [];
   for (let i = 0, bx = F0; bx < W * 1.05; i++) { const r = rnd(7 + stop * 13 + i * 173), bw = U * (0.16 + r() * 0.16), bh = H * (0.3 + r() * 0.24); far.push([bx, bw, bh, 7 + stop * 13 + i * 173]); bx += bw; }
@@ -321,12 +322,12 @@ export function drawStreet(x: CanvasRenderingContext2D, P: Painted, ride: number
   // people on the pavement, in front of the doors: the walkers (busy streets; a little faster than the street slides), then the cast.
   // Foreground layers (people, the tram) are code-drawn or painted whole, so they stay fully opaque while the street crossfades.
   if (busy && !noPeople) {
-    for (let j = 0; j < 11; j++) { const i = j % 7;
+    for (let j = 0; j < 8; j++) { const i = j % 7;
       // each walks at its own pace along the pavement (the street slides under them as the tram rides); the stride by ground distance
       // (spread over the whole length the tram runs, so nobody comes or goes on screen)
-      const dir = j % 3 ? 1 : -1, all = W * (1.4 + RUN_IN), gx = (((((j * 0.37 + 0.11) % 1) * all + dir * t * U * PED * 0.55) % all) + all) % all - W * (0.2 + RUN_IN), wx = gx + slide, h = U * PED * (0.98 + (i % 3) * 0.02), wy = g + U * 0.042;
+      const dir = j % 3 ? 1 : -1, all = W * (1.4 + runIn(W)), gx = (((((j * 0.37 + 0.11) % 1) * all + dir * t * U * PED * 0.55) % all) + all) % all - W * (0.2 + runIn(W)), wx = gx + slide, h = U * PED * (0.98 + (i % 3) * 0.02), wy = g + U * 0.042;
       const b = fig(wx, wy, h), gt = gaitOf(P, `walker${j}`, gx, wy, h, dir, true); if (wx < -h || wx > W + h) continue;
-      P.log?.push({ k: 'walker', b: [...b, i] });
+      P.log?.push({ k: 'walker', b: [...b, i, j] });
       const kd = P.dest.kind, white = kd === 'exchange' && i % 3 !== 2; // the brokers' white, the rain's umbrellas, loads carried on the head
       const load = (kd === 'shop' || kd === 'bank') && i % 3 === 2, soaked = kd === 'newspaper';
       out(wx, wy, h, { kind: white || (soaked && KINDS[i] === 'boy') ? 'kurta' : KINDS[i], pose: 'walk', ...gt.who, cloth: white ? '#E2E8DA' : CLOTH[i % 5], cloth2: CLOTH[(i + 2) % 5], skin: SKIN[i % 4], seed: i, t, load, ...(soaked ? { wet: i % 7 === 4 ? 'sack' : 'umbrella' } : {}) }, i); if (load) basket(x, wx, wy, h);

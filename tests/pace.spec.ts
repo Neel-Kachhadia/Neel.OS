@@ -21,21 +21,22 @@ for (const id of STOPS) test(`${id}'s street: nobody faster than a walk, no foot
   }
 });
 
-/** Everybody a room draws on its floor, followed from picture to picture for `secs` after `act`: the fastest tenth of a second of each. */
+/** Everybody a room draws on its floor, each followed by who he is (the log carries the drawn person himself, so two who pass each other are
+ *  never taken for one another), for `secs` after `act`: the fastest tenth of a second of each, and how far he got from where he was. */
 const follow = (page: Page, id: string, act: string[], hz: number, secs: number) => page.evaluate(async ({ id, act, hz, secs }) => {
   const w = window as any, C = w.__clock, wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms)); C.take(); await wait(30);
   const buttons = act.map((t) => [...document.querySelectorAll<HTMLButtonElement>(`#${id} button`)].find((b) => b.textContent!.includes(t))!);
-  type Who = { x: number; h: number; kind: string; t: number[]; xs: number[] }; const all: Who[] = []; let live = [] as Who[];
+  type Who = { x: number; h: number; kind: string; one: unknown; t: number[]; xs: number[] }; const all: Who[] = []; let live = [] as Who[];
   for (let i = 0; i < hz * secs; i++) {
     const b = i % Math.floor(hz * secs / act.length) === 0 ? buttons[Math.floor(i / Math.floor(hz * secs / act.length))] : undefined; if (b) { b.click(); await wait(20); }
     w.__feet = []; C.step(1000 / hz); const now: Who[] = [];
-    for (const [room, x, , h, , sit, kind] of w.__feet) { if (room !== id || sit) continue;
-      const old = live.filter((q) => !now.includes(q) && q.kind === kind && Math.abs(q.h / h - 1) < 0.15).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
-      const me: Who = old && Math.abs(old.x - x) < h * 0.3 ? old : { x, h, kind, t: [], xs: [] }; if (me !== old) all.push(me); me.x = x; me.h = h; me.t.push(i / hz); me.xs.push(x); now.push(me); }
+    for (const [room, x, , h, , sit, kind, , one] of w.__feet) { if (room !== id || sit) continue;
+      const old = live.filter((q) => !now.includes(q) && q.kind === kind && q.one === one && Math.abs(q.h / h - 1) < 0.15).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+      const me: Who = old && Math.abs(old.x - x) < h * 0.3 ? old : { x, h, kind, one, t: [], xs: [] }; if (me !== old) all.push(me); me.x = x; me.h = h; me.t.push(i / hz); me.xs.push(x); now.push(me); }
     live = now; if (i % 30 === 0) await wait(0);
   }
   C.give(); const win = Math.max(1, Math.round(hz / 10));
-  return all.map((q) => ({ kind: q.kind, h: q.h, seen: q.t.length / hz, walked: Math.abs(q.xs[q.xs.length - 1] - q.xs[0]) / q.h, top: Math.max(0, ...q.xs.map((x, i) => (i >= win ? Math.abs(x - q.xs[i - win]) / q.h / (win / hz) : 0))) }));
+  return all.map((q) => ({ kind: q.kind, h: q.h, seen: q.t.length / hz, walked: Math.max(...q.xs.map((x) => Math.abs(x - q.xs[0]))) / q.h, top: Math.max(0, ...q.xs.map((x, i) => (i >= win ? Math.abs(x - q.xs[i - win]) / q.h / (win / hz) : 0))) }));
 }, { id, act, hz, secs });
 
 const ROOMS: [id: string, act: string[], limit: number, secs: number][] = [
@@ -65,4 +66,16 @@ test('the page scrolls itself softly, takes longer for a longer way, the same at
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(60);
     const moved = await page.evaluate(async (how) => { dispatchEvent(how === 'wheel' ? new WheelEvent('wheel') : how === 'key' ? new KeyboardEvent('keydown', { key: 'a' }) : new Event('touchstart')); const y = scrollY; await new Promise((ok) => setTimeout(ok, 400)); return Math.abs(scrollY - y); }, how); expect(moved, `${how}: the page stands at once`).toBeLessThanOrEqual(1);
   }
+});
+
+for (const id of STOPS) test(`${id}: at a normal scroll (a screen a second) the tram stands and its sign has been read before the room begins to open`, async ({ page }) => {
+  test.setTimeout(60000 * CI); await go(page);
+  const r = await page.evaluate(async ({ id }) => {
+    const w = window as any, C = w.__clock, sec = document.getElementById(id)!, H = innerHeight, W = innerWidth, top = () => sec.getBoundingClientRect().top + scrollY, to = (k: number) => scrollTo({ top: top() + k * H, behavior: 'instant' }), wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms)), of = () => [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))?.[1];
+    to(-1.3); await wait(60); to(0.1); for (let i = 0; i < 600 && !of()?.ready; i++) await wait(40); to(-1.3); await wait(400); C.take(); await wait(30);
+    const words = sec.querySelector('.tc-q')!, st = w.__engine.stages.find((s: any) => s.scene === id), hz = 60; let was: number | null = null, read = 0, stood = false, open = false;
+    for (let k = -1.02; k < 1.6 && !open; k += 1 / hz) { to(k); C.step(1000 / hz); const q = words.getBoundingClientRect(), v = was === null ? 9 : Math.abs(q.left - was) * hz / W; was = q.left; open = (st.iris ?? 0) > 0.02; if (open) break; stood = Math.abs(st.tram.x) < 0.01; if (v < 0.25 && q.left >= 0 && q.right <= W && q.top >= 0 && q.bottom <= H) read += 1 / hz; }
+    C.give(); return { read, stood, open, came: st.came, words: words.textContent };
+  }, { id });
+  expect(r.open, 'the room does open').toBe(true); expect(r.stood, 'the tram stands by then').toBe(true); expect(r.read, `"${r.words}": seconds it could be read`).toBeGreaterThan(0.7);
 });

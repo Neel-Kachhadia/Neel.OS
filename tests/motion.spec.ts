@@ -96,7 +96,16 @@ test('passengers ride every stop\'s tram; only the Investigator gets off', async
   expect(JSON.stringify(again.map((b) => b.map((v) => Math.round(v)))), 'the same passengers on a new visit').toBe(seen.artc);
 });
 
-test('walkers behind the tram are never left out: each is drawn every frame, also where it crosses the platform\'s opening', async ({ page }) => {
+/** From one picture to the next (at most `most` px of walking between them): every walker who was on the screen is there again, and nobody comes
+ *  from nowhere. He may go or come only over an edge of the screen. */
+const lost = (was: Map<number, number[]>, now: Map<number, number[]>, W: number, most: number) => {
+  const bad: string[] = [], edge = (b: number[]) => b[0] < most + 1 || b[2] > W - most - 1;
+  for (const [id, b] of was) { const q = now.get(id); if (!q) { if (b[2] > 0 && b[0] < W && !edge(b)) bad.push(`walker ${id} vanished at ${b[0].toFixed(0)}`); } else if (b[2] > 0 && b[0] < W && Math.abs(q[0] - b[0]) > most) bad.push(`walker ${id} jumped from ${b[0].toFixed(0)} to ${q[0].toFixed(0)}`); }
+  for (const [id, b] of now) if (!was.has(id) && b[2] > 0 && b[0] < W && !edge(b)) bad.push(`walker ${id} came from nowhere at ${b[0].toFixed(0)}`);
+  return bad;
+};
+
+test('walkers behind the tram are never left out: one who is on the screen is there in the next picture, also where he crosses the platform\'s opening', async ({ page }) => {
   test.setTimeout(120000 * SLOW);
   await page.addInitScript(() => { (window as any).__streetLog = true; (window as any).__streetSnap = true; });
   await page.goto('/?tier=mid');
@@ -105,20 +114,21 @@ test('walkers behind the tram are never left out: each is drawn every frame, als
     await at(page, id, -0.3); await at(page, id, 0.1); await ready(page, id);
     for (const k of [0.05, 0.2, 0.5]) {
       await at(page, id, k);
-      const r = await page.evaluate((id) => new Promise<{ bad: string[]; cross: number }>((ok) => {
-        const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1]; const bad: string[] = []; let cross = 0;
-        const steps = Array.from({ length: 48 }, (_, i) => i * 0.8); let i = 0;
-        const next = () => { if (i >= steps.length) { delete w.__streetT; return ok({ bad, cross }); }
+      const r = await page.evaluate((id) => new Promise<{ bad: string[]; cross: number; seen: [number, number[]][][]; W: number; U: number }>((ok) => {
+        const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1]; const bad: string[] = [], seen: [number, number[]][][] = []; let cross = 0;
+        const steps = Array.from({ length: 48 }, (_, i) => i * 0.5); let i = 0;
+        const next = () => { if (i >= steps.length) { delete w.__streetT; return ok({ bad, cross, seen, W: P.W, U: P.U }); }
           w.__streetT = 1000 + steps[i++]; w.__engine.stages.forEach((s: any) => (s.streetKey = ''));
           requestAnimationFrame(() => requestAnimationFrame(() => { const log: Entry[] = P.log ?? []; const o = log.find((e) => e.k === 'opening');
             const ws = log.map((e, n) => [e, n] as const).filter(([e]) => e.k === 'walker' && e.b[4] >= 0);
-            if (ws.length !== 7) bad.push(`${ws.length} walkers drawn`);
+            seen.push(ws.map(([e]) => [e.b[5], e.b.slice(0, 4)]));
             for (const [e, n] of ws) { if (log[n + 1]?.k !== 'person') bad.push(`walker ${e.b[4]} not drawn`);
               if (o) { const xs = o.b.filter((_, j) => j % 2 === 0), ys = o.b.filter((_, j) => j % 2 === 1); if (e.b[2] > Math.min(...xs) && e.b[0] < Math.max(...xs) && e.b[3] > Math.min(...ys) && e.b[1] < Math.max(...ys)) cross++; } }
             next(); })); };
         next();
       }), id);
-      expect(r.bad, `${id} at ${k}`).toEqual([]); crossing += r.cross;
+      for (let i = 1; i < r.seen.length; i++) r.bad.push(...lost(new Map(r.seen[i - 1]), new Map(r.seen[i]), r.W, r.U * 0.065)); // (they walk under 0.13 U a second)
+      expect(r.bad, `${id} at ${k}`).toEqual([]); expect(r.seen.some((q) => q.length > 1), `${id} at ${k}: people are on the pavement`).toBe(true); crossing += r.cross;
     }
   }
   expect(crossing, 'walkers did cross the opening (and were drawn there)').toBeGreaterThan(0);
