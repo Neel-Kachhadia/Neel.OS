@@ -32,7 +32,7 @@ export function ArtcRoom({ m, c, input }: { m: Manifest; c: typeof Artc & { name
       <h2 id="artc-h" className="room-name">{c.name}</h2>
       <p className="room-who">{c.who}</p>
       <p className="lede">{c.sentence}</p>
-      <div className="at-catch side"><Board stop to="artc:shutter" says="The shutter sticks and A2 stops answering." via={1} onClick={go}><Catch />Stall counter A2</Board></div>
+      <div className="at-catch side"><Board event stop to="artc:shutter" says="The shutter sticks and A2 stops answering." via={1} onClick={go}><Catch />Stall counter A2</Board></div>
       <div className="at-desk" role="group" aria-label={`${c.name}: the simulation's controls`}>
         <p className="at-q" aria-hidden="true">When a counter is slow</p>
         <Choice label="When a counter is slow" value={plan} onChange={choose} options={[{ v: 'copy', name: 'Send a backup', icon: <Copy />, to: 'artc:pad', says: 'After a short wait, a copy goes to another counter.' }, { v: 'wait', name: 'Just wait', icon: <Glass />, to: 'artc:pad', says: 'No copy. The customer waits for A2.' }]} />

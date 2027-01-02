@@ -3,7 +3,7 @@
 // (scripts/export-placeholders.mjs): who sleeps behind the lit windows, the floor that goes dark, the guests it leaves on the
 // pavement, the inspector on his balcony with the four floor handles, and his verdict on the tower.
 import { cut, ease, land, letter, part, type XY } from './actor';
-import { folk, stand, step8 } from './person';
+import { folk, stand } from './person';
 import { beds, type Lodge, type Verdict } from './fleetright-lodge';
 import { birds, hash } from './sprites';
 import { gone, WALK } from './pace';
@@ -59,6 +59,6 @@ export function drawLodge(x: CanvasRenderingContext2D, G: LodgeGeo, P: (p: numbe
   { const [d0, d1, y, h] = G.door, n = V ? Math.min(port ? 9 : 11, V.homeless) : 0, out = V && T !== undefined ? now - T - 0.6 : -1;
     if (W) stand(x, W.porter, n && out > 0.5 ? 'look' : 'a', ...p(d0 + (port ? 70 : 34), y), h * 1.06 * k);
     for (let i = 0; i < n; i++) { const t = out - i * 0.16; if (t <= 0) continue; /* (one after the other, at a walk) */ const mid = (d0 + d1) / 2, X1 = d0 + (port ? 14 : 96) + (d1 - d0 - (port ? 28 : 140)) * (n > 1 ? i / (n - 1) : 0.5), tall = h * (0.94 + hash(i, 5) * 0.12), far = Math.abs(X1 - mid) / tall, d = gone(t, far, WALK), on = d < far, dir = Math.sign(X1 - mid) || 1, face = on ? dir : i % 2 ? -1 : 1, [X, Y] = p(mid + dir * d * tall, y + (i % 3) * (port ? 1.5 : 3)), H = tall * k; x.globalAlpha = Math.min(1, t * 4);
-      if (W) stand(x, W[`g${i % 6}`], on ? step8(d) : i % 4 === 1 ? 'up' : 'case', X, Y, H, { face, hold: ({ near: [hx, hy] }) => { cut(x, [[hx - H * 0.13, hy + H * 0.03], [hx + H * 0.13, hy + H * 0.03], [hx + H * 0.13, hy + H * 0.24], [hx - H * 0.13, hy + H * 0.24]], i % 3 ? '#5A3A22' : '#8A6B35'); cut(x, [[hx - H * 0.05, hy - H * 0.005], [hx + H * 0.05, hy - H * 0.005], [hx + H * 0.05, hy + H * 0.03], [hx - H * 0.05, hy + H * 0.03]], INK); } }); x.globalAlpha = 1; } }
+      if (W) stand(x, W[`g${i % 6}`], i % 4 === 1 ? 'up' : 'case', X, Y, H, { face, go: on ? { d, of: far } : undefined, seed: i, hold: ({ near: [hx, hy] }) => { cut(x, [[hx - H * 0.13, hy + H * 0.03], [hx + H * 0.13, hy + H * 0.03], [hx + H * 0.13, hy + H * 0.24], [hx - H * 0.13, hy + H * 0.24]], i % 3 ? '#5A3A22' : '#8A6B35'); cut(x, [[hx - H * 0.05, hy - H * 0.005], [hx + H * 0.05, hy - H * 0.005], [hx + H * 0.05, hy + H * 0.03], [hx - H * 0.05, hy + H * 0.03]], INK); } }); x.globalAlpha = 1; } }
   return { handle: grip };
 }

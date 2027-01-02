@@ -2,7 +2,7 @@
 // moves is drawn here, for the room's painter and for its still picture (scripts/export-placeholders.mjs): the cylinders and the web of
 // paper, the six people and their jobs, the pressman, those turned away, and the page's big headline: the first word of the first chat.
 import { cut, ease, land, letter, part, type XY } from './actor';
-import { folk, stand, step8 } from './person';
+import { folk, stand } from './person';
 import { CAME, type Order } from './inferscale-queue';
 import { hash } from './sprites';
 
@@ -41,14 +41,14 @@ export function drawPress(x: CanvasRenderingContext2D, G: PressGeo, P: (p: numbe
   const W = folk('inferscale'), passing = CAME.some((c, i) => c === 'chat' && Math.abs(s.vel[i]) > 0.15); // (a short question goes past: the long jobs turn their heads after it)
   if (W) s.rank.map((id, r) => ({ id, r })).sort((a, b) => Number(CAME[a.id] === 'chat') - Number(CAME[b.id] === 'chat') || b.r - a.r).forEach(({ id, r }) => {
     const chat = CAME[id] === 'chat', sp = s.pos[id], v = s.vel[id], gone = s.ran && r >= n - s.out && leave > 0, back = gone || v > 0.05, steps = r === 0 && s.ran ? ease(come) * 0.2 : 0, mv = Math.abs(v) > 0.05 || (gone && leave < 1) || (steps > 0 && come < 1), off = gone && !port ? ease(leave) * 0.34 : 0, X = p(qx - (sp + off - steps) * gap, 0)[0], hh = H * (0.95 + hash(id, 5) * 0.09), pass = chat && Math.abs(sp - r) > 0.35 ? H * 0.07 : 0;
-    const q = mv ? step8(((sp + off - steps) * gap * k) / hh * (back ? 1 : -1)) : gone ? 'hold' : s.ran && r === 0 && come > 0.3 ? 'offer' : passing && !chat ? 'turn' : 'hold';
-    const lifted = chat && !back && q !== 'offer';
-    stand(x, W[`q${id}`], q, X, FY + pass, hh, { face: back ? -1 : 1, by: lifted ? 'far' : 'near', hold: (at) => { const w = (lifted ? 78 : chat ? 84 : 74) * z * k, h = (lifted ? 36 : chat ? 44 : 38) * z * k, [a0, b0] = lifted ? at.far : at.near, a = a0 + (lifted ? 0 : (back ? -1 : 1) * w * 0.34), b = b0 - (lifted ? h * 0.12 : h * 0.16) - (port && gone && r % 2 ? h * 1.15 : 0); // (held by its lower corner, the fingers over its edge)
+    const went = ((sp + off - steps) * gap * k) / hh * (back ? 1 : -1), q = gone ? 'hold' : s.ran && r === 0 && come > 0.3 ? 'offer' : passing && !chat ? 'turn' : 'hold';
+    const lifted = chat && !back && (mv || q !== 'offer');
+    stand(x, W[`q${id}`], q, X, FY + pass, hh, { face: back ? -1 : 1, go: mv ? { d: went } : undefined, seed: id + 1, by: lifted ? 'far' : 'near', hold: (at) => { const w = (lifted ? 78 : chat ? 84 : 74) * z * k, h = (lifted ? 36 : chat ? 44 : 38) * z * k, [a0, b0] = lifted ? at.far : at.near, a = a0 + (lifted ? 0 : (back ? -1 : 1) * w * 0.34), b = b0 - (lifted ? h * 0.12 : h * 0.16) - (port && gone && r % 2 ? h * 1.15 : 0); // (held by its lower corner, the fingers over its edge)
     cut(x, [[a - w * 0.5, b - h * 0.8], [a + w * 0.5, b - h * 0.86], [a + w * 0.5, b + h * 0.22], [a - w * 0.5, b + h * 0.26]], gone ? '#8B2329' : chat ? GREEN : '#D9C48F');
     if (gone) { letter(x, 'TURNED', a, b - h * 0.5, h * 0.4, PAPER, w * 0.86); letter(x, 'AWAY', a, b - h * 0.08, h * 0.4, PAPER, w * 0.86); } else letter(x, chat ? 'CHAT' : 'LONG', a, b - h * 0.28, h * 0.6, chat ? PAPER : INK, w * 0.88); } });
   });
   // the pressman: takes the next one's paper, then turns the wheel
-  const take = s.ran ? ease(come) * (1 - ease(ph(480, 620))) : 0, work = s.ran ? ease(ph(0, 120)) * (1 - ease(ph(760, 950))) : 0, face = work > 0.5 ? 1 : -1, MX = p(G.man, 0)[0], HM = H * 1.08, ang = ((Math.round(-(turn + 3.55) / 1.0472) % 6) + 6) % 6;
+  const take = s.ran ? ease(come) * (1 - ease(ph(480, 620))) : 0, work = s.ran ? ease(ph(0, 120)) * (1 - ease(ph(760, 950))) : 0, face = work > 0.5 ? 1 : -1, MX = p(G.man, 0)[0], HM = H * 1.08, ang = ((Math.round(-(turn + 3.55) / 0.5236) % 12) + 12) % 12;
   const o = W ? stand(x, W.press, work > 0.5 ? `w${ang}` : take > 0.4 ? 'take' : 'rest', MX, FY - 4 * z * k, HM, { face }) : { near: [MX, FY - HM * 0.6] as XY };
   return { hand: [o.near[0], o.near[1] - 10 * z * k], wheel: port ? [WX, WY - R] : [WX + R, WY] };
 }

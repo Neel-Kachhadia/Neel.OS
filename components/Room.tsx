@@ -42,7 +42,7 @@ const Account = ({ c }: { c: RoomContent }) => (
 /** A room that fills the screen: no panel. Its words and boards (children) stand on the painted things that would carry them, each at
  *  the image px its painting gives it (globals.css .whole), so they fit at every size. How it works is one link in the room (data-how). */
 export function Whole({ id, m, alt, c, children }: { id: string; m: Manifest; alt: string; c: RoomContent; children: ReactNode }) {
-  const focusRoom = () => { const r = document.getElementById(id)!.getBoundingClientRect(); if (-r.top < innerHeight * 1.5) scrollTo({ top: scrollY + r.top + innerHeight * 1.5 + 1, behavior: 'instant' as ScrollBehavior }); };
+  const focusRoom = () => { const r = document.getElementById(id)!.getBoundingClientRect(); if (-r.top < innerHeight * 0.9) scrollTo({ top: scrollY + r.top + innerHeight * 0.9 + 1, behavior: 'instant' as ScrollBehavior }); };
   return (
     <section id={id} className="scene scene-room whole" data-iris="" aria-labelledby={`${id}-h`} onFocus={focusRoom}>
       <div className="hold">

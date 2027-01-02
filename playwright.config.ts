@@ -5,7 +5,8 @@ export default defineConfig({
   // capped: the default (half the cores, 8 here) runs software-GL pages side by side until timing checks starve on this laptop
   workers: 4,
   // CI (.github/workflows/test.yml): traces kept for failed tests, uploaded with the report
-  use: { baseURL: 'http://localhost:3100', trace: process.env.CI ? 'retain-on-failure' : 'off' },
+  // (a room's own event does not play by itself in the tests: each presses what it wants to see; tests/visit.spec.ts turns it on)
+  use: { baseURL: 'http://localhost:3100', storageState: { cookies: [], origins: [{ origin: 'http://localhost:3100', localStorage: [{ name: 'dsf-auto', value: 'off' }] }] }, trace: process.env.CI ? 'retain-on-failure' : 'off' },
   projects: [
     { name: 'desktop-1440', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'mobile-390', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },

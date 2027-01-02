@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { spring, step, settled } from '../lib/spring';
-import { fromHints, software, governor } from '../lib/tier';
+import { fromHints, software, governor, STEPS } from '../lib/tier';
 
 const run = (s: ReturnType<typeof spring>, ms: number) => { for (let t = 0; t < ms; t += 16.7) step(s, 0.0167); return s; };
 
@@ -35,37 +35,28 @@ test('tiers from hints (no WebGL needed), then the real context confirms them', 
   expect(software('ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe(false);
 });
 
-test('governor: slow load benchmark steps down once; a slow 2 s window steps down again', () => {
-  let downs = 0; const g = governor(() => downs++); let now = 0;
-  for (let i = 0; i < 90; i++) g(30, (now += 30));
-  expect(downs).toBe(1);
-  for (let i = 0; i < 200; i++) g(16.7, (now += 16.7));
-  expect(downs).toBe(1);
-  for (let i = 0; i < 200; i++) g(33, (now += 33));
-  expect(downs).toBe(2);
+/** `secs` seconds of pictures that take `ms` each. */
+const play = (g: ReturnType<typeof governor>, clock: { now: number }, ms: number, secs: number, active = true, manual = false) => { for (let t = 0; t < secs * 1000; t += ms) g(ms, (clock.now += ms), active, manual); };
+
+test('governor: a slow device saves one thing at a time, extras first, sharpness next, still pictures last of all', () => {
+  const to: number[] = [], g = governor((n) => to.push(n)), c = { now: 0 };
+  play(g, c, 30, 2.5); expect(to, 'fewer extras').toEqual([1]); play(g, c, 30, 1.6); expect(to, 'a softer picture').toEqual([1, 2]); play(g, c, 30, 1.6); expect(to).toEqual([1, 2, 3]);
+  play(g, c, 33.3, 60); expect(to, 'thirty pictures a second are never a reason for still pictures').toEqual([1, 2, 3]);
+  play(g, c, 60, 3.1); expect(to).toEqual([1, 2, 3]); play(g, c, 60, 3); expect(to, 'only a device that stays under 24 gets them').toEqual([1, 2, 3, 4]);
+  expect(STEPS.map((s) => !!s.still)).toEqual([false, false, false, false, true]); expect(STEPS[1].dpr).toBe(STEPS[0].dpr);
 });
 
-test('governor: background gaps and unfocused frames never step down; every step down has a reason', () => {
-  const why: string[] = []; const g = governor((r) => why.push(r)); let now = 0;
-  for (let i = 0; i < 90; i++) g(16.7, (now += 16.7));
-  // the tab is hidden or behind another window: rAF stops (multi-second gaps) or is throttled while unfocused
-  for (let i = 0; i < 50; i++) { g(5000, (now += 5000)); g(16.7, (now += 16.7)); }
-  for (let i = 0; i < 300; i++) g(100, (now += 100), false);
-  for (let i = 0; i < 300; i++) g(16.7, (now += 16.7));
-  expect(why).toEqual([]);
-  // a gap mid-window restarts the window rather than diluting it: 1.9 s of slow frames, a gap, then fast frames
-  for (let i = 0; i < 60; i++) g(32, (now += 32));
-  g(900, (now += 900));
-  for (let i = 0; i < 200; i++) g(16.7, (now += 16.7));
-  expect(why).toEqual([]);
-  // loading stalls over 200 ms are not counted in the benchmark either
-  const why2: string[] = []; const g2 = governor((r) => why2.push(r)); now = 0;
-  for (let i = 0; i < 90; i++) { g2(i % 3 ? 16.7 : 400, (now += 16.7)); }
-  for (let i = 0; i < 60; i++) g2(16.7, (now += 16.7));
-  expect(why2).toEqual([]);
-  // a genuinely slow device still steps down, with the reason
-  for (let i = 0; i < 120; i++) g(30, (now += 30));
-  expect(why).toHaveLength(1); expect(why[0]).toMatch(/sustained: 33\.3 fps over 2 s/);
+test('governor: it gets better again when the device keeps up, and does not swing to and fro', () => {
+  const to: number[] = [], g = governor((n) => to.push(n)), c = { now: 0 };
+  play(g, c, 30, 4); expect(to).toEqual([1, 2]); play(g, c, 16.7, 11); expect(to, 'not before 12 steady seconds').toEqual([1, 2]); play(g, c, 16.7, 3); expect(to).toEqual([1, 2, 1]);
+  play(g, c, 30, 2); expect(to, 'too much after all').toEqual([1, 2, 1, 2]); play(g, c, 16.7, 40); expect(to, 'the next try waits longer').toEqual([1, 2, 1, 2]); play(g, c, 16.7, 12); expect(to).toEqual([1, 2, 1, 2, 1]);
+});
+
+test('governor: gaps and a page without the focus change nothing; a level the visitor chose never turns into still pictures', () => {
+  const to: number[] = [], why: string[] = [], g = governor((n, r) => { to.push(n); why.push(r); }), c = { now: 0 };
+  play(g, c, 16.7, 2); for (let i = 0; i < 50; i++) { g(5000, (c.now += 5000)); g(16.7, (c.now += 16.7)); } play(g, c, 100, 30, false); play(g, c, 16.7, 5); expect(to).toEqual([]);
+  g(900, (c.now += 900)); play(g, c, 32, 1.4); g(900, (c.now += 900)); play(g, c, 16.7, 3); expect(to, 'a gap starts the window again').toEqual([]);
+  play(g, c, 70, 60, true, true); expect(to).toEqual([1, 2, 3]); expect(why[0]).toMatch(/^14\.\d frames a second$/);
 });
 
 test('the intro tram waits at the stop when the poster loads, leaves, is gone a moment, and the next one eases back to the stop', async () => {

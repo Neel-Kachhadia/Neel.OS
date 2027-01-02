@@ -4,7 +4,7 @@
 import { cut, land, letter, part, type XY } from './actor';
 import type { Outcome, Plan } from './artc-stall';
 import { gone, RUN, timeFor } from './pace';
-import { folk, stand, step8 } from './person';
+import { folk, stand } from './person';
 import { birds, slip } from './sprites';
 
 /** (image px) Windows [x, y, w, h]; a clerk's height over the counter; the slate [x, y, w, h]; the boy's height, feet, where he stands at A2 and
@@ -14,8 +14,6 @@ export const OFFICE = {
   phone: { a1: [10, 192, 68, 100], a2: [96, 190, 196, 130], a3: [318, 262, 62, 84], clerk: [72, 100, 66], slate: [306, 138, 78, 94], boy: [116, 482, 116, 292], folk: [[214, 470, 104]], wires: [], birds: [140, 170] },
 };
 export type OfficeGeo = { a1: number[]; a2: number[]; a3: number[]; clerk: number[]; slate: number[]; boy: number[]; folk: number[][]; wires: number[][]; birds: number[] };
-/** Body heights to one full cycle of the boy's recorded run (scripts/people/bvh.py). */
-const RUN_STRIDE = 1.32;
 const OX = '#7B1F24', PAPER = '#E9ECE0', CHALK = '#E3EADC', TEAL = '#1F4B55', BRASS = '#A9853F', INK = '#13231C', WOOD = '#5A3A22';
 
 export type Day = { ran: Plan | null; out: Outcome | null; /** when the shutter was stuck (s) */ t?: number };
@@ -53,8 +51,8 @@ export function drawOffice(x: CanvasRenderingContext2D, G: OfficeGeo, P: (p: num
   // the boy: the telegram under his hand at A2; with a copy he tears it off, runs it to A3, holds up the answer
   const [bh, by, xa, xb] = G.boy, H = bh * k, FY = p(0, by)[1], XA = p(xa, 0)[0], XB = p(xb, 0)[0], go = copy && T !== undefined ? gone(now - T - GO / 1000, way, RUN, 5, 6) / way : 0, X = XA + (XB - XA) * go, moving = go > 0 && go < 1, wait = R === 'wait' && ph(500, LATE - 250) > 0 && ph(LATE - 250, LATE + 50) < 1;
   // (his eyes go to the stuck shutter first; then he tears the copy off and runs)
-  const face = copy && ph(HERE + 420, HERE + 560) >= 1 ? -1 : 1, pose = moving ? step8((X - XA) / H, RUN_STRIDE) : !R ? 'lean' : copy ? (go >= 1 ? (answered > 0.3 ? 'up' : 'give') : ph(300, 320) < 1 ? 'spot' : 'tear') : answered > 0.3 ? 'up' : wait ? (Math.sin(now * 9) > 0 ? 'tap' : 'idle') : ph(160, 500) < 1 ? 'spot' : 'idle';
+  const face = copy && ph(HERE + 420, HERE + 560) >= 1 ? -1 : 1, pose = !R ? 'lean' : copy ? (go >= 1 ? (answered > 0.3 ? 'up' : 'give') : ph(300, 320) < 1 ? 'spot' : 'tear') : answered > 0.3 ? 'up' : wait ? (Math.sin(now * 9) > 0 ? 'tap' : 'idle') : ph(160, 500) < 1 ? 'spot' : 'idle';
   const carries = moving || answered > 0.3 || (copy && ph(300, 320) >= 1); let pad: XY = [XA + H * 0.24, FY - H * 0.64];
-  if (W) { const hands = stand(x, W.boy, pose, X, FY, H, { face, by: pose === 'up' ? 'far' : 'near', hold: (at) => { if (!carries) return; const up = answered > 0.3, [a, b] = pose === 'up' ? at.far : at.near, w = H * (up ? 0.42 : 0.3), h = H * (up ? 0.23 : 0.18), d = up ? 0 : face * w * 0.3; cut(x, [[a + d - w * 0.5, b - h], [a + d + w * 0.5, b - h * 1.06], [a + d + w * 0.52, b], [a + d - w * 0.48, b + h * 0.04]], up ? '#D9E8D3' : PAPER); letter(x, up ? 'ANSWER' : '4,812', a + d, b - h * 0.5, h * 0.54, up ? '#175C39' : OX, w * 0.88); } }); if (!carries) pad = [hands.near[0], hands.near[1] - H * 0.02]; }
+  if (W) { const hands = stand(x, W.boy, pose, X, FY, H, { face, go: moving ? { d: (X - XA) / H, of: (XB - XA) / H } : undefined, by: pose === 'up' ? 'far' : 'near', hold: (at) => { if (!carries) return; const up = answered > 0.3, [a, b] = pose === 'up' ? at.far : at.near, w = H * (up ? 0.42 : 0.3), h = H * (up ? 0.23 : 0.18), d = up ? 0 : face * w * 0.3; cut(x, [[a + d - w * 0.5, b - h], [a + d + w * 0.5, b - h * 1.06], [a + d + w * 0.52, b], [a + d - w * 0.48, b + h * 0.04]], up ? '#D9E8D3' : PAPER); letter(x, up ? 'ANSWER' : '4,812', a + d, b - h * 0.5, h * 0.54, up ? '#175C39' : OX, w * 0.88); } }); if (!carries) pad = [hands.near[0], hands.near[1] - H * 0.02]; }
   return { pad, shutter: p(ax + aw + (port ? 3 : 6), ay + ah * 0.16) };
 }

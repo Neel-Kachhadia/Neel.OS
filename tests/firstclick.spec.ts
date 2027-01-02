@@ -20,7 +20,7 @@ async function press(page: Page, sel: string) {
 test('first click: Ride the tram glides to Case No. 1\'s stop', async ({ page }) => {
   test.setTimeout(90000);
   await cold(page); await press(page, '.ticket-ride');
-  await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('artc')!.getBoundingClientRect().top + innerHeight * 0.2 + 2)), { timeout: 40000 }).toBeLessThan(2);
+  await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('artc')!.getBoundingClientRect().top + innerHeight * 0.1 + 2)), { timeout: 40000 }).toBeLessThan(2);
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
@@ -57,7 +57,7 @@ for (const [sel, name] of [['.ticket-ride', 'Ride the tram'], ['.first .board:fi
       await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
     }
     if (sel === '.ticket-ride') {
-      await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('artc')!.getBoundingClientRect().top + innerHeight * 0.2 + 2)), { timeout: 40000 }).toBeLessThan(2);
+      await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('artc')!.getBoundingClientRect().top + innerHeight * 0.1 + 2)), { timeout: 40000 }).toBeLessThan(2);
       expect(new URL(page.url()).pathname).toBe('/');
       expect(await page.evaluate(() => (window as any).__clickWoke), 'the engine had started inside the click').toBe(false);
     } else await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('open-ledger')!.getBoundingClientRect().top - parseFloat(getComputedStyle(document.getElementById('open-ledger')!).scrollMarginTop))), { timeout: 40000 }).toBeLessThan(3);

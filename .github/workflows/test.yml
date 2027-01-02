@@ -1,5 +1,5 @@
 # The full Playwright suite (both projects, desktop-1440 and mobile-390) on every push to any branch, against a production build,
-# split across 4 parallel shards of 2 workers each. A branch is ready only when this is green (CLAUDE.md). No secrets.
+# split test by test across 8 parallel shards of 2 workers each. A branch is ready only when this is green (CLAUDE.md). No secrets.
 name: test
 
 on:
@@ -15,13 +15,13 @@ permissions:
 
 jobs:
   test:
-    name: shard ${{ matrix.shard }}/4
+    name: shard ${{ matrix.shard }}/8
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       CI: 'true'
       NEXT_TELEMETRY_DISABLED: '1'
@@ -61,8 +61,8 @@ jobs:
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/ && exit 0; sleep 1; done
           cat server.log; exit 1
 
-      - name: Playwright, shard ${{ matrix.shard }}/4
-        run: npx playwright test --shard=${{ matrix.shard }}/4 --workers=2 --reporter=list,html
+      - name: Playwright, shard ${{ matrix.shard }}/8
+        run: npx playwright test --shard=${{ matrix.shard }}/8 --fully-parallel --workers=2 --reporter=list,html
         env:
           PLAYWRIGHT_HTML_OPEN: never
 

@@ -1,301 +1,288 @@
-# NEXT: the big round (branch `site-next`, from `site-full-world` 64cadfc, 1 Jan 2027)
+# NEXT: the final work order (branch `site-next`, 2 January 2027)
 
-Neel's prompt, word for word, below the line. Read it again before every stage. Tick a stage only when its tests, push and preview link are done.
-`site-phone` and `site-atmosphere` were never started, so there was nothing of them to keep.
+Below the line is Neel's order, word for word. **It is the only valid one.** It replaces the big round of 12 stages and everything before it (those texts: `git show 1d2259a:NEXT.md`). Read it again before every part. Tick a part only when its tests, push and preview link are done.
 
-## Progress (2 Jan 2027, evening)
+## Progress
 
-- [x] **Stage 1, bugs: done** (2 January 2027; green on GitHub: [run 53292952054](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53292952054) on `a1d9759`). See below.
-- [ ] Stage 2, the last old figures: open
-- [ ] Stage 3, festival calendar and the first two days: open. **Must be ready by 10 January 2027**
-- [ ] Stage 4, entering a room: open (the growing circle is still there, lib/engine.ts `stop()`, `--iris`)
-- [ ] Stage 5, atmosphere: open
-- [ ] Stage 6, "How it works" is a page that turns: open
-- [ ] Stage 7, Neel's office: open
-- [ ] Stage 8, the House Rules: open
-- [ ] Stage 9, small reactions: open
-- [ ] Stage 10, easter eggs: open
-- [ ] Stage 11, the other festivals: open
-- [ ] Stage 12, phone: open
-- [ ] Done when: open
-Nothing was left out.
+- [ ] Part 1, repair the live site: **in work**
+- [ ] Part 2, me (Neel as the Investigator): open. Waits for Neel's one line about his looks (asked on 2 January 2027)
+- [ ] Part 3, the quality bar: open
+- [ ] Part 4, the intro: open
+- [ ] Part 5, walking from case to case: open
+- [ ] Part 6, me in every room: open
+- [ ] Part 7, "How it works": open
+- [ ] Part 8, the tram ride and the tea break: open
+- [ ] Part 9, festivals (finished by 11 January): open. Built before this order, not live: Makar Sankranti and Republic Day (`4067e05`)
+- [ ] Part 10, later: open
 
-### Stage 1 in detail
+From the old round, done and live since 2 January 2027: its stage 1 (speeds, boards, last screen), merge `56a67a2`.
 
-Done and pushed (`8cd92e9` to `451115d`):
-- A. One speed limit (`lib/pace.ts`). The scroll decides when somebody starts, time decides how fast. Measured: table in PROGRESS.md, "CHECKPOINT". The errand boy really runs (CMU movement). The tram starts and brakes heavily. The page's own scrolling takes time by distance and stops at any wheel, touch or key.
-- B. Newest price on the paper = LAST on the board, with a test. No line through PRICES INVENTED, and the line test now checks painted words in every room. State, note and board agree after "Refuse the next fetch". The clerk has one hand on the ladder's rail.
-- C. The last screen says: "the people are traced from MakeHuman figures".
+## Asked for later
 
-Finished on 2 January (`f860477`, `a1d9759`):
-1. The three red tests. The walker tests now say: whoever is on screen is never missing in the next picture. The phone queue: the people do walk (0.87 body heights); the meter mixed up two who crossed, so it now follows each one by who they are. The limit in the test is the same as before.
-2. BharatTerminal: the clerk rests at the edge with his ladder; every number is readable. After "Refuse the next fetch" a whole row always goes blank before the next fetch succeeds (1,416 presses tried in the simulation, none without); the clock is unchanged; tests added.
-3. FleetRight on a phone: with floor 1 closed the sign hangs on two boards, the inspector stands between them.
-4. KavachPay on a phone: the PAID slip is whole.
-5. The tram: at a normal scroll it now stands and its sign is read about 1 to 1.9 s before the room opens (test added). At a very fast scroll it stays behind, as ordered in A.
-6. The still pictures are baked again and looked at. All six stops recorded at three speeds on both sizes and watched as strips of pictures.
-7. Found on the way: an error when the power was cut while a room was still loading. Repaired, with a test.
-
-## Asked for later (Neel, after the big prompt)
-
-- 2 January 2027: "CHECKPOINT: SAVE EVERYTHING, THEN STOP". A new session that knows nothing can continue, using only the repo. Save the work, the plan, the state, the jury, the pictures and the rules, prove it with a fresh clone, then stop and wait. Done; the result is at the top of PROGRESS.md. **After a checkpoint, go on only when Neel says so.**
-
-- 2 January 2027, the OK to go on, word for word:
-
-  > CONTINUE FROM THE CHECKPOINT (you are a new session and know nothing yet)
-  >
-  > START
-  > - Work only in D:\Neel.OS-site on branch site-next. D:\Neel.OS is the old film branch: do
-  >   not work there.
-  > - Read CLAUDE.md, the CHECKPOINT at the top of PROGRESS.md, all of NEXT.md and the end of
-  >   JURY.md. Run git fetch. The last commit should be 166b826 and the folder clean. If not,
-  >   tell me first and overwrite nothing.
-  > - This message is my OK to go on after the checkpoint. Save it word for word in NEXT.md
-  >   under "Asked for later", so it is not lost.
-  > - Tell me in at most 8 lines where we are and what comes next, then start without waiting.
-  >
-  > MY ANSWERS TO YOUR QUESTIONS
-  > 1. Merge site-next into main: YES, one time, after stage 1 is finished and every test on
-  >    GitHub is green. Normal merge, no force-push.
-  > 2. First screen: the new one.
-  > 3. Stage 3 before stage 2: yes.
-  > 4. Both draft lines are fine. Remove the [DRAFT] marks.
-  > 5. The film waits until after the big round.
-  >
-  > FINISH STAGE 1
-  > 1. Repair the three red tests. The two old walker tests should check: a walker who is on
-  >    screen is never missing in the next picture. For the phone queue, first look at what
-  >    really happens. Never make a test weaker only to get it green.
-  > 2. BharatTerminal, new fault: the clerk and his ladder stand in front of the LAST prices, on
-  >    desktop and phone. He may pass in front of a number only while he works on that row or
-  >    walks by. When he rests, the ladder stands at the edge and every number is readable.
-  > 3. BharatTerminal on the phone: after "Refuse the next fetch" at least one row must go blank
-  >    before the next fetch succeeds. Do not change the clock. Add a test.
-  > 4. FleetRight on the phone: the inspector never covers the sign, whichever floor is closed.
-  > 5. KavachPay on the phone: fix the cut PAID slip now, not in stage 12. It is the result of
-  >    the whole room and must not go live like this.
-  > 6. The tram may be too slow now: the street went from 1.7 to 0.3 screen widths a second.
-  >    Record all six stops at real speed with slow, normal and fast scrolling, desktop and
-  >    phone, and watch them. At normal scrolling the tram must arrive and the sign must be
-  >    readable before the room opens. If not, make the distance shorter or the tram a little
-  >    faster. People keep their speed limit.
-  > 7. Bake the still pictures again and look at them (/?tier=lite).
-  > 8. Push, wait for green on GitHub, tick stage 1.
-  >
-  > GO LIVE
-  > - Merge. Then check the live site itself on desktop and phone size: first screen, six stops,
-  >   six rooms before and after a press, /ledger, /resume, Save as PDF, all links, power cut.
-  > - If anything is broken, undo it with a normal revert and tell me.
-  > - Send me the live link, the recordings of the six stops and the list of what is still weak.
-  >
-  > THEN
-  > - Stage 3 (ready by 10 January), then stage 2, then 4 to 12 in order.
-  > - After stage 3 stop and ask me for the OK to go live with the festivals.
-  > - Everything in NEXT.md and CLAUDE.md stays the same. No other merge without my OK.
+Nothing yet.
 
 ---
 
-THE DALAL STREET LEDGER: THE BIG ROUND
+THE DALAL STREET LEDGER: FINAL WORK ORDER, 2 JANUARY 2027
 
 START
-- First save this whole prompt as NEXT.md in the repo and tick off each stage, so nothing
-  gets lost when your memory is cleared. Read it again before every stage.
-- New branch site-next from the newest site-full-world. If you already started site-phone
-  or site-atmosphere, build on that work and keep what is good.
-- This prompt replaces my earlier prompts for site-phone, atmosphere, festivals, small
-  reactions, the speed fix and the bigger start.
+- Work only in D:\Neel.OS-site, branch site-next (last known commit 1d2259a). D:\Neel.OS is
+  the old film branch. Read CLAUDE.md, PROGRESS.md and the end of JURY.md.
+- Save this word for word in NEXT.md as the only valid order. It replaces everything I sent
+  before. Update CLAUDE.md to match. If you are in the middle of something, finish that step,
+  push it, then start here.
+
+THE STORY (everything follows from this)
+The Investigator is ME, Neel Kachhadia. A young engineer in the Bombay of the 1950s with his
+own office on Dalal Street. The visitor follows me: to my office, then from door to door,
+through six cases. In every room I collect the proof and stamp the file. Walking is the main
+way. The tram is only a part of the street.
 
 HOW YOU WORK
 - Round table: ChatGPT, Gemini and you. Everyone thinks alone first, then every idea goes to
-  every model without names. Nobody forces an idea or votes for their own. The ideas below
-  are only suggestions and may lose. At most 2 rounds per stage. No jury for plain bugs
-  (stage 1).
-- Judge real screenshots and recordings next to today's version, never words or reports.
-  Every word of the jury goes into JURY.md.
-- After each stage: tests, push, send me the preview link and what is still weak. Then go on
-  without waiting for me.
+  every model without names. Nobody forces an idea or votes for their own. My ideas may lose,
+  the story above may not. At most 2 rounds per part, no jury for bugs (part 1).
+- Judge real screenshots and recordings next to today's version. Every word goes into JURY.md.
+- After each part: tests, push, preview link, what is still weak. Go on without waiting,
+  except where I say "ask me". Read this order again before every part.
 
-=== STAGE 1: BUGS FIRST ===
-A. People and scrolling move too fast. Causes found in the code, check them yourself:
-- lib/engine.ts, stop(): the arrival is only 0.7 screens of scroll and can play in 0.6 s.
-- lib/street.ts, cast(): people's positions hang directly on the scroll, and gaitOf() turns
-  the legs by distance, so they race.
-- lib/telegraph.ts: the boy crosses the room in 640 ms with a walking cycle.
-- Check also: the queue in lib/pressroom.ts, all other rooms, the clerk's ladder, "Ride the
-  tram" in components/IntroLife.tsx.
-Fix:
-- One shared speed limit: walking about 0.8 body heights a second, hurrying at most 1.4,
-  running at most 2.5 with a real running cycle from the allowed movement data. About 1 full
-  stride a second walking, at most 1.6 running.
-- Scroll decides WHEN a person starts, time decides HOW FAST. Make the walks shorter: the
-  Investigator needs 2 to 4 steps to the door, the passer-by is already near.
-- If the visitor scrolls faster than the people: never speed them up, never block the
-  scroll. They stay behind with the street. Scrolling back, nobody races backwards.
-- Street and tram: slow enough to recognise the houses, heavy start and braking.
-- Automatic scrolls: time depends on distance, soft start and end, no room flashes past. Any
-  wheel, touch or key stops them at once.
-- Same speed at 30, 60, 120 and 144 Hz. Nothing catches up in fast motion after a stutter.
-B. BharatTerminal:
-- The newest price on the paper strip must be the LAST price on the board. Add a test.
-- The line from "Refuse the next fetch" runs through "PRICES INVENTED". No line may cross
-  words, in any room.
-- After "Refuse the next fetch" the state still says "fetched". State and paper must agree.
-- The clerk holds the ladder with one hand and the chalk or duster with the other.
-C. Last screen: "Everything painted here is drawn in code" is not the whole truth. Say in one
-  short line that the people are drawn from MakeHuman outlines.
+=== PART 1: REPAIR THE LIVE SITE ===
+Small repair in today's design. Do not polish what later parts replace.
+A. Pacing. Measured at all six stops: street and opening take 1.5 screens, the finished room
+   stands still for only 0.15 (.hold 165vh in globals.css; RIDE, ARRIVE, IRIS in
+   lib/engine.ts). At 700 px a second you see the room for 0.2 s.
+   - Finished room at least 1.5 screens, street and opening together at most 1.
+   - The room's event plays once by itself when the room is open and scrolling has been calm
+     for half a second. Any press takes over at once. Same simulation, same results.
+   - Wherever somebody stops, the picture is complete. After a hard flick a flat sketch with
+     other houses shows first: prepare earlier, and a sketch must match the painting.
+   - First screen: in 1 of 4 loads the painting was missing after 4 s and the words were
+     unreadable. Find the cause. Dark ground until the picture is there. Test 30 fresh loads.
+B. Characters. Filmed frame by frame at ARTC:
+   - The governor in lib/tier.ts went high -> mid -> lite in the middle of a scene: the man
+     jumped into the door and everybody froze for the rest of the visit. Save extras first,
+     then sharpness. Change to still pictures only off screen. It may get better again.
+   - Only 8 poses per stride, so bodies glide and legs jerk. At least 24 poses, and the DRAWN
+     foot that carries the weight is pinned to the ground. The test measures drawn outlines.
+   - People walk through each other. They keep their distance, wait or walk around.
+   - Getting off the tram needs a real step down. The arrival takes at most 3 s.
+   - Nobody stands like a statue. Check everybody in all rooms and stops.
+   - Limits: walking 0.8 body heights a second, hurrying 1.4, running 2.5.
 
-=== STAGE 2: THE LAST OLD FIGURES ===
-- Tram passengers, conductor and the brokers on the balcony get real bodies like everybody
-  else. Conductor: cap, khaki uniform, ticket rack, leather bag, hand on the brass pole.
-  Passengers: different ages, men and women, readable faces. One reads, one sleeps, one
-  looks out at you.
+=== PART 2: ME ===
+The man in the blue coat gets a complete rework.
+- He is me: a young man, about 20, clever, calm, friendly. Not a hard detective. No trench
+  coat, no magnifying glass, no gun, no pipe.
+- Looks: [NEEL: hair, glasses or not, beard or not, build, skin tone, in one line]. If this
+  line is empty, ask me once and go on with other parts. Never guess from a photo on the
+  internet. If I give you a photo, it stays outside git and is never shown.
+- Clothes of a young professional in Bombay, 1950 to 1960: for example light shirt with rolled
+  sleeves, high trousers, leather sandals or shoes, pen in the pocket, wristwatch, and one
+  thing that makes me recognisable from far away. The case file is always with me.
+- 3 different designs: front, side, back, walking, writing, looking at you, small in the
+  street and big in the office. Send me the pictures. I choose.
+- The best figure on the site: face, hands and eyes readable, own way of walking, real small
+  gestures: key, lamp switch, opening a file, stamping, a short look back to see if you follow.
+- He speaks as "I", in short handwritten notes. Only true facts. Every sentence he says is
+  marked [DRAFT] until I have read it.
+- The last screen says in one short line that this man is a drawing of me.
 
-=== STAGE 3: FESTIVAL CALENDAR, FIRST TWO DAYS (ready by 10 January) ===
-RULE: festival today = festival street. No festival today = normal street, no decoration, no
-line, no "coming soon".
-- Check today's date in India (Asia/Kolkata) at the moment of the visit, in the browser.
-  Never use the build date. The live site changes by itself, without a new deploy.
-- lib/festivals.ts is the one source for the whole site. No outside service.
-- One date per festival: the day Mumbai celebrates it. First the Government of Maharashtra
-  list for 2027, then the central DoPT list, then a Mumbai panchang. Check every date
-  yourself and write its source in the table. Keep the test that warns 60 days before the
-  table ends. After the end: normal street, no error.
-- If the page stays open past midnight, it changes on the next visit.
-- For testing: ?day=2027-10-29. A wrong value shows the normal street.
-- Build now: Makar Sankranti (kites over the roofs) and Republic Day, 26 January (flags).
-- A small line on the paper by the tram names the festival in one true sentence.
+=== PART 3: THE QUALITY BAR ===
+A. STUDY THIS SITE BEFORE YOU DRAW ANYTHING
+- Site: https://ayaanbagawan.in  Code and how he made it:
+  https://github.com/Ayaan2316/the-case-file
+- Open it at 1920x1080 with the graphics card on (GPU=1), sound off, wait until it is loaded.
+  Also once at 390x844. Scroll slowly, normally, with a hard flick, and backwards. Look at
+  these places (share of the page scrolled):
+  0 to 8 % corridor and closed door · 8 to 14 % the door opens, you go in · 14 to 26 % the
+  whole office · 27 to 36 % the desk, folder opens, page turns · 37 to 58 % one project after
+  the other · the end, phone and drawer with the résumé.
+- Write into JURY.md, each in one or two sentences: where the light comes from and bounces
+  back; how you can tell wood, metal, paper and plaster apart; how many layers of depth; which
+  things tell something about him; why it feels like going in and not like zooming; where it
+  stands still to read; what is weak and we do better. Then: how do WE do each point?
+- Learn the method from README.md, docs/DEVELOPMENT.md, lib/cameraPath.ts (walking and standing
+  still) and lib/quality.ts (saving power). Copy the repo to a folder outside D:\Neel.OS-site
+  and do not run its scripts.
+- The repo has no licence: take the quality and the method, not the work. No code, text,
+  layout, camera path or look. His screenshots stay outside git.
 
-=== STAGE 4: ENTERING A ROOM ===
-Today a circle grows and shows a half-painted room with floating buttons.
-- Idea: you walk in. The painted doors open, the street's light falls inside, you move
-  through in one go. Leaving works the other way round.
-- The room is complete behind the doors. It follows the scroll both ways. Clicking a stop in
-  Cases takes under half a second. No circle is left anywhere.
+B. OLD BOMBAY, NOT HIS OFFICE. Check everything with real photos from 1945 to 1965:
+- limewash in green, blue or cream, damp and peeling near the floor, painted dado line; exposed
+  stone in the arcade; patterned cement floor tiles; teak doors and window frames, coloured
+  glass over the door, louvred shutters, wooden partition with frosted glass, iron grille
+- ceiling fan, enamel lamp, round black switches, wires on the wall, teak desk with leather top,
+  cane chair, shelves with cloth-bound ledgers tied with string, pigeonholes, steel trunk,
+  typewriter, heavy black telephone, ink bottles, blotter, brass paperweight, rubber stamps,
+  clay water pot, glass of tea, calendar, wall clock, umbrella and bag on a hook, plant
+- No brand logos, no gods as decoration, nothing later than the 1960s.
 
-=== STAGE 5: ATMOSPHERE ===
-Look at real photos and films of Bombay from 1945 to 1965 first. Only look, never copy.
-- BharatTerminal: today people sit as in a cinema. Show a trading hall: brokers push, shout,
-  give hand signs, hold up slips, write. Paper in the air, ceiling fans, dust in the light,
-  heat. The picture must look loud without sound.
-- Idea: the mood tells the truth. Feed live: loud. Feed cut: hands stop, heads turn to the
-  gap, silence. "Guess a price": some believe it, some protest. Prices back: noise returns.
-- The board stays the biggest thing. Nothing moves in front of a number or button.
-- Every other room gets ONE strong piece of its own air, quiet, never a second show beside
-  its event. Each of the six tram stops gets its own hour and its own life.
+C. FREE 3D ASSETS ARE ALLOWED NOW
+- For common things like tables, chairs, lamps, books, fans, doors, pots, and for wood, stone,
+  plaster, metal and cloth. Best sources: Poly Haven and ambientCG (CC0), Quaternius and Kenney
+  (CC0). Other sources only if the page of that single file clearly says CC0, or CC BY with the
+  author's name. Nothing with NC, ND, "editorial", "personal use" or no clear licence. Nothing
+  ripped from games or films.
+- No payment, no new account, no accepting terms for me. If a good one needs a login, give me
+  the link and go on with another.
+- Each file goes into SOURCES.md: name, author, link, licence, date, where used. CC BY authors
+  also get a small credits list on the site. Raw files stay outside git, only what the site
+  really needs goes in, small.
+- Never use one as it comes. Put it into our world: our colours, correct for the time and for
+  Bombay, worn, painted, same light as everything else. Things that make it Bombay, like the
+  clay pot, cloth ledgers, door, grille, signboards and tram, you build yourself if no free one
+  is right.
+- No AI-generated models, textures or pictures.
 
-=== STAGE 6: "HOW IT WORKS" IS A PAGE THAT TURNS ===
-- Each room's own sheet lifts at the corner, bends and turns with weight and shadow in about
-  0.7 s. The back carries the text and may grow to a full page. Turning back shows the room
-  exactly as it was.
-- Close with "Turn back", Escape or a press outside. Focus moves correctly.
-- A recruiter gets it in 20 seconds: the problem, how it is solved, what is proven, what is
-  only a simulation, link to the code. Deeper terms below. Only facts from the README and
-  evidence.json.
+D. HOW IT GETS ON THE SITE: TEST TWO WAYS
+Build the desk corner (lamp, desk, wall, chair) once in Blender and bring it to the site in both
+ways:
+  1. painted layers: perspective, light and shadow come from Blender, colours, brush strokes and
+     paper grain are ours
+  2. real small 3D in the browser with OGL, which the site already uses: light baked in Blender,
+     brush strokes and grain on top, so it looks painted
+- Compare: richness of light and material, our painted style, how well you can walk through it,
+  speed on a slowed-down processor and on a phone, size. Arcade, doors and office may use way 2
+  if it clearly wins. The people stay our drawn figures and must stand correctly in the light,
+  with a real shadow. The six rooms keep their painting.
+- Three questions before you go on: as rich as the other site? Still our painted style? Clearly
+  Bombay? All three must be yes. Send me: his office, both tests, and one honest sentence on
+  what is still missing.
 
-=== STAGE 7: NEEL'S OFFICE (replaces the ledger on the front page) ===
-The ledger is the weakest screen: a résumé on flat paper, no place, no person, no event, cut
-off by the sill, and it repeats the first screen.
-GOAL: after 10 seconds you know what I do, where I worked, what I study and one proven
-number.
-- A full-screen room above Dalal Street, evening, tram outside the window, one lamp as the
-  real light. One person at work, for example a clerk. Nobody is presented as me.
-- My facts are on things that belong there. Ideas: framed degree, letter of appointment for
-  the internship, two newspaper cuttings for the achievements, adding machine with a paper
-  strip for the two proven numbers, six files that lead to the six rooms, the open ledger on
-  the desk with about me, languages and contact.
-- One real event. Idea: pull the adding machine's handle, it prints the number and its
-  README source line.
-- The important facts are readable without touching anything. Nothing is cut off.
-- /ledger and /resume stay plain, fast reading pages. Make /ledger look better. Do not show
-  the same sentence on three screens.
+=== PART 4: THE INTRO: FOLLOW ME TO MY OFFICE ===
+1. FIRST PICTURE, without scrolling: an old stone arcade on Dalal Street in the evening, at eye
+   level. Left: wall with painted signboards. Above: a row of hanging lamps. Right: open arches
+   to the street. At the end: a double door, a lamp above it, my name on the board and painted
+   on the glass. The office behind it is still dark. In the nearest arch only the FRONT of the
+   tram, lamp on. My name big on the left as real text, "Backend and AI engineer, Mumbai".
+   Internship, degree, Résumé and "Ride the tram" can be reached at once.
+2. WALKING: the whole tram rolls past behind the arches, so you see it in pieces. I get off,
+   step into the arcade with my file, look back at you for a moment and walk ahead. Arches,
+   lamps and signs pass at different speeds, light falls in stripes on the floor.
+3. MY DOOR: I take out the key, unlock it and go in. It is dark. I switch on the lamp, and warm
+   light comes through the glass and onto the floor of the arcade. This is the big moment.
+4. GOING IN: you follow. The frame passes you left and right, then the office opens up.
+5. MY OFFICE: I hang up my bag and go to the desk. My facts are on real things: framed degree,
+   letter of appointment for the internship, two newspaper cuttings for the achievements, adding
+   machine with paper strip for 900,000 of 900,000 and 360 of 360 with README links, six case
+   files on the desk, a small book with about me, languages, contact. One event: I pull the
+   handle, the machine prints number and source. After 10 seconds you know what I do, where I
+   worked, what I study and one proven number.
+6. I take file No. 1 and go out. You follow me to ARTC.
+- The open book under the first screen is gone. /ledger and /resume stay plain, fast reading
+  pages. /ledger gets better looks. Not the same sentence on three screens.
+- At most 1.5 screens from the first picture to the open door, 0.5 to 0.7 for the door, then the
+  office stands still for at least 1.5. No loading screen: the first picture is there at once as
+  a finished painting, and anything heavy loads quietly behind it.
+- Phone: its own upright picture, door bigger and in the middle, my name on top.
+- 3 versions of light and composition as rough moving tests. Send me recordings, I choose.
 
-=== STAGE 8: THE HOUSE RULES ===
-GOAL: show how I think as an engineer.
-- A full-screen Irani café with a big painted rules board. The rules are for backends, short,
-  with dry humour. Each has one line of proof and leads to its room. Starting points:
-  - No guessing. Missing data stays blank. (BharatTerminal)
-  - No spending the same money twice. (KavachPay)
-  - No more than three tries. (ARTC)
-  - No marking your own homework: a second checker decides. (FleetRight)
-  - No long job waits forever. (InferScale)
-  NeuroFin gets a rule only if its README truly supports one.
-- Press a rule and something short in the café shows it. Example: the waiter goes to the
-  kitchen door three times, then stops.
-- Check furniture, clothes and wording with period sources. Do not copy a real café, its
-  name or its rule board.
-- Order: first screen, office, house rules, tram to ARTC. The jury may find a better place
-  for the rules. "Ride the tram" still goes straight to ARTC.
-- If stage 7 or 8 is not as good as BharatTerminal, leave it out and tell me.
+=== PART 5: WALKING FROM CASE TO CASE ===
+- Scrolling = walking on the pavement at eye level, me a few steps ahead. Each case is a
+  building with its question. I open the file, you read the question, I open the door and go
+  in, you follow.
+- Through the door must feel like walking, not zooming: door frame, threshold, then the room
+  with its own light; several depths; a very small rise and fall for 3 or 4 steps; a short
+  slowing down before the door. No circle, no blur, no half-painted room.
+- Six different doors: shutter, press-room gate, hotel door, bank grille, big exchange doors,
+  shop door with a bell. Same material quality as part 3.
+- From room to room at most 0.7 screens, door included. Finished room at least 1.5 screens.
+- It follows the scroll in both directions, at every speed. Who scrolls very fast finds me
+  already inside. Nobody races, jumps or is blocked. No snapping, never take over the scroll.
+- A file in the office, a signboard in the arcade or Cases takes you to a room in under 0.5 s.
+- Build ARTC completely first: street, door, room, stamp, out again. Send me the preview. I say
+  yes, then you do the other five.
 
-=== STAGE 9: SMALL REACTIONS ===
-- Everything you touch answers like its material (wood, paper, chalk, brass, cloth) in 80 to
-  300 ms, never delays the click, one thing at a time.
-- One shared family of hover, press, focus and release for links, boards, sill and Cases.
-  "Copy" answers with a rubber stamp: COPIED.
-- In every room 2 or 3 things besides the buttons react. Ideas: ARTC, the telegraph key
-  sends a pulse along the wire. InferScale, the hand wheel spins. FleetRight, a guest waves
-  from a window. KavachPay, the vault wheel turns a little, the seal can be pressed.
-  BharatTerminal, chalk dust falls, a broker looks at you. NeuroFin, slips can be picked up,
-  the coin spins.
-- They never look like a main button and never change a simulation's result.
+=== PART 6: ME IN EVERY ROOM ===
+- I come in with you and go to my place, in every room another one, a little hidden but fair:
+  ARTC in the waiting line with my watch; InferScale at the press, a fresh page against the
+  light; FleetRight counting beds; KavachPay at the writing desk, comparing two slips;
+  BharatTerminal in the crowd, all look at the board and only I look at you; NeuroFin needs a
+  clever idea, because there is only a book and a hand: maybe it is MY hand.
+- Press me: I look up, point at the key evidence, and my notebook comes closer with the FINDING
+  in my handwriting: one line on what this case proves, one true number if there is one, and the
+  link to "How it works".
+  - ARTC: 900,000 of 900,000 answered, slowest 1 in 100: 1.732 ms.
+  - InferScale: 2,462 requests offered, zero invariant or hard-capacity violations, and what
+    was given up for the faster first word.
+  - FleetRight: 360 of 360 corrupted plans refused by a second checker.
+  - KavachPay, BharatTerminal, NeuroFin: what the design makes sure of. Say that it is a design
+    rule, not a measurement. KavachPay and NeuroFin are team work, so I say "we" there.
+- After the room's event I stamp the file ANSWERED. This also happens when nobody presses
+  anything. In the office and on the last screen the files show their stamps.
+- I never hide a number, sign, button or the event. Who never finds me misses no fact.
 
-=== STAGE 10: EASTER EGGS ===
-At most 7 on the whole site. Each says something true about me or my work. Nobody needs them.
-- Ideas: the conductor punches a ticket for every room, and six punches show "You have seen
-  all six. Want to talk?" with my email · ARTC, tap N-E-E-L in Morse and a telegram arrives ·
-  InferScale, type a word and it is printed as the headline · KavachPay, open the vault with
-  a number hidden in the room and find the link to the code · FleetRight, press the
-  inspector's cap and he salutes · a greeting for developers in the console.
-- Everything stays in the visitor's browser, nothing is sent. No pop-ups, no confetti. All
-  work by keyboard. List them in EASTER-EGGS.md.
+=== PART 7: "HOW IT WORKS", A REAL PAGE ===
+- The room's own paper lifts, bends and turns over with weight and shadow in about 0.7 s. "Turn
+  back", Escape or a press outside turns it back.
+- Aged warm paper, fibres, worn edges, ruled lines, red margin, ink darker where the pen
+  stopped. Each room its own kind: telegram form, newspaper proof, hotel register, bank ledger,
+  bazaar slip, household account book.
+- Headings like a Bombay sign painter, numbers and short answers like a ledger clerk. Test 3 or
+  4 free fonts (OFL), for example Kalam and Yatra One, licences in SOURCES.md, loaded with the
+  page. Long text stays easy to read: at least 18 px, strong contrast, no handwriting.
+- First, in 20 seconds: the problem, how it is solved, what is proven, what is only a
+  simulation, link to the code. Details below.
 
-=== STAGE 11: THE OTHER FESTIVALS ===
-Diwali first, then one by one: Eid al-Fitr, Holi, Gudi Padwa, Maharashtra Day, Independence
-Day, Parsi New Year, Id-e-Milad, Ganesh Chaturthi, Navratri, Dussehra, Christmas, New Year's
-Eve.
-- Only festivals that really last several days (Ganesh Chaturthi to immersion, Navratri,
-  Diwali) count on each real day. All others count for one day.
-- Festivals on the same day are shown together: on 15 August 2027 there are three.
-- Eid follows the moon: correct the table when the official date is announced.
-- The first screen, the street and one or two fitting rooms change. Layout, words and
-  simulations stay. Ideas: Diwali in BharatTerminal is the special evening trading hour with
-  lamps, in NeuroFin a new account book is opened with flowers.
-- NeuroFin's calendar may always name the next real festival, as a word only.
-- Every community gets the same care. Gods, holy texts and prayer are never a button, joke
-  or easter egg. Muharram and Good Friday get no decoration. Check customs with photos from
-  1945 to 1965.
+=== PART 8: THE TRAM RIDE AND THE TEA BREAK ===
+- The tram otherwise only passes by. "Ride the tram" starts THE RIDE: the good painted stops,
+  weather, skylines and passengers we have now live here. The conductor punches a ticket, you
+  get off, go in, get on again. "Get off and walk" always works.
+- Halfway, between case 3 and 4, I take a tea break in an Irani café with a big painted board of
+  MY HOUSE RULES, short, with dry humour, each with one line of proof and a way to its room:
+  No guessing, missing data stays blank (BharatTerminal). No spending the same money twice
+  (KavachPay). No more than three tries (ARTC). No marking your own homework, a second checker
+  decides (FleetRight). No long job waits forever (InferScale). Press a rule and something short
+  happens in the café. Invent the café, do not copy a real one.
+- If the café is not as good as BharatTerminal, leave it out and tell me.
 
-=== STAGE 12: PHONE ===
-- KavachPay: PAID slip and both Rs. 600 slips fully visible. InferScale and NeuroFin: bigger
-  words, fewer and bigger people. No empty paper under notices. ARTC and InferScale must not
-  feel alike. In the rain, the man with the sack never comes close to the newspaper boy.
-- New scenes get their own phone composition, not a shrunken one.
-- No stutter in the first 5 seconds on a slowed-down processor.
-- Aim: 8 or more from both judges on the phone.
+=== PART 9: FESTIVALS (finished by 11 January, do it in between) ===
+- Festival today in India = festival street. No festival = normal street, nothing extra. Checked
+  in the browser at the moment of the visit.
+- Makar Sankranti, 14 January: 8 to 12 kites per dry scene, 4 to 6 on a phone, different sizes,
+  people on 2 or 3 roofs, never in front of a name, sign or button, none in the rain.
+- Republic Day: lights instead of flags where it is evening. Phone, BharatTerminal stop: a dark
+  line cuts the festival paper in two, fix it. Festivals must also fit the new arcade.
 
-DONE WHEN
-- A test measures every walking person at slow, normal and very fast scrolling, at 30, 60 and
-  144 Hz. Nobody is over the limit, no planted foot slides. I get a table: before, after.
-- Festival tests with a set clock: one minute before midnight in India is normal, one minute
-  after is the festival. Same result for visitors in Mumbai, London and New York. An ordinary
-  day looks exactly like the site without festivals.
-- I get recordings at real speed of every stop, room and new scene, and screenshots of every
-  room and festival, desktop and phone (390x844 and 360x740). You watched them all yourself.
-- All facts are real text, work without JavaScript and by keyboard, and match content/facts.ts
-  and content/evidence.json. With reduced motion, everything changes simply and stands still.
-- New scenes and festival pictures load only when needed. First load under 190 KB, smooth,
-  tests green on GitHub.
-- At the end: a list of what still looks weak, and what felt like too much and was removed.
+=== PART 10: LATER, IN THIS ORDER ===
+1. Atmosphere: BharatTerminal as a loud trading hall, silent when the feed is cut. One strong
+   piece of air for every other room. Real bodies for conductor, passengers, balcony brokers.
+2. Small reactions: everything you touch answers like its material in 80 to 300 ms.
+3. Easter eggs, at most 7, listed in EASTER-EGGS.md: tram ticket with six punches and my email,
+   Morse N-E-E-L, your word as the headline, the vault, the saluting inspector, console greeting.
+4. The other festivals, Diwali first. Maharashtra list, then DoPT, then a Mumbai panchang, with
+   sources. Equal care for every community. Gods, holy texts and prayer are never a button or a
+   joke. No decoration on Muharram and Good Friday.
+5. Phone: bigger words in InferScale and NeuroFin, STOP must not hide A2, no empty paper.
+
+DONE WHEN (every part)
+- A test scrolls everything forwards and backwards at 300, 700, 1500, 3000 and 8000 px a second,
+  with wheel, trackpad, finger, Page Down, End, Home, scroll bar and sudden turns, desktop and
+  phone, also with a processor slowed down 4 times. At 700 a finished room stands still for at
+  least 2 s, at 1500 at least 0.9 s. No incomplete picture, jump, freeze or sliding foot, and no
+  two people on the same spot.
+- You film every person frame by frame and look yourself. I get recordings at real speed and
+  screenshots, desktop and phone (390x844, 360x740), and a table before and after.
+- All facts are real text, work without JavaScript, by keyboard and with reduced motion, and
+  match content/facts.ts and content/evidence.json.
+- First load under 190 KB of code. 3D and big pictures load only when needed: arcade and office
+  together at most 4 MB on desktop and 2 MB on a phone. Weak devices and "save data" get the
+  painted still version, which looks finished too.
+- Tests green on GitHub, never made weaker to get green. You list honestly what still looks weak.
+
+GOING LIVE
+- Part 1: YES, merge once when finished, green and checked. Then test the live site. If it is
+  broken, normal revert and tell me. Every other merge: ask me first.
 
 DON'T TOUCH
-- The painted style, colours, fonts, sill menu, the desktop layout of the six rooms, the
-  first screen's painting (except festival days), simulation results and clocks, my facts.
-- No invented facts or numbers. Internship exactly: "Software Development Intern, Infotech
-  Financials, June to August 2026", nothing more. KavachPay: "Built by a team of four", never
-  who built what. Nothing about availability, no phone number, no private photos, no secrets,
-  no real market data.
-- No AI pictures on the site, no sound, no new library, no tracking, no spending. Movement
-  data only from CMU, Quaternius and 100STYLE. Never ask strangers for tests.
-- Never take over the visitor's scrolling. Your windows stay on Desktop 2, without focus.
-- Commits as Neel Kachhadia <kachhadianeel155@gmail.com>, no AI attribution. No force-push,
-  no push to main and no merge without my OK.
+- Our painted style and colours, the sill menu, the desktop layout of the six rooms, simulation
+  results and clocks, my facts. Internship exactly: "Software Development Intern, Infotech
+  Financials, June to August 2026". KavachPay: "Built by a team of four", the four names only
+  under "How it works", never who built what. Nothing about availability, no phone number, no
+  private photos in git, no secrets, no real market data.
+- No cork board, red string, polaroids, police tape, blood or murder. Nothing dark and noir. No
+  sound, no AI pictures on the site, no new library, no tracking, no spending. Movement data
+  only from CMU, Quaternius, 100STYLE. Never ask strangers for tests. Your windows stay on
+  Desktop 2, without focus.
+- Commits as Neel Kachhadia <kachhadianeel155@gmail.com>, no AI attribution. No force-push, no
+  push to main and no merge without my OK.

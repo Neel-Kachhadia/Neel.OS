@@ -1,6 +1,6 @@
 // Small canvas sprites the room painters share: slips of paper, positions along painted paths.
 import { cut } from './actor';
-import { folk, stand } from './person';
+import { folk, stand, type Going } from './person';
 export const C = { paper: '#D5DFCE', ox: '#7B1F24', uv: '#C8EE3F', line: '#D6F1F4', mid: '#7FB3C2', xray: '#0B1521', ink: '#13231C' };
 export type Pt = number[];
 
@@ -36,8 +36,10 @@ export type Who = {
   face?: number; cloth?: string; cloth2?: string; skin?: string; hair?: string;
   t?: number; seed?: number; phase?: number; mono?: string; chit?: string; seat?: boolean; // seat: false when the painting has the bench
   file?: string; // a case file carried under the near arm (the Investigator)
-  /** walking: how far into the stride (1 = full stride, 0 = standing, feet together); settles between the two in a few frames */
-  gait?: number;
+  /** walking: how far he has come (lib/person Going); none: he stands */
+  go?: Going;
+  /** who he is, for the tests' log */
+  id?: string;
   /** in the rain: under his own umbrella, or a folded sack over his head */
   wet?: 'umbrella' | 'sack';
   /** a hand up to a load carried on the head */
@@ -96,15 +98,17 @@ const feet = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: W
   (window as unknown as { __feet?: unknown[] }).__feet?.push([t.__rec, p.x, p.y, h * Math.hypot(m.b, m.d), w.pose === 'walk', w.pose === 'sit' || w.pose === 'buried', w.child || w.kind === 'boy' ? 'child' : w.raised ? 'raised' : w.kind ?? '']); };
 /** Who he is among the street's real people (public/people/street.json), in which drawing he stands now, and what he carries. Those the
  *  file does not have (seated, seen small behind glass, the conductor at his pole) are drawn below. */
-const STEP: Record<string, number> = { boy: 0.767 };
+const idOf = (w: Who) => { const { kind = 'shirt' } = w; return w.wet === 'sack' ? 'hood' : w.file ? 'inv' : kind === 'kurta' ? (w.hat === 'pheta' || w.dhoti ? 'dhoti' : 'kurta') : kind; };
+/** How far one full cycle of his drawn walk takes him (body heights). */
+export const strideOf = (w: Who) => { const g = folk('street')?.[idOf(w)]?.g; return g ? g.w.s / 1000 : STRIDE; };
 function walker(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who): Drawn | undefined {
   const S = folk('street'), { kind = 'shirt', pose = 'stand', face = 1 } = w; if (!S || kind === 'conductor' || w.raise || w.veil || ['sit', 'buried', 'strap'].includes(pose)) return;
-  const id = w.wet === 'sack' ? 'hood' : w.file ? 'inv' : kind === 'kurta' ? (w.hat === 'pheta' || w.dhoti ? 'dhoti' : 'kurta') : kind, who = S[id]; if (!who) return;
-  const moves = pose === 'walk' && (w.gait ?? 1) > 0.4, n = (((Math.floor((w.phase ?? 0) * (STRIDE / (STEP[id] ?? 0.608)) * 8) % 8) + 8) % 8), up = w.wet === 'umbrella' ? 'u' : w.load && id === 'sari' ? 'b' : 'w';
-  let p = w.pedal !== undefined ? `k${((Math.floor(w.pedal * 8) % 8) + 8) % 8}` : moves ? `${up}${n}` : w.wet === 'umbrella' ? 'us' : w.grip && kind === 'boy' ? 'p' : w.grip || w.chit || w.file || pose === 'hold' || pose === 'read' || pose === 'talk' ? 'h' : 's';
-  if (!who.p[p] && !who.p[p + '~']) p = 's';
+  const id = idOf(w), who = S[id]; if (!who) return;
+  const up = w.wet === 'umbrella' ? 'u' : w.load && id === 'sari' ? 'b' : 'w';
+  let p = w.pedal !== undefined ? `k${((Math.floor(w.pedal * 24) % 24) + 24) % 24}` : w.go ? up : w.wet === 'umbrella' ? 'us' : w.grip && kind === 'boy' ? 'p' : w.grip || w.chit || w.file || pose === 'hold' || pose === 'read' || pose === 'talk' ? 'h' : 's';
+  if (!w.go && !who.p[p] && !who.p[p + '~']) p = 's';
   const sari = id === 'sari', plain = id === 'inv' || id === 'hood' || !w.cloth, col: Record<string, string> | undefined = plain ? undefined : sari ? { skirt: w.cloth!, pallu: mixHex(w.cloth!, '#F2F4EA', 0.16), blouse: w.cloth2 ?? '#A9853F' } : { coat: w.cloth!, ...(w.cloth2 && id !== 'kurta' && id !== 'dhoti' ? { legs: w.cloth2 } : {}) }, out: Drawn = { near: [X, Y], far: [X, Y], papers: [] };
-  const at = stand(x, who, p, X, Y, h, { face, col, shadow: w.raised ? false : 1, hold: ({ near, far }) => {
+  const at = stand(x, who, p, X, Y, h, { face, col, go: w.go && { ...w.go, as: up }, seed: w.pedal !== undefined ? false : w.seed, shadow: w.raised ? false : 1, hold: ({ near, far }) => {
     if (w.file) { const [a, b] = far, q = h * 0.085, poly: [number, number][] = [[a - q, b - q * 0.9], [a + q, b - q * 1.1], [a + q * 1.05, b + q * 0.5], [a - q * 0.95, b + q * 0.7]]; cut(x, poly, w.file, h > 90); }
     if (pose === 'read') { const [a, b] = near, q = h * 0.09, poly: [number, number][] = [[a - q, b - q * 1.7], [a + q, b - q * 1.8], [a + q, b + q * 0.2], [a - q, b + q * 0.3]]; cut(x, poly, '#D5DFCE', h > 90); out.papers.push({ poly, hand: near }); }
     const k = 1 - Math.max(0, Math.min(1, w.tuck ?? 0)); if (w.chit && k > 0) { const [a, b] = near, poly: [number, number][] = [[a - h * 0.02 * face, b + h * 0.01], [a + h * 0.09 * face, b], [a + h * 0.09 * face, b - h * 0.065 * k], [a - h * 0.02 * face, b - h * 0.055 * k]]; cut(x, poly, w.chit, h > 90); out.papers.push({ poly, hand: near }); }
@@ -120,8 +124,8 @@ export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: num
   // the rim: his silhouette in the warm light, a hair to each side and above, under him
   if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012); x.globalAlpha = a * 0.55 * Math.min(1, w.rim);
     for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d]]) person(x, X + ox, Y + oy, h, { ...w, rim: 0, mono: RIM }); x.globalAlpha = a; }
-  const { kind = 'shirt', pose = 'stand', face = 1, cloth = C.paper, cloth2 = '#1F4B55', skin = SKIN[0], hair = '#16302B', t = 0, seed = 0, phase = 0, mono, chit, file, seat = true } = w;
-  const walk = pose === 'walk', seated = pose === 'sit' || pose === 'buried', gw = walk ? Math.max(0, Math.min(1, w.gait ?? 1)) : 0, ft = walk ? feetAt(phase, gw) : null;
+  const { kind = 'shirt', pose = 'stand', face = 1, cloth = C.paper, cloth2 = '#1F4B55', skin = SKIN[0], hair = '#16302B', t = 0, seed = 0, mono, chit, file, seat = true } = w;
+  const phase = (w.go?.ph ?? (w.go?.d ?? 0) / STRIDE) || (w.phase ?? 0), walk = pose === 'walk', seated = pose === 'sit' || pose === 'buried', gw = walk ? 1 : 0, ft = walk ? feetAt(phase, gw) : null;
   // the arms swing against the legs; the body is highest as the feet pass each other
   const breath = 0.012 * Math.sin((t / 3.6 + hash(seed, 3)) * Math.PI * 2), sw = ft ? (ft.near.u / REACH) * gw : 0, bob = ft ? (1 - Math.abs(ft.near.u - ft.far.u) / (2 * REACH)) * 0.012 * gw : 0;
   // standing, the weight moves slowly from leg to leg: the hips shift over the planted feet and the shoulders lean back against them

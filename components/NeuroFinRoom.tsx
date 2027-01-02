@@ -32,7 +32,7 @@ export function NeuroFinRoom({ m, c }: { m: Manifest; c: typeof Content & { name
       <h2 id="neurofin-h" className="room-name">{c.name}</h2>
       <p className="room-who">{c.who}</p>
       <p className="lede">{c.sentence}</p>
-      <div className="nf-sort"><Board to="neurofin:ledger" says="Each expense goes under its own kind." off={st.sorted ? 'The expenses are sorted already.' : undefined} onClick={() => set({ sorted: true }, 'sort')}><Stamp />Sort the expenses</Board></div>
+      <div className="nf-sort"><Board event to="neurofin:ledger" says="Each expense goes under its own kind." off={st.sorted ? 'The expenses are sorted already.' : undefined} onClick={() => set({ sorted: true }, 'sort')}><Stamp />Sort the expenses</Board></div>
       <div className="nf-plan"><Board to="neurofin:lid" says={`One month’s Rs. ${MONTHLY} goes into the goals jar.`} off={done ? 'The whole amount is put by.' : st.day ? 'The festival is here. Start again first.' : undefined} onClick={() => set({ put: st.put + MONTHLY, day: false }, 'plan')}>Plan for the festival</Board></div>
       <div className="nf-day"><Board to="neurofin:calendar" via={2} says={st.day ? 'Back to this month, with an empty jar.' : `The calendar turns to ${fest}.`} onClick={() => (st.day ? set({ day: false, put: 0 }, 'back') : set({ day: true }, 'day'))}>{st.day ? 'Start again' : 'See the festival day'}</Board></div>
       <div className="nf-slip">

@@ -1,5 +1,37 @@
 # PROGRESS
 
+## PART 1 OF THE FINAL ORDER, 2 January 2027, night (branch `site-next`; order and ticks: NEXT.md)
+What the visitor notices, measured on the live site of the day before and on this version (1440x900; phone 390x844 in brackets):
+
+| | Before | Now |
+|---|---|---|
+| A finished room stands still, scrolling 700 px/s | 0.06 to 0.08 s (0.17) | 2.2 s (2.3) |
+| ... at 1500 px/s | 0 s (0 to 0.04) | 0.96 to 1.02 s (1.06) |
+| Street and opening, at 700 px/s | 2.0 s (1.8) | 1.2 s (1.1) |
+| The room's event | only after a press | plays once by itself when the page rests; a press takes over at once |
+| Drawings in a stride | 8 | 24 |
+| A standing shoe moves, at most | not measured on the drawing | 0.5 px |
+| From the standing tram to the door | 8.0 s (7.6) | 2.6 s (2.4) |
+| 30 fresh loads, slow connection: painting missing after 4 s | 1 of 4 in Neel's test | 0 of 30 (0 of 30); there after 0.9 s, worst 2.0 s |
+| Saving power | dropped to still pictures in the middle of a scene | fewer extras, then a softer picture; still pictures only off the screen; comes back |
+
+- All scroll distances are in `lib/pace.ts` (RIDE, ARRIVE, IRIS) and `.hold` in globals.css. The six streets and room paintings are made ready after the first move of the visitor; whoever is faster waits at the shut door until the room is there.
+- New tests: visit.spec (whole visit, every speed and input, 4x slower processor), feet.spec, firstload.spec. GitHub now runs eight parts.
+- The Still version loads `public/people/still/` and is at 1.9 MB of its 2 MB.
+- **The festivals are NOT live:** `WAITS` in lib/festivals.ts keeps the two published addresses ordinary until Neel says yes. Previews show them. To go live: empty the list.
+- Pictures and films (this PC only): review/part1-2027-01-02. Tools: visit-record, film-stop, film-room, first-load.
+- Weak: at a normal scroll the room opens before the Investigator has reached the door (he needs 2.6 s, the scroll 0.7 s); the growing circle stays until part 5; passengers in the tram are old simple figures; on the phone people and the smallest words are small; no real phone has been tried; with other heavy work on this PC the first rooms ran at 43 pictures a second and two saving steps.
+
+## STAGE 3: BUILT, WAITS FOR NEEL'S OK TO GO LIVE (2 January 2027, evening, branch `site-next`, not on `main`)
+- On 14 January (Makar Sankranti) kites fly over the first screen and the stops, two boys on a roof hold one; in the rain (InferScale) nobody flies one. On 26 January (Republic Day) the flag flies on the first screen and the stops, a mother and a child with a paper flag stand on the pavement; at the hotel, after dark, the building has bulbs instead of a flag. One true sentence stands on the paper by the tram, on the street only, never in the rooms.
+- `lib/festivals.ts` is the one table (dates with sources); `lib/festive.ts` draws, and is fetched only on the day. Look at it with `/?day=2027-01-14` and `/?day=2027-01-26`. Tests: tests/festivals.spec.ts (midnight in India seen from Mumbai, London and New York; an ordinary day loads nothing).
+- **Question for Neel: 14 or 15 January?** The Government of Maharashtra's list does not name Makar Sankranti. The central list for offices in Maharashtra says 14 January; by his order that one counts, so it is 14. The Mumbai panchang (drikpanchang.com) says 15 January, because the sun crosses at 9.14 in the evening of the 14th. Changing it is one date in two places of lib/festivals.ts.
+- Pictures: jury/festivals. Every word of the jury: end of JURY.md. Recordings (this PC only): review/festivals-2027-01-02.
+- Weak: on a phone only one kite or one flag at a stop; BharatTerminal's stop runs at about 29 pictures a second on full motion while recording on this PC.
+
+## MERGED TO MAIN ONE TIME, 2 January 2027
+`56a67a2`, a normal merge with Neel's OK, live at https://neelkachhadia.vercel.app. The live site was checked on both sizes with `scripts/live-check.mjs`: all well, all pictures looked at. Recordings of the six stops (this PC only): review/stops-2027-01-02.
+
 ## STAGE 1 IS DONE, 2 January 2027, evening (branch `site-next`)
 Newer than the checkpoint below; where they differ, this counts.
 - Stage 1 is finished and green on GitHub ([run 53292952054](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53292952054), `a1d9759`). What was repaired: NEXT.md, "Stage 1 in detail".

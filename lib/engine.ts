@@ -4,16 +4,17 @@
  * The DOM stays the source of truth: text, buttons, tags and the static <picture> fallback (no JS, Lite, reduced motion).
  */
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
-import { go, slice } from './pace';
+import { ARRIVE, IRIS, RIDE, go, life, slice } from './pace';
 import { spring, step } from './spring';
-import { type Tier, override, hints, fromHints, down, governor, rendererOf, software } from './tier';
+import { moving } from './person';
+import { type Tier, override, hints, fromHints, governor, rendererOf, software, STEPS } from './tier';
 import type { Painted } from './street';
 import { log as rooms } from './rooms';
 import { manifest } from './manifests';
 
 /** Screens of scroll once the stop is on screen: the end of the tram ride, the arrival (tram stops, the Investigator walks to the door),
  *  then the iris opening on the door (globals.css: scroll-margin; Room focusRoom). */
-const RIDE = 0.2, ARRIVE = 0.7, IRIS = 0.6;
+export { RIDE, ARRIVE, IRIS };
 
 type Src = Record<string, string>;
 type Layer = { id: string; depth: number; src: Src; still?: boolean }; // still: only for the still views (the cast WebGL animates itself)
@@ -85,7 +86,14 @@ class Stage {
   /** the tram as drawn (how far its stop still is, in U; lib/street TRAM) and how far the arrival has played (0..1); whether the stop
    *  was on screen in the last frame, and whether the visitor has been in its room since the arrival began */
   tram = { x: 0, v: 0 }; came = 0; seen = false; past = false;
+  /** shown as its still picture because the device cannot keep it moving (only ever changed while it is off the screen) */
+  calm = false; /** its door opens late, by time: the painting came after the visitor */ late = false;
+  /** the room's own event: played once by itself, unless the visitor has pressed something here first */
+  done = false;
   /** the manifest comes with the page for the intro; a room's is fetched before its scene first loads (its stop needs none) */
+  pics() { return [...this.el.querySelectorAll<HTMLImageElement>('.painting > picture img')]; }
+  /** its painting can be shown: drawn by WebGL, or every layer of its picture has come (or never will) */
+  there = false; shown() { return (this.there ||= this.el.dataset.gl === 'on' || this.pics().every((i) => i.complete && (i.naturalWidth > 0 || !!i.currentSrc))); }
   constructor(el: HTMLElement, manifest?: Manifest) { this.el = el; this.section = el.closest('section')!; this.scene = el.dataset.stage!; this.manifest = manifest; this.whole = this.section.classList.contains('whole'); this.camEl = el.querySelector<HTMLElement>(':scope > .cam'); }
 }
 
@@ -102,9 +110,12 @@ class Engine {
   /** the site's own clock (s): it stands still while nothing is drawn and never makes up for a slow picture (lib/pace slice); every
    *  event is timed by it (components/Room beat) */
   now = typeof performance === 'undefined' ? 0 : performance.now() / 1000;
-  /** every automatic step down, with its reason (also logged to the console) */
-  downgrades: { from: Tier; to: Tier; reason: string; at: number }[] = [];
-  gov = governor((reason) => { const from = this.tier, to = down(from); this.downgrades.push({ from, to, reason, at: performance.now() }); console.info(`[effects] ${from} -> ${to}: ${reason}`); this.setTier(to, false); });
+  /** how much is saved so that it runs smoothly (lib/tier STEPS: 0 nothing, then fewer extras, then a softer picture, at last still
+   *  pictures), and every change of it with its reason (also logged to the console). Nothing on the screen is ever taken away or reloaded
+   *  for it: extras leave off the screen, sharpness changes between two frames, a room turns still, or alive again, only out of sight */
+  saving = 0; changes: { from: number; to: number; reason: string; at: number }[] = [];
+  gov = governor((to, reason) => { this.changes.push({ from: this.saving, to, reason, at: performance.now() }); console.info(`[effects] ${STEPS[this.saving].name} -> ${STEPS[to].name}: ${reason}`); this.saving = to; this.sharp(); });
+  sharp() { if (!this.renderer) return; const d = this.dpr(); if (this.renderer.dpr !== d) { this.renderer.dpr = d; this.renderer.setSize(innerWidth, innerHeight); } }
 
   /** The part of a painting (image px of the desktop picture) a squarer window keeps whole: the last screen's. */
   desk = new Map<string, number[]>();
@@ -147,6 +158,8 @@ class Engine {
     // landed deep (a section URL, a hash) or already scrolled before the engine started: the intro isn't what's on screen, so no wait
     if (scrollY > innerHeight * 0.5) go();
     addEventListener('resize', () => this.resize());
+    // a press or a key in a room: its event is the visitor's from now on
+    for (const s of this.stages) for (const e of ['pointerdown', 'keydown'] as const) s.el.addEventListener(e, () => { s.done = true; }, { passive: true });
     requestAnimationFrame((t) => { this.last = t; this.frame(t); });
   }
 
@@ -154,6 +167,15 @@ class Engine {
   wake() {
     if (this.woke) return; this.woke = true;
     if (this.tier !== 'lite') this.setTier(this.tier, this.manual);
+    this.prime();
+  }
+
+  /** From the first move on, in idle time, the nearest first: every painting of the page is fetched and decoded, so that whoever flicks far
+   *  ahead finds it there. */
+  async prime() {
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return; const far = (s: Stage) => Math.abs(s.section.getBoundingClientRect().top), left = [...this.stages].sort((a, b) => far(a) - far(b));
+    await idle(); left.forEach((s, n) => s.pics().forEach((i) => { if (n > 1 && !i.complete) i.fetchPriority = 'low'; i.loading = 'eager'; }));
+    while (left.length) { await idle(); left.sort((a, b) => far(a) - far(b)); await Promise.all(left.shift()!.pics().map((i) => i.decode().catch(() => {}))); }
   }
 
   /** Run cb once WebGL is drawing (at once if it is). */
@@ -162,7 +184,7 @@ class Engine {
 
   setTier(t: Tier, manual = true) {
     if (t !== 'lite' && !this.gl && this.woke) { this.initGL(); if (!this.gl || (!manual && software(rendererOf(this.gl)))) t = 'lite'; }
-    this.tier = t; this.manual = manual; document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
+    moving(t !== 'lite'); this.tier = t; this.manual = manual; this.saving = 0; this.gov.reset(t); this.stages.forEach((s) => { s.calm = false; }); document.documentElement.dataset.tier = t; document.documentElement.dataset.tierManual = String(manual);
     // a load still in flight for the old tier is dropped (gen), and the old tier's textures are freed
     this.stages.forEach((s) => { s.gen++; this.free(s); s.loaded = false; s.loading = false; s.spr = undefined; delete s.el.dataset.gl; delete s.el.dataset.loaded; if (s.near) this.load(s); });
     this.apply(); this.listeners.forEach((cb) => cb(t)); this.flushGpu();
@@ -188,7 +210,7 @@ class Engine {
     } catch { this.gl = undefined; this.renderer = undefined; }
   }
 
-  dpr() { return this.tier === 'high' ? Math.min(devicePixelRatio, 2) : 1; }
+  dpr() { return Math.min(devicePixelRatio, this.tier === 'high' ? 2 : 1, STEPS[this.saving].dpr); }
   resize() { this.stages.forEach((s) => { s.streetKey = ''; }); if (this.renderer) { this.renderer.dpr = this.dpr(); this.renderer.setSize(innerWidth, innerHeight); } this.stages.forEach((s) => { s.spr = undefined; }); }
 
   free(s: Stage) { const gl = this.gl; if (gl) for (const t of new Set(Object.values(s.tex))) if (t) gl.deleteTexture(t.texture as unknown as WebGLTexture); s.tex = {}; }
@@ -198,7 +220,7 @@ class Engine {
     if (!s.manifest) { try { s.manifest = await manifest(s.scene); } catch (e) { console.error('[engine]', e); s.loading = false; return; } if (!live()) return; }
     s.v = this.phone?.matches ? 'phone' : 'desktop'; s.vr = s.manifest.variants[s.v];
     const scale = s.v === 'phone' || this.tier === 'high' ? '2' : '1', url = (src: Src) => `/scenes/${s.el.dataset.art ?? s.scene}/${src[scale] ?? Object.values(src)[0]}`;
-    const vr = s.vr, gpu = this.gpu();
+    const vr = s.vr, gpu = this.gpu() && !s.calm;
     if (vr.figures && !vr.anchors.figures) vr.anchors.figures = Object.fromEntries(Object.entries(vr.figures).map(([k, f]) => [k, { ...f, src: `/scenes/${s.scene}/${f.src}` }]));
     // without WebGL the <picture> shows: decode it now, a screen before the title card, not on its first visible frame
     if (!gpu) s.el.querySelectorAll<HTMLImageElement>('.painting > picture img').forEach((i) => { i.loading = 'eager'; i.decode().catch(() => {}); });
@@ -289,17 +311,19 @@ class Engine {
     if (this.off) return;
     const raw = t - this.last, dt = Math.min(0.064, raw / 1000), real = slice(raw / 1000); this.last = t; this.now += real;
     this.frames.push(t); if (this.frames.length > 6000) this.frames.splice(0, 1000);
-    if (this.gpu() && !this.manual) this.gov(raw, t, !document.hidden && document.hasFocus()); // a tier chosen by the visitor is never downgraded; raw gaps, not the clamped step
+    if (this.gpu() && !(window as unknown as { __streetSnap?: boolean }).__streetSnap) this.gov(raw, t, !document.hidden && document.hasFocus(), this.manual); // (raw gaps, not the clamped step; tests that compare two pictures keep their sharpness)
     // scroll velocity and pointer drive parallax and light, through springs
     const y = scrollY; this.scrollV.target = Math.max(-3000, Math.min(3000, (y - this.lastY) / Math.max(dt, 1e-3))); this.lastY = y; step(this.scrollV, dt);
     this.px.target = this.lamp.on ? this.lamp.x / innerWidth - 0.5 : 0; this.py.target = this.lamp.on ? this.lamp.y / innerHeight - 0.5 : 0; step(this.px, dt); step(this.py, dt);
-    const gpu = this.gpu();
-    if (gpu && this.renderer) { const gl = this.gl!; gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clearColor(0.765, 0.82, 0.737, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    const on = this.gpu(), y0 = y === this.stood.y; if (!y0) this.stood = { y, at: this.now }; life.t = on ? this.now : 0; this.plan();
+    if (on && this.renderer) { const gl = this.gl!; gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clearColor(0.765, 0.82, 0.737, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     for (const s of this.stages) {
       const r = s.el.getBoundingClientRect(); if (r.width !== s.rect.width || r.height !== s.rect.height) { if (s.loaded) this.layout(s); } s.rect = r;
       // a case's stop: the tram ride, the arrival, then the iris
       if (s.section.dataset.iris !== undefined) this.stop(s, real);
-      const vis = r.bottom > 0 && r.top < innerHeight; if (!vis || !s.loaded) continue;
+      const vis = r.bottom > 0 && r.top < innerHeight, want = on && !!STEPS[this.saving].still;
+      if (!vis && want !== s.calm && (r.bottom < -innerHeight * 0.2 || r.top > innerHeight * 1.2)) { s.calm = want; s.gen++; this.free(s); s.spr = undefined; s.loaded = s.loading = false; s.drawnAt = ''; delete s.el.dataset.gl; if (s.near) this.load(s); }
+      if (!vis || !s.loaded) continue; const gpu = on && !s.calm; this.event(s, r);
       this.camera(s, dt, gpu);
       const p = this.painters.get(s.scene);
       if (!gpu) { if (p) this.stillOf(s, p); continue; }
@@ -319,13 +343,21 @@ class Engine {
     requestAnimationFrame((t2) => this.frame(t2));
   }
 
+  /** When the visitor has come to a stand in an open room, its event plays once by itself: the room's own first board is pressed, so it is the
+   *  same simulation and the same result. Anything he presses himself comes first. Not where nothing moves. */
+  stood = { y: -1, at: 0 };
+  private event(s: Stage, r: DOMRect) {
+    if (s.done || !s.whole || s.iris < 1 || this.rm || !this.gpu() || s.calm || !this.painters.has(s.scene) || this.now - this.stood.at < 0.5 || r.top > 1 || r.bottom < innerHeight * 0.7 || AUTO_OFF()) return;
+    const b = s.el.querySelector<HTMLElement>('[data-event]'); if (!b) return; s.done = true; b.click();
+  }
+
   /** Still pictures and reduced motion: the room as its last press left it, drawn once over the painting (its living layer's still
    *  picture gives way to it). The clock handed to the painter is far past every beat, so each one is shown finished. */
   stillOf(s: Stage, p: Painter) {
     const key = `${this.pokes.get(s.scene) ?? 0}|${Math.round(s.map.w)}|${Math.round(s.map.h)}`, host = s.camEl; if (!host || key === s.drawnAt || !this.pokes.has(s.scene)) return; s.drawnAt = key;
     const c = (s.still ??= Object.assign(document.createElement('canvas'), { className: 'still' })), d = Math.min(devicePixelRatio, 2); if (!c.isConnected) host.prepend(c);
-    c.width = Math.round(s.map.w * d); c.height = Math.round(s.map.h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); s.el.dataset.still = 'on';
-    p(x, s.map, 9, s.vr.anchors, STILL_T);
+    c.width = Math.round(s.map.w * d); c.height = Math.round(s.map.h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); s.el.dataset.still = 'on'; const t = life.t; life.t = 0;
+    p(x, s.map, 9, s.vr.anchors, STILL_T); life.t = t;
   }
 
   /**
@@ -398,34 +430,20 @@ class Engine {
   /** A case's stop: the tram ride down Dalal Street to its building, the title card on the signboard, the arrival, then the iris on
    *  the door. Still tier: the open door drawn once, then a cut. Reduced motion: the open door held still, then a crossfade (.rm .iris). */
   stop(s: Stage, dt = 1 / 60) {
-    const vh = innerHeight, sec = s.section.getBoundingClientRect(), top = sec.top, raw = (-top - vh * (RIDE + ARRIVE)) / (vh * IRIS), still = this.tier === 'lite' && !this.rm;
+    const vh = innerHeight, sec = s.section.getBoundingClientRect(), top = sec.top, raw = (-top - vh * (RIDE + ARRIVE)) / (vh * IRIS), still = (this.tier === 'lite' || s.calm) && !this.rm;
     // the door opens on a ready room: a room's code loads 2.5 screens ahead (lib/rooms.tsx), so only a jump into the iris itself can
     // reach it first; until the painter is registered (3 s at most, if its code never comes) the street holds at the closed door.
     // A jump that lands in the room (raw >= 1) skips the arrival as before: the room at once, its figures as its code arrives.
-    const t0 = rooms.open[s.scene], waiting = raw < 1 && !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
-    const iris = waiting ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw));
+    const t0 = rooms.open[s.scene], waiting = (raw < 1 || s.late) && !this.painters.has(s.scene) && !!s.section.closest('[data-island]') && (t0 === undefined || performance.now() - t0 < 3000);
+    // whoever is faster than his connection stands before the closed door until the room's painting has come; then it opens by itself
+    const blank = !s.shown(), to = waiting || blank ? 0 : still ? (raw > 0.3 ? 1 : 0) : Math.max(0, Math.min(1, raw)); if (sec.bottom < 0) s.late = false; else if (blank && raw > 0) s.late = true; else if (!blank && !waiting && (s.iris < 0 || s.iris >= to)) s.late = false;
+    const iris = s.late && !blank ? Math.min(to, Math.max(0, s.iris) + dt * 3) : to;
     if (iris !== s.iris) { s.iris = iris; s.section.style.setProperty('--iris', iris.toFixed(4)); if (s.whole) s.section.toggleAttribute('data-open', iris > 0.5); }
     if (top >= vh || sec.bottom < 0 || iris >= 1) { s.seen = false; s.past = top < vh; } // (off screen: the next visit starts afresh, or finds it all done)
-    // the stop's street is prepared from 2.5 screens before it and while its room is open (a visitor who jumped in and scrolls back
-    // up finds it ready); drawn only while the ride is on screen
-    if (top >= vh * 2.5 || sec.bottom < 0 || (iris >= 1 && !s.loaded)) return; // in the room, its own loading comes first
+    if (top >= vh || sec.bottom < 0 || iris >= 1) return; // drawn only while the stop is on screen
     if (!St) { if (scrollY > 2) fetchStreet(); return; }
-    const iEl = s.el.querySelector<HTMLElement>('.iris > .street'), board = s.el.querySelector<HTMLElement>('.iris .tc-board'); if (!iEl || !board) return;
-    // size and signboard rounded once: the cache is keyed by the stop and its rounded size, so sub-pixel drift (the panel sliding
-    // over the open room, the board's own transform) never repaints a stop; the board is measured only when a stop is first prepared
-    const W = Math.round(s.rect.width || innerWidth), H = Math.round(s.whole ? Math.min(s.rect.height || vh, vh) : s.rect.height || vh), pk = `${s.scene}|${W}|${H}`, busy = St.BUSY[s.scene] ?? true;
-    let P = this.painted.get(pk);
-    if (!P) {
-      const sr = s.el.getBoundingClientRect(), b = board.getBoundingClientRect(), tx = parseFloat(s.section.style.getPropertyValue('--tx')) || 0;
-      if (!b.width || document.fonts.status !== 'loaded') return; // the board not laid out (hidden), or its lettering not in its own font yet
-      const box = { l: Math.round(b.left - sr.left - tx), r: Math.round(b.right - sr.left - tx), t: Math.round(b.top - sr.top), b: Math.round(b.bottom - sr.top) };
-      // the stop's panoramas are painted in idle slices from 2.5 screens away; kept while their stop is near (this window), so the
-      // stops that can be near at once never evict each other, and a stop's older size goes when it is repainted at a new one
-      for (const k of [...this.painted.keys()]) { const sc = k.split('|')[0], o = this.stages.find((x) => x.scene === sc); if (sc === s.scene || !o || !this.nearStop(o)) this.painted.delete(k); }
-      P = St.prepare(W, H, St.STOPS[s.scene] ?? 'shop', busy, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box);
-      this.painted.set(pk, P); this.prepares.push(pk);
-    }
-    if (iris >= 1 || top >= vh) return; // drawn only while the stop is on screen
+    const iEl = s.el.querySelector<HTMLElement>('.iris > .street'), P = this.layOut(s); if (!iEl || !P) return;
+    const { W, H } = P, pk = this.keyOf(s), busy = St.BUSY[s.scene] ?? true; if (!P.ready) P.work(1e4); // (somebody is already here: it is painted to the end before it shows, never a stand-in)
     const rideTo = still || this.rm ? 1 : Math.max(0, Math.min(1, (vh - top) / (vh * (1 + RIDE)))), t = this.rm || still ? 0 : ((window as unknown as { __streetT?: number }).__streetT ?? this.now); // (__streetT: tests only, the walkers' clock)
     const arriveTo = still || this.rm ? 1 : Math.max(0, Math.min(1, (-top - vh * RIDE) / (vh * ARRIVE)));
     // the scroll says where the tram should be and when the arrival may begin; time does the rest (lib/pace): the tram runs there like a
@@ -441,27 +459,48 @@ class Engine {
     }
     const ride = St.rideOf(s.tram.x * U, W), arrive = s.came, moving = !snap && (s.tram.v !== 0 || (arrive > 0 && arrive < 1));
     if (s.arrive !== arrive) { s.arrive = arrive; s.section.style.setProperty('--arrive', arrive.toFixed(4)); }
-    // redrawn when the ride or the arrival moves, while it paints in, and every frame while people walk
-    const fade = !(this.rm || still), key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}|${P.ready}`; if (key === s.streetKey && !(busy && t) && !(fade && P.ready && St.fading(P)) && !P.settling && !moving) return; s.streetKey = key;
-    const dpr = Math.min(devicePixelRatio, this.tier === 'high' ? 1.5 : 1);
+    // redrawn every frame while anything lives in it; where nothing moves, when the ride or the arrival does
+    const key = `${ride.toFixed(4)}|${arrive.toFixed(4)}|${pk}`; if (key === s.streetKey && !t && !P.settling && !moving) return; s.streetKey = key;
+    P.few = this.saving > 0; const dpr = Math.min(devicePixelRatio, this.tier === 'high' ? 1.5 : 1, STEPS[this.saving].dpr);
     if (!this.street) { this.street = document.createElement('canvas'); this.streetX = this.street.getContext('2d')!; }
     const c = this.street; if (c.parentElement !== iEl) { iEl.prepend(c); this.stages.forEach((x) => { if (x !== s) x.streetKey = ''; }); }
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     s.section.style.setProperty('--tx', `${St.slideOf(ride, W).toFixed(1)}px`);
     const x = this.streetX!; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [dx, dy] = St.drawStreet(x, P, ride, t, busy, fade, arrive);
+    const [dx, dy] = St.drawStreet(x, P, ride, t, busy, arrive);
     P.log?.push({ k: 'glide', b: [rideTo, ride, arriveTo, arrive, this.now] }); // (tests: where the scroll puts the ride and the arrival, and where they are drawn)
     s.section.style.setProperty('--ix', `${dx.toFixed(1)}px`); s.section.style.setProperty('--iy', `${dy.toFixed(1)}px`);
   }
 
-  /** A stop whose street is kept: from 2.5 screens before its section until the section has scrolled away (as in stop()). */
-  nearStop(s: Stage) { const r = s.section.getBoundingClientRect(); return r.top < innerHeight * 2.5 && r.bottom >= 0; }
+  /** A stop's size: as wide as its stage, as high as the smallest the browser's own bars leave (so they come and go without a new painting). */
+  private keyOf(s: Stage) { const i = s.el.querySelector<HTMLElement>('.iris'); return `${s.scene}|${Math.round(s.rect.width || innerWidth)}|${i?.clientHeight || innerHeight}`; }
+  /** A stop's street, laid out (cheap) and ready to be painted; null while its signboard's lettering is not here yet. */
+  private layOut(s: Stage): Painted | null {
+    const pk = this.keyOf(s); let P = this.painted.get(pk); if (P) return P;
+    const board = s.el.querySelector<HTMLElement>('.iris .tc-board'); if (!St || !board || document.fonts.status !== 'loaded') return null;
+    const sr = s.el.getBoundingClientRect(), b = board.getBoundingClientRect(), tx = parseFloat(s.section.style.getPropertyValue('--tx')) || 0; if (!b.width) return null;
+    const box = { l: Math.round(b.left - sr.left - tx), r: Math.round(b.right - sr.left - tx), t: Math.round(b.top - sr.top), b: Math.round(b.bottom - sr.top) }, [, W, H] = pk.split('|').map(Number);
+    for (const k of [...this.painted.keys()]) if (k.startsWith(`${s.scene}|`)) this.painted.delete(k); // (its older size)
+    P = St.prepare(W, H, St.STOPS[s.scene] ?? 'shop', St.BUSY[s.scene] ?? true, Math.max(0, this.stages.filter((x) => x.section.dataset.iris !== undefined).indexOf(s)), box);
+    this.painted.set(pk, P); this.prepares.push(pk); return P;
+  }
+  /** All six stops are painted once the page is in use, in idle time, the nearest first, and kept: wherever somebody stops, the street is whole.
+   *  One that is less than three screens away is painted on in every frame until it is done. */
+  private painting = false;
+  private plan() {
+    if (!St || this.painting) return; const list = this.stages.filter((s) => s.section.dataset.iris !== undefined).map((s) => ({ s, far: Math.max(0, s.section.getBoundingClientRect().top, -s.section.getBoundingClientRect().bottom) })).sort((a, b) => a.far - b.far);
+    for (const { s, far } of list) { const P = this.painted.get(this.keyOf(s)); if (P?.ready) continue;
+      const near = far < innerHeight * 3, go = () => { this.painting = false; this.layOut(s)?.work(near ? 14 : 8); };
+      if (near) return go(); this.painting = true; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 200 }); else setTimeout(go, 16); return; }
+  }
 
   /** Frames per second over the last `ms` (for the recordings). */
   fps(ms = 2000) { const f = this.frames, now = f.at(-1) ?? 0, w = f.filter((t) => now - t <= ms); return w.length > 1 ? ((w.length - 1) * 1000) / (w.at(-1)! - w[0]) : 0; }
 }
 
 
+/** Tests only: no event plays by itself (localStorage dsf-auto=off). */
+const AUTO_OFF = () => { try { return localStorage.getItem('dsf-auto') === 'off'; } catch { return false; } };
 /** Clear space kept between the menu and a painted sign under it (px). */
 const SAFE_GAP = 8;
 /** The tram's street and its six arrivals: fetched at the visitor's first move, a screen before the first ride needs them. */

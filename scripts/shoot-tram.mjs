@@ -2,6 +2,7 @@
 // frame's draw log (window.__streetLog): the whole tram, its front end, the truck and wheels. Each waits for the stop's painting to be
 // ready and past its crossfade. Writes review/tram/<tag>/<width>-{full,tram,end,truck}.png. Needs a production build on :3100.
 // usage: CHROME_PATH=… node scripts/shoot-tram.mjs <tag> [stop] [arrival, default 0.3]
+import { RIDE, ARRIVE } from '../lib/pace.ts';
 import sharp from 'sharp';
 import { mkdirSync } from 'node:fs';
 import { launch } from './browser.mjs';
@@ -15,7 +16,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   const at = (k) => p.evaluate(([id, k]) => scrollTo(0, document.getElementById(id).offsetTop + innerHeight * k), [id, k]);
   await at(-0.3); await at(0.1);
   await p.waitForFunction((id) => [...window.__engine.painted.entries()].some(([k, P]) => k.startsWith(id + '|') && P.ready && performance.now() - P.readyAt > 600), id, { timeout: 30000 });
-  const a = arr; await at(0.2 + 0.7 * a);
+  const a = arr; await at(RIDE + ARRIVE * a);
   await p.waitForFunction(([id, a]) => Math.abs(parseFloat(getComputedStyle(document.getElementById(id)).getPropertyValue('--arrive')) - a) < 0.005, [id, a]);
   await p.waitForTimeout(300);
   const { log, top } = await p.evaluate((id) => ({ log: [...window.__engine.painted.entries()].find(([k]) => k.startsWith(id + '|'))[1].log, top: document.querySelector(`#${id} .iris canvas`).getBoundingClientRect().top }), id);

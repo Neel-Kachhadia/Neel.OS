@@ -1,12 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
+import { ARRIVE, IRIS, RIDE } from '../lib/pace';
 import { toCase } from './menu';
 // the ride and the arrival drawn exactly where the scroll puts them (no glide): these tests read a frame right after a jump (motion.spec covers the glide)
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => { (window as any).__streetSnap = true; }); });
 
-// The tram between cases: the ride to the case's building (title card on its signboard; it ends 0.2 screens after the stop pins),
-// the arrival (0.7 screens: the tram stops, the Investigator walks to the door), then the iris on its door (0.6 screens).
+// The tram between cases: the ride to the case's building (title card on its signboard; it ends RIDE screens after the stop pins),
+// the arrival (ARRIVE screens: the tram stops, the Investigator walks to the door), then the iris on its door (IRIS screens); the street and the opening together take less than one.
 // The Cases menu, hash links and section URLs land in the opened room, never on the ride or the arrival.
 const iris = (p: Page, id: string) => p.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--iris')), id);
+/** the scroll at which the arrival has come to `a`, and the one at which the door is open by `o` */
+const K = (a: number) => RIDE + ARRIVE * a, O = (o: number) => RIDE + ARRIVE + IRIS * o;
 const at = (p: Page, id: string, k: number) => p.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
 
 // A room's ready state after a jump: the page at its URL, the room live (its code hydrated), its iris open. Read defensively: a jump
@@ -23,29 +26,29 @@ test('direct jumps land in the opened room', async ({ page }) => {
   await toCase(page, 'neurofin');
   await page.waitForURL('**/#neurofin'); await page.waitForLoadState('load');
   await ready(page, 'neurofin');
-  expect(await page.evaluate(() => (scrollY - document.getElementById('neurofin')!.offsetTop) / innerHeight)).toBeGreaterThan(1.49);
+  expect(await page.evaluate(() => (scrollY - document.getElementById('neurofin')!.offsetTop) / innerHeight)).toBeGreaterThan(O(1) - 0.01);
 });
 
 test('the ride: the sign on the building, the iris shut; then the door opens', async ({ page }) => {
   await page.goto('/?tier=mid');
-  await at(page, 'inferscale', 0.25); // waits polled: a loaded machine can take more than a frame
+  await at(page, 'inferscale', RIDE); // waits polled: a loaded machine can take more than a frame
   await expect.poll(() => iris(page, 'inferscale')).toBe(0);
   await expect(page.locator('#inferscale .iris canvas')).toHaveCount(1);
   const vw = page.viewportSize()!.width;
   await expect.poll(async () => { const b = await page.locator('#inferscale .tc-board').boundingBox(); return Math.abs(b!.x + b!.width / 2 - vw / 2); }).toBeLessThan(vw * 0.2); // nearly arrived
-  await at(page, 'inferscale', 1.2);
+  await at(page, 'inferscale', O(0.5));
   await expect.poll(() => iris(page, 'inferscale')).toBeGreaterThan(0.3); expect(await iris(page, 'inferscale')).toBeLessThan(0.7);
-  await at(page, 'inferscale', 1.55);
+  await at(page, 'inferscale', O(1) + 0.05);
   await expect.poll(() => iris(page, 'inferscale')).toBe(1);
 });
 
 test('Still: the building drawn once, then a cut', async ({ page }) => {
   await page.goto('/?tier=lite');
-  for (const [k, want] of [[0.9, 0], [1.15, 1]] as const) { await at(page, 'artc', k); await expect.poll(() => iris(page, 'artc')).toBe(want); } // polled: a loaded machine can take more than a frame
+  for (const [k, want] of [[K(0.9), 0], [O(0.6), 1]] as const) { await at(page, 'artc', k); await expect.poll(() => iris(page, 'artc')).toBe(want); } // polled: a loaded machine can take more than a frame
 });
 
-// Never a blank street: a fast scroll or a jump can reach a stop before its painting is ready; the quick sketch of the same street
-// must be there from the first frame (then the painting crossfades over it).
+// Never a blank or a half-made street: a fast scroll or a jump can reach any stop at any moment; its whole painting is there in the first
+// picture (all six are painted ahead, and one that is not yet done is finished before it is shown: no sketch, no fade).
 const look = (p: Page, id: string) => p.evaluate((id) => new Promise<{ colours: number; rows: number; ready: boolean[] }>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
   const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`), ready = [...((window as any).__engine?.painted?.values() ?? [])].map((P: any) => P.ready);
   if (!c || !c.width) return ok({ colours: 0, rows: 0, ready });
@@ -56,29 +59,28 @@ const look = (p: Page, id: string) => p.evaluate((id) => new Promise<{ colours: 
   ok({ colours: seen.size, rows, ready });
 }))), id);
 
-test('fast scroll and jumps: the street is never blank, sketch first, painting after', async ({ page }) => {
+test('fast scroll and jumps: the first picture of a street is its whole painting', async ({ page }) => {
   await page.goto('/?tier=mid');
   // ready: the engine drawing, and the fonts in (a stop's street is painted once its signboard can be lettered in its own face)
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0 && (window as any).__engine.frames.length > 2 && document.fonts.status === 'loaded');
   const street = page.waitForResponse((r) => /chunks.*\.js/.test(r.url())); await page.mouse.move(4, 4); await street; await page.waitForTimeout(400); // its code comes at the visitor's first move, before any scroll can reach a stop
-  let sketched = 0;
+  const whole = (id: string) => page.evaluate((id) => [...(window as any).__engine.painted.entries()].filter(([k]: [string]) => k.startsWith(id + '|')).map(([, P]: [string, any]) => P.ready), id);
+  const first: Record<string, number> = {};
   for (const id of ['artc', 'fleetright', 'bharatterminal', 'neurofin']) {
-    await at(page, id, 0.15); // straight from wherever we were, no approach: the painting cannot be ready yet
-    const r = await look(page, id);
+    await at(page, id, 0.05); // straight from wherever we were, no approach
+    const r = await look(page, id); first[id] = r.colours;
     expect(r.colours, `${id}: colours in the first frame`).toBeGreaterThanOrEqual(8);
     expect(r.rows, `${id}: rows with detail`).toBeGreaterThanOrEqual(3); // (a dawn sky is one flat colour: fewer rows change)
-    if (r.ready.includes(false)) sketched++;
+    expect(await whole(id), `${id}: painted when it is first seen`).toContain(true);
   }
-  expect(sketched, 'at least one stop was reached before its painting was ready').toBeGreaterThan(0);
   // the Cases menu lands in the room; scrolling back up from there shows the ride at once, never blank
   await toCase(page, 'kavachpay');
   await expect.poll(() => iris(page, 'kavachpay')).toBe(1);
-  await at(page, 'kavachpay', 0.2);
+  await at(page, 'kavachpay', RIDE);
   const r = await look(page, 'kavachpay');
-  expect(r.colours).toBeGreaterThanOrEqual(8); expect(r.rows).toBeGreaterThanOrEqual(8);
-  // and the painting arrives
-  await expect.poll(async () => (await look(page, 'kavachpay')).ready.includes(true), { timeout: 10000 }).toBe(true);
-  await page.waitForTimeout(500); const done = await look(page, 'kavachpay'); expect(done.colours).toBeGreaterThanOrEqual(r.colours);
+  expect(r.colours).toBeGreaterThanOrEqual(8); expect(r.rows).toBeGreaterThanOrEqual(8); expect(await whole('kavachpay')).toContain(true);
+  // and nothing is added to it afterwards
+  await page.waitForTimeout(500); expect(Math.abs((await look(page, 'kavachpay')).colours - r.colours), 'colours that came later').toBeLessThanOrEqual(r.colours * 0.25);
 });
 
 // The arrival: scrubbed by scroll, so the same place shows the same frame on the way down and on the way back up.
@@ -101,13 +103,14 @@ test('the arrival runs by scroll and reverses on scroll up', async ({ page }) =>
   test.setTimeout(120000); // (a full picture at every mark, both ways: slow on CI's software GL)
   await page.addInitScript(() => { (window as any).__streetLog = true; });
   await page.goto('/?tier=mid');
-  const id = 'fleetright'; // a quiet stop: nobody walks by the clock, so equal places give equal frames
+  await page.evaluate(() => { (window as any).__streetT = 500; }); // (the clock of everybody who lives by it, standing and breathing, is held: equal places give equal frames)
+  const id = 'fleetright';
   await at(page, id, -0.3); await at(page, id, 0.1);
   const ready = (id: string) => page.evaluate((id) => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith(id + '|') && P.ready && performance.now() - P.readyAt > 500), id);
-  await expect.poll(() => ready(id), { timeout: 20000 }).toBe(true); // this stop's painting, past its crossfade
-  await at(page, id, 0.2); await expect.poll(() => arrive(page, id)).toBeLessThan(0.002);
-  const marks = [0.3, 0.45, 0.6, 0.8] as const;
-  for (const k of marks) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await settle(page, id); await keep(page, id, `down${k}`); }
+  await expect.poll(() => ready(id), { timeout: 20000 }).toBe(true);
+  await at(page, id, K(0)); await expect.poll(() => arrive(page, id)).toBeLessThan(0.002);
+  const marks = [0.3, 0.45, 0.6, 0.8] as const; // (of the arrival)
+  for (const k of marks) { await at(page, id, K(k)); await expect.poll(() => arrive(page, id)).toBeCloseTo(k, 2); await settle(page, id); await keep(page, id, `down${k}`); }
   // moves: the arrival's moving parts from the draw log (the body settling, the Investigator) more than a pixel,
   // and the frame with them (on phones they are small: a share-of-pixels threshold cannot tell them from noise)
   const who = (n: string) => page.evaluate((n) => (window as any).__who[n] as number[], n), moved = (a: number[], b: number[]) => (a.length !== b.length ? Infinity : Math.max(0, ...a.map((v, i) => Math.abs(v - b[i]))));
@@ -116,12 +119,12 @@ test('the arrival runs by scroll and reverses on scroll up', async ({ page }) =>
     expect(moved(await who(a), await who(b)), `${marks[i - 1]} → ${marks[i]}: the arrival moves`).toBeGreaterThan(1);
     expect(await diff(page, a, b), `${marks[i - 1]} → ${marks[i]}: the frame changes`).toBeGreaterThan(0);
   }
-  await at(page, id, 0.88);
+  await at(page, id, K(0.97));
   // on the way up the same frame (a few scattered pixels of canvas resampling noise allowed: under 0.2%), everyone in the same place;
   // the Investigator walks back facing the way he goes, so his own box is left out of the pixel comparison
-  for (const k of [...marks].reverse()) { await at(page, id, k); await expect.poll(() => arrive(page, id)).toBeCloseTo((k - 0.2) / 0.7, 2); await settle(page, id); await keep(page, id, `up${k}`); expect(await diff(page, `down${k}`, `up${k}`, true), `at ${k} on the way up (all but the Investigator, who now faces back)`).toBeLessThan(0.002); expect(moved(await who(`down${k}`), await who(`up${k}`)), `at ${k} on the way up: everything in the same place`).toBeLessThan(0.5); }
+  for (const k of [...marks].reverse()) { await at(page, id, K(k)); await expect.poll(() => arrive(page, id)).toBeCloseTo(k, 2); await settle(page, id); await keep(page, id, `up${k}`); expect(await diff(page, `down${k}`, `up${k}`, true), `at ${k} on the way up (all but the Investigator, who now faces back)`).toBeLessThan(0.002); expect(moved(await who(`down${k}`), await who(`up${k}`)), `at ${k} on the way up: everything in the same place`).toBeLessThan(0.5); }
   expect(await iris(page, id)).toBe(0); // the iris waits for the arrival
-  await at(page, id, 1.2); await expect.poll(() => iris(page, id)).toBeCloseTo(0.5, 2);
+  await at(page, id, O(0.5)); await expect.poll(() => iris(page, id)).toBeCloseTo(0.5, 2);
 });
 
 test('jumps skip the arrival: no frame of it is drawn', async ({ page }) => {
@@ -139,11 +142,11 @@ test('jumps skip the arrival: no frame of it is drawn', async ({ page }) => {
 test('reduced motion: one frame at the open door, then the crossfade', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce' }), page = await ctx.newPage();
   await page.goto('/');
-  for (const k of [0.25, 0.5, 0.8]) { await at(page, 'kavachpay', k); await expect.poll(() => arrive(page, 'kavachpay')).toBe(1); expect(await iris(page, 'kavachpay')).toBe(0); }
+  for (const k of [K(0.1), K(0.5), K(0.9)]) { await at(page, 'kavachpay', k); await expect.poll(() => arrive(page, 'kavachpay')).toBe(1); expect(await iris(page, 'kavachpay')).toBe(0); }
   await expect.poll(() => page.evaluate(() => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith('kavachpay|') && P.ready)), { timeout: 20000 }).toBe(true);
-  await keep(page, 'kavachpay', 'rm1'); await at(page, 'kavachpay', 0.4); await keep(page, 'kavachpay', 'rm2');
+  await keep(page, 'kavachpay', 'rm1'); await at(page, 'kavachpay', K(0.4)); await keep(page, 'kavachpay', 'rm2');
   expect(await diff(page, 'rm1', 'rm2')).toBeLessThan(0.002); // the same still frame
-  await at(page, 'kavachpay', 1.2); await expect.poll(() => iris(page, 'kavachpay')).toBeCloseTo(0.5, 2);
+  await at(page, 'kavachpay', O(0.5)); await expect.poll(() => iris(page, 'kavachpay')).toBeCloseTo(0.5, 2);
   await ctx.close();
 });
 

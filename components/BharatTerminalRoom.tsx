@@ -71,7 +71,7 @@ export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content })
       <p className="room-who">{C.who}</p>
       <p className="lede">{c.sentence}</p>
       <dl className="states bt-s1"><div className="state"><dt>Feed</dt><dd>{cut ? 'cut' : 'live'}</dd></div></dl>
-      <div className="bt-feed"><Board to="bharatterminal:feed" stop={!cut} className={cut ? 'open' : ''} says={cut ? 'The ticks come back and real prices fill the row.' : 'No new ticks: the top row’s prices run out.'} onClick={() => setCut(!cut)}><Knife />{cut ? c.controls.restore : c.controls.cut}</Board></div>
+      <div className="bt-feed"><Board event to="bharatterminal:feed" stop={!cut} className={cut ? 'open' : ''} says={cut ? 'The ticks come back and real prices fill the row.' : 'No new ticks: the top row’s prices run out.'} onClick={() => setCut(!cut)}><Knife />{cut ? c.controls.restore : c.controls.cut}</Board></div>
       <p className="bt-when" aria-hidden="true">{c.controls.mode}</p>
       <div className="bt-mode"><Choice label={c.controls.mode} value={mode} onChange={setMode} options={[{ v: 'blank', name: 'Leave it blank', icon: <Duster />, to: 'bharatterminal:price', says: 'A price that runs out is wiped off. This is what BharatTerminal does.' }, { v: 'guess', name: 'Guess a price', icon: <ChalkStick />, to: 'bharatterminal:price', says: 'A price that runs out is replaced by a guess, stamped so.' }]} /></div>
       <dl className="states bt-s2"><div className="state"><dt>Other prices</dt><dd>{view.refused ? 'refused' : 'fetched'}</dd></div></dl>

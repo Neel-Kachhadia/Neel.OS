@@ -2,21 +2,22 @@
 // rooms after their presses; nobody is ever faster than his limit, no planted foot slides, a stutter is never made up for, and the page's
 // own scrolling takes its time and gives way to the visitor. (tests/pace.ts steps the page's clock, so this is the same on every machine.)
 import { test, expect, type Page } from '@playwright/test';
-import { HURRY_MAX, RUN_MAX, STRIDES, WALK_MAX } from '../lib/pace';
+import { HURRY_MAX, RIDE, RUN_MAX, STRIDES, WALK_MAX } from '../lib/pace';
 import { playStop, SPEEDS, STOPS, takeClock } from './pace';
 
 const CI = process.env.CI ? 3 : 1;
 const go = async (page: Page, path = '/?tier=mid') => { await takeClock(page); await page.goto(path); await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0); await page.mouse.move(5, 5); };
 
-for (const id of STOPS) test(`${id}'s street: nobody faster than a walk, no foot slides, at any scroll speed and any frame rate`, async ({ page }) => {
+for (const id of STOPS) test(`${id}'s street: everybody within his limit, no foot slides, at any scroll speed and any frame rate`, async ({ page }) => {
   test.setTimeout(90000 * CI); await go(page); const top: Record<string, number> = {};
   for (const [name, speed] of Object.entries(SPEEDS)) for (const hz of [30, 60, 144]) {
     const r = await playStop(page, id, speed, hz, hz === 60), at = `${name}, ${hz} Hz`, inv = r.people.find((p) => p.id === 'inv');
-    expect(r.people.length, `${at}: people were seen`).toBeGreaterThan(2); expect(inv?.walked ?? 0, `${at}: the Investigator walked to the door`).toBeGreaterThan(0.5);
-    for (const p of r.people) {
-      expect.soft(p.top, `${at}: ${p.id}, heights a second`).toBeLessThanOrEqual(WALK_MAX + 0.01); expect.soft(p.strides, `${at}: ${p.id}, strides a second`).toBeLessThanOrEqual(1.45);
+    expect(r.people.length, `${at}: people were seen (${r.people.map((p) => p.id)})`).toBeGreaterThanOrEqual(id === 'fleetright' ? 2 : 3); /* (the lodge's quiet street: its porter and the Investigator, who counts once) */ expect(inv?.walked ?? 0, `${at}: the Investigator walked to the door`).toBeGreaterThan(0.5);
+    for (const p of r.people) { const hurries = p.id === 'inv'; // (to the door in under three seconds; everybody else walks)
+      expect.soft(p.top, `${at}: ${p.id}, heights a second`).toBeLessThanOrEqual((hurries ? HURRY_MAX : WALK_MAX) + 0.01); expect.soft(p.strides, `${at}: ${p.id}, strides a second`).toBeLessThanOrEqual(hurries ? STRIDES.run : 1.45);
       expect.soft(p.slide, `${at}: ${p.id}, a planted foot slid (px)`).toBeLessThanOrEqual(0.5); top[p.id] = Math.max(top[p.id] ?? 0, p.top);
     }
+    expect.soft(r.arrival, `${at}: from the platform to the door, seconds`).toBeLessThanOrEqual(3); expect.soft(r.arrival).toBeGreaterThan(1.8);
     expect.soft(r.street, `${at}: the street, screen widths a second`).toBeLessThanOrEqual(0.9);
   }
 });
@@ -58,7 +59,7 @@ test('the page scrolls itself softly, takes longer for a longer way, the same at
     const y: number[] = [scrollY]; let n = 0, still = 0; for (; n < hz * 30; n++) { C.step(stutter && n === hz ? 900 : 1000 / hz); y.push(scrollY); still = y[y.length - 1] === y[y.length - 2] ? still + 1 : 0; if (still > hz / 2 && scrollY > 9) break; } C.give(); n -= still; y.length -= still;
     const v = y.slice(1).map((q, i) => (q - y[i]) * hz / innerHeight); return { secs: n / hz, far: y[y.length - 1] / innerHeight, top: Math.max(...v), first: v[1], last: v[v.length - 3], left: document.getElementById('artc')!.getBoundingClientRect().top / innerHeight };
   }, { hz, stutter });
-  const a = await trip(30), b = await trip(60), c = await trip(144); for (const t of [a, b, c]) { expect(t.top, 'screens a second').toBeLessThanOrEqual(1.25); expect(t.first, 'a soft start').toBeLessThan(0.2); expect(t.last, 'a soft end').toBeLessThan(0.25); expect(t.secs).toBeGreaterThan(t.far / 1.05); expect(Math.abs(t.left + 0.2)).toBeLessThan(0.02); }
+  const a = await trip(30), b = await trip(60), c = await trip(144); for (const t of [a, b, c]) { expect(t.top, 'screens a second').toBeLessThanOrEqual(1.25); expect(t.first, 'a soft start').toBeLessThan(0.2); expect(t.last, 'a soft end').toBeLessThan(0.25); expect(t.secs).toBeGreaterThan(t.far / 1.05); expect(Math.abs(t.left + RIDE)).toBeLessThan(0.02); }
   expect(Math.abs(a.secs - c.secs)).toBeLessThan(0.35); expect(Math.abs(b.secs - c.secs)).toBeLessThan(0.25);
   expect((await trip(60, true)).top, 'after a stutter of 0.9 s: no more than a tenth of a second at once').toBeLessThanOrEqual(1.25 * 60 * 0.1);
   for (const how of ['wheel', 'key', 'touch'] as const) {
