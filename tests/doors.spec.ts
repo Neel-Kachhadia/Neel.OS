@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { toCase } from './menu';
 // CI runs without a GPU (software GL, 2 workers per shard): the long scroll-through tests get three times as long there
 const SLOW = process.env.CI ? 3 : 1;
 // the ride and the arrival drawn exactly where the scroll puts them (no glide): these tests read a frame right after a jump (motion.spec covers the glide)
@@ -32,9 +33,9 @@ test('doors: nobody drawn under a building door; an open platform, no tram door;
   await page.goto('/?tier=mid');
   await page.waitForFunction(() => (window as any).__engine?.stages?.length > 0);
   const at = (id: string, k: number) => page.evaluate(([id, k]) => scrollTo(0, document.getElementById(id as string)!.offsetTop + innerHeight * (k as number)), [id, k] as const);
-  const frameLog = (id: string) => page.evaluate((id) => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
-    const e = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|')); ok(e?.[1].log ?? []);
-  }))), id) as Promise<Entry[]>;
+  // (the first ride's street comes with its code: wait until it has drawn a frame)
+  const frameLog = (id: string) => page.evaluate((id) => new Promise((ok) => { const t0 = performance.now(), look = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const e = [...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|')); if (!e?.[1].log?.length && performance.now() - t0 < 15000) look(); else ok(e?.[1].log ?? []); })); look(); }), id) as Promise<Entry[]>;
   const conductorOn = (log: Entry[], where: string) => {
     const plat = log.find((e) => e.k === 'platform')!.b, cd = log.filter((e) => e.k === 'conductor'), hand = log.find((e) => e.k === 'conductor-hand')!.b, grabs = log.filter((e) => e.k === 'grab');
     expect(cd.length, `${where}: the conductor`).toBe(1);
@@ -142,23 +143,24 @@ test('crossfade: the tram stays fully opaque at the fade midpoint', async ({ pag
     const two = (f: () => void) => requestAnimationFrame(() => requestAnimationFrame(f));
     two(() => {
       const c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!, x = c.getContext('2d')!, d = c.width / P.W, A = x.getImageData(0, 0, c.width, c.height).data;
-      P.readyAt = performance.now() - 200;
+      Object.defineProperty(P, 'readyAt', { configurable: true, get: () => performance.now() - 200, set: () => {} }); // (held at its midpoint, however slowly this machine draws)
       two(() => {
         const B = x.getImageData(0, 0, c.width, c.height).data, fade = P.log.find((e: any) => e.k === 'fade').b[0];
         const body = P.log.find((e: any) => e.k === 'tram').b, wheels = P.log.filter((e: any) => e.k === 'wheel').map((e: any) => e.b);
         const inTram = (px: number, py: number) => (px >= body[0] + 2 && px <= body[2] - 2 && py >= body[1] + 2 && py <= body[3] - 2)
           || wheels.some((w: number[]) => Math.hypot(px - (w[0] + w[2]) / 2, py - (w[1] + w[3]) / 2) < ((w[2] - w[0]) / 2) * 0.6); // inside the rim: a wheel's anti-aliased edge blends with the rail painted under it
+        // (the passengers live: now and then one stirs at the window, fade or no fade, so they are left out)
+        const boxes = (k: string) => P.log.filter((e: any) => e.k === k).map((e: any) => e.b), riders = boxes('passenger'), panes = boxes('window'), within = (B: number[][], px: number, py: number) => B.some((b: number[]) => px >= b[0] - 6 && px <= b[2] + 6 && py >= b[1] - 6 && py <= b[3] + 6), stirs = (px: number, py: number) => within(riders, px, py) && within(panes, px, py);
         let tn = 0, td = 0, sn = 0, sd = 0;
         for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) {
           const k = (j * c.width + i) * 4, diff = Math.max(Math.abs(A[k] - B[k]), Math.abs(A[k + 1] - B[k + 1]), Math.abs(A[k + 2] - B[k + 2])) > 3;
-          if (inTram(i / d, j / d)) { tn++; if (diff) td++; } else { sn++; if (diff) sd++; }
+          if (inTram(i / d, j / d)) { if (stirs(i / d, j / d)) continue; tn++; if (diff) td++; } else { sn++; if (diff) sd++; }
         }
         ok({ fade, tram: td / tn, street: sd / sn });
       });
     });
   }), id);
-  // (CI's software GL draws its two frames later: caught a little further on there)
-  expect(r.fade, 'caught near the midpoint').toBeGreaterThan(0.3); expect(r.fade).toBeLessThan(process.env.CI ? 0.92 : 0.8);
+  expect(r.fade, 'caught near the midpoint').toBeGreaterThan(0.3); expect(r.fade).toBeLessThan(0.8);
   expect(r.street, 'the street is mid-fade').toBeGreaterThan(0.05);
   expect(r.tram, 'the tram unchanged (opaque) mid-fade').toBeLessThan(0.002);
 });
@@ -270,7 +272,7 @@ test('Ride the tram lands with the Investigator in the saloon, the conductor on 
   for (const id of STOPS) {
     await page.goto(`/${id}`); await room(id);
     await page.goto('/'); await page.waitForTimeout(300);
-    await page.locator('.topnav .menu summary').click(); await page.locator(`.topnav .menu a[href="/#${id}"]`).click(); await room(id);
+    await toCase(page, id); await room(id);
   }
 });
 
@@ -290,7 +292,7 @@ test('a walker passing behind the tram shows in the platform opening wherever no
     await page.waitForFunction((id) => [...(window as any).__engine.painted.entries()].some(([k, P]: [string, any]) => k.startsWith(id + '|') && P.ready && performance.now() - P.readyAt > 600), id, { timeout: 30000 });
     await at(id, 0.2 + 0.7 * 0.9);
     await expect.poll(() => page.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue('--arrive')), id)).toBeCloseTo(0.9, 2);
-    const r = await page.evaluate((id) => new Promise<{ seen: number[]; passes: number; counts: number[] }>(async (ok) => {
+    const r = await page.evaluate((id) => new Promise<{ seen: number[]; passes: number; bad: string[] }>(async (ok) => {
       const w = window as any, P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1], c = document.querySelector<HTMLCanvasElement>(`#${id} .iris canvas`)!, d = c.width / P.W;
       const frame = (t: number, none: boolean) => new Promise<{ px: Uint8ClampedArray; log: any[]; L: number; T: number; W: number }>((done) => { w.__streetT = t; w.__streetNoPeople = none; w.__engine.stages.forEach((s: any) => (s.streetKey = '')); requestAnimationFrame(() => requestAnimationFrame(() => {
         const o = P.log.find((e: any) => e.k === 'opening').b, xs = [o[0], o[2], o[4], o[6]], ys = [o[1], o[3], o[5], o[7]];
@@ -298,10 +300,11 @@ test('a walker passing behind the tram shows in the platform opening wherever no
         done({ px: c.getContext('2d')!.getImageData(L, T, R - L, B - T).data, log: P.log.slice(), L, T, W: R - L }); })); });
       const inPoly = (p: number[], px: number, py: number) => { let o = false; for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) { const [xi, yi, xj, yj] = [p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1]]; if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) o = !o; } return o; };
       const inside = (p: number[], px: number, py: number) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([ox, oy]) => inPoly(p, px + ox, py + oy));
-      const seen: number[] = [], counts: number[] = []; let passes = 0;
+      const seen: number[] = [], bad: string[] = []; let passes = 0, was: Map<number, number[]> | undefined; const W = P.W, most = P.U * 0.13; // (a walk is under 0.13 U a second)
       for (let t = 0; t < 48; t += 0.8) {
         const A = await frame(t, false), B = await frame(t, true), o = A.log.find((e: any) => e.k === 'opening').b;
-        const walkers = A.log.filter((e: any) => e.k === 'walker' && e.b[4] >= 0); counts.push(walkers.length);
+        const walkers = A.log.filter((e: any) => e.k === 'walker' && e.b[4] >= 0), now = new Map<number, number[]>(walkers.map((e: any) => [e.b[5], e.b])), on = (b: number[]) => b[2] > most && b[0] < W - most;
+        if (was) { for (const [n, b] of was) { const q = now.get(n); if (on(b) && !q) bad.push(`walker ${n} vanished at ${b[0].toFixed(0)}, ${t.toFixed(1)} s`); else if (q && on(b) && Math.abs(q[0] - b[0]) > most) bad.push(`walker ${n} jumped, ${t.toFixed(1)} s`); } for (const [n, b] of now) if (!was.has(n) && on(b)) bad.push(`walker ${n} came from nowhere at ${b[0].toFixed(0)}, ${t.toFixed(1)} s`); } was = now;
         for (const wk of walkers) {
           const [l, tp, rr, bb] = wk.b; let area = 0, diff = 0;
           for (let i = 0; i < A.px.length; i += 4) { const X = (A.L + ((i / 4) % A.W) + 0.5) / d, Y = (A.T + Math.floor(i / 4 / A.W) + 0.5) / d;
@@ -311,10 +314,10 @@ test('a walker passing behind the tram shows in the platform opening wherever no
           if (area * d * d > 400) { passes++; seen.push(diff); }
         }
       }
-      w.__streetT = undefined; w.__streetNoPeople = false; ok({ seen, passes, counts });
+      w.__streetT = undefined; w.__streetNoPeople = false; ok({ seen, passes, bad });
     }), id);
-    // busy stops: all seven walkers drawn in every frame (none ever left out)
-    if (r.counts.some((n) => n > 0)) expect(new Set(r.counts), `${id}: every walker drawn every frame`).toEqual(new Set([7]));
+    // busy stops: whoever is on the screen in one picture is there in the next (he may go or come only over an edge of the screen)
+    expect(r.bad.slice(0, 5), `${id}: nobody is left out`).toEqual([]);
     // he shows there unless something drawn in front (dash, poles, conductor, bulkhead) covers him whole at that moment
     if (r.seen.length) { const shown = r.seen.filter((f) => f > 20).length;
       expect(shown / r.seen.length, `${id}: walkers crossing the opening show through it (${shown} of ${r.seen.length})`).toBeGreaterThanOrEqual(0.5);

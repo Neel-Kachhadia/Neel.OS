@@ -1,26 +1,25 @@
-// The navbar on every screen: Cases ▾ · Ledger · Résumé · Contact, plus Effects in the film. Under 600 px Résumé, Contact and Effects
-// fold into the ☰ menu. Native disclosures: works without JS. No client code of its own, so /resume loads none of the film's engine
-// (the film passes in its live parts). /ledger repeats this markup in plain HTML (lib/ledgerPage.ts).
-import type { ReactNode } from 'react';
-import { CASES, NAV, type NavAt } from '@/content/site';
+// The menu on every page: the wooden sill of the tram you ride in, along the foot of the screen. Left the four plain words, right where
+// you are and what comes next. Cases lifts the tram's route board out of the sill: six stops, one line each. Ledger goes to the ledger.
+// Plain links and one native disclosure: works without JS (lib/ui.ts keeps the stop right and closes the board).
+import { PROJECT_LINES } from '@/content/facts';
+import { links } from '@/content/site';
 
-export function NavBar({ at = 'film', now, tier }: { at?: NavAt; now?: ReactNode; tier?: [ReactNode, ReactNode] }) {
-  const cur = (k: string) => (k === at ? { 'aria-current': 'page' as const } : {});
+export type NavAt = 'film' | 'ledger' | 'resume';
+const cur = (on: boolean) => (on ? { 'aria-current': 'page' as const } : {});
+const HERE: Record<NavAt, string> = { film: 'Dalal Street', ledger: 'Ledger', resume: 'Résumé' };
+const FIRST = PROJECT_LINES[0];
+
+export function NavBar({ at = 'film' }: { at?: NavAt }) {
   return (
     <nav className="topnav" aria-label="Site">
-      <details className="menu">
-        <summary>Cases{now}</summary>
-        <ul>{CASES.map((c) => <li key={c.slug}><a href={`/#${c.slug}`}>{c.project.repo}</a></li>)}</ul>
+      <details className="nav-cases" id="cases">
+        <summary>Cases</summary>
+        <ol className="route">{PROJECT_LINES.map((p) => <li key={p.slug}><a href={p.href}><b>{p.name}</b> <span>{p.short}</span></a></li>)}</ol>
       </details>
-      {NAV.map((n) => <a key={n.key} href={n.href} className={'wide' in n ? 'nav-wide' : undefined} {...cur(n.key)}>{n.label}</a>)}
-      {tier && <span className="nav-wide nav-tier">{tier[0]}</span>}
-      <details className="more">
-        <summary><span className="bars" aria-hidden="true" /><span className="sr">More</span></summary>
-        <ul>
-          {NAV.filter((n) => 'wide' in n).map((n) => <li key={n.key}><a href={n.href} {...cur(n.key)}>{n.label}</a></li>)}
-          {tier && <li className="more-tier">{tier[1]}</li>}
-        </ul>
-      </details>
+      <a href="/ledger" {...cur(at === 'ledger')}>Ledger</a>
+      <a href={links.resume} {...cur(at === 'resume')}>Résumé</a>
+      <a href="/#contact">Contact</a>
+      <p className="blind"><span className="sr">You are at </span><b data-here="">{HERE[at]}</b><span className="sr">. Next stop: </span><span aria-hidden="true" className="to" /><a data-next="" href={FIRST.href}>{FIRST.name}</a></p>
     </nav>
   );
 }

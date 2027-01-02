@@ -1,187 +1,86 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
+import { withPeople } from '@/lib/person';
 import { createSim, createBoard, type Mode } from '@/lib/bharatterminal-sim';
 import type { bharatterminal as Content, BtState } from '@/content/bharatterminal';
-import { C, along, hash, crowd, fan, springEase, figure, STRIDE, type Pt, type Anchor, type Figs } from '@/lib/sprites';
-import type { CastBT } from '@/lib/cast-bt';
-import { spring, step } from '@/lib/spring';
-import { Room, Segmented } from './Room';
-import { loadChalk, chalkSprite, chalkBudget, smudgeSprite, drawSprite, drawChalking, aspectOf } from '@/lib/chalk';
+import { drawHall, feetOf, HALL, runTape, type Tape } from '@/lib/exchange';
+import { chalkBudget, loadChalk } from '@/lib/chalk';
+import type { Pt } from '@/lib/sprites';
+import { Board, Choice, Says } from './Board';
+import { Segs } from './Segs';
+import { Whole } from './Room';
 
-const BRASS = '#A9853F', RISE = '#6FC58C', FALL = '#E27A78', CHALK = '#E3EADC';
-
-type Q = [number, number][];
-const quad = (q: Pt[] | number[], map: Mapper): Q => (Array.isArray(q[0]) ? (q as Pt[]) : [0, 1, 2, 3].map((i) => [(q as number[])[i * 2], (q as number[])[i * 2 + 1]])).map((p) => map.p(p) as [number, number]);
-const path = (x: CanvasRenderingContext2D, q: Q) => { x.beginPath(); q.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); };
-// a point at (u, v) inside a quad given as TL, TR, BR, BL
-const bil = (q: Q, u: number, v: number): [number, number] => { const t = [q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u], b = [q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u]; return [t[0] + (b[0] - t[0]) * v, t[1] + (b[1] - t[1]) * v]; };
-let FONT = '';
-const font = () => FONT || (FONT = getComputedStyle(document.documentElement).getPropertyValue('--f-body').trim() || 'sans-serif');
-// text widths at 1 px, summed from per-character widths: prices change every tick, their characters don't (the board redraws every frame)
-const W1 = new Map<string, number>();
-const width = (x: CanvasRenderingContext2D | null, s: string, weight: number) => { let w = 0; for (const ch of s) { const key = weight + ch; let c = W1.get(key); if (c === undefined) { if (!x) { const cv = document.createElement('canvas').getContext('2d'); if (!cv) return 0; x = cv; } x.font = `${weight} 100px ${font()}`; c = x.measureText(ch).width / 100; W1.set(key, c); } w += c; } return w; };
-const CHARS = '0123456789.,:%+−· ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-/** Text laid into a painted quad (affine fit), shrunk to fit its width; `reveal` 0..1 writes it on left to right, like chalk. */
-function text(x: CanvasRenderingContext2D, q: Q, s: string, col: string, k = 0.7, weight = 600, reveal = 1) {
-  const [tl, tr, , bl] = q, bw = 100, bh = (100 * Math.hypot(bl[0] - tl[0], bl[1] - tl[1])) / Math.max(1, Math.hypot(tr[0] - tl[0], tr[1] - tl[1]));
-  x.save(); x.transform((tr[0] - tl[0]) / bw, (tr[1] - tl[1]) / bw, (bl[0] - tl[0]) / bh, (bl[1] - tl[1]) / bh, tl[0], tl[1]);
-  let size = bh * k; const m = width(x, s, weight) * size; if (m > bw * 0.9) size *= (bw * 0.9) / m; x.font = `${weight} ${size}px ${font()}`;
-  if (reveal < 1) { x.beginPath(); x.rect(0, 0, bw * (0.05 + 0.9 * reveal), bh); x.clip(); }
-  x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, bw / 2, bh / 2 + size * 0.06); x.restore();
-}
+/** The feed's knife switch: closed while ticks come in, thrown open when the feed is cut. */
+const Knife = () => <svg className="knife" viewBox="0 0 44 76" aria-hidden="true"><path d="M3 2 42 1l1 73-41 1z" fill="#5B2A1E" stroke="#0D1914" strokeWidth="2" /><path d="M14 14h16v9H14zM14 53h16v10H14z" fill="#A9853F" stroke="#0D1914" strokeWidth="1.5" /><g className="knife-arm"><path d="M19 20h6v38h-6z" fill="#D9C48F" stroke="#0D1914" strokeWidth="1.5" /><path d="M16 8h12v13H16z" fill="#13231C" stroke="#A9853F" strokeWidth="1.5" /></g><path d="M18 55h8v6h-8z" fill="#D9C48F" stroke="#0D1914" strokeWidth="1.2" /></svg>;
+const Duster = () => <svg className="bt-tool" viewBox="0 0 64 34" aria-hidden="true"><path d="M4 13 60 11v17L5 30z" fill="#CDAE62" /><path d="M2 5 62 4v10L3 15z" fill="#5A3A22" /><path d="M5 30 60 28v3L6 33z" fill="#F2F4EA" /></svg>;
+const ChalkStick = () => <svg className="bt-tool" viewBox="0 0 64 34" aria-hidden="true"><path d="M8 22 50 6l5 9-43 16z" fill="#F2F4EA" /><path d="M10 27 53 11l2 4-43 16z" fill="#A9B8A6" /><path d="M8 22l4 9-6-2z" fill="#D5DFCE" /></svg>;
 
 export function BharatTerminalRoom({ m, c }: { m: Manifest; c: typeof Content }) {
   const [mode, setMode] = useState<Mode>('blank'), [cut, setCut] = useState(false);
-  const [view, setView] = useState<{ state: BtState; board: string; feed: string; chain: string; limited: boolean }>({ state: 'live', board: 'calm', feed: 'feed-live', chain: 'chain-ok', limited: false });
+  const [view, setView] = useState<{ state: BtState; refused: boolean }>({ state: 'live', refused: false });
   // warmed up before it is seen: the board is full when the iris opens
   const sim = useRef((() => { const x = createSim(c.simInput); x.advance(6); return x; })());
   // one wall clock for the simulation, stepped by the painter (WebGL) and by the live-line timer (Still, reduced motion); a long gap is skipped
-  const clock = useRef({ base: 0, last: 0 });
-  const tick = () => { const k = clock.current, now = performance.now() / 1000; if (!k.last) k.base = now - sim.current.t; else if (now - k.last > 2) k.base += now - k.last; k.last = now; sim.current.advance(Math.max(sim.current.t, now - k.base)); };
-  const guessedAtRestore = useRef(false), first = useRef(true);
-  // the cast (lib/cast-bt, its own chunk): fetched once the room is within half a screen, never with the first load
-  const boardR = useRef<ReturnType<typeof createBoard> | null>(null), castR = useRef<CastBT | null>(null), [cast, setCast] = useState<CastBT | null>(null);
+  const clock = useRef({ base: 0, last: 0, drawn: 0 });
+  const tick = () => { const k = clock.current, now = engine.now; if (!k.last) k.base = now - sim.current.t; else if (now - k.last > 2) k.base += now - k.last; k.last = now; sim.current.advance(Math.max(sim.current.t, now - k.base)); };
+  const guessedAtRestore = useRef(false), boardR = useRef<ReturnType<typeof createBoard> | null>(null);
+  useEffect(() => { sim.current.set({ mode }); }, [mode]);
+  useEffect(() => { const s = sim.current; if (!cut) guessedAtRestore.current = s.view().guesses > 0 && s.view().feed === 'cut'; s.set({ feed: cut ? 'cut' : 'live' }); }, [cut]);
+  // the sentence and the tags follow the simulation, on change only, and always together: both are read here, at a press too
+  const owed = useRef(false);
+  const look = () => {
+      const v = sim.current.view(), guess = v.mode === 'guess';
+      // the text never runs ahead of the board: while the board is being drawn, the row is called blank (or guessed) only once the clerk has done it
+      const live = performance.now() - clock.current.drawn < 400, late = live && !!boardR.current && v.tiles.some((t, i) => t.row === 0 && ((t.text === null && boardR.current!.tiles[i].shown !== null) || (t.guessed && !boardR.current!.tiles[i].guessed)));
+      // after a refusal the note speaks of the blanks until the clerk has chalked the last of them in again
+      const B = live ? boardR.current : null, gaps = !!B && ((B.clerk.sweep?.row ?? 0) > 0 || v.tiles.some((t, i) => t.row > 0 && (B.tiles[i].shown === null || B.tiles[i].guessed))); owed.current = v.refused || (owed.current && gaps);
+      const state: BtState = v.refused ? (v.feed === 'cut' ? (guess ? 'both-guess' : 'both-blank') : guess ? 'limited-guess' : 'limited-blank')
+        : v.feed === 'cut' ? (!v.spotExpired || late ? 'cut-wait' : guess ? 'cut-guess' : 'cut-blank')
+        : owed.current ? (guess ? 'refilled-guess' : 'refilled') : v.sinceBack < 4 ? (guessedAtRestore.current ? 'back-guess' : 'back') : guess ? 'live-guess' : 'live';
+      setView((o) => (o.state === state && o.refused === v.refused ? o : { state, refused: v.refused }));
+  };
+  useEffect(() => { const id = setInterval(() => { tick(); look(); }, 250); return () => clearInterval(id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // the board's chalk font: fetched in idle time on a WebGL tier (or by the painter on a switch from Still, whose prices are baked)
+  useEffect(() => { const go = () => { engine.whenGpu(loadChalk); }; const id = 'requestIdleCallback' in window ? requestIdleCallback(go) : setTimeout(go, 500); return () => { if ('cancelIdleCallback' in window) cancelIdleCallback(id as number); else clearTimeout(id as unknown as number); }; }, []);
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting || !boardR.current) return; io.disconnect();
-      import('@/lib/cast-bt').then((x) => { castR.current = x.createCast({ sim: sim.current, board: boardR.current!, copy: c.cast }); setCast(castR.current); (window as unknown as { __cast?: unknown }).__cast = castR.current; }); }, { rootMargin: '50% 0px' });
-    io.observe(document.getElementById('bharatterminal')!); return () => io.disconnect();
-  }, [c]);
-  useEffect(() => { sim.current.set({ mode }); if (!first.current) engine.push('bharatterminal', (m.variants.desktop.anchors.tiles as number[][][])[8][0], 0.08); }, [mode, m]);
-  useEffect(() => { const s = sim.current; if (!cut) guessedAtRestore.current = s.view().guesses > 0 && s.view().feed === 'cut'; s.set({ feed: cut ? 'cut' : 'live' }); if (!first.current) engine.push('bharatterminal', 'ticker'); first.current = false; }, [cut]);
-  // the live line and the tags follow the simulation, on change only
-  useEffect(() => {
-    const id = setInterval(() => {
-      tick(); const v = sim.current.view(), guess = v.mode === 'guess';
-      const state: BtState = v.feed === 'live' && v.limited ? (guess ? 'limited-guess' : 'limited-blank')
-        : v.feed === 'cut' ? (!v.spotExpired ? 'cut-wait' : guess ? 'cut-guess' : 'cut-blank')
-        : v.sinceBack < 4 ? (guessedAtRestore.current ? 'back-guess' : 'back') : guess ? 'live-guess' : 'live';
-      const board = v.guesses > 0 ? 'guessed' : v.blanks > 0 ? 'blank' : 'calm', feed = v.feed === 'live' ? 'feed-live' : 'feed-cut', chain = v.limited || v.chainExpired ? 'chain-limited' : 'chain-ok';
-      setView((o) => (o.state === state && o.board === board && o.feed === feed && o.chain === chain && o.limited === v.limited ? o : { state, board, feed, chain, limited: v.limited }));
-    }, 250);
-    return () => clearInterval(id);
-  }, []);
-  // measure the board's characters before the room is reached, once the page is idle (after the fonts load)
-  useEffect(() => { const go = () => { engine.whenGpu(loadChalk); document.fonts.ready.then(() => [600].forEach((w) => width(null, CHARS, w))); }; const id = 'requestIdleCallback' in window ? requestIdleCallback(go) : setTimeout(go, 500); return () => { if ('cancelIdleCallback' in window) cancelIdleCallback(id as number); else clearTimeout(id as unknown as number); }; }, []);
-  useEffect(() => {
-    // events as motion: the feed lever on a spring, the boy's ladder rolling to the wipe, a refused card swinging under the clock, chalk written on
-    const lever = spring(1, 120, 0.45), ev = { wasCut: false, cutAt: -1e9, wasExpired: false, wasLimited: false, limitAt: -1e9, wheel: 0, tape: 0 };
-    // the board as painted up: what is chalked, and the two clerks who change it by hand (lib/bharatterminal-sim createBoard)
-    const board = createBoard(sim.current.view().tiles, false, (m.variants.desktop.anchors.rowFeet as number[]) ?? undefined), sprites: (HTMLCanvasElement | null)[] = [];
-    // the ring's crowd, the daylight and the broker a visitor can call on are the room's cast (lib/cast-bt), loaded as it approaches;
-    // under reduced motion the crowd is never stepped, so it stands as a still tableau (the same one the Still views bake)
-    const TABLEAU = 12; boardR.current = board;
+    const board = createBoard(sim.current.view().tiles, false, feetOf(HALL.desktop)), sprites: (HTMLCanvasElement | null)[] = []; boardR.current = board;
+    Object.assign(window, { __btBoard: board, __btSim: sim.current });
     const reduced = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    (window as unknown as { __btBoard?: unknown; __btSim?: unknown }).__btBoard = board; (window as unknown as { __btSim?: unknown }).__btSim = sim.current;
-    // the board's chalk font is fetched only when the board is drawn live (idle time on a WebGL tier, or here on a switch from Still;
-    // the Still views have their prices baked)
-    let chalk = false;
-    engine.setPainter('bharatterminal', (sx, rx, map: Mapper, dt, A) => {
+    let chalk = false, hush = 0; const tape: Tape = { run: 0, at: [] }; const open = [0, 0, 0, 0, 0, 0];
+    return withPeople('bharatterminal', () => { engine.setPainter('bharatterminal', (x, map: Mapper, dt, _A, now) => {
       if (!chalk) { chalk = true; loadChalk(); }
-      const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
-      if (v.feed === 'cut' && !ev.wasCut) ev.cutAt = now; ev.wasCut = v.feed === 'cut';
-      // the moment the last tick runs out, the camera goes to the board
-      if (v.spotExpired && !ev.wasExpired && v.feed === 'cut') engine.push('bharatterminal', (A.tiles as number[][][])[3][0], 0.12); ev.wasExpired = v.spotExpired;
-      if (v.limited && !ev.wasLimited) { ev.limitAt = now; engine.push('bharatterminal', 'clock'); } ev.wasLimited = v.limited;
-      // the hall alive: daylight through the tall windows in slow shafts with dust turning in them, the fans, the ring
-      const still = reduced(), clockT = still ? TABLEAU : now;
-      castR.current?.back(sx, A, P, k, still, now, clockT);
-      (A.fans as Pt[] | undefined)?.forEach(([x, y, r], i) => { const [X, Y] = P([x, y]); fan(sx, X, Y, r * k, clockT * 0.3 + i); });
-      crowd(sx, A.people as Anchor[], P, k, clockT, undefined, A.figures as Figs);
-      castR.current?.front(sx, A, P, k, dt, still, clockT);
-
-      // the board: prices chalked into the windows under the painted headings, changed only by hand. A figure whose time runs out is
-      // wiped into a haze at once (never left up stale); a new figure waits for its clerk, who climbs to its row, wipes the old one with
-      // his duster and chalks the new one stroke by stroke (0.6-1 s). Reduced motion: a quick crossfade. A guess is chalked like a
-      // price, its band stamped GUESSED for as long as it shows.
-      const tiles = A.tiles as number[][][], names = A.names as number[][][], cols = (A.tileGrid as number[])[1];
-      board.step(v.tiles, s.t, still); chalkBudget(8);
-      const colOf = (t: { col: number; up?: boolean }) => (t.col === 4 && t.up !== undefined ? (t.up ? RISE : FALL) : CHALK);
-      const sprite = (i: number, s2: string | null, guessed: boolean, up?: boolean) => { if (s2 === null) return null; const c = guessed ? CHALK : colOf({ col: v.tiles[i].col, up }), sp = chalkSprite(s2, c, asp(i), { seed: i, rub: 0.3 }); return sp ?? sprites[i]; };
-      const winOf = (i: number) => quad(tiles[v.tiles[i].row * cols + v.tiles[i].col], map), asp = (i: number) => aspectOf(winOf(i));
-      const hands: ([number, number] | null)[] = [null];
-      v.tiles.forEach((t, i) => {
-        const b = board.tiles[i], j = b.job, win = winOf(i), ci = board.clerk.tile === i ? 0 : -1;
-        if (b.guessed || j?.guessed) { const strip = quad(names[t.row * cols + t.col], map); sx.fillStyle = C.ox; path(sx, strip); sx.fill(); text(sx, strip, 'GUESSED', C.paper, 0.78); }
-        if (b.shown !== null && !j) { sprites[i] = sprite(i, b.shown, b.guessed, b.up); drawSprite(sx, win, sprites[i]); return; }
-        if (!j) { if (b.wiped > -1e9) drawSprite(sx, win, smudgeSprite(CHALK, asp(i), i)); return; }
-        if (j.kind === 'fade') { if (j.was !== null) { sx.globalAlpha = 1 - j.p; drawSprite(sx, win, sprite(i, j.was, b.guessed, b.up)); } sx.globalAlpha = j.p; drawSprite(sx, win, sprite(i, j.to, j.guessed, j.up)); sx.globalAlpha = 1; return; }
-        if (j.kind === 'wipe') { // the duster sweeps left to right; the old figure goes under it into a haze
-          const old = sprite(i, j.was, b.guessed, b.up), e = j.p; drawSprite(sx, win, smudgeSprite(CHALK, asp(i), i));
-          const [a0, b0] = [bil(win, e, 0), bil(win, 1, 1)]; sx.save(); sx.beginPath(); sx.moveTo(...a0); sx.lineTo(...bil(win, 1, 0)); sx.lineTo(...b0); sx.lineTo(...bil(win, e, 1)); sx.closePath(); sx.clip(); drawSprite(sx, win, old); sx.restore();
-          const [dx, dy] = bil(win, Math.min(0.92, Math.max(0.08, e)), 0.5 + 0.12 * Math.sin(e * 14)), dw = 9 * k, dh = 6 * k;
-          sx.fillStyle = '#2B2622'; sx.fillRect(dx - dw / 2, dy - dh / 2, dw, dh); sx.fillStyle = '#8A8478'; sx.fillRect(dx - dw / 2, dy - dh / 2, dw, dh * 0.3); // the duster: felt under a wooden back
-          if (ci >= 0) hands[ci] = [dx, dy]; return; }
-        // chalking: stroke by stroke; the chalk in his hand at the writing point
-        drawSprite(sx, win, smudgeSprite(CHALK, asp(i), i)); const sp = sprite(i, j.to, j.guessed, j.up), tip = drawChalking(sx, win, sp, j.p);
-        sx.fillStyle = C.paper; sx.fillRect(tip[0] - 1.2 * k, tip[1] - 3.5 * k, 2.4 * k, 4 * k); if (ci >= 0) hands[ci] = tip;
-      });
-      // the board clerk, an exchange employee: up his ladder to the row he works, down and along the floor to the other ladder (his legs
-      // driven by the distance walked: no sliding); the hand at work holds the duster or the chalk
-      { const slots = A.slots as number[][], hC = ((A.clerkH as number) ?? (A.boyH as number) * 1.25) * k, c = board.clerk, hd = hands[0];
-        const s0 = Math.floor(c.pos), s1 = Math.min(slots.length - 1, s0 + 1), f = c.pos - s0, sl = slots[s0].map((v, j) => v + (slots[s1][j] - v) * f);
-        const [X, Y] = P([sl[0] + (sl[2] - sl[0]) * c.up, sl[1] + (sl[3] - sl[1]) * c.up]), walking = c.up < 1e-3 && Math.abs(c.pos - Math.round(c.pos)) > 1e-3;
-        const toSlot = c.tile >= 0 ? (v.tiles[c.tile].col === 5 ? 3 : 2) : c.pos, face = walking ? (toSlot > c.pos ? 1 : -1) : hd ? Math.sign(hd[0] - X) || -1 : -1;
-        const lean = hd ? Math.min(0.35, Math.max(0, (Math.abs(hd[0] - X) - hC * 0.3) / (hC * 0.6))) : 0;
-        const gap = Math.abs(P([slots[s1][0], slots[s1][1]])[0] - P([slots[s0][0], slots[s0][1]])[0]) || 1;
-        figure(sx, A.figures as Figs, 'clerk', X, Y, hC, { kind: 'shirt', pose: walking ? 'walk' : 'stand', phase: walking ? (c.walked * gap) / (STRIDE * hC) : 0, gait: walking ? 1 : 0, face, lean, grip: hd ?? undefined, skin: '#7A5236', cloth: C.paper, cloth2: '#1F4B55', badge: '#A9853F', t: clockT, seed: 41, raised: c.up > 0.02 });
-      }
-
-      // the clock: hours and minutes of the (compressed) session; while the exchange refuses, a card swings under it
-      { const [cx, cy, cr] = A.clock as number[], [X, Y] = P([cx, cy]), R = cr * k, sec = v.session, hand = (a: number, l: number, w: number) => { sx.strokeStyle = C.ink; sx.lineWidth = w; sx.lineCap = 'round'; sx.beginPath(); sx.moveTo(X, Y); sx.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); sx.stroke(); };
-        hand(((sec / 3600) % 12) / 12 * Math.PI * 2 - Math.PI / 2, R * 0.5, Math.max(2, R * 0.07)); hand(((sec / 60) % 60) / 60 * Math.PI * 2 - Math.PI / 2, R * 0.74, Math.max(1.5, R * 0.05));
-        sx.fillStyle = BRASS; sx.beginPath(); sx.arc(X, Y, R * 0.07, 0, 7); sx.fill();
-        if (v.limited) { const a = now - ev.limitAt, drop = springEase(Math.min(1, a / 0.6), 0.35), sw = Math.sin(a * 6) * 0.35 * Math.exp(-a * 1.2) + Math.sin(now * 1.4) * 0.03;
-          sx.save(); sx.translate(X, Y + R * 1.18); sx.rotate(sw); const w = R * 1.25, h = R * 0.5, yy = R * 0.25 + (drop - 1) * R * 0.6;
-          sx.strokeStyle = C.ink; sx.lineWidth = 1.2; sx.beginPath(); sx.moveTo(-w * 0.3, 0); sx.lineTo(-w * 0.3, yy); sx.moveTo(w * 0.3, 0); sx.lineTo(w * 0.3, yy); sx.stroke();
-          sx.fillStyle = C.ox; sx.fillRect(-w / 2, yy, w, h); text(sx, [[-w / 2, yy], [w / 2, yy], [w / 2, yy + h], [-w / 2, yy + h]], 'REFUSED', C.paper, 0.62); sx.restore(); } }
-
-      // the feed: the lever on the wall plate (up: live, down: cut) and its lamp; the type wheel turns and the tape runs while ticks arrive
-      { const [px, py, pr] = A.plate as number[], [X, Y] = P([px, py]), R = pr * k; lever.target = v.feed === 'live' ? 1 : -1; step(lever, dt);
-        sx.strokeStyle = BRASS; sx.lineWidth = Math.max(2, R * 0.18); sx.lineCap = 'round'; sx.beginPath(); sx.moveTo(X, Y + R * 0.2); sx.lineTo(X + Math.sin(lever.x * 0.9) * R * 0.2, Y + R * 0.2 - lever.x * R * 0.75); sx.stroke();
-        sx.fillStyle = v.feed === 'live' ? RISE : C.ink; sx.beginPath(); sx.arc(X - R * 0.55, Y - R * 0.55, R * 0.16, 0, 7); sx.fill(); }
-      const live = v.feed === 'live'; if (live) { ev.wheel += dt * 9; ev.tape += dt * 0.08; }
-      const [tx, ty, tr] = A.ticker as number[], [TX, TY] = P([tx, ty]), TR = tr * k;
-      for (const [x, col] of [[sx, BRASS], [rx, C.line]] as const) { x.strokeStyle = col; x.lineWidth = Math.max(1, TR * 0.06); for (let i = 0; i < 6; i++) { const a = ev.wheel + (i * Math.PI) / 3; x.beginPath(); x.moveTo(TX, TY); x.lineTo(TX + Math.cos(a) * TR * 0.36, TY + Math.sin(a) * TR * 0.24); x.stroke(); } }
-      // the tape: a slip per tick still kept, walking down the paper path; in the reveal each carries how much of its time is left
-      const tape = A.tape as Pt[], tp = tape.map((p) => P(p));
-      v.tape.forEach((tk, i) => { const u = Math.min(0.98, ((v.tape.length - 1 - i) / 14) + (ev.tape % (1 / 14)) * (live ? 1 : 0)), [X, Y] = along(tp, u);
-        if (tk.left > 0) { sx.fillStyle = C.paper; sx.fillRect(X - 3 * k, Y - 1.5 * k, 6 * k, 3 * k); sx.fillStyle = C.ink; sx.fillRect(X - 2 * k, Y - 0.4 * k, 4 * k, 0.8 * k); }
-        rx.globalAlpha = tk.left > 0 ? 1 : 0.25; rx.fillStyle = C.line; rx.fillRect(X - 4 * k, Y - 2 * k, 8 * k, 4 * k); if (tk.left > 0) { rx.fillStyle = C.uv; rx.fillRect(X - 4 * k, Y + 2.2 * k, 8 * k * tk.left, 1.6 * k); } rx.globalAlpha = 1; });
-
-      // reveals are drawn only while their object shows them (lamp, focus, tap or Reveal all): the board's back office is most of the frame's text
-      const shown = (id: string) => { const o = engine.obj(id); return !!o && (o.on || o.pinned || o.e.x > 0.003); };
-      // reveal, the back office: one slot per price. A slip with how much time it has left; empty when it ran out; a guessed slip in UV, labelled
-      // the slips stand on each pigeonhole's floor (its bottom edge), a small contact shadow under them: nothing floats
-      const slips: number[][] = [];
-      if (shown('quotes')) v.tiles.forEach((t) => { const win = quad(tiles[t.row * cols + t.col], map), [x0, y0] = bil(win, 0.06, 0.15), [x1] = bil(win, 0.94, 0.85), fl = bil(win, 0.5, 1)[1], y1 = fl;
-        if (t.text === null) { text(rx, win, 'NO DATA', C.uv, 0.5); return; }
-        const sw = (x1 - x0) * (t.guessed ? 1 : 0.7), sh = y1 - y0;
-        rx.fillStyle = 'rgba(0,0,0,0.45)'; rx.beginPath(); rx.ellipse(x0 + sw / 2, fl, sw * 0.55, Math.max(1, sh * 0.06), 0, 0, 7); rx.fill(); // its shadow on the floor
-        if (t.guessed) { rx.fillStyle = C.uv; rx.fillRect(x0, y0, sw, sh); text(rx, [[x0, y0], [x0 + sw, y0], [x0 + sw, y1], [x0, y1]], `GUESSED ${t.text}`, C.xray, 0.6); slips.push([y1, fl]); return; }
-        rx.fillStyle = C.line; rx.fillRect(x0, y0, sw, sh); text(rx, [[x0, y0], [x0 + sw, y0], [x0 + sw, y1], [x0, y1]], t.text, C.xray, 0.7); slips.push([y1, fl]);
-        if (t.source !== 'label') { rx.fillStyle = C.uv; rx.fillRect(x0 + (x1 - x0) * 0.74, y1 - sh * t.left, (x1 - x0) * 0.2, sh * t.left); } });
-      (window as unknown as { __btSlips?: number[][] }).__btSlips = slips; // (tests: each slip's foot and its pigeonhole's floor)
-      // reveal, the clock: the fetch wheel's time left, and a cross for each refused fetch
-      if (shown('wallclock')) { const [cx, cy, cr] = A.clock as number[], [X, Y] = P([cx, cy]), R = cr * k * 0.85, left = Math.max(0, 1 - v.chainAge);
-        if (left > 0) { rx.fillStyle = C.uv; rx.beginPath(); rx.moveTo(X, Y); rx.arc(X, Y, R * 0.7, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); rx.closePath(); rx.fill(); }
-        v.polls.forEach((p, i) => { if (p.ok) return; const a = -Math.PI / 2 + (i / 6) * Math.PI * 2, px = X + Math.cos(a) * R * 1.15, py = Y + Math.sin(a) * R * 1.15, d = R * 0.1; rx.strokeStyle = C.line; rx.lineWidth = 2 * k; rx.beginPath(); rx.moveTo(px - d, py - d); rx.lineTo(px + d, py + d); rx.moveTo(px + d, py - d); rx.lineTo(px - d, py + d); rx.stroke(); }); }
-      // reveal, the cupboard: the live drawer holds the ticks still kept, the history drawer fills a line at a time
-      if (shown('almirah')) { const [live0, hist] = (A.drawers as number[][]).map((d) => quad(d, map));
-        for (let i = 0; i < Math.min(v.kept, 24); i++) { const [X, Y] = bil(live0, 0.1 + (i % 12) * 0.07, i < 12 ? 0.55 : 0.8); rx.fillStyle = C.line; rx.fillRect(X, Y - 2 * k, 4 * k, 3 * k); }
-        const lines = Math.min(6, 1 + (v.history % 7)); for (let i = 0; i < lines; i++) { const [a, b] = bil(hist, 0.12, 0.45 + i * 0.08), [c2, d] = bil(hist, 0.6 + hash(i, 3) * 0.3, 0.45 + i * 0.08); rx.strokeStyle = C.mid; rx.lineWidth = 1.2 * k; rx.beginPath(); rx.moveTo(a, b); rx.lineTo(c2, d); rx.stroke(); } }
+      const s = sim.current, still = dt === 9, calm = still || reduced(); tick(); clock.current.drawn = performance.now(); const v = s.view(), G = map.w < map.h ? HALL.phone : HALL.desktop, live = v.feed === 'live';
+      // (a still picture has no clerk at work: what he would have done by now stands on the board)
+      if (still) { v.tiles.forEach((t, i) => { const b = board.tiles[i]; if (t.text === null && b.shown !== null) b.wiped = s.t; Object.assign(b, { shown: t.text, guessed: t.guessed, up: t.up, until: t.until, job: null }); }); chalkBudget(99); } else { board.step(v.tiles, s.t, calm, v.refused); chalkBudget(8); }
+      const up = (r: number) => v.tiles.some((t, i) => t.row === r && t.col === 3 && (board.tiles[i].shown !== null || board.tiles[i].job?.kind === 'chalk')), gap = [0, 1, 2, 3, 4, 5].find((r) => !up(r)), q = gap ?? 0;
+      hush = still ? +(gap !== undefined) : Math.max(0, Math.min(1, hush + (gap !== undefined ? dt / 0.7 : -dt / 0.9))); runTape(tape, G === HALL.desktop, board.tiles[v.tiles.findIndex((t) => t.row === 0 && t.col === 3)], v.tape.map((k) => k.price), dt, live && !calm ? dt * (G === HALL.phone ? 26 : 52) : 0, calm); (window as unknown as { __btTape: Tape }).__btTape = tape;
+      for (let r = 0; r < 6; r++) { const none = v.tiles.filter((t, i) => t.row === r && t.col > 2 && board.tiles[i].shown === null).length > 1 || board.clerk.sweep?.row === r; open[r] = still || none ? +none : Math.max(0, open[r] - dt / 0.5); }
+      const left = v.tiles.find((t) => t.row === 0 && t.col === 3)!.left, band = [(G.cols[3][0] + G.cols[5][1]) / 2, (G.rows[q] + G.rows[q + 1]) / 2] as [number, number];
+      drawHall(x, G, (p) => map.p(p as Pt), map.k, calm ? 12 : now, { tiles: v.tiles, board: board.tiles, clerk: board.clerk, tape, live, left: v.spotExpired ? 0 : left, hush, gaze: band, gap: open }, sprites);
+      // what the boards point at: the top row's last price, the time of its last tick, the rows that come off the exchange's sheet
+      const aim = (n: string, p: Pt, lane: number) => engine.aims.set(`bharatterminal:${n}`, [...(map.p(p) as number[]), lane]), P = G === HALL.phone, ledge = (map.p([0, G.foot + (P ? 25 : 2)]) as number[])[1]; aim('price', [P ? 119 : 578, G.rows[1] - (P ? 4 : 10)], ledge); aim('feed', [P ? 5 : 62, G.rows[1] - (P ? 20 : 40)], ledge); aim('sheet', [P ? 121 : 833, G.rows[6] - (P ? 8 : 12)], P ? ledge : (map.p([0, 593]) as number[])[1]); // (its line turns under the plate that says the prices are invented, never through it)
     });
-    return () => engine.setPainter('bharatterminal', null);
+    engine.poke('bharatterminal'); }, () => engine.setPainter('bharatterminal', null));
   }, []);
-
-  const shows = (show: string) => show === 'any' || show === view.board || show === view.feed || show === view.chain;
+  useEffect(() => { engine.poke('bharatterminal'); }, [view, mode, cut]); // (its still picture, where nothing moves)
+  const C = c as unknown as Parameters<typeof Whole>[0]['c'];
   return (
-    <Room id="bharatterminal" m={m} alt={c.alt} c={c} live={c.live[view.state]} shows={shows} states={[['Feed', cut ? 'cut' : 'live'], ['Option chain', view.limited ? 'refused' : 'fetched']]} controls={<>
-      {cast && <cast.UI />}{/* (portaled into the scene, over the broker) */}
-      <Segmented label={c.controls.mode} value={mode} onChange={setMode} options={c.modes} />
-      <button className="plate" onClick={() => setCut(!cut)}>{cut ? c.controls.restore : c.controls.cut}</button>
-      {/* fires once: stamped while the exchange refuses */}
-      <button className="plate once" aria-disabled={view.limited} data-stamped={view.limited} onClick={() => { if (view.limited) return; sim.current.rateLimit(); engine.push('bharatterminal', 'clock'); setView((o) => ({ ...o, limited: true })); }}>{c.controls.limit}</button>
-    </>} />
+    <Whole id="bharatterminal" m={m} alt={c.alt} c={C}>
+      <h2 id="bharatterminal-h" className="room-name">{C.name}</h2>
+      <p className="room-who">{C.who}</p>
+      <p className="lede">{c.sentence}</p>
+      <dl className="states bt-s1"><div className="state"><dt>Feed</dt><dd>{cut ? 'cut' : 'live'}</dd></div></dl>
+      <div className="bt-feed"><Board to="bharatterminal:feed" stop={!cut} className={cut ? 'open' : ''} says={cut ? 'The ticks come back and real prices fill the row.' : 'No new ticks: the top row’s prices run out.'} onClick={() => setCut(!cut)}><Knife />{cut ? c.controls.restore : c.controls.cut}</Board></div>
+      <p className="bt-when" aria-hidden="true">{c.controls.mode}</p>
+      <div className="bt-mode"><Choice label={c.controls.mode} value={mode} onChange={setMode} options={[{ v: 'blank', name: 'Leave it blank', icon: <Duster />, to: 'bharatterminal:price', says: 'A price that runs out is wiped off. This is what BharatTerminal does.' }, { v: 'guess', name: 'Guess a price', icon: <ChalkStick />, to: 'bharatterminal:price', says: 'A price that runs out is replaced by a guess, stamped so.' }]} /></div>
+      <dl className="states bt-s2"><div className="state"><dt>Other prices</dt><dd>{view.refused ? 'refused' : 'fetched'}</dd></div></dl>
+      <div className="bt-refuse"><Board to="bharatterminal:sheet" says="The exchange refuses the next fetches: the other rows run out." off={view.refused ? 'The exchange is refusing already.' : undefined} onClick={() => { sim.current.rateLimit(); look(); }}>Refuse the next fetch</Board></div>
+      <div className="bt-slip">
+        <Says />
+        <p className="result" role="status" aria-live="polite"><Segs s={c.live[view.state]} /></p>
+        <p className="stub"><span className="sim">A simulation</span><a href="#bharatterminal-how" data-how="">How it works</a></p>
+      </div>
+    </Whole>
   );
 }

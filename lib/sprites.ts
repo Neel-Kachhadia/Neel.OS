@@ -1,4 +1,6 @@
 // Small canvas sprites the room painters share: slips of paper, positions along painted paths.
+import { cut } from './actor';
+import { folk, stand } from './person';
 export const C = { paper: '#D5DFCE', ox: '#7B1F24', uv: '#C8EE3F', line: '#D6F1F4', mid: '#7FB3C2', xray: '#0B1521', ink: '#13231C' };
 export type Pt = number[];
 
@@ -36,6 +38,12 @@ export type Who = {
   file?: string; // a case file carried under the near arm (the Investigator)
   /** walking: how far into the stride (1 = full stride, 0 = standing, feet together); settles between the two in a few frames */
   gait?: number;
+  /** in the rain: under his own umbrella, or a folded sack over his head */
+  wet?: 'umbrella' | 'sack';
+  /** a hand up to a load carried on the head */
+  load?: boolean;
+  /** on a bicycle: how far round the pedals are (1 = once) */
+  pedal?: number;
   /** headwear over the head: a pheta (turban), a black topi, a white Gandhi cap, or a Parsi broker's dark cap */
   hat?: 'pheta' | 'topi' | 'gandhi' | 'parsi';
   /** the trading ring's hand signals: the near arm raised (0 down .. 1 high over the head), the palm turned in (buy) or out (sell),
@@ -86,12 +94,29 @@ const HANDS: Record<string, number[][]> = { hold: [[0.19, 0.76], [0.04, 0.5]], s
 const feet = (x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who) => { const t = x as unknown as { __rec?: string; __inv?: DOMMatrix }; if (!t.__rec || !t.__inv) return;
   const m = t.__inv.multiply(x.getTransform()), p = m.transformPoint(new DOMPoint(X, Y));
   (window as unknown as { __feet?: unknown[] }).__feet?.push([t.__rec, p.x, p.y, h * Math.hypot(m.b, m.d), w.pose === 'walk', w.pose === 'sit' || w.pose === 'buried', w.child || w.kind === 'boy' ? 'child' : w.raised ? 'raised' : w.kind ?? '']); };
+/** Who he is among the street's real people (public/people/street.json), in which drawing he stands now, and what he carries. Those the
+ *  file does not have (seated, seen small behind glass, the conductor at his pole) are drawn below. */
+const STEP: Record<string, number> = { boy: 0.767 };
+function walker(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who): Drawn | undefined {
+  const S = folk('street'), { kind = 'shirt', pose = 'stand', face = 1 } = w; if (!S || kind === 'conductor' || w.raise || w.veil || ['sit', 'buried', 'strap'].includes(pose)) return;
+  const id = w.wet === 'sack' ? 'hood' : w.file ? 'inv' : kind === 'kurta' ? (w.hat === 'pheta' || w.dhoti ? 'dhoti' : 'kurta') : kind, who = S[id]; if (!who) return;
+  const moves = pose === 'walk' && (w.gait ?? 1) > 0.4, n = (((Math.floor((w.phase ?? 0) * (STRIDE / (STEP[id] ?? 0.608)) * 8) % 8) + 8) % 8), up = w.wet === 'umbrella' ? 'u' : w.load && id === 'sari' ? 'b' : 'w';
+  let p = w.pedal !== undefined ? `k${((Math.floor(w.pedal * 8) % 8) + 8) % 8}` : moves ? `${up}${n}` : w.wet === 'umbrella' ? 'us' : w.grip && kind === 'boy' ? 'p' : w.grip || w.chit || w.file || pose === 'hold' || pose === 'read' || pose === 'talk' ? 'h' : 's';
+  if (!who.p[p] && !who.p[p + '~']) p = 's';
+  const sari = id === 'sari', plain = id === 'inv' || id === 'hood' || !w.cloth, col: Record<string, string> | undefined = plain ? undefined : sari ? { skirt: w.cloth!, pallu: mixHex(w.cloth!, '#F2F4EA', 0.16), blouse: w.cloth2 ?? '#A9853F' } : { coat: w.cloth!, ...(w.cloth2 && id !== 'kurta' && id !== 'dhoti' ? { legs: w.cloth2 } : {}) }, out: Drawn = { near: [X, Y], far: [X, Y], papers: [] };
+  const at = stand(x, who, p, X, Y, h, { face, col, shadow: w.raised ? false : 1, hold: ({ near, far }) => {
+    if (w.file) { const [a, b] = far, q = h * 0.085, poly: [number, number][] = [[a - q, b - q * 0.9], [a + q, b - q * 1.1], [a + q * 1.05, b + q * 0.5], [a - q * 0.95, b + q * 0.7]]; cut(x, poly, w.file, h > 90); }
+    if (pose === 'read') { const [a, b] = near, q = h * 0.09, poly: [number, number][] = [[a - q, b - q * 1.7], [a + q, b - q * 1.8], [a + q, b + q * 0.2], [a - q, b + q * 0.3]]; cut(x, poly, '#D5DFCE', h > 90); out.papers.push({ poly, hand: near }); }
+    const k = 1 - Math.max(0, Math.min(1, w.tuck ?? 0)); if (w.chit && k > 0) { const [a, b] = near, poly: [number, number][] = [[a - h * 0.02 * face, b + h * 0.01], [a + h * 0.09 * face, b], [a + h * 0.09 * face, b - h * 0.065 * k], [a - h * 0.02 * face, b - h * 0.055 * k]]; cut(x, poly, w.chit, h > 90); out.papers.push({ poly, hand: near }); }
+  } }); out.near = at.near; out.far = at.far; return out;
+}
 /**
  * A person standing (or seated) with feet at (X, Y), h px tall. Alive: breathing (shoulders and head rise ~1.2% on a ~3.6 s cycle),
  * and a walk cycle when pose is 'walk' (phase 0..1 drives the legs, the arms swing against them, the body bobs).
  */
 export function person(x: CanvasRenderingContext2D, X: number, Y: number, h: number, w: Who = {}): Drawn {
   if (!w.mono) feet(x, X, Y, h, w);
+  const real = w.mono || w.rim ? undefined : walker(x, X, Y, h, w); if (real) return real;
   // the rim: his silhouette in the warm light, a hair to each side and above, under him
   if (w.rim && !w.mono) { const a = x.globalAlpha, d = Math.max(1.2, h * 0.012); x.globalAlpha = a * 0.55 * Math.min(1, w.rim);
     for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d]]) person(x, X + ox, Y + oy, h, { ...w, rim: 0, mono: RIM }); x.globalAlpha = a; }
@@ -250,21 +275,6 @@ export function figure(x: CanvasRenderingContext2D, figs: Figs, key: string | un
   x.save(); x.translate(X, Y); if ((w.face ?? 1) * (f.face ?? 1) < 0) x.scale(-1, 1); x.scale(s, s * breath);
   x.drawImage(im, fr * fw, 0, fw, fh, -fw * ax, -fh * ay, fw, fh); x.restore();
 }
-/**
- * The painting's people, drawn live so they breathe (lib/sprites person). `each` may move one (dx in image px), change its pose,
- * fade it (alpha) or hide it; a seated clerk is clipped at his counter's sill so the counter stays in front of him.
- */
-export function crowd(x: CanvasRenderingContext2D, people: Anchor[] | undefined, P: (p: number[]) => [number, number], k: number, t: number, each?: (a: Anchor, i: number) => (Partial<Who> & { dx?: number; alpha?: number; hide?: boolean }) | void, figs?: Figs) {
-  people?.forEach((a, i) => {
-    const o = each?.(a, i) ?? {}; if (o.hide || o.alpha === 0) return;
-    const [X, Y] = P([a.x + (o.dx ?? 0), a.y]);
-    x.save(); if (o.alpha !== undefined) x.globalAlpha = o.alpha;
-    if (a.clip !== undefined) { const [, cy] = P([a.x, a.clip]); x.beginPath(); x.rect(X - a.h * k, cy - a.h * k * 2, a.h * k * 2, a.h * k * 2); x.clip(); }
-    figure(x, figs, a.fig ?? a.role, X, Y, a.h * k, { kind: a.kind, pose: a.pose, face: a.face, cloth: a.cloth, cloth2: a.cloth2, skin: a.skin, t, seed: i, ...o });
-    x.restore();
-  });
-}
-
 /** Squash and stretch after an impact at time t0: a decaying wobble (sx, sy), area kept. */
 export function squash(t: number, t0: number, amt = 0.35): [number, number] {
   const a = t - t0; if (a < 0 || a > 1.2) return [1, 1];

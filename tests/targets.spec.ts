@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 for (const path of ['/?tier=lite', '/ledger']) test(`touch targets are at least 44 x 44 px: ${path}`, async ({ page }) => {
   await page.goto(path); await page.waitForTimeout(800);
   // open every disclosure so the controls inside are measured too
-  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+  await page.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); document.querySelectorAll<HTMLElement>('.after').forEach((d) => { d.dataset.open = ''; }); });
   const small = await page.evaluate(() => {
     const out: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>('a[href], button, summary, select, input')) {

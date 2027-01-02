@@ -11,24 +11,6 @@ export const links = {
   linkedin: 'https://linkedin.com/in/neelkachhadia', // confirmed by Neel 2026-12-06 (the June 2026 résumé PDF links /in/neel-kachhadia)
 };
 
-/** The navbar on every screen (the film, /ledger, /resume): Cases ▾ · Ledger · Résumé · Contact, plus Effects in the film. */
-export const NAV = [
-  { key: 'ledger', label: 'Ledger', href: '/ledger' },
-  { key: 'resume', label: 'Résumé', href: '/resume', wide: true },
-  { key: 'contact', label: 'Contact', href: '/#contact', wide: true },
-] as const;
-export type NavAt = 'film' | 'ledger' | 'resume';
-
-/** The two tickets on the poster: the film (the tram to Case No. 1) or the quick read (/ledger). Wording: Neel (2026-12-06). */
-export const tickets = {
-  ride: { big: 'Ride the tram', small: 'six cases', href: '/#artc' },
-  ledger: { big: 'Open the ledger', small: 'the quick read', href: '/ledger' },
-};
-
-export const hero = {
-  summary: 'Neel Kachhadia, a B.Tech student in Mumbai (2024–2028), builds backends that stay correct under load: schedulers, payment limits, market data. Every figure links to its source.',
-};
-
 /** Case order and numbers; ARTC is Case No. 1. */
 // role is shown only where it differs from the billing ("Written, directed and built by Neel Kachhadia"), so it is never repeated
 // Solo project: GitHub's contributor list for the repo has only Neel (checked 2026-11-05); KavachPay has four contributors.
@@ -38,20 +20,11 @@ export const CASES = [
   { slug: 'inferscale', no: 2, question: ['The case of the', 'late first word'], sentence: 'InferScale decides which AI request the GPU serves next; one policy starts answers sooner but finishes fewer of them.' },
   { slug: 'fleetright', no: 3, question: ['How many rooms', 'is just enough?'], sentence: 'FleetRight plans how many servers a service needs, and a separate checker refuses any plan that breaks the rules.' },
   { slug: 'kavachpay', no: 4, question: ['The overspending', 'agent'], sentence: 'KavachPay lets AI agents spend only inside signed limits, and every decision comes with a signed receipt.', role: 'A team project', closed: { f: fig('kp.bounded'), cls: 'Design guarantee · the README gives no load-test figure' } },
-  { slug: 'bharatterminal', no: 5, question: ['The vanishing', 'data'], sentence: 'BharatTerminal is a desktop research terminal for Indian markets that keeps your data and keys on your own machine.', role: 'Solo project', closed: { f: fig('bt.failclosed'), cls: 'Design rule · no measured figures' } },
+  { slug: 'bharatterminal', no: 5, question: ['The vanishing', 'data'], sentence: 'BharatTerminal shows Indian market data, and leaves a gap when data is missing.', role: 'Solo project', closed: { f: fig('bt.failclosed'), cls: 'Design rule · no measured figures' } },
   { slug: 'neurofin', no: 6, question: ['Follow the', 'money'], sentence: 'NeuroFin sorts your spending, savings and goals and suggests what to do next.', role: 'Solo project',
     // "Follow the money": the README's answer is the behaviour of classifying each expense; the plain sentence says what follows from it in its own terms (lines 8-9)
     closed: { f: fig('nf.tax'), cls: 'Mechanism, as the README lists it · no measured figures', say: 'NeuroFin follows the money by sorting each expense into its kind, and builds its budgeting, saving and goal advice on that.' } },
 ].map((c) => ({ role: '', closed: undefined as { f: ReturnType<typeof fig>; cls: string; say?: string } | undefined, ...c, caseNo: `Case No. ${c.no}`, project: PROJECTS.find((p) => p.slug === c.slug)! }));
 
-export const ending = { title: 'Case closed', deva: 'समाप्‍त' /* प्‍त with a zero-width joiner: Rozha One's own प्त ligature reads as ब at this size; the half form is the standard reading */, note: 'Thank you for investigating.' };
-// the end credits (C3): Neel on every case, KavachPay's team by part (git shortlog / GitHub contributors: only KavachPay has others)
-export const roll = {
-  lines: [
-    "Every figure quoted from the projects' READMEs at pinned commits",
-    'Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta and Mukta Vaani (Ek Type), all SIL Open Font License 1.1',
-    'Paintings: placeholders drawn in code; no AI imagery',
-    'Built with Next.js · WebGL · TypeScript',
-  ],
-  by: 'Written, directed and built by Neel Kachhadia',
-};
+/** The last screen (components/EndCard.tsx). */
+export const ending = { closing: 'I build backends that stay correct under load.', credit: 'Everything painted here is drawn in code; the people are traced from MakeHuman figures. Lettering: Rozha One and Kalam (Indian Type Foundry), Mukta (Ek Type), SIL Open Font License.' };

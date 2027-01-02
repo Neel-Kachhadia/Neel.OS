@@ -1,114 +1,57 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { engine, type Manifest, type Mapper } from '@/lib/engine';
-import { createSim, floorOf, VERDICT_SECS, WINGS, PER_WING } from '@/lib/fleetright-sim';
-import type { fleetright as Content, FrState } from '@/content/fleetright';
-import { C, along, hash, figure, crowd, birds, squash, SKIN, type Pt, type Anchor, type Who, type Figs } from '@/lib/sprites';
-import { Room } from './Room';
-import type { CastFR } from '@/lib/cast-fr';
+import { withPeople } from '@/lib/person';
+import { close, count, fewest, GUESTS, inspect, nextRoom, opening, type Lodge, type Verdict } from '@/lib/fleetright-lodge';
+import { ROOMS } from '@/lib/fleetright-sim';
+import { drawLodge, LODGE, roomBox } from '@/lib/lodge';
+import type { fleetright as Content } from '@/content/fleetright';
+import { Board, Says } from './Board';
+import { beat, useBeats, Whole } from './Room';
 
-const LIT = '#CDAE62', CLOTH = [C.ox, '#1F4B55', C.ink, '#175C39'], STYLE = 1.35; // street people a third larger than life, as in the painting
-const OUT = 2; // "Close floor 3"
+const Bell = () => <svg className="fr-tool" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 30C7 17 12 11 20 11s13 6 14 19z" fill="#D9C48F" /><path d="M20 11c8 0 13 6 14 19H22z" fill="#A9853F" /><path d="M3 30h34v5H3z" fill="#5A3A22" /><path d="M18 6h5v6h-5z" fill="#D9C48F" /></svg>;
+const Pane = () => <svg className="fr-tool" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 5h30v30H5z" fill="#E3C478" /><path d="M5 5h13v30H5z" fill="#0B1713" /><path d="M18 5h4v30h-4z" fill="#A9853F" /><path d="M2 35h36v3H2z" fill="#D5DFCE" /></svg>;
+const Cap = () => <svg className="fr-tool" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 14 20 7l15 7-3 8H8z" fill="#3E7A80" /><path d="M8 21h24v6H8z" fill="#1F4B55" /><path d="M6 27h28l-4 5H10z" fill="#D5DFCE" /><path d="M18 12h5v6h-5z" fill="#D9C48F" /></svg>;
 
-const KINDS: Who['kind'][] = ['kurta', 'shirt', 'sari', 'jacket'];
-/** A guest: a period figure in one of four dresses, walking (phase) or standing; mono for a silhouette against a lit window. */
-const dress = (id: number): Who => ({ kind: KINDS[id % 4], cloth: [C.paper, '#D9C9A0', CLOTH[id % 4], '#B9C4B0'][id % 4], cloth2: CLOTH[(id + 1) % 4], skin: SKIN[id % 4] });
-const guest = (x: CanvasRenderingContext2D, figs: Figs, X: number, Y: number, h: number, id: number, t: number, walk?: number, mono?: string, o?: Partial<Who>) =>
-  figure(x, figs, `guest.${KINDS[id % 4]}`, X, Y, h, { ...dress(id), pose: walk === undefined ? 'stand' : 'walk', phase: walk, face: walk === undefined ? -1 : walk < 0 ? 1 : -1, t, seed: id, mono, ...o });
-const quadPath = (x: CanvasRenderingContext2D, q: [number, number][]) => { x.beginPath(); q.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); };
-// a point at (u, v) inside a quad given as TL, TR, BR, BL
-const bil = (q: [number, number][], u: number, v: number): [number, number] => { const top = [q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u], bot = [q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u]; return [top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v]; };
-
-
-export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content }) {
-  const [load, setLoad] = useState(0.45), [out, setOut] = useState(false), [state, setState] = useState<FrState>('steady'), [verdict, setVerdict] = useState('passed');
-  // warmed up before it is seen: rooms already lit when the iris opens
-  const sim = useRef((() => { const x = createSim(); x.advance(40); return x; })());
-  // one wall clock for the simulation, stepped by the painter (WebGL) and by the live-line timer (Still, reduced motion);
-  // a long gap (hidden tab) is skipped, not replayed
-  const clock = useRef({ base: 0, last: 0 });
-  const tick = () => { const c2 = clock.current, now = performance.now() / 1000; if (!c2.last) c2.base = now - sim.current.t; else if (now - c2.last > 2) c2.base += now - c2.last; c2.last = now; sim.current.advance(Math.max(sim.current.t, now - c2.base)); };
-  // the live line names the last change the visitor made, until the lodge has settled after it
-  const ev = useRef<{ s: FrState; at: number; load: number; out: boolean }>({ s: 'steady', at: -1e9, load, out });
-  const [stamping, setStamping] = useState(false);
-  useEffect(() => { const e = ev.current; if (load === e.load) return; sim.current.set({ load }); Object.assign(e, { s: load > e.load ? 'more' : 'fewer', at: sim.current.t, load }); engine.push('fleetright', 'door', 0.1); }, [load]);
-  useEffect(() => { const e = ev.current; if (out === e.out) return; sim.current.set({ out: out ? OUT : null }); Object.assign(e, { s: out ? 'floorOut' : 'floorBack', at: sim.current.t, out }); engine.push('fleetright', 'floor3'); }, [out]);
-  const slapped = useRef(-10);
-  const spoil = () => { if (stamping) return; sim.current.spoil(); setStamping(true); slapped.current = performance.now() / 1000; engine.push('fleetright', 'booth'); };
-  // the cast (lib/cast-fr, its own chunk): the travellers on the pavement, fetched once the room is within half a screen, never with
-  // the first load
-  const castR = useRef<CastFR | null>(null), [cast, setCast] = useState<CastFR | null>(null);
+export function FleetRightRoom({ m, c }: { m: Manifest; c: typeof Content & { name: string; who: string } }) {
+  const [lodge, setLodge] = useState<Lodge>(opening), [verdict, setVerdict] = useState<Verdict | null>(null), at = useBeats(), live = useRef({ lodge, was: lodge, verdict });
+  const set = (l: Lodge, v: Verdict | null, k: string) => { live.current = { lodge: l, was: k === 'inspect' ? l : live.current.lodge, verdict: v }; beat(at, k); if (k !== 'inspect') delete at.inspect; setLodge(l); setVerdict(v); engine.poke('fleetright'); };
+  const shut = (i?: number) => set(close(live.current.lodge, i), null, 'close');
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect();
-      import('@/lib/cast-fr').then((x) => { castR.current = x.createCast({ sim: sim.current, copy: c.cast }); setCast(castR.current); Object.assign(window, { __cast: castR.current, __frSim: sim.current }); }); }, { rootMargin: '50% 0px' });
-    io.observe(document.getElementById('fleetright')!); return () => io.disconnect();
-  }, [c]);
-  useEffect(() => {
-    const id = setInterval(() => { tick(); const v = sim.current.view(), bad = v.verdict.bad && v.verdict.age < VERDICT_SECS ? v.verdict.bad : null, e = ev.current;
-      const settling = v.opening > 0 || v.closing > 0 || v.queue.length > 2 || sim.current.t - e.at < 4;
-      setVerdict(bad ? `refused-${bad}` : 'passed'); setStamping(!!bad);
-      setState(bad ? `refused-${bad}` : settling ? e.s : 'steady'); }, 250);
-    return () => clearInterval(id);
-  }, []);
-  useEffect(() => {
-    engine.setPainter('fleetright', (sx, rx, map: Mapper, dt, A) => {
-      const s = sim.current; tick(); const v = s.view(), k = map.k, P = (p: Pt) => map.p(p), now = performance.now() / 1000;
-      birds(sx, now, map.w, map.h * 0.04, map.h * 0.2, k);
-      // the travellers come with their cast (until then they are not drawn: the painting's Still layer has them)
-      const cr = castR.current; cr?.begin(sx, A, P, k, dt, now);
-      crowd(sx, A.people as Anchor[], P, k, now, (a, i) => (a.role?.startsWith('queue.') ? (cr ? cr.each(a, i, {}) : { hide: true }) : undefined), A.figures as Figs);
-      cr?.front(sx);
-      // a refused plan, slapped against the inspector's window: it squashes on impact and wobbles to rest, crossed out
-      { const a = now - slapped.current; if (a < 2.5 && A.booth) { const [bx, by] = P(A.booth as Pt), [qx, qy] = squash(now, slapped.current, 0.5); sx.save(); sx.translate(bx, by); sx.rotate(-0.08); sx.scale(qx, qy); sx.globalAlpha = Math.min(1, (2.5 - a) * 2);
-        sx.fillStyle = C.paper; sx.fillRect(-15 * k, -11 * k, 30 * k, 22 * k); sx.strokeStyle = C.ox; sx.lineWidth = 2.4 * k; sx.beginPath(); sx.moveTo(-10 * k, -7 * k); sx.lineTo(10 * k, 7 * k); sx.moveTo(10 * k, -7 * k); sx.lineTo(-10 * k, 7 * k); sx.stroke(); sx.restore(); } }
-      const rooms = (A.rooms as number[][]).map((r) => [0, 1, 2, 3].map((i) => P([r[i * 2], r[i * 2 + 1]]))), beds = A.beds as number[][], route = A.route as Pt[][];
-      // surface: lit windows, and the guests inside as silhouettes against the light
-      v.rooms.forEach((r, i) => { const q = rooms[i];
-        if (r.state === 'dark' || r.state === 'out') return;
-        const flick = r.state === 'opening' ? (Math.sin(s.t * 23 + i) > 0.2 - r.p ? 1 : 0.25) * (0.35 + 0.65 * r.p) : r.state === 'closing' ? 0.55 : 1;
-        sx.globalAlpha = flick; sx.fillStyle = LIT; quadPath(sx, q); sx.fill(); sx.globalAlpha = 1;
-        const h = (q[3][1] - q[0][1]) * 0.66; r.guests.forEach((g, b) => { if (g) { const [X, Y] = bil(q, 0.25 + b * 0.25, 1); guest(sx, A.figures as Figs, X, Y, h, i * 3 + b, now, undefined, C.ink); } }); });
-      // the street: guests walk up, wait by the door, and leave to the left
-      const walk = A.walk as Pt[], qa = A.queue as Pt[], leave = A.leave as Pt[];
-      // (each one a traveller the visitor can call on too: the cast is told where he stands, and plays him once he is pressed)
-      const onPath = (path: Pt[], p: number) => { const [x, y] = along(path, p), h = path[0][2] + (path.at(-1)![2] - path[0][2]) * p; return [x, y, h * STYLE] as const; };
-      const street = (id: number, x: number, y: number, h: number, walk?: number) => { const o = cr?.street(id, x, y, h, walk !== undefined, dress(id)); if (o?.hide) return;
-        const [X, Y] = P([x, y]); guest(sx, A.figures as Figs, X, Y, h * k, id, now, walk, undefined, o); };
-      v.walking.forEach((g) => { const [x, y, h] = onPath(walk, g.p); street(g.id, x, y, h, g.p * 16); });
-      const ql = Math.hypot(qa[1][0] - qa[0][0], qa[1][1] - qa[0][1]);
-      v.queue.forEach((id, i) => { const [x, y, h] = onPath(qa, Math.min(1, (i * qa[0][2] * 0.5) / ql) + hash(id) * 0.004); street(id, x, y, h); });
-      v.leaving.forEach((g) => { const [x, y, h] = onPath(leave, g.p), [X, Y] = P([x, y]); guest(sx, A.figures as Figs, X, Y, h * k, g.id, now, g.p * 16); });
-      // reveal: each room's state, its guests in their beds, guests climbing the stair to their room
-      v.rooms.forEach((r, i) => { const q = rooms[i];
-        if (r.state === 'out') { rx.strokeStyle = C.mid; rx.lineWidth = 1.4 * k; rx.save(); quadPath(rx, q); rx.clip(); for (let d = -60; d < 60; d += 7) { rx.beginPath(); rx.moveTo(q[0][0] + d * k, q[0][1]); rx.lineTo(q[0][0] + (d + 30) * k, q[3][1]); rx.stroke(); } rx.restore(); return; }
-        if (r.state === 'dark') return;
-        rx.globalAlpha = r.state === 'closing' ? 0.12 : 0.22; rx.fillStyle = C.line; quadPath(rx, q); rx.fill(); rx.globalAlpha = 1;
-        if (r.state === 'opening') { const [a, b] = bil(q, 0, 1.08), [c2] = bil(q, 1, 1.08); rx.fillStyle = C.uv; rx.fillRect(a, b, (c2 - a) * r.p, 3 * k); }
-        const bd = beds[i]; r.guests.forEach((g, b) => { if (!g) return; const [X, Y] = P([bd[b * 2], bd[b * 2 + 1]]); rx.fillStyle = C.uv; rx.fillRect(X - 6 * k, Y - 3.5 * k, 12 * k, 4 * k); rx.beginPath(); rx.arc(X - 7.5 * k, Y - 4 * k, 2.6 * k, 0, 7); rx.fill(); }); });
-      v.inside.forEach((g) => { const [x, y] = along(route[g.room], g.p), [X, Y] = P([x, y]); guest(rx, undefined, X, Y, 19 * k, g.id, now, g.p * 10, C.uv); });
-      // the ledger: the plan in force, one box a room; a refused plan flickers over it, crossed out
-      const L = A.ledger as number[], lq = [0, 1, 2, 3].map((i) => P([L[i * 2], L[i * 2 + 1]]));
-      const cell = (i: number) => { const f = floorOf(i), col = (Math.floor(i / PER_WING) % WINGS) * PER_WING + (i % PER_WING), u0 = 0.08 + col * 0.145, v0 = 0.08 + (3 - f) * 0.23; return [bil(lq, u0, v0), bil(lq, u0 + 0.115, v0), bil(lq, u0 + 0.115, v0 + 0.18), bil(lq, u0, v0 + 0.18)]; };
-      v.plan.forEach((on, i) => { if (!on) return; rx.fillStyle = C.uv; quadPath(rx, cell(i)); rx.fill(); });
-      const bad = v.verdict.bad && v.verdict.age < VERDICT_SECS;
-      if (bad && Math.sin(v.verdict.age * 9) > -0.3) v.verdict.shown.forEach((on, i) => { if (!on) return; const q = cell(i); rx.strokeStyle = C.line; rx.lineWidth = 1.6 * k; quadPath(rx, q); rx.stroke(); rx.beginPath(); rx.moveTo(...q[0]); rx.lineTo(...q[2]); rx.stroke(); });
-      // the rule book: a tick for each rule the last plan kept, a cross for the one it broke
-      (A.rules as number[][]).forEach(([x, y, w], i) => { const [X, Y] = P([x, y]), s2 = Math.max(4, w * k * 0.45), ok = Object.values(v.verdict.rules)[i];
-        rx.lineWidth = 2 * k; rx.strokeStyle = ok ? C.uv : C.line; rx.beginPath();
-        if (ok) { rx.moveTo(X - s2, Y); rx.lineTo(X - s2 * 0.2, Y + s2 * 0.8); rx.lineTo(X + s2, Y - s2); } else { rx.moveTo(X - s2, Y - s2); rx.lineTo(X + s2, Y + s2); rx.moveTo(X + s2, Y - s2); rx.lineTo(X - s2, Y + s2); }
-        rx.stroke(); });
+    return withPeople('fleetright', () => { engine.setPainter('fleetright', (x, map: Mapper, _dt, _A, now) => {
+      const port = map.w < map.h, G = port ? LODGE.phone : LODGE.desktop, p = (a: number, b: number) => map.p([a, b]) as [number, number], L = live.current.lodge, r = drawLodge(x, G, (q) => map.p(q), map.k, now, { ...live.current, at });
+      const aim = (n: string, q: number[]) => engine.aims.set(`fleetright:${n}`, q), lane = p(0, G.top[0] + G.h + (port ? 11 : 24))[1]; aim('house', [...p(port ? 5 : 70, G.top[3] + G.h / 2)]);
+      const n = nextRoom(L.lit); if (n >= 0) { const [a, , b, d] = roomBox(G, n); aim('window', [...p((a + b) / 2, d - 2), lane]); } aim('handle', [...r.handle, lane]);
     });
-    return () => engine.setPainter('fleetright', null);
-  }, []);
+    engine.poke('fleetright'); /* (its still picture, where nothing moves) */ }, () => engine.setPainter('fleetright', null));
+  }, [at]);
+  // any lit window goes dark when it is pressed itself (the same as the board "Close a room", which the keyboard has)
+  const press = (e: React.MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect(), phone = matchMedia('(max-aspect-ratio: 1/1)').matches, G = phone ? LODGE.phone : LODGE.desktop, [w, h] = phone ? [390, 900] : [1440, 900], u = Math.max(r.width / w, r.height / h), X = (e.clientX - r.left - r.width / 2) / u + w / 2, Y = (e.clientY - r.top - (phone ? 0 : r.height / 2)) / u + (phone ? 0 : h / 2), pad = phone ? 4 : 10;
+    for (let i = 0; i < ROOMS; i++) { const [a, b, c2, d] = roomBox(G, i); if (lodge.lit[i] && X > a - pad && X < c2 + pad && Y > b - pad && Y < d + pad) { shut(i); return; } }
+  };
 
-  const pct = Math.round(load * 100);
+  const n = count(lodge.lit), people = (g: number) => `${g} ${g === 1 ? 'guest has' : 'guests have'} no bed`;
+  const result = verdict ? (verdict.ok ? 'Passed. The inspector checked every rule again: every guest has a bed even if any one floor closes.' : verdict.homeless ? `Refused. If floor ${verdict.floor + 1} closes, ${people(verdict.homeless)}.` : 'Refused. Every room is in one wing, so losing that wing would leave no room at all.')
+    : lodge.plan === 'all' ? `Each room is one server, with three beds. All ${ROOMS} are lit for ${GUESTS} guests, far more than they need.` : lodge.plan === 'fewest' ? `${n} rooms are enough for ${GUESTS} guests, with some spare in case a floor closes.` : `You closed a room. ${n} ${n === 1 ? 'is' : 'are'} left. Will the inspector agree?`;
+  const states: [string, string][] = [['Rooms kept', `${n} of ${ROOMS}`], ['Guests', String(GUESTS)], ['Plan', verdict ? (verdict.ok ? 'passed' : 'refused') : 'not checked']];
   return (
-    <Room id="fleetright" m={m} alt={c.alt} c={c} live={c.live[state]} shows={(show) => show === 'any' || show === verdict} states={[['Floor 3', out ? 'closed' : 'open']]} controls={<>
-      <label className="range"><span>{c.controls.crowd}</span><input type="range" min={0} max={100} value={pct} aria-valuetext={`${pct}% of the street`} onChange={(e) => setLoad(+e.target.value / 100)} /></label>
-      <button className="plate" onClick={() => setOut(!out)}>{out ? c.controls.reopen : c.controls.floor}</button>
-      {/* fires once: stamped while the inspector's verdict shows, then ready again */}
-      <button className="plate once" aria-disabled={stamping} data-stamped={stamping} onClick={spoil}>{c.controls.spoil}</button>
-      {cast && <cast.UI />}{/* (portaled into the scene, over the travellers) */}
-    </>} />
+    <Whole id="fleetright" m={m} alt={c.alt} c={c as never}>
+      <div className="fr-front" aria-hidden="true" onClick={press} />
+      <h2 id="fleetright-h" className="room-name">{c.name}</h2>
+      <p className="room-who">{c.who}</p>
+      <p className="lede">{c.sentence}</p>
+      <dl className="states fr-tower">{states.map(([k, v]) => <div key={k} className="state"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <div className="fr-bells side" role="group" aria-label={`${c.name}: the simulation's controls`}>
+        <Board to="fleetright:house" says="The desk puts out every room it can do without." onClick={() => set(fewest(), null, 'find')}><Bell />Find the fewest rooms</Board>
+        <Board to="fleetright:window" says="Puts out one more room. You can also press any lit window." off={n ? undefined : 'Every room is dark already.'} onClick={() => shut()}><Pane />Close a room</Board>
+        <Board to="fleetright:handle" via={3} says="The inspector darkens a whole floor to test the plan." onClick={() => set(lodge, inspect(lodge), 'inspect')}><Cap />Inspect the plan</Board>
+      </div>
+      <div className="fr-notice">
+        <Says />
+        <p className="result" role="status" aria-live="polite">{result}</p>
+        <p className="stub"><span className="sim">A simulation</span><a href="#fleetright-how" data-how="">How it works</a></p>
+      </div>
+    </Whole>
   );
 }

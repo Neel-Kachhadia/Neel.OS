@@ -7,7 +7,6 @@ import { KavachPayRoom } from './KavachPayRoom';
 import { BharatTerminalRoom } from './BharatTerminalRoom';
 import { NeuroFinRoom } from './NeuroFinRoom';
 import { EndCard } from './EndCard';
-import { StockRegister, Credits } from './Site';
 export { PROPS } from '@/content/island-props';
 
-export const SSR_ISLANDS = { artc: ArtcRoom, inferscale: InferScaleRoom, fleetright: FleetRightRoom, kavachpay: KavachPayRoom, bharatterminal: BharatTerminalRoom, neurofin: NeuroFinRoom, contact: EndCard, register: StockRegister, credits: Credits };
+export const SSR_ISLANDS = { artc: ArtcRoom, inferscale: InferScaleRoom, fleetright: FleetRightRoom, kavachpay: KavachPayRoom, bharatterminal: BharatTerminalRoom, neurofin: NeuroFinRoom, contact: EndCard };

@@ -1,19 +1,20 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import './ui.css';
 import './globals.css';
-import { hero } from '@/content/site';
+import { NAME, PROMISE, ROLE } from '@/content/facts';
 
 // Fonts are served from fixed paths in public/fonts (@font-face in globals.css), the same files /ledger uses, so the browser
 // fetches them once for both; Rozha is split by unicode-range so /ledger never loads the Devanagari half.
-const FONTS = ['rozha-latin', 'rozha-deva', 'mukta-regular-latin', 'mukta-semibold-latin'];
+const FONTS = ['rozha-latin', 'mukta-regular-latin', 'mukta-semibold-latin'];
 
-const TITLE = 'Neel Kachhadia in The Dalal Street Ledger', DESC = hero.summary; // the one-line summary (no longer on the poster): description and share text
+const TITLE = `${NAME}, backend and AI engineer, Mumbai`, DESC = `${NAME}. ${ROLE}. ${PROMISE}`;
 // share URLs resolve against the live domain; NEXT_PUBLIC_SITE_URL overrides once Neel picks one
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://neelkachhadia.vercel.app'),
   title: TITLE, description: DESC,
   alternates: { canonical: '/' },
-  openGraph: { type: 'website', title: TITLE, description: DESC, images: [{ url: '/share/intro.png', width: 1200, height: 630, alt: 'Painted film poster: Neel Kachhadia in The Dalal Street Ledger' }] },
+  openGraph: { type: 'website', title: TITLE, description: DESC, images: [{ url: '/share/intro.png', width: 1200, height: 630, alt: 'Neel Kachhadia, backend and AI engineer, Mumbai: a painted Dalal Street at dusk with a red tram' }] },
   twitter: { card: 'summary_large_image', title: TITLE, description: DESC, images: ['/share/intro.png'] },
 };
 export const viewport: Viewport = { themeColor: '#13231C' };

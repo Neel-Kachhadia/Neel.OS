@@ -131,7 +131,7 @@ The simulation line "What the README guarantees is below." is approved and not l
 |---|---|---|
 | bharatterminal.question | The vanishing / data | 2 lines × 16 |
 | bharatterminal.headline | Missing data stays missing | 36 (3–5 words) |
-| bharatterminal.sentence | BharatTerminal is a desktop research terminal for Indian markets that keeps your data and keys on your own machine. | 130 |
+| bharatterminal.sentence | BharatTerminal shows Indian market data, and leaves a gap when data is missing. | 130 |
 | bharatterminal.caption | [DRAFT] Time runs 6 times faster and every price is invented. The README keeps the latest NIFTY tick for {15–60 s} (here, the shortest) and an option chain for {15 s}. {BharatTerminal does not place live broker orders and is not financial advice.} | 280 |
 | bharatterminal.live.live | [DRAFT] The feed is live. The top row is chalked up by hand from the ticks, and the other rows are fetched again before their time runs out. Every price here is invented. | 180 |
 | bharatterminal.live.live-guess | Guessing is on, but nothing has run out yet: every price on the board still came from a source. | 180 |

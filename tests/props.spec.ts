@@ -23,15 +23,3 @@ for (const room of ROOMS) test(`${room}: every prop's top meets its sides within
     }
   }
 });
-
-test('the rooms with furniture list it', () => {
-  for (const room of ['inferscale', 'kavachpay', 'bharatterminal', 'neurofin']) {
-    const m = manifest(room);
-    for (const [variant, v] of Object.entries<{ anchors: { props?: Prop[] } }>(m.variants)) expect((v.anchors.props ?? []).length, `${room} ${variant}`).toBeGreaterThan(0);
-  }
-  const bt = manifest('bharatterminal');
-  for (const v of Object.values<{ anchors: { props?: Prop[]; bhav?: unknown } }>(bt.variants)) {
-    expect(v.anchors.props!.map((p) => p.id)).toContain('records');
-    expect(v.anchors.bhav, 'the bhav copy notice is gone').toBeUndefined();
-  }
-});

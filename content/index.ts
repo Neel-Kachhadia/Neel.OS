@@ -24,22 +24,11 @@ export function part(id: string, text: string) {
   return { ...f, text };
 }
 
-/** Source: `git shortlog -sne HEAD` and per-author file history at each pinned commit (checked 2026-11-04). */
-export type Credit = { name: string; part: string };
-
 export const PROJECTS = [
-  { slug: 'artc', repo: 'ARTC', what: fig('artc.what'), credits: [] as Credit[] },
-  { slug: 'inferscale', repo: 'InferScale', what: fig('is.what'), credits: [] as Credit[] },
-  { slug: 'fleetright', repo: 'FleetRight', what: fig('fr.what'), credits: [] as Credit[] },
-  {
-    slug: 'kavachpay', repo: 'KavachPay', what: fig('kp.what'),
-    credits: [
-      { name: 'Neel Kachhadia', part: 'interface and experience layer; voice-to-mandate extraction service' },
-      { name: 'Arnav Bhandari', part: 'authorization core, Attack Lab scenario isolation, child mandates' },
-      { name: 'NASHG80', part: 'Razorpay payments layer' },
-      { name: 'Kalp Rambhia', part: 'dashboard, Mandate Studio, Attack Lab page' },
-    ],
-  },
-  { slug: 'bharatterminal', repo: 'BharatTerminal', what: fig('bt.what'), credits: [] as Credit[] },
-  { slug: 'neurofin', repo: 'NeuroFin', what: fig('nf.what'), credits: [] as Credit[] },
+  { slug: 'artc', repo: 'ARTC', what: fig('artc.what') },
+  { slug: 'inferscale', repo: 'InferScale', what: fig('is.what') },
+  { slug: 'fleetright', repo: 'FleetRight', what: fig('fr.what') },
+  { slug: 'kavachpay', repo: 'KavachPay', what: fig('kp.what') },
+  { slug: 'bharatterminal', repo: 'BharatTerminal', what: fig('bt.what') },
+  { slug: 'neurofin', repo: 'NeuroFin', what: fig('nf.what') },
 ];

@@ -1,63 +1,47 @@
-# Neel Kachhadia portfolio — The Dalal Street Ledger
+# Neel Kachhadia portfolio: The Dalal Street Ledger
 
-Branch `main` (fresh history, 2026-12-05). Earlier directions are kept only as tags in the private Neel.OS-archive repo: terminal desktop (`archive/rice`), paint/indigo waterworks (`archive/paint`). Do not revive them.
-Task list and current status: **PROGRESS.md** (read it first in a new session, update it as you go).
+Work order: **NEXT.md** (read it again before every stage). State: **PROGRESS.md** (its CHECKPOINT first). Both on branch `site-next`; `main` is the live site and much older. These rules are for the site; the film branches carry their own CLAUDE.md. Old directions (terminal desktop, paint waterworks) are never revived.
 
 ## Commands
-- `npm run dev` · `npm run build` (prebuild runs the source check; the build fails on any quote mismatch)
+- `npm ci` · `npm run dev` · `npm run build` (checks every quote first; a mismatch fails the build) · `npx next start -p 3100`
 - `npm run sources` regenerates CONTENT_SOURCES.md · `npm run readmes` re-downloads pinned READMEs (`-- --head` re-pins)
-- `npm test` (Playwright, projects `desktop-1440` and `mobile-390`)
-- Standard test procedure (Neel, 2026-12-11): (1) commit and push first; (2) locally run only the specs you changed, with `--workers=1`, against a production build (`npm run build`, then `npx next start -p 3100`); (3) wait for the GitHub Actions run on that commit (`gh run watch`; .github/workflows/test.yml runs the full suite, both projects, in 4 shards of 2 workers, on every push to any branch) and report its result. A branch is ready only when CI is green; never merge with a red CI run. Fixes go in as new commits, pushed.
-- Style frames: `DISPLAY=:1 node mockups/shoot.mjs` → `mockups/shots/` (gitignored)
-- Judge visuals in a **headed** browser on the real GPU (RTX 4060 Laptop, DISPLAY=:1). Headless software GL misrepresents shaders and fps.
+- Tests (Playwright, projects `desktop-1440` and `mobile-390`), Neel's procedure: (1) commit and push first; (2) locally run only the specs you changed, `--workers=1`, against a production build on port 3100; (3) wait for the GitHub Actions run on that commit and report it. A branch is ready only when CI is green. Fixes are new commits.
+- Pictures: `GPU=1 node scripts/checkpoint-shots.mjs http://localhost:3100 <folder>` · one room after a press: `scripts/room-shot.mjs` · a tram arrival: `scripts/arrival-shot.mjs` · speeds: `scripts/pace-table.mjs`
+- Everything runs headless through `launch()` in scripts/browser.mjs. If a visible window is ever needed: virtual Desktop 2 only, never taking focus; if that can't be confirmed, stop.
 
 ## Goal
-Awwwards Site of the Day minimum, aiming for Site of the Month; Neel's targets: design 8.5, dev animation 9+. Benchmark: Shopify "The Renaissance Edition" (SOTM Feb 2026: design 8.03, usability 7.51, creativity 8.24, content 8.09, dev animation 9.4, dev accessibility 7.0). Weights: design 40%, usability 30%, creativity 20%, content 10%. Winners are weakest on usability and accessibility; win clearly there.
+Awwwards Site of the Day minimum, aiming for Site of the Month, and it gets Neel hired: who he is in 2 seconds, internship and education in 15. Weights: design 40%, usability 30%, creativity 20%, content 10%. Win clearly on usability and accessibility.
 
-## Locked direction: "The Dalal Street Ledger" (approved by Neel 2026-11-04 as "The Dalal Street Files"; renamed by Neel 2026-12-06; improve within it, never replace it)
-1950s–60s Bombay's financial district, painted like hand-painted Bombay cinema posters, with the mood of the era's detective films. Each project is a case. Tone: playful whodunit; the "victims" are requests and rupees. No violence, blood, weapons or bodies.
-Rejected by Neel (never drift back): Linux terminal desktop, observatory, glossy paint/dye looks (cartoonish, plastic), luxury marble and gold, white or indigo palettes.
+## The world (Neel's; improve within it, never replace it)
+1950s to 60s Bombay, painted like hand-painted cinema posters, flat crisp inks. First screen, ledger, six tram stops, six full-screen rooms, last screen. Each room is one event that explains one project: ARTC telegraph counters · InferScale newspaper press and its queue · FleetRight hotel front · KavachPay bank · BharatTerminal exchange board · NeuroFin household ledger. The menu is the low wooden sill at the foot of the screen.
+- **Don't touch:** the painted style, colours, fonts, the sill menu, the desktop layout of the six rooms, the first screen's painting (except festival days), simulation results and clocks, Neel's facts.
+- **Palette** (PALETTE.md): banknote celadon, ledger ink, oxblood, ticker green, aged brass, dusk teal. No glow, no bloom. Body text 4.5:1.
+- **Type** (TYPE.md): Rozha One (display), Mukta (body), Kalam (chalk), all OFL.
+- **People:** real MakeHuman bodies, drawn as cut outlines (lib/person.ts, scripts/people). Nobody is ever presented as Neel. Still the old simple figures until stage 2: tram passengers, conductor, balcony brokers.
+- **Until stage 4** a growing circle opens a room. It is to go; don't build on it.
 
-One scroll, eight scenes (case questions are [DRAFT] for Neel to rewrite):
-1. Intro: painted film poster "NEEL KACHHADIA in THE DALAL STREET LEDGER" (Devanagari: दलाल स्ट्रीट का बही-खाता), Dalal Street at dusk.
-2. ARTC, "Who held up request #4,812?": telegraph exchange routes messages between three counters; one stalls; messages reroute (hedging). Timing from the one-hour soak and the single exploratory hedging trial, labelled as such.
-3. InferScale, "The case of the late first word": newsroom teleprinters racing to print the first line; scheduler toggle shows the honest trade-off.
-4. FleetRight, "How many rooms is just enough?": building whose floors fill; new floors open on overflow; drag the load.
-5. KavachPay, "The overspending agent": bank vault; a fraud attempt meets a hard limit; a signed receipt is issued.
-6. BharatTerminal, "The vanishing data": exchange ticker board; when the feed disappears the gap stays empty, never guessed. Price path is simulated and labelled so.
-7. NeuroFin, "Follow the money": merchant's ledger and cash register sorting rupees into savings, spending, goals.
-8. Contact, "Case closed": end credits, then "the poster your visit made", generated in the browser from the visit (download/share; nothing uploaded).
-
-**Two layers.** Every scene has a painted surface and a truth underneath, revealed by a forensic technique that suits each object (never a generic line/dot pattern): buildings → X-ray cutaway or blueprint with the real mechanism working; banknotes → UV marks (mandate, limit, signature; UV is a forensic device, never claim period notes had UV features); paintings/posters → X-ray underdrawing; safes, clocks, machines → inner mechanism; ticker boards → back office with order flow and data gaps; newspapers → the actual README source line for a figure.
-**Forensic lamp.** Cursor = lamp. Objects under it switch to their reveal, snapped to the object's silhouette; empty areas only warm slightly. Touch: tap an object, plus a visible "Reveal all" toggle. Keyboard: every revealable object is focusable and reveals on focus/Enter. Reduced motion: surface and reveal side by side. Everything revealed also exists as readable text.
-
-**Palette** (exact values and contrast in PALETTE.md): surface "Bombay Technicolor" (banknote celadon ground, ledger ink, oxblood, ticker green, aged brass, dusk teal) against "Forensic" (X-ray blue-black, X-ray cyan-white, UV yellow-green). Flat crisp inks; no glow or bloom. Body text 4.5:1 on both layers.
-**Type** (locked, TYPE.md): Rozha One (display, Latin + Devanagari, ITF) + Mukta (body, Ek Type), both OFL. Display lines are lettered: hard offset extrusion, ink outline, two-tone face.
-**Film language:** iris wipes, title cards between cases ("Case No. 2: …"), scenes repaint like a poster being painted. Continuous, interruptible; never hijack native scroll.
-**Sound:** none. Out of scope by Neel's decision (2026-12-06); not planned.
+## Movement (stage 1)
+- One speed limit, lib/pace.ts, in body heights a second: walking 0.8, hurrying 1.4, running 2.5 with a real running cycle. About 1 stride a second walking, 1.6 at most running. tests/pace.spec.ts measures it.
+- The scroll (or a press) decides when somebody starts; time decides how fast. Scrolling faster never speeds people up and never blocks the scroll; scrolling back, nobody races backwards.
+- Same speed at 30, 60, 120 and 144 Hz; nothing catches up after a stutter.
+- Never take over the visitor's scrolling. The page's own scrolls take time by distance and stop at any wheel, touch or key.
+- No line from a board may cross words, painted ones included, in any room (tests/line.ts).
+- State, note and picture always agree.
 
 ## Content rules
-- content/evidence.json is the only source of figures: verbatim quote + README line at a pinned commit + class + the README's own words for the class. Use figures through `fig(id)` in content/index.ts. Never invent or round a figure.
-- Classes: measured, development (small-sample), simulated, design (statement), disclosure.
-- Evidence links open in a new tab and deep-link `README.md?plain=1#L<n>` at the pinned sha.
-- Evidence cards: one figure, its plain label, its class in the README's words (e.g. "one exploratory trial") and "Source ↗". Never show raw README table rows.
-- Reveals: painted scenes in the forensic palette, figures as hand-lettered tags or stamps in the scene; never UI boxes or connector lines.
-- Every interaction carries "A simulation of how <project> works. Real results below."
-- Layer 1 per project: 3–5 word headline, one plain sentence, one link. Technical terms live in layer 2.
-- Neel writes his own positioning, role, bio and case questions. Drafts are marked [DRAFT]; never ship a draft or placeholder.
-- Scenery boards may show real period company names (companies that traded in Bombay in the 1950s–60s and are still listed, each sourced in COPY_REVIEW.md), chalked or lettered by hand. Never real brands' logos or trademarks, and never real prices: prices stay invented and say so (the "PRICES INVENTED · NOT MARKET DATA" plate).
-- Period-correct throughout: nothing in a scene later than the 1950s–60s (no ₹ sign, which dates from 2010: write "Rs." or nothing; no index or options terms on period boards; times like "10.45").
-- Credit collaborators (verified with git shortlog). KavachPay is a team project: Neel = interface and experience layer (+ voice-to-mandate extraction); Arnav Bhandari = authorization core, Attack Lab scenario isolation, child mandates; NASHG80 = Razorpay payments layer; Kalp Rambhia = dashboard, Mandate Studio, Attack Lab page.
-- Represent results as the READMEs do: InferScale = trade-off, development evidence; FleetRight costs = simulated, synthetic; ARTC headline = one-hour soak, hedging = one exploratory trial; BharatTerminal price path = simulated. Projects without measured figures show mechanisms only.
+- content/evidence.json is the only source of figures: verbatim quote, README line at a pinned commit, its class. Use figures through `fig(id)`. Never invent or round one. Facts about Neel: content/facts.ts.
+- Internship, exactly: "Software Development Intern, Infotech Financials, June to August 2026", nothing more. KavachPay: "Built by a team of four", never who built what. Nothing about availability, no phone number, no private photos, no secrets, no real market data.
+- Represent results as the READMEs do: InferScale = trade-off, development evidence; FleetRight costs = simulated; ARTC headline = one-hour run, hedging = one exploratory trial. Every interaction carries "A simulation"; every invented price says so.
+- Evidence links open in a new tab at the README line of the pinned commit.
+- Nothing later than the 1950s to 60s in a scene: "Rs.", never the rupee sign; times like "10.45". No real brands or logos. Real company names on the board are sourced in COPY_REVIEW.md.
+- Festivals: today in India decides, in the browser, never the build date; no festival, no trace of one. Every community gets the same care. Gods, holy texts and prayer are never a button, joke or easter egg. Muharram and Good Friday get no decoration.
+- The credit on the last screen must stay true: drawn in code, people traced from MakeHuman figures.
 
-## Imagery and technical rules
-- No AI-generated imagery anywhere. Production route: commissioned illustration (ILLUSTRATOR_BRIEF.md), ~8 scenes each painted as two aligned layers (surface, reveal) with objects on separate layers. Code brings them to life: parallax, moving light, rain/smoke, ticker, lamp, title cards, transitions.
-- A code-only fallback (scenes drawn in code) keeps development unblocked until illustration arrives.
-- Reveal rendering: per-object masks + a WebGL mask shader over aligned layers; layers load per room as the visitor approaches.
-- Tiers chosen automatically (load benchmark + GPU/device hints, adaptive downgrade, manual override): High full effects; Mid reduced; Lite static scenes, < 2 MB total.
-- Server-rendered, readable with JS off. Keyboard nav, visible focus, SR labels, live regions for interaction results, reduced-motion version of every animation.
-- JS budgets (tests/budget.spec.ts): first load <= 190 KB gzip; full visit <= 275 KB, interim while the living rooms are built (each room's crowd and micro-interaction, lib/cast, its own chunk loaded on approach, never on first load); at the end set to the measured size + 10%.
-- 60 fps on mid-range laptop and phone. Springs, every animation interruptible, no layout shift, next scene prepared before it's reached. Every section has a URL and a share image.
+## Technical rules
+- No AI pictures on the site, no sound, no new library, no tracking, no spending. Movement data only from CMU, Quaternius and 100STYLE. Allowed downloads: MPFB 2.0.18 and the MakeHuman system assets, nothing else without asking.
+- Facts are real text, work without JavaScript and by keyboard. Reduced motion: everything changes simply and stands still.
+- First load under 190 KB of JS (gzip); new scenes and festival pictures load only when needed. Still pictures under 2 MB for the whole visit.
+- Three tiers (lib/tier.ts): full, calmer, still; a manual choice always wins.
 
 ## Defaults to avoid (state which each proposal avoids; extend if a mockup drifts)
 General: cream, off-white or beige backgrounds · italic accent words in headlines · numbered "01/02/03" section labels · monospace labels · pill-shaped buttons · terracotta, amber or vermilion accents on a light ground · fonts: Georgia, Playfair, Fraunces, Inter, Geist, Neue Montreal, Editorial New, Instrument Serif, JetBrains Mono, Fira Code, Space Mono, IBM Plex, Monaspace · decorative gradients, glassmorphism, glows · uniform fade-up entrances · entry gates (click to enter, enable sound, gesture gates) · counting loaders or any loader · word-by-word grey-to-white scroll reveals · scramble/decode text · chromatic aberration, RGB-split type, bloom · cursor dye-trail fluid heroes · Roman-numeral or numbered chapter indexes (the film's "Case No. 2" title card is a diegetic film device, not a section index; keep it on title cards only).
@@ -67,13 +51,9 @@ Noir: constant rain at night, venetian-blind shadows on everything.
 Stereotyped India: generic mandalas, marigold borders, elephants, saffron everything, "exotic" ornament.
 Money: falling-cash animations, dollar signs, stock-photo trading screens.
 
-## Experience rules
-- Hook within 5 s: scene already alive at load (light, smoke, ticker), the lamp responds at once, title lettered within ~2 s. No loader.
-- The visitor is always investigating: lamp reveals, objects respond to hover/tap, scroll velocity drives parallax and light.
-- Micro-interactions: evidence links reveal their source line, buttons stamp/ink in, numbers settle like a ticker.
-- Rhythm: intensity rises and falls, never flat, never zero, no two peaks back to back.
-- Per-visit variation (light, weather, which case file is on top).
-- Text sits in calm zones; body text keeps 4.5:1 over any scene.
-
 ## Working style
-Deliver each step at the intended scope; routine calls are mine, stop only at gates or when readings of the brief diverge materially. Keep PROGRESS.md current; docs as short as their substance allows. Subagents only for sizeable independent work. Commit at every meaningful step. End each step leading with what was done and what is needed from Neel.
+- Round table for every stage but plain bugs: ChatGPT, Gemini and Claude think alone first, then every idea goes to all without names. Nobody votes for their own. At most 2 rounds a stage. Judge real screenshots and recordings beside today's version. Every word goes into JURY.md.
+- After each stage: tests, push, preview link, what is still weak; tick NEXT.md; go on without waiting. After a checkpoint: stop until Neel says go.
+- If stage 7 or 8 is not as good as BharatTerminal, leave it out and tell Neel.
+- Commits as Neel Kachhadia <kachhadianeel155@gmail.com>, no AI attribution. No force-push, no push to main, no merge without Neel's OK. Never ask strangers for tests.
+- Write to Neel in short, simple words. Lead with what was done and what is needed. Keep PROGRESS.md current.
