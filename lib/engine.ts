@@ -4,7 +4,7 @@
  * The DOM stays the source of truth: text, buttons, tags and the static <picture> fallback (no JS, Lite, reduced motion).
  */
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
-import { go, life, slice } from './pace';
+import { ARRIVE, IRIS, RIDE, go, life, slice } from './pace';
 import { spring, step } from './spring';
 import { type Tier, override, hints, fromHints, governor, rendererOf, software, STEPS } from './tier';
 import type { Painted } from './street';
@@ -13,7 +13,7 @@ import { manifest } from './manifests';
 
 /** Screens of scroll once the stop is on screen: the end of the tram ride, the arrival (tram stops, the Investigator walks to the door),
  *  then the iris opening on the door (globals.css: scroll-margin; Room focusRoom). */
-export const RIDE = 0.1, ARRIVE = 0.45, IRIS = 0.35;
+export { RIDE, ARRIVE, IRIS };
 
 type Src = Record<string, string>;
 type Layer = { id: string; depth: number; src: Src; still?: boolean }; // still: only for the still views (the cast WebGL animates itself)
@@ -310,7 +310,7 @@ class Engine {
     if (this.off) return;
     const raw = t - this.last, dt = Math.min(0.064, raw / 1000), real = slice(raw / 1000); this.last = t; this.now += real;
     this.frames.push(t); if (this.frames.length > 6000) this.frames.splice(0, 1000);
-    if (this.gpu()) this.gov(raw, t, !document.hidden && document.hasFocus(), this.manual); // (raw gaps, not the clamped step)
+    if (this.gpu() && !(window as unknown as { __streetSnap?: boolean }).__streetSnap) this.gov(raw, t, !document.hidden && document.hasFocus(), this.manual); // (raw gaps, not the clamped step; tests that compare two pictures keep their sharpness)
     // scroll velocity and pointer drive parallax and light, through springs
     const y = scrollY; this.scrollV.target = Math.max(-3000, Math.min(3000, (y - this.lastY) / Math.max(dt, 1e-3))); this.lastY = y; step(this.scrollV, dt);
     this.px.target = this.lamp.on ? this.lamp.x / innerWidth - 0.5 : 0; this.py.target = this.lamp.on ? this.lamp.y / innerHeight - 0.5 : 0; step(this.px, dt); step(this.py, dt);

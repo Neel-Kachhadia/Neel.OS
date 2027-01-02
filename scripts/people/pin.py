@@ -34,7 +34,10 @@ def measure(P,name):
         s,L=best; assert L>=4,(name,i,L,v.round(),low[i]); ks=np.arange(s,s+L); down[i][ks%n]=1; span.append((s,L)); slope.append(-np.polyfit(ks,toe[i][ks%n],1)[0]*n)
     S=float(np.mean(slope)); e=np.zeros((2,n)); y=np.zeros((2,n)); mid=[]; half=[]
     for i,(s,L) in enumerate(span):
-        ks=np.arange(s,s+L); m=s+L/2; c=np.mean(toe[i][ks%n]+S*(ks-m)/n); g=np.median(low[i][ks%n])
+        ks=np.arange(s,s+L); 
+        for k in ks%n: # (the shoe it is by its tip; two shoes in one outline: the lowest point is the one that stands)
+            R=[r for r in rings(P[k]) if r[:,1].min()<170]; near=[r for r in R if abs(r[:,0].max()-toe[i][k])<3]; low[i][k]=min(r[:,1].min() for r in (near or R))
+        m=s+L/2; c=np.mean(toe[i][ks%n]+S*(ks-m)/n); g=np.median(low[i][ks%n])
         e[i][ks%n]=c-S*(ks-m)/n-toe[i][ks%n]; y[i][ks%n]=g-low[i][ks%n]; sw=np.arange(s+L,s+n) # (a drawing stands for the time until the next one: he carries on it until s+L)
         e[i][sw%n]=np.interp(sw,[s+L,s+n],[c-S*L/2/n-toe[i][(s+L)%n],e[i][s]]); y[i][sw%n]=np.interp(sw,[s+L-1,s+n],[y[i][(s+L-1)%n],y[i][s]])
         y[i][sw%n]=np.maximum(y[i][sw%n],np.minimum(0,0)+np.maximum(0,g-low[i][sw%n])) # (in the air never under its ground)

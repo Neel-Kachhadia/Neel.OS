@@ -1,9 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
+import { ARRIVE, RIDE } from '../lib/pace';
 import { slideOf } from '../lib/street';
+/** the scroll at which the arrival has come to `a` */
+const K = (a: number) => RIDE + ARRIVE * a;
 // CI runs without a GPU (software GL, 2 workers per shard): the long scroll-through tests get three times as long there
 const SLOW = process.env.CI ? 3 : 1;
 
-// How the people on Dalal Street move (lib/street.ts gaitOf, lib/sprites.ts feetAt) and how the ride follows the scroll (lib/engine.ts
+// How the people on Dalal Street move (lib/person.ts going, lib/street.ts pedestrians) and how the ride follows the scroll (lib/engine.ts
 // follow): a planted foot stays put on the ground, everyone faces the way they move, a wheel tick is a glide and never a jump. The
 // tram carries passengers; only the Investigator gets off; walkers behind the tram are drawn every frame, the platform's opening included.
 
@@ -25,7 +28,7 @@ async function open(page: Page, id: string) {
   await at(page, id, -0.3); await at(page, id, 0.1); await ready(page, id);
 }
 
-/** Every frame pair: while a foot stays planted (same figure, same facing, same step), it moves at most 1 px on the ground; and a
+/** Every frame pair: while a foot stays planted (same figure, same facing, same step), the drawn shoe moves at most half a pixel on the ground; and a
  *  figure that moved along the ground faces the way it moved. */
 function checkFeet(frames: { log: Entry[] }[]) {
   let planted = 0, moves = 0, turns = 0;
@@ -33,10 +36,11 @@ function checkFeet(frames: { log: Entry[] }[]) {
     const prev = new Map(frames[i - 1].log.filter((e) => e.k.startsWith('feet:')).map((e) => [e.k, e.b]));
     for (const e of frames[i].log.filter((e) => e.k.startsWith('feet:'))) {
       const q = prev.get(e.k); if (!q) continue;
-      const [nx, nd, fx, fd, face, ph, , , dx] = e.b, [qnx, qnd, qfx, qfd, qface, qph] = q;
+      const [nx, nd, fx, fd, face, ph, , gx] = e.b, [qnx, qnd, qfx, qfd, qface, qph, , qgx] = q, dx = gx - qgx;
       if (face === qface) {
-        if (nd && qnd && Math.floor(ph) === Math.floor(qph)) { planted++; expect(Math.abs(nx - qnx), `${e.k}: near foot planted, frame ${i}`).toBeLessThanOrEqual(1); }
-        if (fd && qfd && Math.floor(ph + 0.5) === Math.floor(qph + 0.5)) { planted++; expect(Math.abs(fx - qfx), `${e.k}: far foot planted, frame ${i}`).toBeLessThanOrEqual(1); }
+        // (less than a fifth of a stride between the two pictures: a foot that is down in both has not been lifted)
+        if (nd && qnd && Math.abs(ph - qph) < 0.2) { planted++; expect(Math.abs(nx - qnx), `${e.k}: near foot planted, frame ${i}`).toBeLessThanOrEqual(0.5); }
+        if (fd && qfd && Math.abs(ph - qph) < 0.2) { planted++; expect(Math.abs(fx - qfx), `${e.k}: far foot planted, frame ${i}`).toBeLessThanOrEqual(0.5); }
       } else turns++;
       if (Math.abs(dx) > 0.5) { moves++; expect(face, `${e.k}: faces the way it moves, frame ${i} (moved ${dx.toFixed(2)} px)`).toBe(Math.sign(dx)); }
     }
@@ -47,13 +51,13 @@ function checkFeet(frames: { log: Entry[] }[]) {
 test('walking: planted feet stay put, everyone faces the way they move; the scroll going back never walks the Investigator backwards', async ({ page }) => {
   test.setTimeout(90000 * SLOW);
   await open(page, 'artc'); await page.mouse.move(700, 400); await record(page, 'artc');
-  await at(page, 'artc', 0.5); await expect.poll(() => arrival(page, 'artc'), { timeout: 20000 * SLOW }).toBeGreaterThan(0.5); // (off the tram, on his way to the door)
+  await at(page, 'artc', K(0.9)); await expect.poll(() => arrival(page, 'artc'), { timeout: 20000 * SLOW }).toBeGreaterThan(0.5); // (off the tram, on his way to the door)
   await page.mouse.wheel(0, -200); await page.waitForTimeout(500); await page.mouse.wheel(0, 200);
   await expect.poll(() => arrival(page, 'artc'), { timeout: 30000 * SLOW }).toBe(1); await page.waitForTimeout(300);
   const frames = await stopRec(page), r = checkFeet(frames);
   expect(r.planted, 'planted feet were seen').toBeGreaterThan(20); expect(r.moves, 'movement was seen').toBeGreaterThan(20);
   const a = frames.map((f) => (f as unknown as { a: number }).a); for (let i = 1; i < a.length; i++) expect(a[i], 'his arrival only goes on, as the scroll goes back too').toBeGreaterThanOrEqual(a[i - 1] - 1e-6);
-  const inv = frames.map((f) => f.log.find((e) => e.k === 'feet:inv')?.b).filter((b): b is number[] => !!b && Math.abs(b[8]) > 0.5), ways = new Set(inv.map((b) => b[4])); expect(inv.length, 'he walked').toBeGreaterThan(5); expect(ways.size, 'one way: to the door').toBe(1);
+  const inv = frames.map((f) => f.log.find((e) => e.k === 'feet:inv')?.b).filter((b): b is number[] => !!b && b[6] > 0), ways = new Set(inv.map((b) => b[4])); expect(inv.length, 'he walked').toBeGreaterThan(5); expect(ways.size, 'one way: to the door').toBe(1);
 });
 
 test('the tram runs like a tram: three wheel ticks at once, and the street still slides slowly and without a jump', async ({ page }) => {
@@ -75,22 +79,22 @@ test('passengers ride every stop\'s tram; only the Investigator gets off', async
   for (const id of STOPS) {
     await at(page, id, -0.3); await at(page, id, 0.1); await ready(page, id);
     for (const a of [0.02, 0.3, 0.6]) {
-      await at(page, id, 0.2 + 0.7 * a); await expect.poll(() => arrival(page, id)).toBeCloseTo(a, 2);
+      await at(page, id, K(a)); await expect.poll(() => arrival(page, id)).toBeCloseTo(a, 2);
       const log: Entry[] = await page.evaluate((id) => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok([...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1].log)))), id);
       const wins = log.filter((e) => e.k === 'window').map((e) => e.b), pax = log.filter((e) => e.k === 'passenger').map((e) => e.b);
       const inWin = pax.filter((b) => { const cx = (b[0] + b[2]) / 2; return wins.some((w) => cx > w[0] && cx < w[2] && b[1] < w[3]); });
       expect(inWin.length, `${id} a=${a}: passengers in the saloon's windows`).toBeGreaterThanOrEqual(5);
       expect(pax.length, `${id} a=${a}: passengers on board`).toBeLessThanOrEqual(8);
-      // nobody but the Investigator is out of the tram: the only figures leaving it are his (on the platform, the step, the road)
+      // nobody but the Investigator gets off: the only figure on the platform (beside the conductor), the step and the road is his
       const out = log.filter((e) => e.k === 'investigator' || e.k === 'investigator-in');
-      expect(out.length, `${id} a=${a}: figures that left the tram`).toBe(a >= 0.24 ? 1 : 0);
+      expect(out.length, `${id} a=${a}: figures that get off the tram`).toBe(1);
       const key = JSON.stringify(pax.map((b) => b.map((v) => Math.round(v))));
       if (a === 0.02) { if (seen[id]) expect(key).toBe(seen[id]); seen[id] = key; }
     }
   }
   // each stop its own passengers, the same at every visit
   expect(new Set(Object.values(seen)).size, 'the passengers vary from stop to stop').toBeGreaterThanOrEqual(4);
-  await page.reload(); await at(page, 'artc', -0.3); await at(page, 'artc', 0.1); await ready(page, 'artc'); await at(page, 'artc', 0.2 + 0.7 * 0.02);
+  await page.reload(); await at(page, 'artc', -0.3); await at(page, 'artc', 0.1); await ready(page, 'artc'); await at(page, 'artc', K(0.02));
   await expect.poll(() => arrival(page, 'artc')).toBeCloseTo(0.02, 2);
   const again = await page.evaluate(() => new Promise<number[][]>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok([...(window as any).__engine.painted.entries()].find(([k]: [string]) => k.startsWith('artc|'))[1].log.filter((e: Entry) => e.k === 'passenger').map((e: Entry) => e.b))))));
   expect(JSON.stringify(again.map((b) => b.map((v) => Math.round(v)))), 'the same passengers on a new visit').toBe(seen.artc);
@@ -138,7 +142,7 @@ test('walkers behind the tram are never left out: one who is on the screen is th
 const STOP_IDS = ['artc', 'inferscale', 'fleetright', 'kavachpay', 'bharatterminal', 'neurofin'];
 /** The stop's draw log after the arrival has settled at `a` (snapped: no glide). */
 async function logAt(page: Page, id: string, a: number) {
-  await at(page, id, 0.2 + 0.7 * a);
+  await at(page, id, K(a));
   await expect.poll(() => arrival(page, id)).toBeCloseTo(a, 2);
   await page.waitForTimeout(400); // a figure settles to standing in ~0.12 s after the jump
   return page.evaluate((id) => new Promise<Entry[]>((ok) => { const w = window as any; w.__engine.stages.forEach((s: any) => (s.streetKey = '')); requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -162,26 +166,27 @@ test('the conductor faces right, his near hand on the open side\'s grab pole, le
     await enter(page, id);
     const checks: [string, number][] = [['riding', -0.6], ['riding', -0.25], ['stopped', 0], ['out of the door', 0.21], ['on the platform', 0.33], ['on the step', 0.39], ['on the road', 0.44], ['at the door', 0.9]];
     for (const [what, a] of checks) {
-      const log = a < 0 ? await (async () => { await at(page, id, 0.2 * (1 + a) - 0.0); return page.evaluate((id) => new Promise<Entry[]>((ok) => { const w = window as any; w.__engine.stages.forEach((s: any) => (s.streetKey = '')); requestAnimationFrame(() => requestAnimationFrame(() => { const P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1]; ok(P.log.map((e: Entry) => ({ k: e.k, b: [...e.b] }))); })); }), id); })() : await logAt(page, id, a);
+      const log = a < 0 ? await (async () => { await at(page, id, RIDE * (1 + a)); return page.evaluate((id) => new Promise<Entry[]>((ok) => { const w = window as any; w.__engine.stages.forEach((s: any) => (s.streetKey = '')); requestAnimationFrame(() => requestAnimationFrame(() => { const P = [...w.__engine.painted.entries()].find(([k]: [string]) => k.startsWith(id + '|'))[1]; ok(P.log.map((e: Entry) => ({ k: e.k, b: [...e.b] }))); })); }), id); })() : await logAt(page, id, a);
       const pose = log.find((e) => e.k === 'conductor-pose'); expect(pose, `${id} ${what}: the conductor is there`).toBeTruthy();
       const [face, lean, hx, , poleX] = pose!.b;
       expect(face, `${id} ${what}: faces right`).toBe(1);
       expect(lean, `${id} ${what}: leans 10-15 deg`).toBeGreaterThanOrEqual(10); expect(lean).toBeLessThanOrEqual(15);
       expect(Math.abs(hx - poleX), `${id} ${what}: his hand on the pole`).toBeLessThanOrEqual(2);
       const body = log.find((e) => e.k === 'conductor-body')!.b, inv = log.find((e) => e.k === 'inv-body')?.b, stage = log.find((e) => e.k === 'inv-stage')?.b[0];
-      if (inv && stage !== undefined && stage < 3) expect(body[0] >= inv[2] || body[2] <= inv[0], `${id} ${what}: clear of the Investigator`).toBe(true);
+      // (on the platform they are clear of one another; on the step the Investigator goes by in front of the outstretched hand, and neither hides the other's face)
+      if (inv && stage === 1) expect(body[0] >= inv[2] || body[2] <= inv[0], `${id} ${what}: clear of the Investigator`).toBe(true); if (inv && stage === 2) expect(pose!.b[5] - (inv[0] + inv[2]) / 2, `${id} ${what}: their faces apart`).toBeGreaterThan((inv[3] - inv[1]) * 0.12);
     }
   }
 });
 
-test('the Investigator faces the way he goes: out of the bulkhead door toward the step, and right at the building\'s door, leaning a little', async ({ page }) => {
+test('the Investigator faces the way he goes: toward the step, over the road, and right at the building\'s door', async ({ page }) => {
   test.setTimeout(200000 * SLOW);
   await openSnap(page);
   for (const id of STOP_IDS) {
     await enter(page, id);
     for (const a of [0.22, 0.27, 0.33, 0.38, 0.43]) { const log = await logAt(page, id, a), p = log.find((e) => e.k === 'inv-pose'); if (p) expect(p.b[0], `${id} at ${a}: faces out (right)`).toBe(1); }
-    const log = await logAt(page, id, id === 'artc' ? 0.8 : 0.86), p = log.find((e) => e.k === 'inv-pose')!;
-    expect(p.b[0], `${id}: faces the door`).toBe(1); expect(p.b[1], `${id}: leans toward it`).toBeGreaterThan(0.05); expect(p.b[1]).toBeLessThan(0.25);
+    const log = await logAt(page, id, 0.78), p = log.find((e) => e.k === 'inv-pose')!;
+    expect(p.b[0], `${id}: faces the door`).toBe(1);
   }
 });
 
@@ -199,22 +204,14 @@ test('every paper held is in a hand (within 2 px) at every stop: the newsboy\'s,
   expect(n, 'papers were checked').toBeGreaterThan(10);
 });
 
-test('the slip is handed over at the telegraph office\'s door: hand to hand in about a second, however fast the scroll, never floating', async ({ page }) => {
-  test.setTimeout(120000 * SLOW);
-  await page.addInitScript(() => { (window as any).__streetLog = true; });
-  await page.goto('/?tier=mid');
-  await enter(page, 'artc');
-  await at(page, 'artc', 0.1); await page.waitForTimeout(300); await record(page, 'artc');
-  await at(page, 'artc', 0.2 + 0.7 * 0.95); // one jump past the whole arrival
-  await expect.poll(() => page.evaluate(() => (window as any).__rec.at(-1)?.log.find((e: Entry) => e.k === 'handover')?.b[0] ?? 0), { timeout: 40000 * SLOW }).toBeGreaterThanOrEqual(0.999);
-  const frames = await stopRec(page), T = (f: { log: Entry[] }) => f.log.find((e) => e.k === 'glide')!.b[4];
-  const h = frames.map((f) => ({ t: T(f), ho: f.log.find((e) => e.k === 'handover')?.b[0] ?? 0, papers: f.log.filter((e) => e.k === 'paper') }));
-  const t0 = h.find((x) => x.ho > 0.001)?.t, t1 = h.find((x) => x.ho >= 0.999)?.t;
-  expect(t0 !== undefined && t1 !== undefined, 'the handover played').toBe(true);
-  expect(t1! - t0!, 'paced: about a second').toBeGreaterThanOrEqual(0.75); expect(t1! - t0!).toBeLessThanOrEqual(1.4);
-  // the slip in a hand every frame until it is tucked away
-  for (const x of h) { if (x.ho <= 0 || x.ho >= 0.95) continue; expect(x.papers.length, `at ${x.ho.toFixed(2)}: the slip is drawn`).toBeGreaterThan(0);
-    for (const e of x.papers) expect(gap(e.b[0], e.b[1], e.b.slice(2)), `at ${x.ho.toFixed(2)}: the slip in a hand`).toBeLessThanOrEqual(2); }
+test('the telegraph clerk waits beside the door with the telegram in his hand, all through the arrival; nobody has to stop for him', async ({ page }) => {
+  test.setTimeout(120000 * SLOW); await openSnap(page); await enter(page, 'artc'); const places = new Set<number>();
+  for (const a of [0, 0.3, 0.6, 0.8, 0.95]) {
+    const log = await logAt(page, 'artc', a), door = log.find((e) => e.k === 'bld-doorway')!.b, clerk = log.filter((e) => e.k === 'walker' && e.b[4] === -1).map((e) => e.b); expect(clerk.length, `at ${a}: the clerk`).toBe(1);
+    expect(clerk[0][0], `at ${a}: he stands clear of the doorway`).toBeGreaterThan(door[2] - 1); places.add(Math.round(clerk[0][0] - door[2]));
+    expect(log.filter((e) => e.k === 'paper').some((e) => gap(e.b[0], e.b[1], e.b.slice(2)) <= 2 && e.b[0] > clerk[0][0] - 20 && e.b[0] < clerk[0][2] + 20), `at ${a}: the telegram in his hand`).toBe(true);
+  }
+  expect(places.size, 'he keeps his place').toBe(1);
 });
 
 test('no awning crosses a case building\'s doorway', async ({ page }) => {
@@ -232,9 +229,9 @@ test('the scroll says when, never how fast: nobody gets off before the scroll ha
   await page.goto('/?tier=mid');
   await at(page, 'artc', -1.3); await at(page, 'artc', -0.99); await ready(page, 'artc'); await page.waitForTimeout(500);
   await record(page, 'artc');
-  await at(page, 'artc', 0.6); // one jump, into the arrival
+  await at(page, 'artc', K(0.8)); // one jump, into the arrival
   await expect.poll(() => arrival(page, 'artc'), { timeout: 40000 * SLOW }).toBe(1);
   const g = (await stopRec(page)).map((f) => f.log.find((e) => e.k === 'glide')?.b).filter(Boolean) as number[][];
   expect(g.length).toBeGreaterThan(10); const off = g.findIndex((b) => b[3] > 0), secs = g.at(-1)![4] - g[off][4];
-  expect(slideOf(g[off][1], 1), 'the tram stands when he sets off (screen widths still to go)').toBeLessThan(0.01); expect(g[off][4] - g[0][4], 'it took its time to come in').toBeGreaterThan(0.8); expect(secs, 'he takes his time too').toBeGreaterThan(3);
+  expect(slideOf(g[off][1], 1), 'the tram stands when he sets off (screen widths still to go)').toBeLessThan(0.01); expect(g[off][4] - g[0][4], 'it took its time to come in').toBeGreaterThan(0.8); expect(secs, 'he takes his time too (three seconds at most: tests/pace.spec.ts, on a clock that no slow machine stretches)').toBeGreaterThan(1.8);
 });

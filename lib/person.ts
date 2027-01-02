@@ -48,7 +48,8 @@ const seedOf = (w: Someone) => { let n = seeds.get(w); if (n === undefined) seed
 /** The tests' measure, taken from the drawn outline itself: where each shoe's tip and its lowest point are now, and whether it carries him
  *  (null while the other foot hides it). */
 type Mark = [number, number, number] | null;
-const marks = (q: Pose, to: (x: number, y: number) => XY, g: { toe: number[]; down: boolean[] }): Mark[] => g.toe.map((t, n) => { let tip: XY | null = null, best = 9, low = 1e9; for (const [k, lit] of q.l) if (k === 'shoe') for (const r of lit) for (let j = 0; j < r.length; j += 2) if (r[j] < t + 9 && r[j] > t - 190) { const p = to(r[j], r[j + 1]), d = Math.abs(r[j] - t); if (d < best) { best = d; tip = p; } if (r[j] > t - 120) low = Math.min(low, p[1]); } return tip && [tip[0], low, g.down[n] ? 1 : 0]; });
+const marks = (q: Pose, to: (x: number, y: number) => XY, g: { toe: number[]; down: boolean[] }): Mark[] => g.toe.map((t, n) => { let tip: XY | null = null, best = 2.6, shoe: number[] = []; for (const [k, lit] of q.l) if (k === 'shoe') for (const r of lit) for (let j = 0; j < r.length; j += 2) { const d = Math.abs(r[j] - t); if (d < best) { best = d; tip = to(r[j], r[j + 1]); shoe = r; } }
+  let low = 1e9; for (let j = 0; j < shoe.length; j += 2) low = Math.min(low, to(shoe[j], shoe[j + 1])[1]); return tip && [tip[0], low, g.down[n] ? 1 : 0]; });
 /** What the last drawn person's feet were (the street's log reads it). */
 export const last = { on: false, marks: [] as (number[] | null)[], walking: false, cycles: 0 };
 /** Draws one pose with the feet at (X, Y), h px tall. face -1 mirrors it (the pose named with ~ is lit for that). `hold` draws what the
