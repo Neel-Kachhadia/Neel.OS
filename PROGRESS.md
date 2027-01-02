@@ -15,6 +15,7 @@ What the visitor notices, measured on the live site of the day before and on thi
 | 30 fresh loads, slow connection: painting missing after 4 s | 1 of 4 in Neel's test | 0 of 30 (0 of 30); there after 0.9 s, worst 2.0 s |
 | Saving power | dropped to still pictures in the middle of a scene | fewer extras, then a softer picture; still pictures only off the screen; comes back |
 
+**Live since 2 January 2027**, merge `a2c3e49` of the tested commit `9dfbc6d` (464 tests green, [run 53313589329](https://github.com/Neel-Kachhadia/Neel.OS/actions/runs/53313589329)). Checked afterwards on the live address: `live-check` all well on both sizes, 120 fresh loads with no painting missing after 4 s, a room stands 2.2 s at 700 px/s and 1.06 s at 1500 (phone), no festival shows. From the tram to the door on the live site in real time: 2.95 to 3.08 s desktop, 2.4 to 2.5 s phone (2.58 on the stepped clock).
 - All scroll distances are in `lib/pace.ts` (RIDE, ARRIVE, IRIS) and `.hold` in globals.css. The six streets and room paintings are made ready after the first move of the visitor; whoever is faster waits at the shut door until the room is there.
 - New tests: visit.spec (whole visit, every speed and input, 4x slower processor), feet.spec, firstload.spec. GitHub now runs eight parts.
 - The Still version loads `public/people/still/` and is at 1.9 MB of its 2 MB.

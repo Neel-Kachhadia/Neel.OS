@@ -4,9 +4,9 @@ Below the line is Neel's order, word for word. **It is the only valid one.** It 
 
 ## Progress
 
-- [ ] Part 1, repair the live site: **in work**
+- [x] Part 1, repair the live site: **done and live** since 2 January 2027, merge `a2c3e49` (the one merge Neel allowed unasked; every other one: ask first)
 - [ ] Part 2, me (Neel as the Investigator): open. Waits for Neel's one line about his looks (asked on 2 January 2027)
-- [ ] Part 3, the quality bar: open
+- [ ] Part 3, the quality bar: **in work**. Done: A, the study (end of JURY.md; the hard flick and the way back not looked at yet). Next: the desk corner in Blender, two ways
 - [ ] Part 4, the intro: open
 - [ ] Part 5, walking from case to case: open
 - [ ] Part 6, me in every room: open

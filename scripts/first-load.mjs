@@ -1,6 +1,6 @@
 // Fresh loads of the first screen: node scripts/first-load.mjs <base> <folder> [loads=30] [desktop|phone] [slow: 4G-like network]
 // Each in its own new browser context (empty cache), the pointer moving or not, the page touched early or late. After 4 s the painting must be
-// there. Prints every load that failed with what the page says about itself, and keeps its picture. Three at a time, about a minute for 30.
+// there (the times it prints are upper bounds: three browsers being photographed at once wait for each other). Prints every load that failed with what the page says about itself, and keeps its picture. Three at a time, about a minute for 30.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { launch } from './browser.mjs';
 const [base, dir, n = '30', size = 'desktop', net] = process.argv.slice(2), V = size === 'phone' ? { width: 390, height: 844 } : { width: 1440, height: 900 }; mkdirSync(dir, { recursive: true });
